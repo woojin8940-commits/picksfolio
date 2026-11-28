@@ -89,7 +89,7 @@ const AdminBrandMembershipGrant: React.FC<{ token: string }> = ({ token }) => {
             </p>
             {data.nextBillingDate && <p>{`다음 결제일(부여 만료일): ${data.nextBillingDate.slice(0, 10)}`}</p>}
             {data.quota && (
-              <p>{`이번 달 남은 한도: 캠페인 ${data.quota.remaining.campaigns}건 · 선정 ${data.quota.remaining.selected}명 (사용 ${data.quota.used.campaigns}건 · ${data.quota.used.selected}명)`}</p>
+              <p>{`이번 달 남은 선정 ${data.quota.remaining.selected}명 (사용 ${data.quota.used.selected}명 · 리스트업한 캠페인 ${data.quota.used.campaigns}건)`}</p>
             )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -110,7 +110,6 @@ const AdminBrandMembershipGrant: React.FC<{ token: string }> = ({ token }) => {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] font-black text-slate-500">별도 한도(엔터프라이즈 협의분, 등급 한도에 더함)</span>
-            <input value={override.campaigns} onChange={(e) => setOverride((p) => ({ ...p, campaigns: e.target.value.replace(/\D/g, '') }))} placeholder="캠페인" className={`${input} w-20`} />
             <input value={override.selected} onChange={(e) => setOverride((p) => ({ ...p, selected: e.target.value.replace(/\D/g, '') }))} placeholder="선정 인원" className={`${input} w-24`} />
             <button type="button" disabled={busy} onClick={saveOverride} className="h-9 px-3 rounded-lg border border-slate-200 text-xs font-black text-slate-700 disabled:opacity-40">저장</button>
           </div>

@@ -2,8 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import EnterpriseInquiryModal from './EnterpriseInquiryModal';
 import { brandPlanService, type BrandPlanOverview } from '../services/brandPlanService';
 import {
-  ADDON_SELECTED_PRICE,
-  ADDON_SELECTED_UNIT,
   BRAND_CAMPAIGN_PRICE,
   BRAND_GROWTH_PRICE,
   BRAND_PLAN_INCLUDED_SEATS,
@@ -122,12 +120,7 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
   const cancelSchedule = () =>
     run(() => brandPlanService.schedule(current || 'brand_growth'), () => '등급 변경 예약을 취소했어요.');
 
-  // 추가로 살 수 있는 건 선정 인원뿐이다. 캠페인 건수는 등급을 올려서 늘린다.
-  const buyAddon = () => {
-    const label = `선정 인플루언서 ${ADDON_SELECTED_UNIT}명`;
-    if (!window.confirm(`${label}을 추가합니다. 지금 ${won(ADDON_SELECTED_PRICE)}이 결제되고, 이번 결제 주기(${formatDate(plan?.nextBillingDate)}까지) 안에서만 쓸 수 있어요. 진행할까요?`)) return;
-    run(() => brandPlanService.addon('selected', 1), () => `${label}을 추가했어요.`);
-  };
+
 
   const card = (tier: BrandPlanTier, price: number, highlight: boolean) => {
     const limits = BRAND_PLAN_LIMITS[tier];
@@ -149,7 +142,7 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
         </div>
         <p className="text-[11px] text-slate-400 font-bold">부가세 포함</p>
         <ul className="mt-4 space-y-2 text-sm text-slate-600 flex-1">
-          <li className="flex justify-between"><span>월 캠페인</span><strong className="text-slate-900">{`${limits.campaigns}건`}</strong></li>
+          <li className="flex justify-between"><span>캠페인</span><strong className="text-slate-900">제한 없음</strong></li>
           <li className="flex justify-between"><span>월 선정 인플루언서</span><strong className="text-slate-900">{`${limits.selected}명`}</strong></li>
           <li className="flex justify-between"><span>계정</span><strong className="text-slate-900">관리자 1개</strong></li>
           <li className="flex justify-between gap-2"><span>직원 좌석</span><strong className="text-slate-900 text-right">{BRAND_PLAN_INCLUDED_SEATS[tier] > 0 ? `${BRAND_PLAN_INCLUDED_SEATS[tier]}석 무료 제공 · 추가 1석당 월 ${won(BRAND_SEAT_PRICE)}` : `1석당 월 ${won(BRAND_SEAT_PRICE)}`}</strong></li>
@@ -214,12 +207,11 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
               {plan?.granted ? `${formatDate(quota.cycle.start)} ~ ${formatDate(quota.cycle.end)}` : `${formatDate(quota.cycle.start)} ~ ${formatDate(quota.cycle.end)} · 다음 결제 ${won(plan?.nextMonthlyKrw || 0)}`}
             </p>
           </div>
-          <div className="grid md:grid-cols-2 gap-5">
-            <Meter label="캠페인" used={quota.used.campaigns} total={quota.limits.campaigns + quota.addons.campaigns} unit="건" />
+          <div className="grid gap-5">
             <Meter label="선정 인플루언서" used={quota.used.selected} total={quota.limits.selected + quota.addons.selected} unit="명" />
           </div>
           <p className="text-[11px] text-slate-400 font-medium mt-3 leading-relaxed">
-            캠페인은 담당자가 리스트업을 처음 보낼 때, 선정 인플루언서는 진행이 확정될 때 차감돼요. 남은 건수는 다음 달로 넘어가지 않아요. 캠페인이 더 필요하면 등급을 올려 주세요.
+            캠페인은 제한 없이 등록할 수 있고, 선정 인플루언서는 진행이 확정될 때 1명씩 차감돼요. 남은 인원은 다음 달로 넘어가지 않아요. 더 필요하면 등급을 올려 주세요.
           </p>
           {quota.pastDue && (
             <p className="text-xs font-bold text-red-600 mt-2">정기결제가 실패했어요. 결제 수단을 확인해 주세요. 결제가 다시 될 때까지 새 리스트업과 진행 확정이 멈춥니다.</p>
@@ -232,10 +224,6 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
           )}
           {isOwner && (
             <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col md:flex-row gap-2">
-              {!plan?.granted && <button type="button" disabled={busy || plan?.chargePending} onClick={buyAddon}
-                className="flex-1 py-2.5 rounded-xl text-sm font-bold text-blue-600 border border-blue-200 hover:bg-blue-50 disabled:opacity-50">
-                {`선정 인플루언서 ${ADDON_SELECTED_UNIT}명 추가 · ${won(ADDON_SELECTED_PRICE)}`}
-              </button>}
               {onOpenTeam && (
                 <button type="button" onClick={onOpenTeam}
                   className="flex-1 py-2.5 rounded-xl text-sm font-bold text-slate-600 border border-slate-200 hover:bg-slate-50">
@@ -254,7 +242,7 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
           <p className="text-lg font-black text-slate-900">엔터프라이즈</p>
           <p className="text-3xl font-black text-slate-900 mt-2">별도 문의</p>
           <ul className="mt-4 space-y-2 text-sm text-slate-600 flex-1">
-            <li className="flex justify-between"><span>월 캠페인</span><strong className="text-slate-900">협의</strong></li>
+            <li className="flex justify-between"><span>캠페인</span><strong className="text-slate-900">제한 없음</strong></li>
             <li className="flex justify-between"><span>월 선정 인플루언서</span><strong className="text-slate-900">협의</strong></li>
             <li className="flex justify-between"><span>직원 좌석</span><strong className="text-slate-900">협의</strong></li>
             <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>리스트업 · 이력/성과 · 자동 디엠</li>

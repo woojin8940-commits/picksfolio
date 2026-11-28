@@ -64,7 +64,7 @@ const BrandQuotaBanner: React.FC<{ quota?: BrandQuota | null; viewer: 'manager' 
       ? '이 브랜드는 정기결제가 실패한 상태예요. 결제가 다시 될 때까지 리스트업과 진행 확정이 막힙니다.'
       : '멤버십 정기결제가 실패했어요. 결제 수단을 확인해 주세요. 그동안 새 리스트업과 진행 확정이 멈춥니다.';
   } else {
-    text = `${TIER_NAME[quota.tier]} · 이번 달 남은 한도: 캠페인 ${quota.remaining.campaigns}/${quota.total.campaigns}건 · 선정 인플루언서 ${quota.remaining.selected}/${quota.total.selected}명`;
+    text = `${TIER_NAME[quota.tier]} · 이번 달 남은 선정 인플루언서 ${quota.remaining.selected}/${quota.total.selected}명`;
   }
   return (
     <div className={`rounded-xl border px-3.5 py-2.5 text-[11px] font-bold flex items-center justify-between gap-2 flex-wrap ${tone}`}>
@@ -74,7 +74,7 @@ const BrandQuotaBanner: React.FC<{ quota?: BrandQuota | null; viewer: 'manager' 
           <span className="ml-1.5 text-violet-600">{`· 이 캠페인 브랜드 요청 무료 ${quota.freeBrandRemaining}/2명 남음`}</span>
         )}
       </span>
-      {viewer === 'brand' && onOpenMembership && (blocked || quota.remaining.campaigns <= 0) && (
+      {viewer === 'brand' && onOpenMembership && blocked && (
         <button type="button" onClick={onOpenMembership} className="px-2.5 py-1 rounded-lg bg-white border border-current text-[11px] font-black">
           멤버십 보기
         </button>

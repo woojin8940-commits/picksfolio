@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { ADDON_SELECTED_PRICE, ADDON_SELECTED_UNIT } from '../../utils/membershipTiers';
 import BrandQuotaBanner, { selectionOverQuota, type BrandQuota } from './BrandQuotaBanner';
 import { apiService } from '../../services/apiService';
 import { formatCountKo, formatKoreanWon, formatNumberWithCommas } from '../../utils/formatters';
@@ -64,8 +63,8 @@ const profileLine = (c: any) => String(c?.profileLine || c?.snapshot?.categories
 
 const overQuotaText = (o: { over: number; fresh: number; elsewhere: number; remaining: number }) =>
   o.elsewhere > 0
-    ? `이번 달 남은 선정 한도는 ${o.remaining}명인데, 이 캠페인에서 ${o.fresh}명, 다른 캠페인에서 ${o.elsewhere}명을 골라 두셨어요. 모두 진행이 확정되면 ${o.over}명은 한도를 넘어 확정할 수 없습니다. 선정 인원을 추가 구매(${ADDON_SELECTED_UNIT}명 ${ADDON_SELECTED_PRICE.toLocaleString()}원)하거나 등급을 올려 주세요.`
-    : `이번 달 남은 선정 한도는 ${o.remaining}명인데 ${o.fresh}명을 골랐어요. 모두 진행이 확정되면 ${o.over}명은 한도를 넘어 확정할 수 없습니다. 선정 인원을 추가 구매(${ADDON_SELECTED_UNIT}명 ${ADDON_SELECTED_PRICE.toLocaleString()}원)하거나 등급을 올려 주세요.`;
+    ? `이번 달 남은 선정 한도는 ${o.remaining}명인데, 이 캠페인에서 ${o.fresh}명, 다른 캠페인에서 ${o.elsewhere}명을 골라 두셨어요. 모두 진행이 확정되면 ${o.over}명은 한도를 넘어 확정할 수 없습니다. 더 필요하면 등급을 올려 주세요.`
+    : `이번 달 남은 선정 한도는 ${o.remaining}명인데 ${o.fresh}명을 골랐어요. 모두 진행이 확정되면 ${o.over}명은 한도를 넘어 확정할 수 없습니다. 더 필요하면 등급을 올려 주세요.`;
 
 const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, onNotify, onConfirmed }) => {
   const [candidates, setCandidates] = useState<any[]>([]);
@@ -237,7 +236,7 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                 onClick={() => window.dispatchEvent(new CustomEvent('navigate-membership'))}
                 className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-[11px] font-black text-amber-800"
               >
-                추가 구매하기
+                멤버십 보기
               </button>
             </div>
           )}

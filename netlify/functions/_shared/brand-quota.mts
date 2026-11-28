@@ -135,7 +135,8 @@ async function check(company: string, kind: Kind, refId: string): Promise<Reserv
   }
   if (existing.length) return { ok: true };
   const status = await brandQuotaStatus(clean);
-  const left = kind === "campaign" ? status.remaining.campaigns : status.remaining.selected;
+  // 캠페인 수는 제한하지 않는다(2026-11 개편). 멤버십 · 미납 확인만 하고 지나간다.
+  const left = kind === "campaign" ? Number.POSITIVE_INFINITY : status.remaining.selected;
   if (!status.enforced) return { ok: true };
   if (status.pastDue) {
     return {
@@ -203,16 +204,6 @@ export async function checkCampaignRegistration(company: string): Promise<Reserv
       status: 402,
       code: "BRAND_PAYMENT_PAST_DUE",
       error: "멤버십 정기결제가 실패한 상태예요. 결제 수단을 확인해 결제가 다시 되면 캠페인을 등록할 수 있습니다.",
-    };
-  }
-  if (status.remaining.campaigns <= 0) {
-    return {
-      ok: false,
-      status: 402,
-      code: "CAMPAIGN_QUOTA_EXCEEDED",
-      error: status.tier === "brand_campaign"
-        ? "이번 달 캠페인 한도를 다 썼어요. 그로스로 올리면 바로 월 5건까지 등록할 수 있어요."
-        : "이번 달 캠페인 한도를 다 썼어요. 다음 결제일에 다시 채워지고, 더 필요하면 엔터프라이즈로 문의해 주세요.",
     };
   }
   return { ok: true };
