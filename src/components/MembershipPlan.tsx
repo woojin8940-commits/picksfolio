@@ -16,8 +16,6 @@ import {
 } from '../utils/portonePayments';
 import { isNativeApp } from '../utils/appEnv';
 import {
-  ADDON_SELECTED_PRICE,
-  ADDON_SELECTED_UNIT,
   BRAND_CAMPAIGN_PRICE,
   BRAND_GROWTH_PRICE,
   BRAND_SEAT_PRICE,
@@ -581,8 +579,8 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
         <p className="text-slate-500 mt-2 text-sm md:text-base leading-relaxed max-w-3xl">
           {isBrand
             ? language === 'en'
-              ? 'One flat monthly fee covers influencer list-ups for your campaigns, campaign history and performance data, and Instagram DM automation. Add staff seats as your team grows.'
-              : '담당자가 캠페인에 맞는 인플루언서를 리스트업해 드리고, 캠페인 이력 · 성과 데이터와 인스타그램 자동 디엠까지 이용할 수 있어요. 캠페인 수에 맞춰 라이트 · 그로스 중에 고르세요.'
+              ? 'One flat monthly fee covers influencer list-ups for your campaigns, campaign history and performance data, and Instagram DM automation. Campaigns are unlimited — pick Lite or Growth by how many influencers you run each month. Add staff seats as your team grows.'
+              : '담당자가 캠페인에 맞는 인플루언서를 리스트업해 드리고, 캠페인 이력 · 성과 데이터와 인스타그램 자동 디엠까지 이용할 수 있어요. 캠페인은 제한 없이 등록하고, 한 달에 진행할 인플루언서 수에 맞춰 라이트 · 그로스 중에 고르세요.'
             : language === 'en'
               ? 'Every feature is free — no membership needed. DM automation unlocks for free once your creator application is approved (existing members: register for brand matching).'
               : '멤버십 없이 모든 기능을 무료로 이용할 수 있어요. 자동 디엠은 크리에이터 승인을 받으면 무료로 열립니다(기존 회원은 브랜드 매칭받기 등록).'}
@@ -744,8 +742,8 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
           <ul className="list-disc pl-5 space-y-2 text-sm text-slate-500 marker:text-slate-400">
             <li>멤버십으로 잠겨 있던 기능(영상 업로드 · 캠페인 AI · 인사이트)은 모두 무료로 열렸습니다.</li>
             <li>새로 가입한 인플루언서의 자동 디엠은 <strong>크리에이터 지원서</strong>를 내고 승인을 받으면 결제 없이 이용할 수 있습니다. 기존 회원은 <strong>브랜드 매칭받기</strong>를 등록하면 바로 이용할 수 있습니다. 담당자가 리스트업한 캠페인 제안을 계속 거절하면 담당자 판단으로 이용이 중단될 수 있고, 유가시딩 캠페인 제안을 수락하면 다시 열립니다.</li>
-            <li>{`브랜드 멤버십은 라이트(월 ${BRAND_CAMPAIGN_PRICE.toLocaleString()}원 · 캠페인 2건 · 선정 인플루언서 20명)와 그로스(월 ${BRAND_GROWTH_PRICE.toLocaleString()}원 · 캠페인 5건 · 선정 인플루언서 50명 · 직원 좌석 1석 무료 제공)가 있고, 둘 다 자동 디엠이 포함됩니다. 가입일 기준 매월 자동결제되며 언제든 해지할 수 있습니다.`}</li>
-            <li>{`캠페인은 담당자가 리스트업을 처음 보낼 때, 선정 인플루언서는 진행이 확정될 때 1씩 차감됩니다. 한도는 결제일마다 다시 채워지고 남은 것은 넘어가지 않습니다. 캠페인 건수가 더 필요하면 등급을 올려 주세요(라이트 → 그로스, 그 이상은 엔터프라이즈 문의). 선정 인플루언서는 ${ADDON_SELECTED_UNIT}명(${ADDON_SELECTED_PRICE.toLocaleString()}원) 단위로 추가로 살 수 있고, 추가분은 그 결제 주기 안에서만 쓸 수 있습니다.`}</li>
+            <li>{`브랜드 멤버십은 라이트(월 ${BRAND_CAMPAIGN_PRICE.toLocaleString()}원 · 선정 인플루언서 15명)와 그로스(월 ${BRAND_GROWTH_PRICE.toLocaleString()}원 · 선정 인플루언서 40명 · 직원 좌석 1석 무료 제공)가 있고, 둘 다 자동 디엠이 포함됩니다. 가입일 기준 매월 자동결제되며 언제든 해지할 수 있습니다.`}</li>
+            <li>캠페인은 제한 없이 등록할 수 있고, 선정 인플루언서는 진행이 확정될 때 1명씩 차감됩니다. 한도는 결제일마다 다시 채워지고 남은 것은 넘어가지 않습니다. 더 필요하면 등급을 올려 주세요(라이트 → 그로스, 그 이상은 엔터프라이즈 문의).</li>
             <li>그로스로 올리면 남은 기간만큼 차액이 바로 결제되고 한도가 즉시 늘어납니다. 라이트로 내리면 다음 결제일부터 적용됩니다.</li>
             <li>{`그로스는 직원 좌석 1석을 무료로 제공하고, 그 밖에 추가하는 좌석은 등급과 상관없이 1석당 월 ${BRAND_SEAT_PRICE.toLocaleString()}원입니다. 결제 주기 중간에 늘리면 다음 결제일까지 남은 기간만큼만 바로 결제되고, 다음 달부터는 멤버십과 함께 청구됩니다. 줄이면 다음 결제일부터 반영됩니다.`}</li>
             <li>직원을 내보내면 그 좌석은 비어 추가 비용 없이 다른 직원을 초대할 수 있습니다.</li>

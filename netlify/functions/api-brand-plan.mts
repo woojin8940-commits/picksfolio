@@ -3,8 +3,6 @@ import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { checkRateLimit } from "./_shared/rate-limit.mts";
 import { redactSellerRecord } from "./_shared/seller-record.mts";
 import {
-  ADDON_SELECTED_PRICE_KRW,
-  ADDON_SELECTED_UNIT,
   BRAND_PLAN_INCLUDED_SEATS,
   BRAND_PLAN_LIMITS,
   BRAND_PLAN_PRICE_KRW,
@@ -13,7 +11,6 @@ import {
 } from "./_shared/membership-billing.mts";
 import {
   activeBrandTier,
-  purchaseAddon,
   readSeatRecord,
   scheduleBrandPlan,
   seatPlanSummary,
@@ -26,10 +23,10 @@ import { usedSeats } from "./_shared/brand-team.mts";
 /**
  * 브랜드 멤버십 등급 · 이번 달 한도.
  *
- *   · overview   등급 · 다음 결제 · 이번 달 캠페인 / 선정 인플루언서 사용량 (회사 계정 누구나)
+ *   · overview   등급 · 다음 결제 · 이번 달 선정 인플루언서 사용량 (회사 계정 누구나)
  *   · upgrade    라이트 → 그로스, 차액을 남은 기간만큼 바로 결제 (회사 관리자)
  *   · schedule   그로스 → 라이트를 다음 결제일부터(예약) · 예약 취소 (회사 관리자)
- *   · addon      캠페인 1건 · 선정 인플루언서 10명 묶음 추가 구매, 이번 주기만 (회사 관리자)
+ *   · addon      (판매 종료) 선정 인원 추가 구매 — 요청이 오면 안내 문구로 거절한다
  */
 
 const fail = (status: number, error: string) => Response.json({ success: false, error }, { status });
@@ -43,9 +40,6 @@ const catalog = () => ({
     selected: BRAND_PLAN_LIMITS[tier].selected,
   })),
   seatPriceKrw: BRAND_SEAT_PRICE_KRW,
-  addons: {
-    selected: { unit: ADDON_SELECTED_UNIT, priceKrw: ADDON_SELECTED_PRICE_KRW },
-  },
 });
 
 async function overview(company: string) {
@@ -116,17 +110,8 @@ export default async (req: Request) => {
     }
 
     if (action === "addon") {
-      // 추가로 살 수 있는 건 선정 인원뿐이다. 캠페인 건수는 등급을 올려서 늘린다.
-      if (body?.kind !== "selected") return fail(400, "캠페인 건수는 추가로 살 수 없어요. 더 필요하면 등급을 올려 주세요.");
-      const kind = "selected" as const;
-      const result = await purchaseAddon(company, kind, Number(body?.units));
-      if (!result.ok) return fail(result.status, result.error);
-      return Response.json({
-        success: true,
-        chargedKrw: result.chargedKrw,
-        record: redactSellerRecord(result.record),
-        ...(await overview(company)),
-      });
+      // 선정 인원 추가 구매는 판매를 종료했다(2026-11 개편). 더 필요하면 등급을 올린다.
+      return fail(400, "선정 인원 추가 구매는 종료됐어요. 더 필요하면 등급을 올리거나 엔터프라이즈로 문의해 주세요.");
     }
 
     return fail(400, "알 수 없는 요청입니다.");

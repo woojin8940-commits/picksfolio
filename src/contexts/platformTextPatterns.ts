@@ -2676,4 +2676,28 @@ export const platformTextPatterns = [
     "source": "^업로드 기간 (.+?)$",
     "replacement": "Upload period $1"
   },
+  {
+    "source": "^브랜드 멤버십은 라이트\\(월 (.+?)원 · 선정 인플루언서 15명\\)와 그로스\\(월 (.+?)원 · 선정 인플루언서 40명 · 직원 좌석 1석 무료 제공\\)가 있고, 둘 다 자동 디엠이 포함됩니다\\. 가입일 기준 매월 자동결제되며 언제든 해지할 수 있습니다\\.$",
+    "replacement": "Brand membership comes in Lite (₩$1/month · 15 confirmed influencers) and Growth (₩$2/month · 40 confirmed influencers · 1 free staff seat), both with DM automation. It renews monthly from your sign-up date and you can cancel anytime."
+  },
+  {
+    "source": "^이번 달 남은 선정 (.+?)명 \\(사용 (.+?)명 · 리스트업한 캠페인 (.+?)건\\)$",
+    "replacement": "Confirmed slots left this month: $1 (used $2 · campaigns listed up $3)"
+  },
+  {
+    "source": "^이번 달 남은 선정 한도는 (.+?)명인데, 이 캠페인에서 (.+?)명, 다른 캠페인에서 (.+?)명을 골라 두셨어요\\. 모두 진행이 확정되면 (.+?)명은 한도를 넘어 확정할 수 없습니다\\. 더 필요하면 등급을 올려 주세요\\.$",
+    "replacement": "You have $1 confirmed slots left this month, but you've picked $2 in this campaign and $3 in other campaigns. If all are confirmed, $4 will exceed the limit and can't be confirmed. Need more? Upgrade your tier."
+  },
+  {
+    "source": "^이번 달 남은 선정 한도는 (.+?)명인데 (.+?)명을 골랐어요\\. 모두 진행이 확정되면 (.+?)명은 한도를 넘어 확정할 수 없습니다\\. 더 필요하면 등급을 올려 주세요\\.$",
+    "replacement": "You have $1 confirmed slots left this month but picked $2. If all are confirmed, $3 will exceed the limit and can't be confirmed. Need more? Upgrade your tier."
+  },
+  {
+    "source": "^라이트 · 이번 달 남은 선정 인플루언서 (\\d+)/(\\d+)명$",
+    "replacement": "Lite · Confirmed influencers left this month: $1/$2"
+  },
+  {
+    "source": "^그로스 · 이번 달 남은 선정 인플루언서 (\\d+)/(\\d+)명$",
+    "replacement": "Growth · Confirmed influencers left this month: $1/$2"
+  },
 ] as const;

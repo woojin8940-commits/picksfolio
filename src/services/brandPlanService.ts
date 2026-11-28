@@ -31,7 +31,8 @@ export interface BrandPlanOverview {
   catalog: {
     tiers: { tier: BrandPlanTier; priceKrw: number; includedSeats: number; campaigns: number; selected: number }[];
     seatPriceKrw: number;
-    addons: { selected: { unit: number; priceKrw: number } };
+    /** 판매 종료(2026-11). 예전 응답에만 있다. */
+    addons?: { selected: { unit: number; priceKrw: number } };
   };
 }
 
@@ -58,6 +59,4 @@ export const brandPlanService = {
   overview: () => call<BrandPlanOverview>('overview'),
   upgrade: (tier: BrandPlanTier) => call<BrandPlanOverview & { chargedKrw?: number }>('upgrade', { tier }),
   schedule: (tier: BrandPlanTier) => call<BrandPlanOverview>('schedule', { tier }),
-  addon: (kind: 'selected', units: number) =>
-    call<BrandPlanOverview & { chargedKrw?: number }>('addon', { kind, units }),
 };

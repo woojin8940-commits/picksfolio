@@ -56,8 +56,8 @@ export const BRAND_PLAN_INCLUDED_SEATS: Record<BrandPlanTier, number> = {
  * 공개된 인플루언서 수. 결제 주기마다 다시 채워지고 남은 것은 넘어가지 않는다.
  */
 export const BRAND_PLAN_LIMITS: Record<BrandPlanTier, { campaigns: number; selected: number }> = {
-  brand_campaign: { campaigns: 2, selected: 20 },
-  brand_growth: { campaigns: 5, selected: 50 },
+  brand_campaign: { campaigns: 0, selected: 15 },
+  brand_growth: { campaigns: 0, selected: 40 },
 }
 
 /** 한도 추가 구매. 그 결제 주기 안에서만 쓴다. */

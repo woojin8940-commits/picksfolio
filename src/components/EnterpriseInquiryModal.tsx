@@ -80,7 +80,7 @@ const EnterpriseInquiryModal: React.FC<Props> = ({ open, onClose }) => {
           <div>
             <h2 className="text-lg font-black text-slate-900">엔터프라이즈 문의</h2>
             <p className="text-xs text-slate-500 font-medium mt-1">
-              필요한 캠페인 수와 선정 인원, 직원 좌석을 알려 주시면 담당자가 확인 후 연락드립니다.
+              한 달에 진행할 인플루언서 수와 필요한 직원 좌석을 알려 주시면 담당자가 확인 후 연락드립니다.
             </p>
           </div>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl leading-none px-1" aria-label="닫기">
