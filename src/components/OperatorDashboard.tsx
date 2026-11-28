@@ -32,9 +32,11 @@ import AdminSalesLinks from './admin/AdminSalesLinks';
 import AdminCommerceCampaigns from './admin/AdminCommerceCampaigns';
 import AdminAffiliateTodo from './admin/AdminAffiliateTodo';
 import { isTestProposal } from '../utils/testData';
+import { CAMPAIGN_MENUS_VISIBLE } from '../utils/featureFlags';
 
 /**
- * 운영자 대시보드 — 지금 돌아가는 서비스(캠페인) 중심으로 탭을 묶는다.
+ * 운영자 대시보드 — 지금 돌아가는 서비스 중심으로 탭을 묶는다. 2026-11-29부터는 어필리에이트가
+ * 주 서비스라 캠페인 탭을 숨긴다(CAMPAIGN_MENUS_VISIBLE). 아래 설명은 캠페인을 켰을 때의 묶음이다.
  *
  *   홈     — 지금 처리할 일(크리에이터 승인) · 가입 현황 · 캠페인 예산 · 진행 퍼널 · 1:1 제안
  *   캠페인 — 캠페인 승인 → 인플루언서 리스트업 → 캠페인 관리 (일이 흐르는 순서)
@@ -46,17 +48,16 @@ import { isTestProposal } from '../utils/testData';
  * 남기지 않으므로 정산·매출(마진) 화면과, 내려간 어필리에이트 · 커머스 메뉴는 숨긴다.
  * 화면 코드는 남겨 두었으므로 HIDDEN_TABS 에서 빼면 그대로 다시 보인다.
  */
-const CAMPAIGN_MENUS_HIDDEN = false;
+// 2026-11-29: 의류 어필리에이트에 집중 — 캠페인 탭을 숨기고 어필리에이트 탭을 다시 연다
+// (utils/featureFlags.ts CAMPAIGN_MENUS_VISIBLE 하나로 브랜드 · 인플루언서 화면과 함께 바뀐다).
+const CAMPAIGN_MENUS_HIDDEN = !CAMPAIGN_MENUS_VISIBLE;
 /** 마진 기반 순수익 카드(멤버십 / 캠페인 마진 / AI). 마진이 없는 동안 숨긴다. */
 const REVENUE_CARDS_VISIBLE = false;
-const HIDDEN_TABS = new Set<string>([
-  'commerce',
-  'settlement',
-  'affiliate-store',
-  'affiliate-selections',
-  'affiliate-issues',
-  'affiliate-payouts',
-]);
+const HIDDEN_TABS = new Set<string>(
+  CAMPAIGN_MENUS_HIDDEN
+    ? ['campaigns', 'listup', 'collabs', 'commerce', 'directory', 'settlement']
+    : ['commerce', 'settlement', 'affiliate-store', 'affiliate-selections', 'affiliate-issues', 'affiliate-payouts'],
+);
 
 type OperatorTab =
   | 'overview'
@@ -361,6 +362,8 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
       // 어필리에이트를 숨긴 동안에는 이 묶음이 통째로 빠진다(크리에이터 승인은 모집으로 옮겼다).
       group: '어필리에이트',
       tabs: [
+        // 어필리에이트가 주 서비스인 동안에는 크리에이터 승인이 이 흐름의 1번이다.
+        ...(CAMPAIGN_MENUS_HIDDEN ? [{ key: 'creator-applications' as OperatorTab, label: '1. 크리에이터 명단' }] : []),
         { key: 'affiliate-store', label: '2. 브랜드 입점 신청' },
         { key: 'affiliate-selections', label: '3. 협업 조율', badge: newAffiliateSelections },
         { key: 'affiliate-issues', label: '4. 취소·반품' },
@@ -379,7 +382,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
     {
       group: '모집',
       tabs: [
-        { key: 'creator-applications', label: '크리에이터 승인' },
+        ...(CAMPAIGN_MENUS_HIDDEN ? [] : [{ key: 'creator-applications' as OperatorTab, label: '크리에이터 승인' }]),
         { key: 'influencerdb', label: '인플루언서 DB' },
         { key: 'applicants', label: '인플루언서 지원자' },
         { key: 'brandleads', label: '브랜드 신청자' },
@@ -567,8 +570,8 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
               <AdminAffiliateTodo
                 token={adminToken}
                 refreshKey={refreshKey}
-                keys={['creator-applications']}
-                title="지금 처리할 일"
+                keys={CAMPAIGN_MENUS_HIDDEN ? undefined : ['creator-applications']}
+                title={CAMPAIGN_MENUS_HIDDEN ? undefined : '지금 처리할 일'}
                 onNavigate={(tab) => setActiveTab(tab)}
               />
             )}

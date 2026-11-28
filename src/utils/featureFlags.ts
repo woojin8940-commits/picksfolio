@@ -12,12 +12,20 @@ export const AFFILIATE_STORE_TESTERS = ['dnwlsdnwls', 'inplace'];
 /**
  * 어필리에이트 메뉴를 화면에 보일지.
  *
- * 지금은 캠페인 기능에 집중하려고 브랜드 · 인플루언서 대시보드의 어필리에이트 · MY
- * 어필리에이트 메뉴와 홈의 어필리에이트 소개를 모두 숨긴다(테스트 계정 포함). 서버
- * (store-testers.mts 의 STORE_OPEN)는 그대로 두므로, 이미 생긴 주문 · 환불 · 정산과
- * 구매자 주문 내역은 계속 동작한다. 다시 열 때는 이 값만 true 로 바꾼다.
+ * 브랜드 · 인플루언서 대시보드의 어필리에이트 · MY 어필리에이트 메뉴와 홈의 어필리에이트
+ * 소개. 서버(store-testers.mts 의 STORE_OPEN)는 이 값과 상관없이 돌아가므로, 꺼도 이미 생긴
+ * 주문 · 환불 · 정산과 구매자 주문 내역은 계속 동작한다.
  */
-export const AFFILIATE_MENUS_VISIBLE = false;
+export const AFFILIATE_MENUS_VISIBLE = true;
+
+/**
+ * 캠페인(리스트업) 메뉴를 화면에 보일지.
+ *
+ * 2026-11-29: 의류 어필리에이트에 집중하려고 캠페인 방식을 숨긴다 — 브랜드 캠페인 메뉴 ·
+ * 대시보드 캠페인 카드 · 팀원 관리, 인플루언서 MY 캠페인, 운영 콘솔 캠페인 탭. 캠페인 이력은
+ * 어필리에이트 이력을 보여 준다. 화면 · 서버 코드는 남겨 두었으므로 true 로 바꾸면 그대로 돌아온다.
+ */
+export const CAMPAIGN_MENUS_VISIBLE = false;
 
 /** 구매자 주문 내역 링크(개인 페이지 바닥). 메뉴를 숨겨도 이미 산 사람은 주문을 확인해야 한다. */
 export function canSeeAffiliateOrders(username: string | null | undefined): boolean {

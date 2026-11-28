@@ -42,7 +42,7 @@ const OpenScheduleManagement = lazyWithRetry(() => import('./components/OpenSche
 const UserCampaignBrowse = lazyWithRetry(() => import('./components/UserCampaignBrowse'));
 const CreatorCampaignCollabs = lazyWithRetry(() => import('./components/CreatorCampaignCollabs'));
 // 어필리에이트 스토어(ZVZO 방식) 인플루언서 화면. 공개 여부는 utils/featureFlags.ts 에서 정한다.
-import { AFFILIATE_MENUS_VISIBLE, canSeeAffiliateStore } from './utils/featureFlags';
+import { AFFILIATE_MENUS_VISIBLE, CAMPAIGN_MENUS_VISIBLE, canSeeAffiliateStore } from './utils/featureFlags';
 const CreatorAffiliateStore = lazyWithRetry(() => import('./components/affiliateStore/CreatorAffiliateStore'));
 const MembershipPlan = lazyWithRetry(() => import('./components/MembershipPlan'));
 const OperatorLogin = lazyWithRetry(() => import('./components/OperatorLogin'));
@@ -342,6 +342,10 @@ const App: React.FC = () => {
   useEffect(() => {
     if ((subView === 'affiliate-store' || subView === 'my-affiliate') && !canSeeAffiliateStore(userNameRef.current)) {
       applySubView('dashboard');
+    }
+    // 캠페인 방식을 숨긴 동안에는 MY 캠페인 · 캠페인 화면에도 머물지 않는다.
+    if (!CAMPAIGN_MENUS_VISIBLE && (subView === 'my-collabs' || subView === 'campaigns')) {
+      applySubView(canSeeAffiliateStore(userNameRef.current) ? 'my-affiliate' : 'dashboard');
     }
   }, [subView, applySubView]);
   /** 협업 현황에서 눌러 들어온 캠페인 협업 id. 캠페인 협업 화면이 이것을 펼친다. */
@@ -2299,8 +2303,8 @@ const App: React.FC = () => {
         onNavigateCalendar={() => setSubView('calendar')}
         onNavigateOpenSchedule={() => setSubView('open-schedule')}
         onNavigateMembership={() => setSubView('membership')}
-        onNavigateCampaigns={() => setSubView('campaigns')}
-        onNavigateMyCollabs={() => setSubView('my-collabs')}
+        onNavigateCampaigns={CAMPAIGN_MENUS_VISIBLE ? () => setSubView('campaigns') : undefined}
+        onNavigateMyCollabs={CAMPAIGN_MENUS_VISIBLE ? () => setSubView('my-collabs') : undefined}
         onNavigateAffiliateStore={canSeeAffiliateStore(userName) ? () => { setAffiliateTab(''); setSubView('affiliate-store'); } : undefined}
         onNavigateMyAffiliate={canSeeAffiliateStore(userName) ? () => { setAffiliateTab(''); setSubView('my-affiliate'); } : undefined}
       >
