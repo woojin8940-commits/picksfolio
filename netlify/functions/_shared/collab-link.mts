@@ -147,17 +147,43 @@ export async function rotateStageLink(db: any, collabId: string, campaignId: str
  * 단계로 남아 있으면 아무도 누르지 않는 확인 때문에 배송부터 막힌다. 배송이 없는 캠페인
  * (앱 · 서비스 계정, 현장 방문)은 배송 단계도 건너뛴다.
  */
-export async function prepareSelfManagedStages(db: any, collabId: string, productProvide: unknown) {
+export async function prepareSelfManagedStages(db: any, collabId: string, campaign: any) {
   await db.sql`
     UPDATE collab_stages SET status = 'done', completed_at = COALESCE(completed_at, NOW()), updated_at = NOW()
     WHERE collab_id = ${collabId} AND stage_key = 'guide' AND status NOT IN ('done', 'skipped')
   `;
-  if (["app", "visit"].includes(String(productProvide || ""))) {
+  const noShipping =
+    campaign?.shipping_required === false || ["app", "visit"].includes(String(campaign?.product_provide || ""));
+  if (noShipping) {
     await db.sql`
       UPDATE collab_stages SET status = 'skipped', updated_at = NOW()
       WHERE collab_id = ${collabId} AND stage_key = 'shipping' AND status IN ('pending', 'active')
     `;
   }
+  await openFirstPendingStage(db, collabId);
+}
+
+/**
+ * 배송 없음 — 이 협업의 배송 단계를 건너뛰고 다음 단계(기획안)를 연다. 이미 발송까지 끝난
+ * 배송은 건드리지 않는다. 배송 링크는 막는다. 건너뛰었으면 true.
+ */
+export async function skipShippingStage(db: any, collabId: string): Promise<boolean> {
+  const skipped = (await db.sql`
+    UPDATE collab_stages SET status = 'skipped', updated_at = NOW()
+    WHERE collab_id = ${collabId} AND stage_key = 'shipping' AND status IN ('pending', 'active', 'submitted', 'revision')
+    RETURNING id
+  `) as any[];
+  if (!skipped[0]) return false;
+  await db.sql`
+    UPDATE collab_stage_links SET revoked_at = NOW()
+    WHERE collab_id = ${collabId} AND stage = 'shipping' AND revoked_at IS NULL
+  `;
+  await openFirstPendingStage(db, collabId);
+  return true;
+}
+
+/** 열린 단계가 없으면 가장 앞의 대기 단계를 열고, 협업의 현재 단계를 맞춘다. 다 끝났으면 협업 완료. */
+async function openFirstPendingStage(db: any, collabId: string) {
   await db.sql`
     UPDATE collab_stages target
     SET status = 'active', started_at = COALESCE(started_at, NOW()), updated_at = NOW()
@@ -180,5 +206,11 @@ export async function prepareSelfManagedStages(db: any, collabId: string, produc
       ORDER BY seq ASC LIMIT 1
     ) o
     WHERE cc.id = ${collabId}
+  `;
+  await db.sql`
+    UPDATE campaign_collabs
+    SET status = 'completed', completed_at = COALESCE(completed_at, NOW()), current_stage_key = '', updated_at = NOW()
+    WHERE id = ${collabId} AND status = 'in_progress'
+      AND NOT EXISTS (SELECT 1 FROM collab_stages WHERE collab_id = ${collabId} AND status NOT IN ('done', 'skipped'))
   `;
 }

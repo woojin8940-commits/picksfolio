@@ -191,7 +191,7 @@ export default async (req: Request) => {
           WHERE id = ${existing[0].id}
         `;
         await db.sql`UPDATE collab_terms SET fee = ${fee}, updated_at = NOW() WHERE collab_id = ${existing[0].id}`;
-        await prepareSelfManagedStages(db, String(existing[0].id), campaign.product_provide);
+        await prepareSelfManagedStages(db, String(existing[0].id), campaign);
         await ensureStageLinks(db, String(existing[0].id), campaignId, auth.username);
         return json({ success: true, collabId: existing[0].id, handle, member: !isExternalCreator(creatorUsername) });
       }
@@ -232,7 +232,7 @@ export default async (req: Request) => {
             influencer_name = ${influencerName}, manager_username = '', updated_at = NOW()
         WHERE id = ${collab.id}
       `;
-      await prepareSelfManagedStages(db, collab.id, campaign.product_provide);
+      await prepareSelfManagedStages(db, collab.id, campaign);
       await ensureStageLinks(db, collab.id, campaignId, auth.username);
       await logCollabEvent(db, {
         collabId: collab.id,

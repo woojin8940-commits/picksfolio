@@ -461,7 +461,10 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
   // 협찬형 협업에는 정산할 것이 없다. 브랜드에게도 확인 뒤에는 열리지만, 그 안에는
   // 인플루언서 지급 진행 대신 이 협업의 정산금과 입금 접수 여부만 적힌다.
   // 직접 운영하는 협업은 브랜드가 인플루언서에게 직접 보내고 보드에서 "지급 완료"만 누른다 — 서류 칸이 없다.
-  const shownStates = states.filter(s => s.key !== 'settlement' || (settlementOpen && collab.selfManaged !== true));
+  const shownStates = states
+    .filter(s => s.key !== 'settlement' || (settlementOpen && collab.selfManaged !== true))
+    // 배송 없음으로 건너뛴 배송 단계는 그리지 않는다.
+    .filter(s => s.key !== 'shipping' || String(stageOf('shipping')?.status || '') !== 'skipped');
   const visibleStates = solo ? shownStates.filter(s => s.key === soloStep) : shownStates;
 
   const [busy, setBusy] = useState(false);
@@ -2452,6 +2455,17 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
             {isOpen && (
               <div className="px-4 pt-2 pb-4">
                 {renderStep(s.key)}
+                {/* 제품을 보내지 않는 협업: 배송을 건너뛰고 기획안부터. */}
+                {selfRun && s.key === 'shipping' && !s.done && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void act('skip_shipping', {}, '배송 없이 기획안부터 진행해요.')}
+                    className="mt-3 w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-black text-slate-600 hover:border-slate-400 disabled:opacity-50"
+                  >
+                    배송 없음 — 건너뛰고 기획안부터
+                  </button>
+                )}
                 {/* 직접 운영하는 협업은 브랜드가 마감을 바로 바꾼다(횟수 제한 없음). */}
                 {selfRun && stage && !s.done && ['plan', 'video', 'upload'].includes(s.key) && (
                   <DueChanger
