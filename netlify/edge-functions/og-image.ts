@@ -23,6 +23,8 @@ const RESERVED_PATHS = new Set([
   'assets', 'vendor', 'robots.txt', 'sitemap.xml',
   // 어필리에이트 스토어 구매자 마이페이지(/my/orders …)
   'my', 'shop',
+  // 단계 링크 미리보기 이미지(/og/stage-*.png)
+  'og',
 ])
 
 export default async (req: Request, context: Context) => {
@@ -32,6 +34,11 @@ export default async (req: Request, context: Context) => {
   // 메인 홈(/)은 검색 크롤러에게만 읽을 수 있는 본문을 채워 준다(아래 renderHomeForCrawler).
   if (url.pathname === '/') {
     return isCrawler(req) ? renderHomeForCrawler(context, url) : undefined
+  }
+
+  // 단계별 입력 링크(/w/<토큰>)는 카톡 등으로 보낼 때 그 단계 이미지 · 제목으로 미리보기를 만든다.
+  if (url.pathname.startsWith('/w/')) {
+    return isCrawler(req) ? renderStageLinkForCrawler(context, url) : undefined
   }
 
   // Skip non-user routes, static assets, and API calls
@@ -326,6 +333,53 @@ function resolveUrl(imageUrl: string, origin: string): string {
     return `${origin}${imageUrl}`
   }
   return `${origin}/${imageUrl}`
+}
+
+const STAGE_OG: Record<string, { title: string; description: string; image: string }> = {
+  shipping: { title: '배송 정보 입력', description: '링크를 눌러 받으실 주소를 입력해 주세요.', image: '/og/stage-shipping.png' },
+  plan: { title: '기획안 제출', description: '링크를 눌러 장면별 기획안을 적어 제출해 주세요.', image: '/og/stage-plan.png' },
+  video: { title: '영상 초안 제출', description: '링크를 눌러 촬영한 초안 영상을 올려 주세요.', image: '/og/stage-video.png' },
+  upload: { title: '업로드 정보 입력', description: '링크를 눌러 게시물 링크와 파트너십 코드를 입력해 주세요.', image: '/og/stage-upload.png' },
+}
+
+/**
+ * 단계 링크 미리보기. 토큰으로 단계와 캠페인 이름만 읽는다(연락처 · 주소 같은 내용은 싣지 않는다).
+ * 읽지 못하면 아무것도 바꾸지 않고 기본 미리보기로 둔다.
+ */
+async function renderStageLinkForCrawler(context: Context, url: URL) {
+  try {
+    const token = url.pathname.split('/')[2] || ''
+    if (!token) return
+    const res = await fetch(new URL(`/api/collab-link?t=${encodeURIComponent(token)}`, url.origin).toString())
+    if (!res.ok) return
+    const data = (await res.json()) as { stage?: string; campaign?: { title?: string; brandName?: string } }
+    const og = STAGE_OG[String(data.stage || '')]
+    if (!og) return
+    const campaign = String(data.campaign?.title || '').trim()
+    const title = campaign ? `${og.title} · ${campaign}` : og.title
+    const image = `${url.origin}${og.image}?v=1`
+
+    const response = await context.next()
+    const html = await response.text()
+    const updated = html
+      .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${escapeAttr(og.description)}" />`)
+      .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/, `<meta property="og:title" content="${escapeAttr(title)}" />`)
+      .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/, `<meta property="og:description" content="${escapeAttr(og.description)}" />`)
+      .replace(/<meta property="og:image" content="[^"]*"\s*\/?>/, `<meta property="og:image" content="${escapeAttr(image)}" />`)
+      .replace(/<meta property="og:url" content="[^"]*"\s*\/?>/, `<meta property="og:url" content="${escapeAttr(url.origin + url.pathname)}" />`)
+      .replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/, `<meta name="twitter:title" content="${escapeAttr(title)}" />`)
+      .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/, `<meta name="twitter:description" content="${escapeAttr(og.description)}" />`)
+      .replace(/<meta name="twitter:image" content="[^"]*"\s*\/?>/, `<meta name="twitter:image" content="${escapeAttr(image)}" />`)
+      .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)
+      .replace(STATIC_ROOT, '<div id="root"></div>')
+      .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/, '')
+    const headers = new Headers(response.headers)
+    headers.set('Cache-Control', 'no-cache, no-store, must-revalidate')
+    headers.delete('content-length')
+    return new Response(updated, { status: response.status, headers })
+  } catch {
+    return
+  }
 }
 
 export const config: Config = {

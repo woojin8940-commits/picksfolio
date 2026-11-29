@@ -7862,4 +7862,5 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "장면 1의 장면 설명을 적어 주세요.": "Please describe scene 1.",
   "장면 설명 *": "Scene description *",
   "장면 설명": "Scene description",
+  "수정해서 다시 제출": "Revise and resubmit",
 };

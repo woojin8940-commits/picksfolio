@@ -513,7 +513,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                     </div>
                     <div>
                       <label className={LABEL}>장면 설명 *</label>
-                      <textarea value={sc.shot} onChange={(e) => setScene(i, { shot: e.target.value.slice(0, 1000) })} rows={2} className={INPUT} placeholder="어떤 장면을 찍는지 적어 주세요" />
+                      <textarea value={sc.shot} onChange={(e) => setScene(i, { shot: e.target.value.slice(0, 1000) })} rows={2} className={INPUT} />
                     </div>
                     <div>
                       <label className={LABEL}>자막 (선택)</label>
@@ -565,7 +565,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                 disabled={busy || progress !== null}
                 className="w-full py-3 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50"
               >
-                {busy ? '저장 중...' : step.status === 'revision' ? '고쳐서 다시 내기' : stage === 'shipping' ? '배송지 저장' : '내기'}
+                {busy ? '저장 중...' : step.status === 'revision' ? '수정해서 다시 제출' : stage === 'shipping' ? '배송지 저장' : '제출'}
               </button>
             )}
           </div>
