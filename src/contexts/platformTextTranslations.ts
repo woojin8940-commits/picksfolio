@@ -7822,4 +7822,7 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "배송 정보 엑셀 다운로드 (": "Download shipping info (",
   "입력 완료": "Submitted",
   "입력 전": "Not yet",
+  "캠페인을 구분할 브랜드명 · 제품명 · 카테고리만 적으면 돼요. 촬영 방향이나 필수 문구는 콘텐츠 가이드 파일로 올려 두면 진행 화면과 모든 단계 링크에 함께 보여요.": "Just enter the brand, product name and category to identify the campaign. Upload shooting directions or required copy as a content guide file and it shows on the progress screen and every stage link.",
+  "파일 더 올리기": "Add more files",
+  "PDF · 이미지 · 선택 사항이에요. 나중에 진행사항에서 올려도 돼요.": "PDF · images · optional. You can also upload later from Progress.",
 };
