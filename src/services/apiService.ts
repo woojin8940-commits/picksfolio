@@ -2471,7 +2471,7 @@ export const apiService = {
    * 자격과 당사자 계정을 겹쳐 가진 사람이 있어서, 알려주지 않으면 서버가 역할을
    * 잘못 골라 브랜드에게 지급 단가가 보이거나 담당자 콘솔이 브랜드 화면으로 나온다.
    */
-  async getCollabDetail(collabId: string, token?: string, role?: CollabViewerRole): Promise<any> {
+  async getCollabDetail(collabId: string, token?: string, role?: CollabViewerRole, attempt = 0): Promise<any> {
     try {
       const path = `/api/collab-workflow/${encodeURIComponent(collabId)}${role ? `?role=${role}` : ''}`;
       const res = token
@@ -2485,7 +2485,9 @@ export const apiService = {
       return json;
     } catch (e) {
       console.error('[API] Failed to get collab detail:', e);
-      return { error: '네트워크 오류' };
+      // 연결이 잠깐 끊기거나 서버가 막 깨어날 때 한 번 끊기는 일이 있다. 한 번은 조용히 다시 묻는다.
+      if (attempt < 1) return this.getCollabDetail(collabId, token, role, attempt + 1);
+      return { error: '진행 정보를 불러오지 못했어요. 다시 시도해 주세요.' };
     }
   },
 

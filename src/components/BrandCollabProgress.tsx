@@ -1064,7 +1064,20 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
             {detailLoading ? (
               <p className="text-xs text-slate-400 font-bold text-center py-6">불러오는 중...</p>
             ) : !detail ? (
-              <p className="text-xs text-slate-400 font-bold text-center py-6">정보를 불러오지 못했습니다.</p>
+              <div className="text-center py-6">
+                <p className="text-xs text-slate-400 font-bold">정보를 불러오지 못했습니다.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!openId) return;
+                    setDetailLoading(true);
+                    void refreshDetail(openId).finally(() => setDetailLoading(false));
+                  }}
+                  className="mt-2 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-black text-slate-600 hover:border-slate-400"
+                >
+                  다시 불러오기
+                </button>
+              </div>
             ) : (
               <div className="space-y-3">
                 {/* 인플루언서 연락처는 담당자 화면에만 온다. 브랜드 화면에는 담당자가 연락을 맡는다는 안내만. */}
