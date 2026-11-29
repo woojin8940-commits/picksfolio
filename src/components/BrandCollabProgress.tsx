@@ -1264,8 +1264,9 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
             {addressCount > 0 && (
               <button
                 onClick={downloadAddresses}
-                className="ml-auto px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-black text-slate-700 transition-colors flex-shrink-0"
+                className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition-colors flex-shrink-0"
               >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
                 배송 정보 엑셀 다운로드 ({addressCount}명)
               </button>
             )}
