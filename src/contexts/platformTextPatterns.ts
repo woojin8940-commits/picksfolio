@@ -2824,4 +2824,8 @@ export const platformTextPatterns = [
     "source": "^@(.+?) 님이 목록에 두 번 들어 있어요\\.$",
     "replacement": "@$1 appears twice in the list."
   },
+  {
+    "source": "^@(.+?) 님을 삭제했어요\\.$",
+    "replacement": "Deleted @$1."
+  },
 ] as const;

@@ -333,11 +333,11 @@ export default async (req: Request, context?: Context) => {
       if (!row?.campaign_id) return json({ error: "협업을 찾을 수 없어요." }, 404);
       const owned = await loadOwnedCampaign(req, db, String(row.campaign_id));
       if ("error" in owned) return owned.error;
-      if (row.self_managed !== true) return json({ error: "직접 추가한 인플루언서만 뺄 수 있어요." }, 403);
+      if (row.self_managed !== true) return json({ error: "직접 추가한 인플루언서만 삭제할 수 있어요." }, 403);
       if (row.status === "cancelled") return json({ success: true });
       await db.sql`
         UPDATE campaign_collabs
-        SET status = 'cancelled', cancelled_at = NOW(), cancel_reason = '브랜드가 캠페인에서 뺌',
+        SET status = 'cancelled', cancelled_at = NOW(), cancel_reason = '브랜드가 캠페인에서 삭제',
             cancelled_by = ${owned.auth.username}, updated_at = NOW()
         WHERE id = ${collabId}
       `;
@@ -346,7 +346,7 @@ export default async (req: Request, context?: Context) => {
         type: "collab_cancelled",
         actorRole: "brand",
         actorUsername: owned.auth.username,
-        summary: "캠페인에서 뺌",
+        summary: "캠페인에서 삭제",
         payload: {},
       });
       return json({ success: true });
