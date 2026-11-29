@@ -309,8 +309,17 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                       </span>
                     ) : row.lookupStatus === 'not_professional' ? (
                       <span className="text-slate-400">개인 계정이라 팔로워를 불러올 수 없어요</span>
-                    ) : row.lookupStatus === 'unavailable' ? (
-                      <span className="text-slate-400">프로필을 아직 불러오지 못했어요</span>
+                    ) : String(row.lookupStatus || '').startsWith('unavailable') ? (
+                      <span
+                        className="text-slate-400"
+                        title={
+                          row.lookupStatus === 'unavailable:no_link' ? '조회용 메타 연동이 없거나 만료됐어요'
+                            : row.lookupStatus === 'unavailable:no_ig_account' ? '조회용 연동에 인스타 비즈니스 계정이 연결된 페이지가 없어요'
+                            : '메타 응답 오류'
+                        }
+                      >
+                        프로필을 아직 불러오지 못했어요
+                      </span>
                     ) : (
                       <span className="text-slate-300">프로필 불러오는 중</span>
                     )}
