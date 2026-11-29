@@ -8,6 +8,8 @@ import { authHeaders, apiService } from '../services/apiService';
 import { COLLAB_SETTLEMENT_STEP_ENABLED } from '../utils/collabNextAction';
 import { externalLinkProps } from '../utils/externalLink';
 import CampaignListupBoard from './collab/CampaignListupBoard';
+import CampaignInfluencerAdder from './collab/CampaignInfluencerAdder';
+import { CAMPAIGN_TOOL_MODE } from '../utils/featureFlags';
 import CampaignGuidelineEditor, { parseGuidelineFiles } from './collab/CampaignGuidelineEditor';
 import InfluencerCandidateCard, { candidateSortValues } from './collab/InfluencerCandidateCard';
 import {
@@ -1341,7 +1343,17 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                   공동구매는 지원과 명단이 함께 온다.
                   제품 협찬형에는 리스트업이 없다(지원자만 받는다). 빈 명단을 띄워 두면
                   "담당자가 아직 안 올려 줬나"로 읽혀 오지 않을 명단을 기다리게 된다. */}
-              {mode.managerListup && (
+              {/* 도구 모드: 브랜드가 인스타 프로필 링크로 인플루언서를 직접 추가한다(리스트업 · 엑셀 없음). */}
+              {CAMPAIGN_TOOL_MODE && (
+                <CampaignInfluencerAdder
+                  key={`adder-${selectedCampaign.id}`}
+                  campaignId={selectedCampaign.id}
+                  businessUsername={selectedCampaign.business_username || ''}
+                  onNotify={notify}
+                  onOpenProgress={mode.hasWorkroom ? () => setDetailTab('progress') : undefined}
+                />
+              )}
+              {mode.managerListup && !CAMPAIGN_TOOL_MODE && (
                 <CampaignListupBoard
                   key={selectedCampaign.id}
                   campaignId={selectedCampaign.id}

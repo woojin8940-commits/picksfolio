@@ -56,6 +56,32 @@ import {
 
 type BoardRole = 'influencer' | 'brand' | 'manager';
 
+/** 마감일 바꾸기 한 줄. 날짜를 고르고 '변경'을 누른다. */
+const DueChanger: React.FC<{ current: string; busy: boolean; onChange: (nextDue: string) => Promise<boolean> }> = ({ current, busy, onChange }) => {
+  const [value, setValue] = React.useState(current.slice(0, 10));
+  React.useEffect(() => { setValue(current.slice(0, 10)); }, [current]);
+  const changed = /^\d{4}-\d{2}-\d{2}$/.test(value) && value !== current.slice(0, 10);
+  return (
+    <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2">
+      <span className="text-[11px] font-black text-slate-500 whitespace-nowrap">마감일</span>
+      <input
+        type="date"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        className="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-800"
+      />
+      <button
+        type="button"
+        disabled={!changed || busy}
+        onClick={() => void onChange(value)}
+        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-black disabled:opacity-40 whitespace-nowrap"
+      >
+        변경
+      </button>
+    </div>
+  );
+};
+
 type Props = {
   collabId: string;
   role: BoardRole;
@@ -209,6 +235,8 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
    */
   const brandReceived = Boolean(brandSettlement?.received);
   const collab = detail?.collab || {};
+  /** 브랜드가 인스타 링크로 직접 추가 · 운영하는 협업(도구 모드). 마감일을 브랜드가 바로 바꾼다. */
+  const selfRun = role === 'brand' && collab.selfManaged === true;
   const isInfluencer = role === 'influencer';
   const isBrandSide = role === 'brand' || role === 'manager';
   /** 정산 지급은 담당자만 한다. 브랜드는 같은 칸을 읽기만 한다. */
@@ -432,7 +460,8 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
   // "신분증 사본" 줄이 보이면 무엇에 쓰는 서류인지 알 수 없고, 보수가 없는
   // 협찬형 협업에는 정산할 것이 없다. 브랜드에게도 확인 뒤에는 열리지만, 그 안에는
   // 인플루언서 지급 진행 대신 이 협업의 정산금과 입금 접수 여부만 적힌다.
-  const shownStates = states.filter(s => s.key !== 'settlement' || settlementOpen);
+  // 직접 운영하는 협업은 브랜드가 인플루언서에게 직접 보내고 보드에서 "지급 완료"만 누른다 — 서류 칸이 없다.
+  const shownStates = states.filter(s => s.key !== 'settlement' || (settlementOpen && collab.selfManaged !== true));
   const visibleStates = solo ? shownStates.filter(s => s.key === soloStep) : shownStates;
 
   const [busy, setBusy] = useState(false);
@@ -2407,7 +2436,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                   화면에서는 줄마다 다른 기준의 날짜가 서고 단계가 넘어갈 때마다 숫자가
                   바뀌었다 — 어디서 나온 날짜인지 화면이 말해 주지 않는다. 당사자가 지켜야
                   하는 날은 업로드 일정 하나이고, 그것은 목록 카드와 머리줄에 적혀 있다. */}
-              {role === 'manager' && stage?.dueDate && !s.done && !s.submitted && (!isOpen || solo) && (
+              {(role === 'manager' || selfRun) && stage?.dueDate && !s.done && !s.submitted && (!isOpen || solo) && (
                 <span className="text-[10px] font-black text-slate-400 flex-shrink-0">{fmtDate(stage.dueDate)}까지</span>
               )}
               {/* 한 단계만 보고 있을 때는 접을 것이 없다 — 접으면 화면에 아무것도 안 남는다. */}
@@ -2420,7 +2449,19 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                 파란 안내 칸인 경우가 많다("제품을 받을 주소를 입력해 주세요").
                 여백이 없으면 모바일에서 두 파란 칸이 한 덩어리로 붙어 보여, 안내문이
                 머리줄에 눌린 것처럼 읽힌다. */}
-            {isOpen && <div className="px-4 pt-2 pb-4">{renderStep(s.key)}</div>}
+            {isOpen && (
+              <div className="px-4 pt-2 pb-4">
+                {renderStep(s.key)}
+                {/* 직접 운영하는 협업은 브랜드가 마감을 바로 바꾼다(횟수 제한 없음). */}
+                {selfRun && stage && !s.done && ['plan', 'video', 'upload'].includes(s.key) && (
+                  <DueChanger
+                    current={String(stage.dueDate || '')}
+                    busy={busy}
+                    onChange={(nextDue) => act('change_schedule', { stageKey: stage.stageKey, nextDue }, '마감일을 바꿨어요.')}
+                  />
+                )}
+              </div>
+            )}
           </div>
         );
       })}

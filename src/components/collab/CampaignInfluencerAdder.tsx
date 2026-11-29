@@ -1,0 +1,258 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { authHeaders } from '../../services/apiService';
+import { digitsOnly, formatKoreanWon, formatNumberWithCommas } from '../../utils/formatters';
+
+/**
+ * 캠페인 인플루언서 추가(도구 모드).
+ *
+ * 브랜드 · 대행사가 함께할 인플루언서의 인스타그램 프로필 링크를 넣어 바로 추가한다. 인플루언서는
+ * 픽스폴리오에 가입하지 않아도 된다 — 진행 단계는 단계별 입력 링크로 받는다. 같은 인스타 아이디로
+ * 연동한 회원이 있으면 그 계정과 이어 준다(회원 배지).
+ *
+ * 리스트업 · 엑셀 업로드 · 선정 한도는 없다. 추가하면 진행사항 탭에 진행 보드가 생긴다.
+ */
+
+type Row = {
+  collabId: string;
+  handle: string;
+  profileUrl: string;
+  member: boolean;
+  profileImage: string;
+  fee: number;
+  currentStage: string;
+  uploaded: boolean;
+};
+
+interface Props {
+  campaignId: string;
+  businessUsername: string;
+  onNotify: (message: string, type?: 'success' | 'error') => void;
+  onOpenProgress?: () => void;
+}
+
+const STAGE_LABEL: Record<string, string> = {
+  guide: '가이드 전달',
+  shipping: '제품 배송',
+  plan: '기획안',
+  video: '영상 초안',
+  upload: '업로드',
+};
+
+const stageText = (row: Row) => {
+  if (row.uploaded && !row.currentStage) return '업로드 완료';
+  if (!row.currentStage) return '진행 완료';
+  return `${STAGE_LABEL[row.currentStage] || '진행'} 단계`;
+};
+
+const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername, onNotify, onOpenProgress }) => {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [profileUrl, setProfileUrl] = useState('');
+  const [fee, setFee] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState('');
+  const [confirmRemove, setConfirmRemove] = useState('');
+
+  const headers = useCallback(
+    (extra: Record<string, string> = {}) => authHeaders(extra, { account: businessUsername }),
+    [businessUsername],
+  );
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/campaign-influencers?campaignId=${encodeURIComponent(campaignId)}`, {
+        headers: await headers(),
+        cache: 'no-store',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || '');
+      setRows(Array.isArray(json.influencers) ? json.influencers : []);
+      setError('');
+    } catch (e) {
+      setError((e as Error)?.message || '인플루언서 목록을 불러오지 못했어요.');
+    } finally {
+      setLoading(false);
+    }
+  }, [campaignId, headers]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (adding) return;
+    if (!profileUrl.trim()) {
+      onNotify('인스타그램 프로필 링크를 넣어 주세요.', 'error');
+      return;
+    }
+    setAdding(true);
+    try {
+      const res = await fetch('/api/campaign-influencers', {
+        method: 'POST',
+        headers: await headers({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ campaignId, profileUrl: profileUrl.trim(), fee: Number(digitsOnly(fee) || 0) }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        onNotify(json?.error || '추가하지 못했어요.', 'error');
+        return;
+      }
+      onNotify(`@${json.handle} 님을 추가했어요.`);
+      setProfileUrl('');
+      setFee('');
+      await load();
+    } catch {
+      onNotify('추가하지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const remove = async (row: Row) => {
+    if (confirmRemove !== row.collabId) {
+      setConfirmRemove(row.collabId);
+      return;
+    }
+    setRemoving(row.collabId);
+    try {
+      const res = await fetch(`/api/campaign-influencers?collabId=${encodeURIComponent(row.collabId)}`, {
+        method: 'DELETE',
+        headers: await headers(),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        onNotify(json?.error || '빼지 못했어요.', 'error');
+        return;
+      }
+      onNotify(`@${row.handle} 님을 캠페인에서 뺐어요.`);
+      setRows((prev) => prev.filter((r) => r.collabId !== row.collabId));
+    } catch {
+      onNotify('빼지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
+    } finally {
+      setRemoving('');
+      setConfirmRemove('');
+    }
+  };
+
+  const totalFee = rows.reduce((sum, r) => sum + (r.fee || 0), 0);
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-100 p-5 md:p-6 shadow-sm">
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 className="text-lg font-black text-slate-900">{`인플루언서 ${rows.length}명`}</h3>
+          <p className="text-xs text-slate-500 font-medium mt-1">
+            함께할 인플루언서의 인스타그램 프로필 링크를 넣어 주세요. 픽스폴리오에 가입하지 않아도 진행할 수 있어요.
+          </p>
+        </div>
+        {totalFee > 0 && (
+          <div className="text-right shrink-0">
+            <p className="text-[10px] font-black text-slate-400">광고비 합계</p>
+            <p className="text-sm font-black text-slate-900">{formatKoreanWon(totalFee)}</p>
+          </div>
+        )}
+      </div>
+
+      <form onSubmit={add} className="flex flex-col sm:flex-row gap-2">
+        <input
+          type="text"
+          inputMode="url"
+          value={profileUrl}
+          onChange={(e) => setProfileUrl(e.target.value.slice(0, 300))}
+          placeholder="https://www.instagram.com/아이디/"
+          aria-label="인스타그램 프로필 링크"
+          className="flex-1 min-w-0 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+        />
+        <div className="flex gap-2">
+          <div className="relative flex-1 sm:w-40 sm:flex-none">
+            <input
+              type="text"
+              inputMode="numeric"
+              value={fee}
+              onChange={(e) => setFee(formatNumberWithCommas(digitsOnly(e.target.value).slice(0, 10)))}
+              placeholder="광고비(선택)"
+              aria-label="광고비"
+              className="w-full border border-slate-200 rounded-xl pl-4 pr-8 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">원</span>
+          </div>
+          <button
+            type="submit"
+            disabled={adding}
+            className="px-5 py-3 rounded-xl bg-slate-900 text-white text-sm font-black whitespace-nowrap disabled:opacity-50"
+          >
+            {adding ? '추가 중...' : '추가'}
+          </button>
+        </div>
+      </form>
+
+      <div className="mt-5">
+        {loading ? (
+          <p className="text-sm text-slate-400 font-bold text-center py-8">불러오는 중...</p>
+        ) : error ? (
+          <div role="alert" className="py-6 text-center text-sm text-red-600">
+            <p>{error}</p>
+            <button type="button" onClick={() => void load()} className="mt-2 font-bold">다시 시도</button>
+          </div>
+        ) : rows.length === 0 ? (
+          <p className="text-sm text-slate-400 font-bold text-center py-8">아직 추가한 인플루언서가 없어요</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {rows.map((row) => (
+              <li key={row.collabId} className="flex items-center gap-3 py-3">
+                {row.profileImage ? (
+                  <img src={row.profileImage} alt="" className="w-9 h-9 rounded-full object-cover bg-slate-100 shrink-0" />
+                ) : (
+                  <span className="w-9 h-9 rounded-full bg-slate-100 shrink-0 flex items-center justify-center text-xs font-black text-slate-400">
+                    {(row.handle || '?').slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <a
+                      href={row.profileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-black text-slate-900 truncate hover:text-blue-600"
+                    >
+                      {`@${row.handle}`}
+                    </a>
+                    {row.member && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[10px] font-black shrink-0">회원</span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-400 font-bold mt-0.5">
+                    {`${stageText(row)} · ${row.fee > 0 ? formatKoreanWon(row.fee) : '광고비 미정'}`}
+                  </p>
+                </div>
+                {onOpenProgress && (
+                  <button
+                    type="button"
+                    onClick={onOpenProgress}
+                    className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-black text-slate-600 hover:border-slate-400 whitespace-nowrap"
+                  >
+                    진행 보기
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void remove(row)}
+                  onBlur={() => setConfirmRemove((v) => (v === row.collabId ? '' : v))}
+                  disabled={removing === row.collabId}
+                  className={`px-3 py-2 rounded-lg text-xs font-black whitespace-nowrap disabled:opacity-50 ${
+                    confirmRemove === row.collabId ? 'bg-red-600 text-white' : 'text-slate-400 hover:text-red-600'
+                  }`}
+                >
+                  {confirmRemove === row.collabId ? '한 번 더 누르면 빼요' : '빼기'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default CampaignInfluencerAdder;

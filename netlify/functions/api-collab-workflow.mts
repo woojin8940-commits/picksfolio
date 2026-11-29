@@ -569,6 +569,8 @@ async function payoutFeeOf(db: any, collab: any): Promise<number> {
 }
 
 async function scheduleSettlementFor(db: any, collab: any) {
+  // 브랜드가 직접 운영하는 협업은 픽스폴리오를 거치지 않고 브랜드가 직접 지급한다(mark_paid).
+  if (collab?.self_managed === true) return null;
   const fee = await payoutFeeOf(db, collab);
   if (fee <= 0) return null;
   const uploadDay = await uploadDayOf(db, collab);
@@ -609,7 +611,9 @@ async function scheduleSettlementFor(db: any, collab: any) {
  * (채널 사진 → 픽스폴리오 아바타) 되돌아간다.
  */
 function shapeCreatorChannel(row: any, username: string, fallbackImage = "") {
-  const handle = String(row?.instagram_handle || "");
+  // 가입하지 않은 인플루언서(브랜드가 인스타 링크로 추가)는 'ig:<아이디>' 자리라 채널 줄이 없다.
+  const external = String(username || "").startsWith("ig:") ? String(username).slice(3) : "";
+  const handle = String(row?.instagram_handle || external || "");
   return {
     username,
     instagramHandle: handle,
@@ -1110,6 +1114,9 @@ export default async (req: Request, context: Context) => {
           },
           uploadUrl: row.upload_url || "",
           adCode: row.ad_code || "",
+          selfManaged: row.self_managed === true,
+          instagramHandle: row.instagram_handle || "",
+          paidAt: row.paid_at || null,
           /**
            * 확정 보수. 배송 주소와 같은 칸에 묶여 브랜드·담당자에게만 실려 나갔는데,
            * 이 값은 인플루언서에게 남의 정보가 아니라 자기 보수다. 목록에만 빠져 있어서
@@ -1347,6 +1354,10 @@ export default async (req: Request, context: Context) => {
           businessUsername: collab.business_username,
           creatorUsername: collab.creator_username,
           managerUsername: collab.manager_username,
+          /** 브랜드가 인스타 링크로 직접 추가 · 운영하는 협업. 담당자 일을 브랜드가 한다. */
+          selfManaged: collab.self_managed === true,
+          instagramHandle: collab.instagram_handle || "",
+          paidAt: collab.paid_at || null,
           status: collab.status,
           currentStageKey: collab.current_stage_key,
           templateKey: collab.template_key || template.key,
@@ -1556,6 +1567,8 @@ export default async (req: Request, context: Context) => {
     return jsonError("취소된 협업입니다.", 409);
   }
   const actor = { actorRole: role, actorUsername: caller.username };
+  /** 브랜드가 인스타 링크로 직접 추가한 협업이면 브랜드가 담당자 일(일정 변경 · 취소 · 지급)을 직접 한다. */
+  const runsCollab = role === "manager" || (role === "brand" && collab.self_managed === true);
 
   const stageByKey = async (key: string) => {
     const rows = await db.sql`
@@ -1844,6 +1857,34 @@ export default async (req: Request, context: Context) => {
           summary: `정산 지급일 ${payoutDate} 지정`,
         });
         return Response.json({ success: true, payoutDate });
+      }
+
+      // 브랜드 직접 운영: 지급 완료 ------------------------------------------
+      //
+      // 브랜드가 인플루언서에게 직접 보낸 뒤 버튼 한 번으로 끝낸다. 인플루언서 확인이나
+      // 정산 서류는 받지 않는다 — 돈은 픽스폴리오를 거치지 않는다. 취소하면 다시 미지급.
+      case "mark_paid": {
+        if (collab.self_managed !== true || role !== "brand") {
+          return jsonError("직접 운영하는 협업에서 브랜드가 처리합니다.", 403);
+        }
+        const undo = (body as any).undo === true;
+        if (undo) {
+          await db.sql`UPDATE campaign_collabs SET paid_at = NULL, paid_by = '', updated_at = NOW() WHERE id = ${collabId}`;
+        } else {
+          await db.sql`
+            UPDATE campaign_collabs
+            SET paid_at = COALESCE(paid_at, NOW()), paid_by = ${caller.username}, updated_at = NOW()
+            WHERE id = ${collabId}
+          `;
+        }
+        await logCollabEvent(db, {
+          collabId,
+          type: undo ? "payment_unmarked" : "payment_marked",
+          ...actor,
+          stageKey: "settlement",
+          summary: undo ? "지급 완료 취소" : "지급 완료",
+        });
+        return Response.json({ success: true });
       }
 
       // 담당자: 지급 완료 ---------------------------------------------------
@@ -2816,7 +2857,7 @@ export default async (req: Request, context: Context) => {
 
       // 일정 변경 (협업당 1회) -------------------------------------------
       case "change_schedule": {
-        if (role !== "manager") {
+        if (!runsCollab) {
           return jsonError("일정 변경은 담당자가 확정합니다. 픽스폴리오 카카오톡 채널로 요청해 주세요.", 403);
         }
         const stageKey = String((body as any).stageKey || "").slice(0, 80);
@@ -2828,7 +2869,7 @@ export default async (req: Request, context: Context) => {
         const used = (await db.sql`
           SELECT COUNT(*)::int AS c FROM collab_schedule_changes WHERE collab_id = ${collabId}
         `) as any[];
-        if (Number(used?.[0]?.c || 0) >= 1 && !(body as any).force) {
+        if (collab.self_managed !== true && Number(used?.[0]?.c || 0) >= 1 && !(body as any).force) {
           return jsonError("일정 변경은 협업당 1회까지 가능합니다.", 409);
         }
 
@@ -3001,7 +3042,7 @@ export default async (req: Request, context: Context) => {
 
       // 담당자: 협업 취소 ------------------------------------------------
       case "cancel": {
-        if (role !== "manager") return jsonError("취소는 담당자가 처리합니다.", 403);
+        if (!runsCollab) return jsonError("취소는 담당자가 처리합니다.", 403);
         const reason = String((body as any).reason || "").trim().slice(0, 2000);
         if (!reason) return jsonError("취소 사유를 입력해 주세요.");
         /*

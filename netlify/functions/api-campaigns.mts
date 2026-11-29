@@ -1,3 +1,4 @@
+import { CAMPAIGN_TOOL_MODE } from "./_shared/campaign-tool-mode.mts";
 import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { isRecruitClosed, todayInSeoul, withCampaignLock } from "./_shared/campaign-recruit.mts";
@@ -163,7 +164,7 @@ async function companyUpcoming(db: any, business: string) {
   const collabs = ids.length
     ? ((await db.sql`
         SELECT cc.id, cc.campaign_id, cc.creator_username, cc.status, cc.upload_url, cc.cancelled_at,
-               ct.upload_due, ch.instagram_handle, ch.profile_image,
+               ct.upload_due, COALESCE(NULLIF(cc.instagram_handle, ''), ch.instagram_handle) AS instagram_handle, ch.profile_image,
                -- 인플루언서 단가(브랜드가 내는 광고비). 캠페인 이력 · 정산 화면과 같은 규칙이다
                -- (명단에 적힌 광고비 + 2차 활용비, 명단이 없으면 확정 조건의 금액).
                CASE
@@ -413,10 +414,11 @@ export default async (req: Request) => {
 
       // 담당자 이름 · 연락처는 등록할 때마다 받는다. 화면에서도 막지만 서버에서
       // 한 번 더 본다 — 이 값이 비면 담당자는 다시 "누구에게 전화하나"로 돌아간다.
+      // 도구 모드에서는 픽스폴리오 담당자가 없으니 연락처 · 상품 링크를 받지 않아도 된다.
       const person = contactName(body.contact_person);
       const phone = contactPhone(body.contact_phone);
       const email = contactEmail(body.contact_email);
-      const contactErr = contactError(person, phone, email);
+      const contactErr = CAMPAIGN_TOOL_MODE ? "" : contactError(person, phone, email);
       if (contactErr) return Response.json({ error: contactErr }, { status: 400 });
       const productUrl = optionalHttpUrl(body.product_url);
       if (productUrl === null) {
@@ -424,7 +426,7 @@ export default async (req: Request) => {
       }
       // 새로 등록하는 캠페인은 상품 링크가 필수다. 담당자가 운영 콘솔에서 이 링크로
       // 상품을 확인하고 조건을 조율한다.
-      if (!productUrl) {
+      if (!productUrl && !CAMPAIGN_TOOL_MODE) {
         return Response.json({ error: "제품 URL(상품 링크)을 입력해 주세요." }, { status: 400 });
       }
 
@@ -456,7 +458,7 @@ export default async (req: Request) => {
           ${id}, ${body.business_username}, ${body.type}, ${body.title}, ${body.description || ""},
           ${body.brand_name || ""}, ${body.thumbnail_url || ""}, ${body.category || ""},
           ${body.reward_type || ""}, ${body.reward_amount || ""}, ${body.requirements || ""},
-          ${body.max_applicants || 0}, ${body.start_date || null}, ${body.end_date || null}, 'pending_approval',
+          ${body.max_applicants || 0}, ${body.start_date || null}, ${body.end_date || null}, ${CAMPAIGN_TOOL_MODE ? 'active' : 'pending_approval'},
           ${body.product_name || ""}, ${productUrl}, ${body.upload_channel || ""},
           ${body.content_format || ""}, ${body.video_concept || ""},
           ${body.guideline_url || ""}, ${body.guideline_note || ""},
@@ -482,7 +484,9 @@ export default async (req: Request) => {
           video_due = ${sched.values.video_due ?? ""},
           settle_due = ${sched.values.settle_due ?? ""},
           plan_required = ${sched.values.plan_required ?? true},
-          video_required = ${sched.values.video_required ?? true}
+          video_required = ${sched.values.video_required ?? true},
+          self_managed = ${CAMPAIGN_TOOL_MODE},
+          admin_approved_at = CASE WHEN ${CAMPAIGN_TOOL_MODE} THEN NOW() ELSE admin_approved_at END
         WHERE id = ${id}
       `;
 
@@ -598,7 +602,8 @@ export default async (req: Request) => {
         if (updates[key] === null) return false;
         return String(updates[key]) !== String(c[key] ?? '');
       });
-      const requiresApproval = (materialChanged || workflowChanged) && ['active', 'inactive', 'admin_rejected'].includes(String(c.status));
+      // 도구 모드(브랜드가 직접 운영하는 캠페인)는 고쳐도 다시 승인받지 않는다.
+      const requiresApproval = !CAMPAIGN_TOOL_MODE && c.self_managed !== true && (materialChanged || workflowChanged) && ['active', 'inactive', 'admin_rejected'].includes(String(c.status));
       if (requiresApproval) newStatus = 'pending_approval';
       else if (c.status === 'pending_approval' || c.status === 'admin_rejected') newStatus = c.status;
       if (newStatus === 'active' && updates.status === 'active' && isRecruitClosed({ end_date: updates.end_date ?? c.end_date })) {

@@ -595,7 +595,7 @@ export default async (req: Request, context: Context) => {
     // 빼되 목록에는 남긴다 — "몇 명이 중간에 빠졌는지"도 이력이다.
     const collabRows = (await db.sql`
       SELECT cc.id, cc.campaign_id, cc.creator_username, cc.status, cc.upload_url,
-             cc.ad_code, cc.clean_file_url, cc.clean_file_name,
+             cc.ad_code, cc.clean_file_url, cc.clean_file_name, cc.instagram_handle, cc.paid_at, cc.self_managed,
              cc.confirmed_at, cc.completed_at, cc.cancelled_at, cc.created_at,
              -- 브랜드 화면이므로 금액은 인플루언서 보수가 아니라 브랜드가 내는 광고비다
              -- (_shared/brand-billing.mts 와 같은 규칙). 보수를 실으면 마진이 드러난다.
@@ -755,7 +755,8 @@ export default async (req: Request, context: Context) => {
         return {
           collabId: String(collab.id),
           creatorUsername: creator,
-          instagramHandle: String(channel?.instagram_handle || ""),
+          // 가입하지 않은 인플루언서(브랜드가 인스타 링크로 추가)는 협업 줄에 아이디가 있다.
+          instagramHandle: String(channel?.instagram_handle || collab.instagram_handle || (creator.startsWith("ig:") ? creator.slice(3) : "")),
           status: String(collab.status || ""),
           cancelled,
           uploadUrl,
