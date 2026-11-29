@@ -889,11 +889,6 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
   useCloseOnBack(bulkOpen, () => setBulkOpen(false));
   const pendingShipRows = collabs.filter(c => c.status === 'in_progress' && c.shipping?.filled && c.shipping.status !== 'shipped');
   const pendingShipCount = pendingShipRows.length;
-  const openBulkTracking = () => {
-    setBulkTracking({});
-    setBulkCourierById({});
-    setBulkOpen(true);
-  };
 
   /**
    * 내려받은 배송 정보 엑셀에 택배사 · 송장번호를 적어 다시 올리면 그대로 채운다.
@@ -954,19 +949,6 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
     setBulkCourierById(couriers);
     setBulkOpen(true);
     notify(unmatched ? `${found}명 송장을 불러왔어요. ${unmatched}줄은 맞는 사람이 없어 건너뛰었어요.` : `${found}명 송장을 불러왔어요. 확인하고 저장해 주세요.`);
-  };
-  const pasteTracking = (startIndex: number, text: string) => {
-    const lines = text.split(/\r?\n/).map(v => v.split('\t').pop()!.trim()).filter(Boolean);
-    if (lines.length <= 1) return false;
-    setBulkTracking(prev => {
-      const next = { ...prev };
-      lines.forEach((v, i) => {
-        const row = pendingShipRows[startIndex + i];
-        if (row) next[row.id] = v.slice(0, 80);
-      });
-      return next;
-    });
-    return true;
   };
   const saveBulkTracking = async () => {
     const targets = pendingShipRows.filter(c => (bulkTracking[c.id] || '').trim());
@@ -1172,10 +1154,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
               <div>
                 <p className="text-base font-black text-slate-900">송장 일괄 입력</p>
-                <p className="text-[11px] text-slate-400 font-medium mt-0.5">엑셀에서 송장번호 한 열을 복사해 첫 칸에 붙여 넣으면 아래로 차례대로 들어가요.</p>
-                <button onClick={() => trackingFileRef.current?.click()} disabled={bulkSaving} className="mt-1 text-[11px] font-black text-emerald-700 underline">
-                  송장 적은 엑셀 파일로 올리기
-                </button>
+                <p className="text-[11px] text-slate-400 font-medium mt-0.5">엑셀에서 불러온 송장이에요. 확인하고 저장해 주세요.</p>
               </div>
               <button onClick={() => setBulkOpen(false)} disabled={bulkSaving} className="text-sm font-black text-slate-400 hover:text-slate-700">닫기</button>
             </div>
@@ -1188,7 +1167,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
               </select>
             </div>
             <ul className="flex-1 overflow-y-auto divide-y divide-slate-100">
-              {pendingShipRows.map((c, i) => (
+              {pendingShipRows.filter(c => bulkTracking[c.id] !== undefined).map(c => (
                 <li key={c.id} className="px-5 py-2.5 flex items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-black text-slate-900 truncate">
@@ -1205,9 +1184,6 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                     inputMode="numeric"
                     placeholder="송장번호"
                     onChange={e => setBulkTracking(prev => ({ ...prev, [c.id]: e.target.value.slice(0, 80) }))}
-                    onPaste={e => {
-                      if (pasteTracking(i, e.clipboardData.getData('text'))) e.preventDefault();
-                    }}
                     className="w-44 flex-shrink-0 px-3 py-2 rounded-lg border border-slate-200 text-sm font-bold focus:outline-none focus:border-slate-900"
                   />
                 </li>
@@ -1529,6 +1505,36 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
               보드 전체에서 한 번만 나오고, 카드가 왼쪽에서 오른쪽으로 옮겨 가는 것이 곧
               진행이다. 좁은 화면에서는 가로로 밀어 본다 — 칸을 세로로 접으면 예전의
               "한 사람이 다섯 번 나오는" 화면으로 되돌아간다. */}
+          {/* 배송 도구 — 칸 안에 넣으면 제품 배송 칸만 아래로 밀려 다른 칸과 줄이 어긋난다. 보드 위 한 줄로 둔다. */}
+          {addressCount > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={trackingFileRef}
+                type="file"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                className="hidden"
+                onChange={e => void uploadTrackingFile(e.target.files?.[0])}
+              />
+              <button
+                onClick={downloadAddresses}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-colors"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
+                배송 정보 엑셀 다운로드
+              </button>
+              <button
+                onClick={() => trackingFileRef.current?.click()}
+                disabled={pendingShipCount === 0}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-black transition-colors disabled:opacity-40"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 20V8m0 0l-4 4m4-4l4 4M5 4h14" /></svg>
+                {pendingShipCount > 0 ? `송장 일괄 입력 (${pendingShipCount})` : '모두 발송 완료'}
+              </button>
+              {pendingShipCount > 0 && (
+                <p className="text-[11px] text-slate-500 font-medium">받은 엑셀의 택배사 · 송장번호 칸을 채워 올리면 한 번에 입력돼요.</p>
+              )}
+            </div>
+          )}
           <div className="-mx-1 overflow-x-auto pb-2">
             <div className="flex gap-3 items-start px-1 min-w-max">
               {board.map(({ column, cards, doneCards, reviewCount: colReviewCount }) => (
@@ -1536,39 +1542,6 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                   key={column.key}
                   className="w-[268px] flex-shrink-0 rounded-2xl border border-slate-100 bg-slate-50/80"
                 >
-                  {column.key === 'shipping' && addressCount > 0 && (
-                    <div className="p-2 grid grid-cols-2 gap-1.5 border-b border-slate-100">
-                      <input
-                        ref={trackingFileRef}
-                        type="file"
-                        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                        className="hidden"
-                        onChange={e => void uploadTrackingFile(e.target.files?.[0])}
-                      />
-                      <button
-                        onClick={downloadAddresses}
-                        className="inline-flex items-center justify-center gap-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-colors"
-                      >
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
-                        엑셀 다운로드
-                      </button>
-                      <button
-                        onClick={openBulkTracking}
-                        disabled={pendingShipCount === 0}
-                        className="py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-black transition-colors disabled:opacity-40"
-                      >
-                        {pendingShipCount > 0 ? `송장 일괄 입력 (${pendingShipCount})` : '모두 발송 완료'}
-                      </button>
-                      {pendingShipCount > 0 && (
-                        <button
-                          onClick={() => trackingFileRef.current?.click()}
-                          className="col-span-2 py-2 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-black transition-colors"
-                        >
-                          송장 적은 엑셀 올리기
-                        </button>
-                      )}
-                    </div>
-                  )}
                   <div className="px-3 py-2.5 flex items-center gap-2 border-b border-slate-100">
                     <span className="text-slate-400 flex-shrink-0">{column.icon}</span>
                     <p className="text-sm font-black text-slate-900 flex-shrink-0">{column.title}</p>
