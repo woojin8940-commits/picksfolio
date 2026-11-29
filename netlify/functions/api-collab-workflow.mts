@@ -1268,6 +1268,14 @@ export default async (req: Request, context: Context) => {
       if (role === "brand" || role === "manager") {
         context.waitUntil(refreshStaleChannelImages(db, [norm(collab.creator_username)]).catch(() => 0));
       }
+      // 직접 운영 협업의 단계별 입력 링크(브랜드 · 담당자 화면에서 복사해 보낸다). 다른 조회와 함께 보낸다.
+      const stageLinksP: Promise<any[]> =
+        collab.self_managed === true && (role === "brand" || role === "manager")
+          ? Promise.resolve(db.sql`
+              SELECT stage, token FROM collab_stage_links WHERE collab_id = ${collabId} AND revoked_at IS NULL
+            `)
+          : Promise.resolve([]);
+      stageLinksP.catch(() => {});
       const [stages, deliverables, feedbacks, events, termsRows, scheduleChanges, assets, shippingRows, settlementRows, brandSettlementRows, channelRows, siteRows, listupRows] = await Promise.all([
         loadStages(db, collabId),
         db.sql`SELECT * FROM collab_deliverables WHERE collab_id = ${collabId} ORDER BY created_at ASC` as PromiseLike<any[]>,
@@ -1426,6 +1434,8 @@ export default async (req: Request, context: Context) => {
           cancelledAt: collab.cancelled_at,
           cancelReason: collab.cancel_reason || "",
           progress: progressOf(stages),
+          /** 단계별 입력 링크 토큰 { shipping, plan, video, upload } — 직접 운영 협업 · 브랜드/담당자에게만. */
+          stageLinks: Object.fromEntries(((await stageLinksP) as any[]).map((l) => [String(l.stage), String(l.token)])),
           createdAt: collab.created_at,
         },
         guideline,

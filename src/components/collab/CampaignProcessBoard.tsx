@@ -56,6 +56,37 @@ import {
 
 type BoardRole = 'influencer' | 'brand' | 'manager';
 
+/** 단계 입력 링크 한 줄 — 링크 주소 · 복사 · 열어 보기. */
+const StageLinkRow: React.FC<{ token: string; label: string; onNotify: (m: string, t?: 'success' | 'error') => void }> = ({ token, label, onNotify }) => {
+  const url = `${window.location.origin}/w/${token}`;
+  return (
+    <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50/50 px-3 py-2.5">
+      <p className="text-[11px] font-black text-blue-700">{`${label} 입력 링크`}</p>
+      <p className="text-[11px] text-slate-500 font-medium mt-0.5">인플루언서 · 고객사에게 보내면 가입 없이 이 단계를 입력하고 확인할 수 있어요.</p>
+      <div className="mt-2 flex items-center gap-1.5">
+        <input readOnly value={url} onFocus={(e) => e.target.select()} className="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-slate-600" />
+        <button
+          type="button"
+          onClick={() => {
+            void copyText(url).then((ok) => onNotify(ok ? `${label} 링크를 복사했어요.` : '복사하지 못했어요. 링크를 길게 눌러 복사해 주세요.', ok ? 'success' : 'error'));
+          }}
+          className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-black whitespace-nowrap"
+        >
+          복사
+        </button>
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-600 whitespace-nowrap"
+        >
+          열기
+        </a>
+      </div>
+    </div>
+  );
+};
+
 /** 마감일 바꾸기 한 줄. 날짜를 고르고 '변경'을 누른다. */
 const DueChanger: React.FC<{ current: string; busy: boolean; onChange: (nextDue: string) => Promise<boolean> }> = ({ current, busy, onChange }) => {
   const [value, setValue] = React.useState(current.slice(0, 10));
@@ -2455,6 +2486,14 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
             {isOpen && (
               <div className="px-4 pt-2 pb-4">
                 {renderStep(s.key)}
+                {/* 이 단계의 입력 링크. 인플루언서 · 고객사에게 보내면 가입 없이 이 단계를 채운다. */}
+                {selfRun && collab.stageLinks?.[s.key] && !s.done && (
+                  <StageLinkRow
+                    token={String(collab.stageLinks[s.key])}
+                    label={({ shipping: '배송', plan: '기획안', video: '영상 초안', upload: '업로드' } as Record<string, string>)[s.key] || s.title}
+                    onNotify={onNotify}
+                  />
+                )}
                 {/* 제품을 보내지 않는 협업: 배송을 건너뛰고 기획안부터. */}
                 {selfRun && s.key === 'shipping' && !s.done && (
                   <button

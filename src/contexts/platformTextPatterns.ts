@@ -2828,4 +2828,12 @@ export const platformTextPatterns = [
     "source": "^@(.+?) 님을 삭제했어요\\.$",
     "replacement": "Deleted @$1."
   },
+  {
+    "source": "^(.+?) 입력 링크$",
+    "replacement": "$1 input link"
+  },
+  {
+    "source": "^(.+?) 링크를 복사했어요\\.$",
+    "replacement": "Copied the $1 link."
+  },
 ] as const;
