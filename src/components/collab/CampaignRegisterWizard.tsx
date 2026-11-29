@@ -86,6 +86,7 @@ export interface CampaignBriefDraft {
   video_due?: string;
   settle_due?: string;
   plan_required?: boolean;
+  shipping_required?: boolean;
   video_required?: boolean;
   reward_mode?: string;
   tier_counts?: string;
@@ -311,6 +312,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
     video_due: String(editing?.video_due || '').slice(0, 10),
     settle_due: String(editing?.settle_due || '').slice(0, 10),
     plan_required: editing?.plan_required !== false,
+    shipping_required: editing?.shipping_required !== false,
     video_required: editing?.video_required !== false,
     video_concept: editing?.video_concept || '',
 
@@ -694,6 +696,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         video_due: hasUploadSchedule && form.video_required ? form.video_due : '',
         settle_due: hasUploadSchedule ? form.settle_due : '',
         plan_required: form.plan_required,
+        shipping_required: form.shipping_required,
         video_required: form.video_required,
 
         reward_mode: form.reward_mode,
@@ -1368,6 +1371,25 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     <label className={LABEL}>진행 일정 *</label>
                     <p className="text-[11px] text-slate-400 font-medium leading-relaxed break-keep">
                       정한 날짜가 인플루언서별 단계 마감일이 되고, 캠페인 캘린더에 그대로 나와요. 특정 인플루언서만 일정이 다르면 진행 보드에서 따로 바꿀 수 있어요.
+                    </p>
+                  </div>
+                  {/* 제품 배송. 날짜는 없고, 배송이 없는 캠페인이면 꺼서 기획안부터 시작한다. */}
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span className="text-xs font-black text-slate-700">제품 배송</span>
+                      <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={!form.shipping_required}
+                          onChange={(e) => setForm(p => ({ ...p, shipping_required: !e.target.checked }))}
+                        />
+                        배송 없음
+                      </label>
+                    </div>
+                    <p className="text-[11px] text-slate-400 font-medium bg-slate-50 rounded-xl px-4 py-3">
+                      {form.shipping_required
+                        ? '인플루언서가 배송지를 남기면 송장을 입력해 발송해요. 발송하면 기획안 단계가 열려요.'
+                        : '배송 단계 없이 기획안부터 시작해요.'}
                     </p>
                   </div>
                   <ScheduleDateRow

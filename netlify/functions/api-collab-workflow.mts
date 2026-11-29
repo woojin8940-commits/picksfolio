@@ -1,4 +1,4 @@
-import { linkActorName, linkActorUsername, linkRoleFor, resolveStageLink, type ResolvedLink } from "./_shared/collab-link.mts";
+import { linkActorName, linkActorUsername, linkRoleFor, resolveStageLink, skipShippingStage, type ResolvedLink } from "./_shared/collab-link.mts";
 import { getDatabase } from "@picks/netlify-database";
 import type { Config, Context } from "@netlify/functions";
 import { resolveIdentities } from "./_shared/manager-auth.mts";
@@ -1886,6 +1886,26 @@ export default async (req: Request, context: Context) => {
           summary: `정산 지급일 ${payoutDate} 지정`,
         });
         return Response.json({ success: true, payoutDate });
+      }
+
+      // 배송 없음 -----------------------------------------------------------
+      //
+      // 제품을 보내지 않는 협업. 배송 단계를 건너뛰고 기획안(다음 단계)부터 시작한다.
+      case "skip_shipping": {
+        if (!runsCollab) return jsonError("배송 단계는 브랜드가 건너뛸 수 있어요.", 403);
+        const ship = await stageByKey("shipping");
+        if (!ship) return jsonError("배송 단계가 없는 협업이에요.", 404);
+        if (ship.status === "done") return jsonError("이미 발송까지 끝난 배송이에요.", 409);
+        if (ship.status === "skipped") return Response.json({ success: true, alreadySkipped: true });
+        await skipShippingStage(db, collabId);
+        await logCollabEvent(db, {
+          collabId,
+          type: "shipping_skipped",
+          ...actor,
+          stageKey: "shipping",
+          summary: "배송 없음 — 기획안부터 진행",
+        });
+        return Response.json({ success: true });
       }
 
       // 브랜드 직접 운영: 지급 완료 ------------------------------------------

@@ -15,6 +15,8 @@ export type CampaignSchedule = {
   settleDue: string;
   planRequired: boolean;
   videoRequired: boolean;
+  /** 제품 배송 단계가 있는지. 끄면 배송을 건너뛰고 기획안부터. */
+  shippingRequired: boolean;
 };
 
 export const dayKey = (raw: unknown): string => {
@@ -39,6 +41,7 @@ export function scheduleOf(row: any): CampaignSchedule {
     settleDue: dayKey(row?.settle_due),
     planRequired: row?.plan_required !== false,
     videoRequired: row?.video_required !== false,
+    shippingRequired: row?.shipping_required !== false,
   };
 }
 
@@ -47,7 +50,7 @@ export function scheduleOf(row: any): CampaignSchedule {
  * 날짜 순서는 화면이 먼저 막지만, 서버도 "기획안 ≤ 영상 ≤ 업로드 ≤ 정산"을 다시 본다.
  */
 export function scheduleFromBody(body: any): {
-  values: Partial<Record<"plan_due" | "video_due" | "settle_due", string>> & Partial<Record<"plan_required" | "video_required", boolean>>;
+  values: Partial<Record<"plan_due" | "video_due" | "settle_due", string>> & Partial<Record<"plan_required" | "video_required" | "shipping_required", boolean>>;
   error: string;
 } {
   const values: any = {};
@@ -57,7 +60,7 @@ export function scheduleFromBody(body: any): {
     if (raw && !dayKey(raw)) return { values: {}, error: "일정 날짜 형식을 확인해 주세요." };
     values[key] = dayKey(raw);
   }
-  for (const key of ["plan_required", "video_required"] as const) {
+  for (const key of ["plan_required", "video_required", "shipping_required"] as const) {
     if (body?.[key] === undefined) continue;
     values[key] = body[key] !== false;
   }

@@ -1,4 +1,5 @@
 import { CAMPAIGN_TOOL_MODE } from "./_shared/campaign-tool-mode.mts";
+import { skipShippingStage } from "./_shared/collab-link.mts";
 import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { isRecruitClosed, todayInSeoul, withCampaignLock } from "./_shared/campaign-recruit.mts";
@@ -629,6 +630,7 @@ export default async (req: Request) => {
           settle_due = ${sched.values.settle_due ?? ""},
           plan_required = ${sched.values.plan_required ?? true},
           video_required = ${sched.values.video_required ?? true},
+          shipping_required = ${sched.values.shipping_required ?? true},
           self_managed = ${CAMPAIGN_TOOL_MODE},
           admin_approved_at = CASE WHEN ${CAMPAIGN_TOOL_MODE} THEN NOW() ELSE admin_approved_at END
         WHERE id = ${id}
@@ -824,10 +826,18 @@ export default async (req: Request) => {
             settle_due = ${after.settleDue},
             plan_required = ${after.planRequired},
             video_required = ${after.videoRequired},
+            shipping_required = ${after.shippingRequired},
             updated_at = NOW()
           WHERE id = ${id}
         `;
         await applyScheduleToCollabs(db, String(id), before, after);
+        // 배송 없음으로 바꾸면 아직 배송 중인 인플루언서도 배송을 건너뛰고 기획안부터 간다.
+        if (before.shippingRequired && !after.shippingRequired) {
+          const rows = (await db.sql`
+            SELECT id FROM campaign_collabs WHERE campaign_id = ${id} AND status = 'in_progress'
+          `) as any[];
+          for (const r of rows) await skipShippingStage(db, String(r.id));
+        }
       }
 
       return Response.json({ success: true, status: newStatus, requiresApproval });

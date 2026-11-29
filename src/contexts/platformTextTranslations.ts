@@ -7785,4 +7785,9 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "회사 전체는 모든 캠페인의 업로드 기간만 보여요.": "Company view shows only each campaign's upload period.",
   "인스타 프로필 링크": "Instagram profile link",
   "제목 없는 캠페인": "Untitled campaign",
+  "배송 없이 기획안부터 진행해요.": "Skipping shipping — starting from the plan.",
+  "배송 없음": "No shipping",
+  "배송 단계 없이 기획안부터 시작해요.": "Starts from the plan, with no shipping step.",
+  "배송 없음 — 건너뛰고 기획안부터": "No shipping — skip to the plan",
+  "인플루언서가 배송지를 남기면 송장을 입력해 발송해요. 발송하면 기획안 단계가 열려요.": "When the influencer leaves an address, enter the tracking number to ship. The plan step opens once shipped.",
 };
