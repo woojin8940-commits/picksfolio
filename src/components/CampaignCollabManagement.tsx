@@ -978,7 +978,8 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
       ...(mode.hasWorkroom
         ? [
             { key: 'progress' as const, label: '진행사항' },
-            { key: 'insight' as const, label: '인사이트' },
+            // 도구 모드에서는 성과를 캠페인 이력에서 본다 — 캠페인 안의 인사이트 탭은 뺀다.
+            ...(CAMPAIGN_TOOL_MODE ? [] : [{ key: 'insight' as const, label: '인사이트' }]),
             // 정산은 브랜드와 인플루언서가 직접 조율한다 — 픽스폴리오 정산 요약 탭은 닫아 둔다.
             ...(COLLAB_SETTLEMENT_STEP_ENABLED ? [{ key: 'settlement' as const, label: '정산' }] : []),
           ]
