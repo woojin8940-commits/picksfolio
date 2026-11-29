@@ -440,9 +440,9 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                       onClick={() => { if (!postcodeFailed) void searchAddress(); }}
                       onChange={(e) => setShip({ ...ship, postcode: e.target.value.slice(0, 20) })}
                       placeholder="우편번호"
-                      className={`${INPUT} w-28 shrink-0 ${postcodeFailed ? '' : 'cursor-pointer bg-slate-50'}`}
+                      className={`${INPUT} min-w-0 flex-1 ${postcodeFailed ? '' : 'cursor-pointer bg-slate-50'}`}
                     />
-                    <button type="button" onClick={() => void searchAddress()} className="px-4 rounded-xl bg-slate-900 text-white text-sm font-black whitespace-nowrap">
+                    <button type="button" onClick={() => void searchAddress()} className="shrink-0 px-4 rounded-xl bg-slate-900 text-white text-sm font-black whitespace-nowrap">
                       주소 찾기
                     </button>
                   </div>

@@ -7816,4 +7816,8 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "주소 찾기를 눌러 검색해 주세요": "Tap Find address to search",
   "상세 주소 (동 · 호수)": "Address details (building · unit)",
   "주소 검색을 불러오지 못했어요. 직접 적어 주세요.": "Couldn't load address search. Please type it in.",
+  "초안": "Draft",
+  "배송정보": "Shipping info",
+  "배송 정보": "Shipping info",
+  "배송 정보 엑셀 다운로드 (": "Download shipping info (",
 };
