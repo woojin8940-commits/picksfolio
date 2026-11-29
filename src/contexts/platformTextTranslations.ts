@@ -7796,4 +7796,7 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "조회용 메타 연동이 없거나 만료됐어요": "The Meta connection used for lookups is missing or expired",
   "조회용 연동에 인스타 비즈니스 계정이 연결된 페이지가 없어요": "The lookup connection has no Page linked to an Instagram business account",
   "메타 응답 오류": "Meta response error",
+  "추가하지 못했어요. 줄마다 사유를 확인해 주세요.": "Couldn't add. Check the reason on each row.",
+  "+ 한 명 더": "+ Add another",
+  "엑셀에서 \"링크 · 이름 · 단가\" 칸을 여러 줄 복사해 링크 칸에 붙여 넣으면 한 번에 채워져요.": "Copy several rows of \"link · name · fee\" from a spreadsheet and paste them into the link field to fill them all at once.",
 };

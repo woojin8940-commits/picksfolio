@@ -2804,4 +2804,24 @@ export const platformTextPatterns = [
     "source": "^팔로워 (.+?) · 팔로잉 (.+)$",
     "replacement": "$1 followers · $2 following"
   },
+  {
+    "source": "^(\\d+)명 추가했어요\\. (\\d+)명은 확인이 필요해요\\.$",
+    "replacement": "Added $1. $2 need checking."
+  },
+  {
+    "source": "^(\\d+)명 추가했어요\\.$",
+    "replacement": "Added $1."
+  },
+  {
+    "source": "^(\\d+)명 추가$",
+    "replacement": "Add $1"
+  },
+  {
+    "source": "^(\\d+)번째 줄 지우기$",
+    "replacement": "Remove row $1"
+  },
+  {
+    "source": "^@(.+?) 님이 목록에 두 번 들어 있어요\\.$",
+    "replacement": "@$1 appears twice in the list."
+  },
 ] as const;

@@ -17,6 +17,7 @@ import { ensureStageLinks, isLinkStage, prepareSelfManagedStages, rotateStageLin
  *
  *   GET    /api/campaign-influencers?campaignId=   추가한 인플루언서 목록
  *   POST   /api/campaign-influencers              { campaignId, profileUrl, name, fee }
+ *   POST   /api/campaign-influencers              { campaignId, influencers: [{ profileUrl, name, fee }] }  여러 명(최대 50)
  *   POST   /api/campaign-influencers              { action: 'mark_all_paid', campaignId }  업로드 확인된 사람 일괄 지급 완료
  *   POST   /api/campaign-influencers              { action: 'rotate_link', collabId, stage }  링크 다시 만들기
  *   DELETE /api/campaign-influencers?collabId=     협업 취소(진행 기록은 남긴다)
@@ -45,6 +46,117 @@ async function loadOwnedCampaign(req: Request, db: any, campaignId: string) {
   return { campaign, auth };
 }
 
+
+type AddResult = { ok: boolean; input: string; handle: string; collabId?: string; error?: string; status?: number };
+
+/** 인플루언서 한 명을 캠페인에 넣는다. 프로필 조회는 하지 않는다(부르는 쪽이 뒤에서). */
+async function addInfluencer(db: any, campaign: any, auth: any, input: any): Promise<AddResult> {
+  const raw = String(input?.profileUrl || "").trim();
+  const handle = instagramHandleFrom(raw);
+  if (!handle) {
+    return { ok: false, input: raw, handle: "", status: 400, error: "인스타그램 프로필 링크를 확인해 주세요. 예: https://www.instagram.com/아이디/" };
+  }
+  const campaignId = String(campaign.id);
+  const influencerName = String(input?.name || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 30);
+  const fee = Math.max(0, Math.min(1_000_000_000, Math.floor(Number(String(input?.fee ?? 0).replace(/[^0-9]/g, "")) || 0)));
+
+  // 같은 인스타 아이디를 연동한 회원이 있으면 그 계정으로 묶는다.
+  const member = (await db.sql`
+    SELECT username FROM creator_channels
+    WHERE LOWER(REPLACE(instagram_handle, '@', '')) = ${handle}
+    ORDER BY connected DESC NULLS LAST, updated_at DESC NULLS LAST
+    LIMIT 1
+  `) as any[];
+  const creatorUsername = member[0]?.username ? norm(member[0].username) : externalCreatorUsername(handle);
+
+  const existing = (await db.sql`
+    SELECT id, status FROM campaign_collabs
+    WHERE campaign_id = ${campaignId}
+      AND (creator_username = ${creatorUsername} OR LOWER(instagram_handle) = ${handle})
+    LIMIT 1
+  `) as any[];
+  if (existing[0] && existing[0].status !== "cancelled") {
+    return { ok: false, input: raw, handle, status: 409, error: `@${handle} 님은 이미 이 캠페인에 있어요.` };
+  }
+  if (existing[0]) {
+    // 지웠던 인플루언서를 다시 넣는 경우. 예전 진행 기록 위에서 다시 시작한다.
+    await db.sql`
+      UPDATE campaign_collabs
+      SET status = 'in_progress', cancelled_at = NULL, cancel_reason = '', cancelled_by = '',
+          self_managed = TRUE, instagram_handle = ${handle}, instagram_url = ${instagramProfileUrl(handle)},
+          influencer_name = ${influencerName}, updated_at = NOW()
+      WHERE id = ${existing[0].id}
+    `;
+    await db.sql`UPDATE collab_terms SET fee = ${fee}, updated_at = NOW() WHERE collab_id = ${existing[0].id}`;
+    await prepareSelfManagedStages(db, String(existing[0].id), campaign);
+    await ensureStageLinks(db, String(existing[0].id), campaignId, auth.username);
+    return { ok: true, input: raw, handle, collabId: String(existing[0].id) };
+  }
+
+  // campaign_collabs.application_id 는 지원서(campaign_applications)를 가리키는 NOT NULL 외래키다.
+  // 리스트업과 같게 지원서 한 줄을 만들어 두고(source='tool'), 지원자 목록에는 올리지 않는다.
+  const applicationId = `app_tool_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const appRows = (await db.sql`
+    INSERT INTO campaign_applications (
+      id, campaign_id, applicant_username, message, contact, portfolio_url,
+      status, source, instagram_url, decided_by, decided_at
+    ) VALUES (
+      ${applicationId}, ${campaignId}, ${creatorUsername}, ${"브랜드가 직접 추가"}, ${""}, ${""},
+      'accepted', 'tool', ${instagramProfileUrl(handle)}, ${auth.username}, NOW()
+    )
+    ON CONFLICT (campaign_id, applicant_username) DO UPDATE SET status = 'accepted', updated_at = NOW()
+    RETURNING id
+  `) as any[];
+
+  const collab = await createCollabForApplication({
+    db,
+    campaignId,
+    applicationId: String(appRows[0]?.id || applicationId),
+    campaignType: campaign.type,
+    packageTier: campaign.package_tier,
+    rewardMode: campaign.reward_mode,
+    campaignTitle: String(campaign.title || ""),
+    companyName: String(campaign.brand_name || ""),
+    businessUsername: String(campaign.business_username || ""),
+    creatorUsername,
+    managerUsername: "",
+    selectedBy: "brand",
+    rewardType: campaign.reward_type,
+    fee,
+    startDate: null,
+    brief: {
+      productName: campaign.product_name,
+      productUrl: campaign.product_url,
+      uploadChannel: campaign.upload_channel,
+      contentFormat: campaign.content_format,
+      videoConcept: campaign.video_concept,
+      guideUrl: campaign.guideline_url,
+      guideNote: campaign.guideline_note,
+      secondUseFee: campaign.second_use_fee,
+      secondUseNote: campaign.second_use_note,
+      uploadFrom: campaign.upload_from,
+      uploadTo: campaign.upload_to,
+    },
+  });
+  await db.sql`
+    UPDATE campaign_collabs
+    SET self_managed = TRUE, instagram_handle = ${handle}, instagram_url = ${instagramProfileUrl(handle)},
+        influencer_name = ${influencerName}, manager_username = '', updated_at = NOW()
+    WHERE id = ${collab.id}
+  `;
+  await prepareSelfManagedStages(db, collab.id, campaign);
+  await ensureStageLinks(db, collab.id, campaignId, auth.username);
+  await logCollabEvent(db, {
+    collabId: collab.id,
+    type: "influencer_added",
+    actorRole: "brand",
+    actorUsername: auth.username,
+    summary: `@${handle} 추가`,
+    payload: { handle },
+  });
+  return { ok: true, input: raw, handle, collabId: collab.id };
+}
+
 export default async (req: Request, context?: Context) => {
   const db = getDatabase();
   const url = new URL(req.url);
@@ -70,17 +182,20 @@ export default async (req: Request, context?: Context) => {
       // 인스타 공개 프로필은 등록 때 받은 값을 쓴다. 등록 때 못 받은 줄만 뒤에서 다시 시도한다.
       const refresh = refreshStaleCollabProfiles(db, campaignId).catch(() => {});
       if (context?.waitUntil) context.waitUntil(refresh);
-      // 링크가 아직 없는 협업(예전에 만든 것 · 다시 넣은 것)은 여기서 채운다.
-      for (const r of rows) {
-        if (r.self_managed === true) await ensureStageLinks(db, String(r.id), campaignId, owned.auth.username);
-      }
+      // 링크는 한 번에 읽고, 아직 없는 협업(예전에 만든 것)만 채운 뒤 다시 읽는다.
       const ids = rows.map((r) => String(r.id));
-      const linkRows = ids.length
-        ? ((await db.sql`
-            SELECT collab_id, stage, token FROM collab_stage_links
-            WHERE collab_id = ANY(${ids}::text[]) AND revoked_at IS NULL
-          `) as any[])
-        : [];
+      const readLinks = async () =>
+        ids.length
+          ? ((await db.sql`
+              SELECT collab_id, stage, token FROM collab_stage_links
+              WHERE collab_id = ANY(${ids}::text[]) AND revoked_at IS NULL
+            `) as any[])
+          : [];
+      let linkRows = await readLinks();
+      const withLinks = new Set(linkRows.map((l) => String(l.collab_id)));
+      const missing = rows.filter((r) => r.self_managed === true && !withLinks.has(String(r.id)));
+      for (const r of missing) await ensureStageLinks(db, String(r.id), campaignId, owned.auth.username);
+      if (missing.length) linkRows = await readLinks();
       const linksOf = new Map<string, Record<string, string>>();
       for (const l of linkRows) {
         const m = linksOf.get(String(l.collab_id)) || {};
@@ -161,117 +276,51 @@ export default async (req: Request, context?: Context) => {
 
       const campaignId = String(body?.campaignId || "");
       if (!campaignId) return json({ error: "캠페인을 골라 주세요." }, 400);
-      const handle = instagramHandleFrom(body?.profileUrl);
-      if (!handle) {
-        return json({ error: "인스타그램 프로필 링크를 확인해 주세요. 예: https://www.instagram.com/아이디/" }, 400);
-      }
-      const influencerName = String(body?.name || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 30);
-      const fee = Math.max(0, Math.min(1_000_000_000, Math.floor(Number(String(body?.fee ?? 0).replace(/[^0-9]/g, "")) || 0)));
-
       const owned = await loadOwnedCampaign(req, db, campaignId);
       if ("error" in owned) return owned.error;
       const { campaign, auth } = owned;
 
-      // 같은 인스타 아이디를 연동한 회원이 있으면 그 계정으로 묶는다.
-      const member = (await db.sql`
-        SELECT username FROM creator_channels
-        WHERE LOWER(REPLACE(instagram_handle, '@', '')) = ${handle}
-        ORDER BY connected DESC NULLS LAST, updated_at DESC NULLS LAST
-        LIMIT 1
-      `) as any[];
-      const creatorUsername = member[0]?.username ? norm(member[0].username) : externalCreatorUsername(handle);
+      // 여러 명을 한 번에: { influencers: [{ profileUrl, name, fee }] }. 한 명이면 예전처럼 본문에 바로.
+      const inputs: any[] = Array.isArray(body?.influencers)
+        ? body.influencers.slice(0, 50)
+        : [{ profileUrl: body?.profileUrl, name: body?.name, fee: body?.fee }];
+      if (inputs.length === 0) return json({ error: "추가할 인플루언서를 넣어 주세요." }, 400);
 
-      const existing = (await db.sql`
-        SELECT id, status FROM campaign_collabs
-        WHERE campaign_id = ${campaignId}
-          AND (creator_username = ${creatorUsername} OR LOWER(instagram_handle) = ${handle})
-        LIMIT 1
-      `) as any[];
-      if (existing[0] && existing[0].status !== "cancelled") {
-        return json({ error: `@${handle} 님은 이미 이 캠페인에 있어요.` }, 409);
-      }
-      if (existing[0]) {
-        // 지웠던 인플루언서를 다시 넣는 경우. 예전 진행 기록 위에서 다시 시작한다.
-        await db.sql`
-          UPDATE campaign_collabs
-          SET status = 'in_progress', cancelled_at = NULL, cancel_reason = '', cancelled_by = '',
-              self_managed = TRUE, instagram_handle = ${handle}, instagram_url = ${instagramProfileUrl(handle)},
-              influencer_name = ${influencerName}, updated_at = NOW()
-          WHERE id = ${existing[0].id}
-        `;
-        await db.sql`UPDATE collab_terms SET fee = ${fee}, updated_at = NOW() WHERE collab_id = ${existing[0].id}`;
-        await prepareSelfManagedStages(db, String(existing[0].id), campaign);
-        await ensureStageLinks(db, String(existing[0].id), campaignId, auth.username);
-        await refreshCollabProfile(db, String(existing[0].id), handle, String(campaign.business_username || ""));
-        return json({ success: true, collabId: existing[0].id, handle, member: !isExternalCreator(creatorUsername) });
+      const results: AddResult[] = [];
+      const seen = new Set<string>();
+      for (const input of inputs) {
+        const handle = instagramHandleFrom(input?.profileUrl);
+        if (handle && seen.has(handle)) {
+          results.push({ ok: false, input: String(input?.profileUrl || ""), handle, error: `@${handle} 님이 목록에 두 번 들어 있어요.` });
+          continue;
+        }
+        if (handle) seen.add(handle);
+        results.push(await addInfluencer(db, campaign, auth, input));
       }
 
-      // campaign_collabs.application_id 는 지원서(campaign_applications)를 가리키는 NOT NULL 외래키다.
-      // 리스트업과 같게 지원서 한 줄을 만들어 두고(source='tool'), 지원자 목록에는 올리지 않는다.
-      const applicationId = `app_tool_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      await db.sql`
-        INSERT INTO campaign_applications (
-          id, campaign_id, applicant_username, message, contact, portfolio_url,
-          status, source, instagram_url, decided_by, decided_at
-        ) VALUES (
-          ${applicationId}, ${campaignId}, ${creatorUsername}, ${"브랜드가 직접 추가"}, ${""}, ${""},
-          'accepted', 'tool', ${instagramProfileUrl(handle)}, ${auth.username}, NOW()
-        )
-        ON CONFLICT (campaign_id, applicant_username) DO UPDATE SET status = 'accepted', updated_at = NOW()
-      `;
-      const appRows = (await db.sql`
-        SELECT id FROM campaign_applications WHERE campaign_id = ${campaignId} AND applicant_username = ${creatorUsername} LIMIT 1
-      `) as any[];
+      // 프로필 사진 · 팔로워 · 팔로잉은 응답을 기다리게 하지 않고 뒤에서 받는다(메타 조회 · 사진 복사가 몇 초 걸린다).
+      const added = results.filter((r) => r.ok && r.collabId);
+      if (added.length) {
+        const lookup = (async () => {
+          for (const r of added) {
+            await refreshCollabProfile(db, String(r.collabId), String(r.handle), String(campaign.business_username || ""));
+          }
+        })().catch(() => {});
+        if (context?.waitUntil) context.waitUntil(lookup);
+        else await lookup;
+      }
 
-      const collab = await createCollabForApplication({
-        db,
-        campaignId,
-        applicationId: String(appRows[0]?.id || applicationId),
-        campaignType: campaign.type,
-        packageTier: campaign.package_tier,
-        rewardMode: campaign.reward_mode,
-        campaignTitle: String(campaign.title || ""),
-        companyName: String(campaign.brand_name || ""),
-        businessUsername: String(campaign.business_username || ""),
-        creatorUsername,
-        managerUsername: "",
-        selectedBy: "brand",
-        rewardType: campaign.reward_type,
-        fee,
-        startDate: null,
-        brief: {
-          productName: campaign.product_name,
-          productUrl: campaign.product_url,
-          uploadChannel: campaign.upload_channel,
-          contentFormat: campaign.content_format,
-          videoConcept: campaign.video_concept,
-          guideUrl: campaign.guideline_url,
-          guideNote: campaign.guideline_note,
-          secondUseFee: campaign.second_use_fee,
-          secondUseNote: campaign.second_use_note,
-          uploadFrom: campaign.upload_from,
-          uploadTo: campaign.upload_to,
-        },
+      if (!Array.isArray(body?.influencers)) {
+        const r = results[0];
+        if (!r.ok) return json({ error: r.error }, r.status || 400);
+        return json({ success: true, collabId: r.collabId, handle: r.handle });
+      }
+      return json({
+        success: true,
+        added: results.filter((r) => r.ok).length,
+        failed: results.filter((r) => !r.ok).length,
+        results: results.map((r) => ({ ok: r.ok, input: r.input, handle: r.handle, error: r.error || "" })),
       });
-      await db.sql`
-        UPDATE campaign_collabs
-        SET self_managed = TRUE, instagram_handle = ${handle}, instagram_url = ${instagramProfileUrl(handle)},
-            influencer_name = ${influencerName}, manager_username = '', updated_at = NOW()
-        WHERE id = ${collab.id}
-      `;
-      await prepareSelfManagedStages(db, collab.id, campaign);
-      await ensureStageLinks(db, collab.id, campaignId, auth.username);
-      // 추가하는 순간 프로필 사진 · 팔로워 · 팔로잉을 받아 둔다(실패해도 추가는 끝난다).
-      await refreshCollabProfile(db, collab.id, handle, String(campaign.business_username || ""));
-      await logCollabEvent(db, {
-        collabId: collab.id,
-        type: "influencer_added",
-        actorRole: "brand",
-        actorUsername: auth.username,
-        summary: `@${handle} 추가`,
-        payload: { handle },
-      });
-      return json({ success: true, collabId: collab.id, handle, member: !isExternalCreator(creatorUsername) });
     }
 
     if (req.method === "DELETE") {

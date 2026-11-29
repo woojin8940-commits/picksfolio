@@ -30,6 +30,9 @@ type Row = {
   links?: Record<string, string>;
 };
 
+type Entry = { key: string; url: string; name: string; fee: string; error: string };
+const blankEntry = (): Entry => ({ key: Math.random().toString(36).slice(2), url: '', name: '', fee: '', error: '' });
+
 const LINK_ORDER: { key: string; label: string }[] = [
   { key: 'shipping', label: '배송' },
   { key: 'plan', label: '기획안' },
@@ -85,9 +88,8 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [profileUrl, setProfileUrl] = useState('');
-  const [fee, setFee] = useState('');
-  const [name, setName] = useState('');
+  /** 입력 줄. 여러 명을 한 번에 넣는다. error 는 서버가 거절한 줄의 사유. */
+  const [entries, setEntries] = useState<Entry[]>([blankEntry()]);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState('');
   const [confirmRemove, setConfirmRemove] = useState('');
@@ -99,8 +101,8 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
     [businessUsername],
   );
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch(`/api/campaign-influencers?campaignId=${encodeURIComponent(campaignId)}`, {
         headers: await headers(),
@@ -119,10 +121,35 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
 
   useEffect(() => { void load(); }, [load]);
 
+  const patchEntry = (key: string, patch: Partial<Entry>) =>
+    setEntries((prev) => prev.map((e) => (e.key === key ? { ...e, ...patch, error: '' } : e)));
+
+  /**
+   * 엑셀 · 구글 시트에서 여러 줄을 복사해 링크 칸에 붙여 넣으면 줄마다 한 명으로 나눈다.
+   * 한 줄은 "링크 [탭] 이름 [탭] 단가" 순서다(이름 · 단가는 없어도 된다).
+   */
+  const pasteInto = (key: string, e: React.ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData.getData('text');
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (lines.length < 2 && !text.includes('\t')) return;
+    e.preventDefault();
+    const parsed = lines.slice(0, 50).map((line) => {
+      const [url = '', nm = '', fe = ''] = line.split('\t').map((c) => c.trim());
+      return { ...blankEntry(), url, name: nm.slice(0, 30), fee: formatNumberWithCommas(digitsOnly(fe).slice(0, 10)) };
+    });
+    setEntries((prev) => {
+      const at = prev.findIndex((x) => x.key === key);
+      const before = prev.slice(0, at).filter((x) => x.url.trim() || x.name.trim() || x.fee);
+      const after = prev.slice(at + 1).filter((x) => x.url.trim() || x.name.trim() || x.fee);
+      return [...before, ...parsed, ...after].slice(0, 50);
+    });
+  };
+
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     if (adding) return;
-    if (!profileUrl.trim()) {
+    const filled = entries.filter((x) => x.url.trim());
+    if (filled.length === 0) {
       onNotify('인스타그램 프로필 링크를 넣어 주세요.', 'error');
       return;
     }
@@ -131,18 +158,34 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
       const res = await fetch('/api/campaign-influencers', {
         method: 'POST',
         headers: await headers({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ campaignId, profileUrl: profileUrl.trim(), name: name.trim(), fee: Number(digitsOnly(fee) || 0) }),
+        body: JSON.stringify({
+          campaignId,
+          influencers: filled.map((x) => ({ profileUrl: x.url.trim(), name: x.name.trim(), fee: Number(digitsOnly(x.fee) || 0) })),
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         onNotify(json?.error || '추가하지 못했어요.', 'error');
         return;
       }
-      onNotify(`@${json.handle} 님을 추가했어요.`);
-      setProfileUrl('');
-      setName('');
-      setFee('');
-      await load();
+      const results: { ok: boolean; error: string }[] = Array.isArray(json.results) ? json.results : [];
+      // 실패한 줄만 사유와 함께 남기고, 추가된 줄은 비운다.
+      const failedRows = filled
+        .map((x, idx) => ({ ...x, error: results[idx] && !results[idx].ok ? results[idx].error || '추가하지 못했어요.' : '' }))
+        .filter((x) => x.error);
+      setEntries(failedRows.length ? failedRows : [blankEntry()]);
+      const added = Number(json.added || 0);
+      if (added > 0) {
+        onNotify(failedRows.length ? `${added}명 추가했어요. ${failedRows.length}명은 확인이 필요해요.` : `${added}명 추가했어요.`);
+      } else {
+        onNotify('추가하지 못했어요. 줄마다 사유를 확인해 주세요.', 'error');
+      }
+      await load(true);
+      // 프로필 사진 · 팔로워는 뒤에서 받아 온다. 잠시 뒤 한두 번 다시 읽어 채운다.
+      if (added > 0) {
+        window.setTimeout(() => void load(true), 4000);
+        window.setTimeout(() => void load(true), 12000);
+      }
     } catch {
       onNotify('추가하지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
     } finally {
@@ -226,43 +269,77 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
         )}
       </div>
 
-      <form onSubmit={add} className="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
-        <input
-          type="text"
-          inputMode="url"
-          value={profileUrl}
-          onChange={(e) => setProfileUrl(e.target.value.slice(0, 300))}
-          placeholder="인스타 프로필 링크"
-          aria-label="인스타그램 프로필 링크"
-          className="min-w-0 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-        />
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value.slice(0, 30))}
-          placeholder="이름"
-          aria-label="이름"
-          className="min-w-0 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-        />
-        <div className="relative min-w-0">
-          <input
-            type="text"
-            inputMode="numeric"
-            value={fee}
-            onChange={(e) => setFee(formatNumberWithCommas(digitsOnly(e.target.value).slice(0, 10)))}
-            placeholder="단가"
-            aria-label="단가"
-            className="w-full border border-slate-200 rounded-xl pl-4 pr-8 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-          />
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">원</span>
+      <form onSubmit={add} className="space-y-2">
+        {entries.map((entry, idx) => (
+          <div key={entry.key}>
+            <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
+              <input
+                type="text"
+                inputMode="url"
+                value={entry.url}
+                onChange={(e) => patchEntry(entry.key, { url: e.target.value.slice(0, 300) })}
+                onPaste={(e) => pasteInto(entry.key, e)}
+                placeholder="인스타 프로필 링크"
+                aria-label="인스타그램 프로필 링크"
+                className={`min-w-0 border rounded-xl px-4 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 ${entry.error ? 'border-red-300' : 'border-slate-200'}`}
+              />
+              <input
+                type="text"
+                value={entry.name}
+                onChange={(e) => patchEntry(entry.key, { name: e.target.value.slice(0, 30) })}
+                placeholder="이름"
+                aria-label="이름"
+                className="min-w-0 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              />
+              <div className="relative min-w-0">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={entry.fee}
+                  onChange={(e) => patchEntry(entry.key, { fee: formatNumberWithCommas(digitsOnly(e.target.value).slice(0, 10)) })}
+                  placeholder="단가"
+                  aria-label="단가"
+                  className="w-full border border-slate-200 rounded-xl pl-4 pr-8 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">원</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEntries((prev) => (prev.length > 1 ? prev.filter((x) => x.key !== entry.key) : [blankEntry()]))}
+                aria-label={`${idx + 1}번째 줄 지우기`}
+                className="w-11 h-11 sm:h-auto rounded-xl border border-slate-200 text-slate-400 hover:text-slate-700 hover:border-slate-400 text-lg font-black justify-self-end sm:justify-self-auto"
+              >
+                ×
+              </button>
+            </div>
+            {entry.error && <p className="text-[11px] font-bold text-red-600 mt-1 pl-1">{entry.error}</p>}
+          </div>
+        ))}
+        <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setEntries((prev) => (prev.length >= 50 ? prev : [...prev, blankEntry()]))}
+              className="text-xs font-black text-blue-600 hover:underline"
+            >
+              + 한 명 더
+            </button>
+            <span className="text-[11px] text-slate-400 font-medium">
+              엑셀에서 "링크 · 이름 · 단가" 칸을 여러 줄 복사해 링크 칸에 붙여 넣으면 한 번에 채워져요.
+            </span>
+          </div>
+          <button
+            type="submit"
+            disabled={adding}
+            className="px-5 py-3 rounded-xl bg-slate-900 text-white text-sm font-black whitespace-nowrap disabled:opacity-50"
+          >
+            {adding
+              ? '추가 중...'
+              : entries.filter((x) => x.url.trim()).length > 1
+                ? `${entries.filter((x) => x.url.trim()).length}명 추가`
+                : '추가'}
+          </button>
         </div>
-        <button
-          type="submit"
-          disabled={adding}
-          className="px-5 py-3 rounded-xl bg-slate-900 text-white text-sm font-black whitespace-nowrap disabled:opacity-50"
-        >
-          {adding ? '추가 중...' : '추가'}
-        </button>
       </form>
 
       <div className="mt-5">

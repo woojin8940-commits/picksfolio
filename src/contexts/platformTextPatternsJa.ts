@@ -2820,4 +2820,24 @@ export const platformTextPatternsJa = [
     "source": "^팔로워 (.+?) · 팔로잉 (.+)$",
     "replacement": "フォロワー $1 · フォロー中 $2"
   },
+  {
+    "source": "^(\\d+)명 추가했어요\\. (\\d+)명은 확인이 필요해요\\.$",
+    "replacement": "$1名を追加しました。$2名は確認が必要です。"
+  },
+  {
+    "source": "^(\\d+)명 추가했어요\\.$",
+    "replacement": "$1名を追加しました。"
+  },
+  {
+    "source": "^(\\d+)명 추가$",
+    "replacement": "$1名を追加"
+  },
+  {
+    "source": "^(\\d+)번째 줄 지우기$",
+    "replacement": "$1行目を削除"
+  },
+  {
+    "source": "^@(.+?) 님이 목록에 두 번 들어 있어요\\.$",
+    "replacement": "@$1 さんがリストに2回入っています。"
+  },
 ] as const;
