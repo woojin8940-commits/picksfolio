@@ -18,6 +18,7 @@ import {
 } from '../utils/campaignBrief';
 import Toast from './Toast';
 import CompanyUpcomingCampaigns from './collab/CompanyUpcomingCampaigns';
+import CampaignCalendar from './collab/CampaignCalendar';
 
 /** 커머스 캠페인에서 브랜드가 지원자를 선정했을 때 안내하는 문구. 선정 카드 · 확인 창 · 알림이 같은 문장을 쓴다. */
 const COMMERCE_SELECTED_NOTICE = '담당 픽스폴리오 매니저가 인플루언서와 조율하여 연결드릴 예정입니다';
@@ -265,7 +266,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
    * 캠페인 메뉴는 각자 맡은 캠페인만 보인다. "회사 전체 진행 예정" 탭에서는 관리자 · 직원 모두
    * 다른 사람이 맡은 캠페인까지 진행 예정 요약(업로드 예정일 · 진행 인플루언서)으로 본다.
    */
-  const [listScope, setListScope] = useState<'mine' | 'company'>('mine');
+  const [listScope, setListScope] = useState<'mine' | 'company' | 'calendar'>('mine');
   const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
   const [applicants, setApplicants] = useState<Applicant[]>([]);
@@ -1848,7 +1849,9 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
         <div>
           <h2 className="text-lg md:text-2xl font-black text-slate-900">캠페인 리스트</h2>
           <p className="text-xs md:text-sm text-slate-500 font-medium mt-1">
-            광고비 지급 캠페인을 등록하면 담당자가 인플루언서를 리스트업합니다. 최종 선정한 인플루언서와 기획안 · 초안 영상 · 업로드를 단계별로 진행하세요
+            {CAMPAIGN_TOOL_MODE
+              ? '캠페인을 만들고 인스타 프로필 링크로 인플루언서를 추가하세요. 배송 · 기획안 · 초안 영상 · 업로드를 단계별 링크로 주고받고, 일정은 캘린더에서 한눈에 봐요'
+              : '광고비 지급 캠페인을 등록하면 담당자가 인플루언서를 리스트업합니다. 최종 선정한 인플루언서와 기획안 · 초안 영상 · 업로드를 단계별로 진행하세요'}
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -1864,7 +1867,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
 
       {(
         <div className="inline-flex p-1 bg-slate-100 rounded-xl mb-4">
-          {([['mine', '내 캠페인'], ['company', '회사 전체 진행 예정']] as const).map(([key, label]) => (
+          {([['mine', '내 캠페인'], ['company', '회사 전체 진행 예정'], ['calendar', '캘린더']] as const).map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -1877,7 +1880,21 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
         </div>
       )}
 
-      {listScope === 'company' ? (
+      {listScope === 'calendar' ? (
+        <CampaignCalendar
+          businessUsername={businessUsername}
+          onNotify={notify}
+          onOpenProgress={(id) => {
+            // 내가 맡은 캠페인이면 그 캠페인의 진행사항 탭을 연다.
+            const mine = campaigns.find((c) => String(c.id) === id);
+            if (!mine) return false;
+            setListScope('mine');
+            handleSelectCampaign(mine);
+            setDetailTab('progress');
+            return true;
+          }}
+        />
+      ) : listScope === 'company' ? (
         <CompanyUpcomingCampaigns
           businessUsername={businessUsername}
           categoryLabel={categoryLabel}
