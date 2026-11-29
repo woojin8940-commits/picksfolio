@@ -500,8 +500,11 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       { label: '제품 대표 이미지', done: !!form.thumbnail_url, required: false },
       { label: '제품 카테고리', done: !!form.category, required: true },
       { label: '제품 URL', done: !!form.product_url.trim(), required: !CAMPAIGN_TOOL_MODE },
-      { label: '제품 소개', done: !!form.description.trim(), required: true },
-      { label: '제품 제공 방식', done: !!form.product_provide, required: true },
+      // 도구 모드에는 인플루언서가 지원하며 읽는 소개 · 제공 방식이 필요 없다(가이드로 전달한다).
+      ...(CAMPAIGN_TOOL_MODE ? [] : [
+        { label: '제품 소개', done: !!form.description.trim(), required: true },
+        { label: '제품 제공 방식', done: !!form.product_provide, required: true },
+      ]),
       // 도구 모드에는 픽스폴리오 담당자가 없어 연락받을 사람을 묻지 않는다.
       ...(CAMPAIGN_TOOL_MODE ? [] : [
         { label: '담당자 이름', done: !!form.contact_person.trim(), required: true },
@@ -515,8 +518,8 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       ...(mode.hasContentFormat
         ? [{ label: '콘텐츠 형식', done: !!form.content_format, required: true }]
         : []),
-      ...(picksInfluencer
-        ? [{ label: '광고 집행 예산', done: CAMPAIGN_TOOL_MODE ? budgetKrw > 0 : budgetKrw >= MIN_PAID_BUDGET, required: !CAMPAIGN_TOOL_MODE }]
+      ...(CAMPAIGN_TOOL_MODE ? [] : picksInfluencer
+        ? [{ label: '광고 집행 예산', done: budgetKrw >= MIN_PAID_BUDGET, required: true }]
         : [{ label: mode.headcountLabel, done: applyHeadcount > 0, required: true }]),
       ...(isGroupBuy
         ? [
@@ -536,7 +539,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
             { label: '정산 예정일', done: !!form.settle_due, required: true },
           ]
         : []),
-      { label: conceptLabel, done: !!form.video_concept.trim(), required: true },
+      ...(CAMPAIGN_TOOL_MODE ? [] : [{ label: conceptLabel, done: !!form.video_concept.trim(), required: true }]),
     ],
     influencer: [
       { label: '성별', done: !!form.influencer_gender, required: true },
@@ -562,7 +565,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       // 제품 링크도 필수다. 인플루언서는 상세 페이지를 보고 지원을 정하고, 담당자는
       // 운영 콘솔에서 이 링크로 상품을 확인한 뒤 조건을 조율한다.
       if (!form.product_url.trim() && !CAMPAIGN_TOOL_MODE) return '제품 URL(상품 링크)을 입력해 주세요.';
-      if (!form.description.trim()) return '제품 소개를 입력해 주세요. 인플루언서가 가장 먼저 읽는 내용입니다.';
+      if (!CAMPAIGN_TOOL_MODE && !form.description.trim()) return '제품 소개를 입력해 주세요. 인플루언서가 가장 먼저 읽는 내용입니다.';
       if (CAMPAIGN_TOOL_MODE) return '';
       if (!form.contact_person.trim()) return '캠페인 담당자 이름을 입력해 주세요.';
       if (!contactPhoneDigits) return '캠페인 담당자 연락처를 입력해 주세요.';
@@ -604,7 +607,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         if (scheduleError) return scheduleError;
       }
       if (mode.hasContentFormat && !form.content_format) return '콘텐츠 형식을 골라 주세요.';
-      if (!form.video_concept.trim()) return `원하는 ${conceptLabel}을 적어 주세요.`;
+      if (!CAMPAIGN_TOOL_MODE && !form.video_concept.trim()) return `원하는 ${conceptLabel}을 적어 주세요.`;
       return '';
     }
     if (key === 'influencer') {
@@ -704,7 +707,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         package_tier: isBarter ? 'seeding' : 'full',
         product_provide: form.product_provide,
         ad_objective: picksInfluencer ? form.ad_objective : '',
-        budget_krw: picksInfluencer ? budgetKrw : 0,
+        budget_krw: picksInfluencer && !CAMPAIGN_TOOL_MODE ? budgetKrw : 0,
         // 제품 협찬형의 협찬 인원. 컬럼은 예전 시딩 건수 칸을 그대로 쓴다.
         seeding_count: isBarter ? applyHeadcount : 0,
         groupbuy_commission_rate: isGroupBuy ? commissionRate : 0,
@@ -791,11 +794,21 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
 
   /** 단계마다 하나씩. 단계가 빠질 수 있으니 목록이 아니라 key 로 찾는다. */
   const TIPS: Record<string, { title: string; body: string }> = {
-    product: {
-      title: '제품 소개는 왜 필요할까요?',
-      body: '인플루언서가 지원 여부를 정할 때 가장 먼저 읽는 내용입니다. 제품의 특징과 꼭 강조하고 싶은 점을 두세 줄로 적어 주세요.',
-    },
-    campaign: {
+    product: CAMPAIGN_TOOL_MODE
+      ? {
+          title: '무엇을 적으면 되나요?',
+          body: '캠페인을 구분할 브랜드명 · 제품명 · 카테고리만 적으면 돼요. 촬영 방향이나 필수 문구는 캠페인을 만든 뒤 콘텐츠 가이드로 올리면 모든 단계 링크에 함께 보여요.',
+        }
+      : {
+          title: '제품 소개는 왜 필요할까요?',
+          body: '인플루언서가 지원 여부를 정할 때 가장 먼저 읽는 내용입니다. 제품의 특징과 꼭 강조하고 싶은 점을 두세 줄로 적어 주세요.',
+        },
+    campaign: CAMPAIGN_TOOL_MODE
+      ? {
+          title: '일정은 어떻게 쓰이나요?',
+          body: '여기서 정한 기획안 · 영상 초안 · 업로드 · 정산 날짜가 인플루언서마다 단계 마감으로 들어가고 캘린더에 그대로 찍혀요. 마감은 진행하면서 사람마다 바꿀 수 있어요.',
+        }
+      : {
       title: picksInfluencer
         ? '예산은 어떻게 정할까요?'
         : isGroupBuy
@@ -806,7 +819,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         : isGroupBuy
           ? '캠페인 협업 목록에 올라가고, 판매를 함께할 인플루언서가 직접 지원합니다. 광고비 대신 판매 수수료로 정산하며, 콘텐츠 검수와 수수료 정산 단계가 있습니다.'
           : '캠페인 협업 목록에 올라가고, 인플루언서가 직접 지원합니다. 광고비 없이 제품만 제공하므로 구성안·콘텐츠 검수 단계가 없고, 가이드를 전달한 뒤 업로드를 확인하는 흐름으로 진행됩니다.',
-    },
+        },
     influencer: {
       title: '왜 마이크로 인플루언서일까요?',
       body: '팬층이 뚜렷한 마이크로 인플루언서 여러 명이 같은 시기에 올리면 반응률이 안정적이고 구매 전환으로 이어지기 쉽습니다. 조건만 정해 주시면 담당자가 맞는 후보를 리스트업해 드립니다.',
@@ -965,6 +978,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                 </div>
               </div>
 
+              {!CAMPAIGN_TOOL_MODE && (<>
               <div>
                 <label className={LABEL}>제품 소개 *</label>
                 <textarea
@@ -1007,6 +1021,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   ))}
                 </div>
               </div>
+              </>)}
 
               {/*
                 캠페인 담당자.
@@ -1216,9 +1231,9 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
               </div>
               )}
 
-              {picksInfluencer ? (
+              {CAMPAIGN_TOOL_MODE ? null : picksInfluencer ? (
                 <div>
-                  <label className={LABEL}>{CAMPAIGN_TOOL_MODE ? '광고 집행 예산' : '광고 집행 예산 *'}</label>
+                  <label className={LABEL}>광고 집행 예산 *</label>
                   <div className="flex items-center gap-3">
                     <input
                       type="text"
@@ -1231,9 +1246,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     <span className="text-sm font-black text-slate-500">원</span>
                   </div>
                   <p className="text-[11px] text-slate-400 font-medium mt-1.5">
-                    {CAMPAIGN_TOOL_MODE
-                      ? '선택 항목이에요. 적어 두면 인플루언서 광고비 합계와 나란히 볼 수 있어요.'
-                      : '쓸 수 있는 총액을 적어 주세요. 담당자가 이 예산 안에서 후보를 리스트업합니다.'}
+                    쓸 수 있는 총액을 적어 주세요. 담당자가 이 예산 안에서 후보를 리스트업합니다.
                   </p>
                 </div>
               ) : (
@@ -1390,6 +1403,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                 </div>
               )}
 
+              {!CAMPAIGN_TOOL_MODE && (
               <div>
                 <label className={LABEL}>{conceptLabel} *</label>
                 <textarea
@@ -1408,6 +1422,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   {form.video_concept.length}/500
                 </p>
               </div>
+              )}
             </>
           )}
 
@@ -1595,7 +1610,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   <span>{headcount}명</span>
                 </div>
               )}
-              {picksInfluencer ? (
+              {CAMPAIGN_TOOL_MODE ? null : picksInfluencer ? (
                 <>
                   <div className="flex items-center justify-between">
                     <span className="text-white/50">집행 예산</span>

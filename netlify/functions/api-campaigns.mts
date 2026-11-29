@@ -151,17 +151,16 @@ const stripContact = (rows: any[]) =>
  * 캠페인 캘린더(캠페인 메뉴의 "캘린더" 탭).
  *
  *   mine     내가 맡은 캠페인의 모든 마감 — 기획안 · 영상 초안 · 수정본 · 업로드 · 정산
- *   company  회사 전체 캠페인의 업로드 일정만(다 보이면 너무 어지럽다)
+ *   company  회사 전체 캠페인의 업로드 기간만(캠페인 단위). 사람별 마감 · 미제출 목록은 싣지 않는다.
  *
  * 마감은 협업 단계(collab_stages.due_date)에서 온다. 수정 요청을 받은 단계는 다시 낼 날짜가
  * 그 단계의 마감이라 '수정본'으로 따로 찍는다. 정산은 캠페인 등록 때 정한 정산 예정일이다.
  * 아직 내지 않은 단계는 missing 목록으로 함께 보낸다(화면이 지남 · 3일 안 · 그 뒤로 묶는다).
- * 내 캠페인의 직접 운영 협업은 독촉 메시지에 넣을 단계 링크 토큰도 싣는다.
  */
 async function campaignCalendar(db: any, business: string, auth: any, scope: "mine" | "company") {
   const company = String(business || "").trim().toLowerCase().replace(/^biz\//, "");
   const campaignRows = (await db.sql`
-    SELECT id, title, brand_name, owner_member, settle_due, status
+    SELECT id, title, brand_name, owner_member, settle_due, status, upload_from, upload_to
     FROM campaigns
     WHERE LOWER(REPLACE(business_username, 'biz/', '')) = ${company}
       AND deleted_at IS NULL
@@ -172,10 +171,46 @@ async function campaignCalendar(db: any, business: string, auth: any, scope: "mi
   const campaigns = scope === "mine" ? campaignRows.filter((c) => ownsCampaign(auth, c.owner_member)) : campaignRows;
   const ids = campaigns.map((c) => String(c.id));
   if (!ids.length) return { events: [], missing: [] };
+
+  // 회사 전체: 캠페인마다 업로드 기간을 하루씩 찍는다(사람별 일정 · 미제출 목록 없음).
+  if (scope === "company") {
+    const names = await memberNames(company);
+    const day = (v: unknown) => {
+      const d = String(v || "").slice(0, 10);
+      return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : "";
+    };
+    const events: any[] = [];
+    for (const c of campaigns) {
+      const from = day(c.upload_from);
+      const to = day(c.upload_to) || from;
+      if (!from) continue;
+      const start = Date.parse(`${from}T00:00:00Z`);
+      const end = Math.max(start, Date.parse(`${to}T00:00:00Z`));
+      for (let t = start, n = 0; t <= end && n < 62; t += 86_400_000, n++) {
+        events.push({
+          date: new Date(t).toISOString().slice(0, 10),
+          type: "upload",
+          label: "업로드",
+          stage: "upload",
+          campaignId: String(c.id),
+          campaignTitle: String(c.title || ""),
+          ownerName: ownerLabel(c.owner_member, names),
+          collabId: "",
+          handle: "",
+          profileImage: "",
+          mine: ownsCampaign(auth, c.owner_member),
+          done: false,
+          submitted: false,
+        });
+      }
+    }
+    events.sort((a, b) => a.date.localeCompare(b.date) || a.campaignTitle.localeCompare(b.campaignTitle));
+    return { events, missing: [] };
+  }
   const campaignById = new Map(campaigns.map((c) => [String(c.id), c]));
   const mineIds = new Set(campaignRows.filter((c) => ownsCampaign(auth, c.owner_member)).map((c) => String(c.id)));
 
-  const stageKeys = scope === "company" ? ["upload"] : ["plan", "video", "upload"];
+  const stageKeys = ["plan", "video", "upload"];
   const rows = (await db.sql`
     SELECT cc.id AS collab_id, cc.campaign_id, cc.creator_username, cc.instagram_handle, cc.self_managed,
            cc.paid_at, cc.upload_url, ch.instagram_handle AS channel_handle, ch.profile_image,
@@ -190,14 +225,6 @@ async function campaignCalendar(db: any, business: string, auth: any, scope: "mi
       AND s.stage_key = ANY(${stageKeys}::text[])
       AND s.status <> 'skipped'
   `) as any[];
-
-  const linkRows = scope === "mine"
-    ? ((await db.sql`
-        SELECT l.collab_id, l.stage, l.token FROM collab_stage_links l
-        WHERE l.campaign_id = ANY(${ids}::text[]) AND l.revoked_at IS NULL
-      `) as any[])
-    : [];
-  const linkOf = new Map(linkRows.map((l) => [`${l.collab_id}:${l.stage}`, String(l.token)]));
 
   const day = (v: unknown) => {
     const d = String(v || "").slice(0, 10);
@@ -231,18 +258,16 @@ async function campaignCalendar(db: any, business: string, auth: any, scope: "mi
       events.push({ ...base, date: due, type, label: LABEL[type] || String(r.stage_title || ""), stage: String(r.stage_key), done, submitted });
     }
     if (!done && !submitted && due) {
-      const token = linkOf.get(`${r.collab_id}:${r.stage_key}`) || "";
       missing.push({
         ...base,
         stage: String(r.stage_key),
         label: status === "revision" ? `${LABEL[String(r.stage_key)] || ""} 수정본` : LABEL[String(r.stage_key)] || "",
         due,
         revision: status === "revision",
-        ...(token ? { linkToken: token } : {}),
       });
     }
     // 정산 예정일은 협업마다 한 번.
-    if (scope === "mine" && !settleSeen.has(String(r.collab_id))) {
+    if (!settleSeen.has(String(r.collab_id))) {
       settleSeen.add(String(r.collab_id));
       let spec: any = r.deliverable_spec;
       if (typeof spec === "string") {

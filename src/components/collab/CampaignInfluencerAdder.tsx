@@ -6,8 +6,8 @@ import { digitsOnly, formatKoreanWon, formatNumberWithCommas } from '../../utils
  * 캠페인 인플루언서 추가(도구 모드).
  *
  * 브랜드 · 대행사가 함께할 인플루언서의 인스타그램 프로필 링크를 넣어 바로 추가한다. 인플루언서는
- * 픽스폴리오에 가입하지 않아도 된다 — 진행 단계는 단계별 입력 링크로 받는다. 같은 인스타 아이디로
- * 연동한 회원이 있으면 그 계정과 이어 준다(회원 배지).
+ * 픽스폴리오에 가입하지 않아도 된다 — 진행 단계는 단계별 입력 링크로 받는다. 인스타 프로필 링크 ·
+ * 이름 · 단가를 함께 적는다.
  *
  * 리스트업 · 엑셀 업로드 · 선정 한도는 없다. 추가하면 진행사항 탭에 진행 보드가 생긴다.
  */
@@ -15,8 +15,8 @@ import { digitsOnly, formatKoreanWon, formatNumberWithCommas } from '../../utils
 type Row = {
   collabId: string;
   handle: string;
+  name: string;
   profileUrl: string;
-  member: boolean;
   profileImage: string;
   fee: number;
   currentStage: string;
@@ -82,6 +82,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
   const [error, setError] = useState('');
   const [profileUrl, setProfileUrl] = useState('');
   const [fee, setFee] = useState('');
+  const [name, setName] = useState('');
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState('');
   const [confirmRemove, setConfirmRemove] = useState('');
@@ -125,7 +126,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
       const res = await fetch('/api/campaign-influencers', {
         method: 'POST',
         headers: await headers({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ campaignId, profileUrl: profileUrl.trim(), fee: Number(digitsOnly(fee) || 0) }),
+        body: JSON.stringify({ campaignId, profileUrl: profileUrl.trim(), name: name.trim(), fee: Number(digitsOnly(fee) || 0) }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -134,6 +135,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
       }
       onNotify(`@${json.handle} 님을 추가했어요.`);
       setProfileUrl('');
+      setName('');
       setFee('');
       await load();
     } catch {
@@ -208,48 +210,54 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
         <div>
           <h3 className="text-lg font-black text-slate-900">{`인플루언서 ${rows.length}명`}</h3>
           <p className="text-xs text-slate-500 font-medium mt-1">
-            함께할 인플루언서의 인스타그램 프로필 링크를 넣어 주세요. 픽스폴리오에 가입하지 않아도 진행할 수 있어요.
+            인스타그램 프로필 링크 · 이름 · 단가를 넣어 추가해 주세요. 픽스폴리오에 가입하지 않아도 진행할 수 있어요.
           </p>
         </div>
         {totalFee > 0 && (
           <div className="text-right shrink-0">
-            <p className="text-[10px] font-black text-slate-400">광고비 합계</p>
+            <p className="text-[10px] font-black text-slate-400">단가 합계</p>
             <p className="text-sm font-black text-slate-900">{formatKoreanWon(totalFee)}</p>
           </div>
         )}
       </div>
 
-      <form onSubmit={add} className="flex flex-col sm:flex-row gap-2">
+      <form onSubmit={add} className="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
         <input
           type="text"
           inputMode="url"
           value={profileUrl}
           onChange={(e) => setProfileUrl(e.target.value.slice(0, 300))}
-          placeholder="https://www.instagram.com/아이디/"
+          placeholder="인스타 프로필 링크"
           aria-label="인스타그램 프로필 링크"
-          className="flex-1 min-w-0 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+          className="min-w-0 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
         />
-        <div className="flex gap-2">
-          <div className="relative flex-1 sm:w-40 sm:flex-none">
-            <input
-              type="text"
-              inputMode="numeric"
-              value={fee}
-              onChange={(e) => setFee(formatNumberWithCommas(digitsOnly(e.target.value).slice(0, 10)))}
-              placeholder="광고비(선택)"
-              aria-label="광고비"
-              className="w-full border border-slate-200 rounded-xl pl-4 pr-8 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-            />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">원</span>
-          </div>
-          <button
-            type="submit"
-            disabled={adding}
-            className="px-5 py-3 rounded-xl bg-slate-900 text-white text-sm font-black whitespace-nowrap disabled:opacity-50"
-          >
-            {adding ? '추가 중...' : '추가'}
-          </button>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value.slice(0, 30))}
+          placeholder="이름"
+          aria-label="이름"
+          className="min-w-0 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+        />
+        <div className="relative min-w-0">
+          <input
+            type="text"
+            inputMode="numeric"
+            value={fee}
+            onChange={(e) => setFee(formatNumberWithCommas(digitsOnly(e.target.value).slice(0, 10)))}
+            placeholder="단가"
+            aria-label="단가"
+            className="w-full border border-slate-200 rounded-xl pl-4 pr-8 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+          />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">원</span>
         </div>
+        <button
+          type="submit"
+          disabled={adding}
+          className="px-5 py-3 rounded-xl bg-slate-900 text-white text-sm font-black whitespace-nowrap disabled:opacity-50"
+        >
+          {adding ? '추가 중...' : '추가'}
+        </button>
       </form>
 
       <div className="mt-5">
@@ -284,12 +292,10 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                     >
                       {`@${row.handle}`}
                     </a>
-                    {row.member && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[10px] font-black shrink-0">회원</span>
-                    )}
+                    {row.name && <span className="text-xs font-bold text-slate-500 truncate shrink-0 max-w-[40%]">{row.name}</span>}
                   </div>
                   <p className="text-[11px] text-slate-400 font-bold mt-0.5">
-                    {`${stageText(row)} · ${row.fee > 0 ? formatKoreanWon(row.fee) : '광고비 미정'}`}
+                    {`${stageText(row)} · ${row.fee > 0 ? formatKoreanWon(row.fee) : '단가 미정'}`}
                   </p>
                 </div>
                 {onOpenProgress && (

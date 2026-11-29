@@ -15,7 +15,8 @@ import { ensureStageLinks, isLinkStage, prepareSelfManagedStages, rotateStageLin
  * 캠페인 인플루언서 — 브랜드 · 대행사가 인스타 프로필 링크로 직접 추가한다(도구 모드).
  *
  *   GET    /api/campaign-influencers?campaignId=   추가한 인플루언서 목록
- *   POST   /api/campaign-influencers              { campaignId, profileUrl, fee }
+ *   POST   /api/campaign-influencers              { campaignId, profileUrl, name, fee }
+ *   POST   /api/campaign-influencers              { action: 'mark_all_paid', campaignId }  업로드 확인된 사람 일괄 지급 완료
  *   POST   /api/campaign-influencers              { action: 'rotate_link', collabId, stage }  링크 다시 만들기
  *   DELETE /api/campaign-influencers?collabId=     협업 취소(진행 기록은 남긴다)
  *
@@ -54,7 +55,7 @@ export default async (req: Request) => {
       const owned = await loadOwnedCampaign(req, db, campaignId);
       if ("error" in owned) return owned.error;
       const rows = (await db.sql`
-        SELECT cc.id, cc.creator_username, cc.instagram_handle, cc.instagram_url, cc.status,
+        SELECT cc.id, cc.creator_username, cc.instagram_handle, cc.instagram_url, cc.status, cc.influencer_name,
                cc.current_stage_key, cc.upload_url, cc.created_at, cc.self_managed,
                COALESCE(ct.fee, 0) AS fee,
                ch.instagram_handle AS channel_handle, ch.profile_image
@@ -87,6 +88,7 @@ export default async (req: Request) => {
           return {
             collabId: r.id,
             handle,
+            name: String(r.influencer_name || ""),
             profileUrl: r.instagram_url || instagramProfileUrl(handle),
             member: !isExternalCreator(r.creator_username),
             profileImage: String(r.profile_image || ""),
@@ -103,6 +105,35 @@ export default async (req: Request) => {
 
     if (req.method === "POST") {
       const body = (await req.json().catch(() => ({}))) as any;
+
+      // 캠페인 일괄 지급 완료 — 업로드 확인까지 끝났고 아직 지급 표시가 없는 사람 전부.
+      if (body?.action === "mark_all_paid") {
+        const campaignId = String(body?.campaignId || "");
+        if (!campaignId) return json({ error: "캠페인을 골라 주세요." }, 400);
+        const owned = await loadOwnedCampaign(req, db, campaignId);
+        if ("error" in owned) return owned.error;
+        const paid = (await db.sql`
+          UPDATE campaign_collabs
+          SET paid_at = NOW(), paid_by = ${owned.auth.username}, updated_at = NOW()
+          WHERE campaign_id = ${campaignId}
+            AND self_managed = TRUE
+            AND status <> 'cancelled'
+            AND upload_confirmed_at IS NOT NULL
+            AND paid_at IS NULL
+          RETURNING id
+        `) as any[];
+        for (const r of paid) {
+          await logCollabEvent(db, {
+            collabId: String(r.id),
+            type: "payment_marked",
+            actorRole: "brand",
+            actorUsername: owned.auth.username,
+            stageKey: "settlement",
+            summary: "지급 완료(일괄)",
+          });
+        }
+        return json({ success: true, count: paid.length });
+      }
 
       if (body?.action === "rotate_link") {
         const collabId = String(body?.collabId || "");
@@ -125,6 +156,7 @@ export default async (req: Request) => {
       if (!handle) {
         return json({ error: "인스타그램 프로필 링크를 확인해 주세요. 예: https://www.instagram.com/아이디/" }, 400);
       }
+      const influencerName = String(body?.name || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 30);
       const fee = Math.max(0, Math.min(1_000_000_000, Math.floor(Number(String(body?.fee ?? 0).replace(/[^0-9]/g, "")) || 0)));
 
       const owned = await loadOwnedCampaign(req, db, campaignId);
@@ -155,7 +187,7 @@ export default async (req: Request) => {
           UPDATE campaign_collabs
           SET status = 'in_progress', cancelled_at = NULL, cancel_reason = '', cancelled_by = '',
               self_managed = TRUE, instagram_handle = ${handle}, instagram_url = ${instagramProfileUrl(handle)},
-              updated_at = NOW()
+              influencer_name = ${influencerName}, updated_at = NOW()
           WHERE id = ${existing[0].id}
         `;
         await db.sql`UPDATE collab_terms SET fee = ${fee}, updated_at = NOW() WHERE collab_id = ${existing[0].id}`;
@@ -197,7 +229,7 @@ export default async (req: Request) => {
       await db.sql`
         UPDATE campaign_collabs
         SET self_managed = TRUE, instagram_handle = ${handle}, instagram_url = ${instagramProfileUrl(handle)},
-            manager_username = '', updated_at = NOW()
+            influencer_name = ${influencerName}, manager_username = '', updated_at = NOW()
         WHERE id = ${collab.id}
       `;
       await prepareSelfManagedStages(db, collab.id, campaign.product_provide);

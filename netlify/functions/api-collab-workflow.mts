@@ -1140,6 +1140,7 @@ export default async (req: Request, context: Context) => {
           adCode: row.ad_code || "",
           selfManaged: row.self_managed === true,
           instagramHandle: row.instagram_handle || "",
+          influencerName: row.influencer_name || "",
           paidAt: row.paid_at || null,
           /**
            * 확정 보수. 배송 주소와 같은 칸에 묶여 브랜드·담당자에게만 실려 나갔는데,
@@ -1384,6 +1385,7 @@ export default async (req: Request, context: Context) => {
           /** 브랜드가 인스타 링크로 직접 추가 · 운영하는 협업. 담당자 일을 브랜드가 한다. */
           selfManaged: collab.self_managed === true,
           instagramHandle: collab.instagram_handle || "",
+          influencerName: collab.influencer_name || "",
           paidAt: collab.paid_at || null,
           status: collab.status,
           currentStageKey: collab.current_stage_key,

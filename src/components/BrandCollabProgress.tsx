@@ -173,6 +173,8 @@ type CollabRow = {
    */
   selfManaged?: boolean;
   instagramHandle?: string;
+  /** 브랜드가 추가할 때 적은 이름. */
+  influencerName?: string;
   paidAt?: string | null;
 };
 
@@ -778,6 +780,36 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
 
   const hasGuideline = guidelineFiles.length > 0 || !!guidelineNote.trim() || !!guidelineUrl.trim();
 
+  /** 캠페인 일괄 지급 완료 — 업로드 확인까지 끝난 직접 운영 협업 중 아직 지급 표시가 없는 사람 전부. */
+  const [payingAll, setPayingAll] = useState(false);
+  const payAll = async () => {
+    if (!campaignId || payingAll) return;
+    setPayingAll(true);
+    try {
+      const res = await fetch('/api/campaign-influencers', {
+        method: 'POST',
+        headers: await authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ action: 'mark_all_paid', campaignId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        notify(json?.error || '처리하지 못했어요.', 'error');
+        return;
+      }
+      const now = new Date().toISOString();
+      setCollabs(prev => prev.map(c => (
+        c.campaignId === campaignId && c.selfManaged && c.uploadConfirmedAt && !c.paidAt && c.status !== 'cancelled'
+          ? { ...c, paidAt: now }
+          : c
+      )));
+      notify(Number(json?.count || 0) > 0 ? `${json.count}명을 지급 완료로 표시했어요.` : '지급할 사람이 없어요.');
+    } catch {
+      notify('처리하지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
+    } finally {
+      setPayingAll(false);
+    }
+  };
+
   /** 직접 운영하는 협업의 지급 완료 표시(되돌리기 포함). 인플루언서 확인은 받지 않는다. */
   const [payingId, setPayingId] = useState('');
   const togglePaid = async (collab: CollabRow) => {
@@ -912,7 +944,8 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
        */
       title: handle ? `@${handle}` : `@${collab.creatorUsername}`,
       /** 아랫줄은 팔로워. 못 받았으면 그리지 않는다(0명이라고 적을 수는 없다). */
-      sub: followers > 0 ? `팔로워 ${formatCountKo(followers)}` : '',
+      // 직접 추가한 인플루언서는 추가할 때 적은 이름을 아랫줄에 둔다.
+      sub: collab.influencerName ? collab.influencerName : followers > 0 ? `팔로워 ${formatCountKo(followers)}` : '',
     };
   };
 
@@ -1286,6 +1319,23 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                       </span>
                     )}
                   </div>
+                  {/* 마지막 칸: 업로드 확인이 끝난 사람을 한 번에 지급 완료로(직접 운영 캠페인). */}
+                  {column.terminal && !isManager && campaignId && (() => {
+                    const unpaid = cards.filter(({ collab }) => collab.selfManaged && collab.uploadConfirmedAt && !collab.paidAt).length;
+                    if (!cards.some(({ collab }) => collab.selfManaged)) return null;
+                    return (
+                      <div className="px-2 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => void payAll()}
+                          disabled={payingAll || unpaid === 0}
+                          className="w-full px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-black hover:bg-emerald-500 disabled:opacity-40"
+                        >
+                          {unpaid > 0 ? `일괄 지급 완료 (${unpaid}명)` : '모두 지급 완료'}
+                        </button>
+                      </div>
+                    );
+                  })()}
 
                   {/* 세로로도 밀어 본다. 한 칸에 열 명이 몰리면 칸이 화면보다 길어져서
                       옆 칸의 머리글까지 아래로 밀려나고, 보드 전체를 스크롤해야 다음 칸의
