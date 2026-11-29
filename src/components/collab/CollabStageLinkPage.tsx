@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { openPostcodeSearch } from '../../utils/daumPostcode';
 
 /**
  * 단계별 입력 링크 페이지 — /w/<토큰>
@@ -106,6 +107,8 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [side, setSide] = useState<'' | 'input' | 'review'>('');
+  const [postcodeFailed, setPostcodeFailed] = useState(false);
+  const sideTouched = useRef(false);
   const [name, setName] = useState(() => {
     try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; }
   });
@@ -167,14 +170,20 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
     }
   }, [data]);
 
+  // 배송 링크는 거의 인플루언서가 연다 — 배송지가 아직 없으면 입력 칸을 펼친 채로 보여 준다.
+  useEffect(() => {
+    if (!data || sideTouched.current || data.readOnly) return;
+    if (data.stage === 'shipping' && !data.shipping?.address1 && data.step.status !== 'done') setSide('input');
+  }, [data]);
+
   const rememberName = (v: string) => {
     setName(v);
     try { localStorage.setItem(NAME_KEY, v); } catch { /* 저장하지 못해도 이번 입력에는 쓴다. */ }
   };
 
-  const act = async (action: string, payload: Record<string, unknown>, ok: string) => {
+  const act = async (action: string, payload: Record<string, unknown>, ok: string, actor = name) => {
     if (!data || busy) return false;
-    if (!name.trim()) {
+    if (!actor.trim()) {
       setToast({ text: '먼저 이름을 적어 주세요.', error: true });
       return false;
     }
@@ -183,7 +192,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
       const res = await fetch(`/api/collab-workflow/${encodeURIComponent(data.collabId)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'x-collab-link': token },
-        body: JSON.stringify({ action, linkName: name.trim(), ...payload }),
+        body: JSON.stringify({ action, linkName: actor.trim(), ...payload }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -252,9 +261,22 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
     ? !!data.shipping?.address1 && data.shipping.status !== 'shipped'
     : step.status === 'submitted' || (stage === 'video' && !!latest?.fileUrl && step.status !== 'done');
 
+  const searchAddress = async () => {
+    const ok = await openPostcodeSearch(({ postcode, address }) => {
+      setShip((prev) => ({ ...prev, postcode, address1: address }));
+      setPostcodeFailed(false);
+      setTimeout(() => document.getElementById('link-ship-detail')?.focus(), 100);
+    });
+    if (!ok) setPostcodeFailed(true);
+  };
+
   const submitInput = async () => {
     if (stage === 'shipping') {
-      await act('save_shipping', ship, '배송지를 저장했어요.');
+      if (!ship.recipient.trim()) { setToast({ text: '받는 분 이름을 적어 주세요.', error: true }); return; }
+      if (!ship.phone.trim()) { setToast({ text: '연락처를 적어 주세요.', error: true }); return; }
+      if (!ship.address1.trim()) { setToast({ text: '주소를 찾아 넣어 주세요.', error: true }); return; }
+      // 배송지는 받는 분이 직접 적는다 — 그 이름을 입력한 사람으로 남겨서 이름을 두 번 적지 않게 한다.
+      await act('save_shipping', ship, '배송지를 저장했어요.', ship.recipient);
       return;
     }
     if (stage === 'plan') {
@@ -358,8 +380,8 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
           )}
         </div>
 
-        {/* 이름 */}
-        {!data.readOnly && (
+        {/* 이름 — 배송지 입력은 받는 분 이름으로 대신한다 */}
+        {!data.readOnly && !(stage === 'shipping' && side !== 'review') && (
           <div className="bg-white rounded-2xl border border-slate-100 p-4">
             <label className={LABEL}>이름</label>
             <input
@@ -378,7 +400,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
               <button
                 key={key}
                 type="button"
-                onClick={() => setSide(side === key ? '' : key)}
+                onClick={() => { sideTouched.current = true; setSide(side === key ? '' : key); }}
                 className={`py-3 rounded-xl text-sm font-black border transition-colors ${
                   side === key ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-400'
                 }`}
@@ -409,13 +431,31 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                   </div>
                 </div>
                 <div>
-                  <label className={LABEL}>우편번호</label>
-                  <input value={ship.postcode} inputMode="numeric" onChange={(e) => setShip({ ...ship, postcode: e.target.value.slice(0, 20) })} className={INPUT} />
-                </div>
-                <div>
                   <label className={LABEL}>주소</label>
-                  <input value={ship.address1} onChange={(e) => setShip({ ...ship, address1: e.target.value.slice(0, 300) })} className={INPUT} />
-                  <input value={ship.address2} onChange={(e) => setShip({ ...ship, address2: e.target.value.slice(0, 300) })} placeholder="상세 주소" className={`${INPUT} mt-2`} />
+                  <div className="flex gap-2">
+                    <input
+                      value={ship.postcode}
+                      inputMode="numeric"
+                      readOnly={!postcodeFailed}
+                      onClick={() => { if (!postcodeFailed) void searchAddress(); }}
+                      onChange={(e) => setShip({ ...ship, postcode: e.target.value.slice(0, 20) })}
+                      placeholder="우편번호"
+                      className={`${INPUT} w-28 shrink-0 ${postcodeFailed ? '' : 'cursor-pointer bg-slate-50'}`}
+                    />
+                    <button type="button" onClick={() => void searchAddress()} className="px-4 rounded-xl bg-slate-900 text-white text-sm font-black whitespace-nowrap">
+                      주소 찾기
+                    </button>
+                  </div>
+                  <input
+                    value={ship.address1}
+                    readOnly={!postcodeFailed}
+                    onClick={() => { if (!postcodeFailed && !ship.address1) void searchAddress(); }}
+                    onChange={(e) => setShip({ ...ship, address1: e.target.value.slice(0, 300) })}
+                    placeholder={postcodeFailed ? '주소를 직접 적어 주세요' : '주소 찾기를 눌러 검색해 주세요'}
+                    className={`${INPUT} mt-2 ${postcodeFailed ? '' : 'cursor-pointer bg-slate-50'}`}
+                  />
+                  <input id="link-ship-detail" value={ship.address2} onChange={(e) => setShip({ ...ship, address2: e.target.value.slice(0, 300) })} placeholder="상세 주소 (동 · 호수)" className={`${INPUT} mt-2`} />
+                  {postcodeFailed && <p className="text-[11px] text-amber-600 font-bold mt-1">주소 검색을 불러오지 못했어요. 직접 적어 주세요.</p>}
                 </div>
                 <div>
                   <label className={LABEL}>요청 사항</label>
