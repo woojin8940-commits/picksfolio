@@ -7770,4 +7770,8 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "진행 보드 열기": "Open board",
   "독촉 메시지 복사": "Copy reminder",
   "회사 전체는 업로드 일정만 보여요.": "Company view shows upload dates only.",
+  "엑셀로 내려받지 못했어요.": "Couldn't download the Excel file.",
+  "캠페인별 요약": "Campaign summary",
+  "엑셀로 내려받지 못했어요. 잠시 후 다시 시도해 주세요.": "Couldn't download the Excel file. Please try again shortly.",
+  "만드는 중...": "Preparing...",
 };

@@ -226,6 +226,8 @@ export interface HistoryQuery {
   sort: HistorySort;
   page: number;
   pageSize: number;
+  /** 엑셀로 내려받을 때. 쪽을 나누지 않고 조건에 맞는 전부를 보낸다. */
+  exportAll?: boolean;
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -248,6 +250,7 @@ export const parseHistoryQuery = (params: URLSearchParams): HistoryQuery => {
     sort: SORTS.includes(sort) ? sort : "recent",
     page,
     pageSize: Math.min(50, Math.max(10, size)),
+    exportAll: params.get("export") === "1",
   };
 };
 
@@ -334,6 +337,9 @@ const sumHistory = (list: any[], affiliate: boolean) => {
 
 const pageOf = <T,>(list: T[], query: HistoryQuery) => {
   const totalCount = list.length;
+  if (query.exportAll) {
+    return { items: list, pagination: { page: 1, pageSize: Math.max(1, totalCount), totalCount, pageCount: 1 } };
+  }
   const pageCount = Math.max(1, Math.ceil(totalCount / query.pageSize));
   const page = Math.min(query.page, pageCount);
   return {
@@ -779,6 +785,8 @@ export default async (req: Request, context: Context) => {
           // 지표가 없으면 왜 없는지까지 보낸다. 화면이 "아직 안 올렸다"와
           // "올렸는데 연동이 없다"를 다르게 안내해야 브랜드가 할 일을 안다.
           metrics: metric || null,
+          /** 지표를 마지막으로 받아 온 시각(인플루언서 채널 동기화). 엑셀의 "마지막 수집일". */
+          collectedAt: channel?.synced_at || null,
           /** 도달 · 저장수. 인플루언서가 인사이트를 연동했고 최근 릴스에서 찾은 게시물만 값이 있다. */
           insights: postInsight,
           reason: metric

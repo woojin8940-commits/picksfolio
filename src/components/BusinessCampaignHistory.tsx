@@ -1,3 +1,4 @@
+import { buildXlsx, downloadBlob, type Cell } from '../utils/xlsxWriter';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../services/apiService';
 import { formatKoreanWon, formatNumberWithCommas } from '../utils/formatters';
@@ -84,6 +85,8 @@ type HistoryPost = {
    * 못 받은 값은 null 이다 — 0 으로 두면 아무도 안 봤거나 저장하지 않은 게시물로 읽힌다.
    */
   insights?: { reach: number | null; saved: number | null } | null;
+  /** 지표를 마지막으로 받아 온 시각. 엑셀의 "마지막 수집일". */
+  collectedAt?: string | null;
   reason: string;
   /** 어필리에이트: 이 인플루언서 전용 링크의 판매액 · 주문 수(취소 · 환불 제외). */
   sales?: number;
@@ -486,6 +489,80 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
     params.set('pageSize', String(PAGE_SIZE));
     return params.toString();
   }, [affiliate, range.from, range.to, status, category, campaignId, scope, debouncedTitle, debouncedCreator, sort, page]);
+  /**
+   * 엑셀로 내려받기 — 지금 고른 조건(캠페인 · 기간 · 내 캠페인/브랜드 전체) 그대로, 쪽을 나누지 않고.
+   * 시트 1은 캠페인별 요약, 시트 2는 인플루언서별 상세(마지막 수집일 포함).
+   */
+  const [exporting, setExporting] = useState(false);
+  const exportXlsx = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const params = new URLSearchParams(queryString);
+      params.delete('page');
+      params.delete('pageSize');
+      params.set('export', '1');
+      const res = await fetch(`/api/business/campaign-history/${encodeURIComponent(cleanUsername)}?${params.toString()}`, {
+        headers: await authHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error || '엑셀로 내려받지 못했어요.');
+        return;
+      }
+      const list: HistoryCampaign[] = Array.isArray(data.campaigns) ? data.campaigns : [];
+      const day = (v: unknown) => String(v || '').slice(0, 10);
+      const num = (v: unknown): Cell => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+      const summary: Cell[][] = [[
+        '캠페인', '담당자', '카테고리', '시작일', '종료일', '인플루언서', '업로드', '광고비 합계',
+        '조회수', '좋아요', '댓글', '공유', '도달', '저장', 'CPV',
+      ]];
+      const detail: Cell[][] = [[
+        '캠페인', '인스타그램', '팔로워', '광고비', '상태', '게시물 링크', '파트너십 코드',
+        '조회수', '좋아요', '댓글', '공유', '도달', '저장', '마지막 수집일',
+      ]];
+      for (const c of list) {
+        summary.push([
+          c.title || '제목 없음', c.ownerName || '', c.category || '', day(c.startDate), day(c.endDate),
+          c.collabs, c.uploaded, c.spend, c.views, c.likes, c.comments,
+          (c.sharesMatched || 0) > 0 ? num(c.shares) : null,
+          (c.insightsMatched || 0) > 0 ? num(c.reach) : null,
+          (c.insightsMatched || 0) > 0 ? num(c.saved) : null,
+          c.cpv > 0 ? c.cpv : null,
+        ]);
+        for (const p of c.posts) {
+          const m = p.metrics;
+          detail.push([
+            c.title || '제목 없음',
+            p.instagramHandle ? `@${p.instagramHandle.replace(/^@/, '')}` : p.creatorUsername,
+            p.followers > 0 ? p.followers : null,
+            p.fee > 0 ? p.fee : null,
+            p.cancelled ? '취소' : p.uploadUrl ? '업로드 완료' : '업로드 전',
+            p.uploadUrl || '',
+            p.partnershipCode || '',
+            m ? num(m.views) : null,
+            m ? num(m.likes) : null,
+            m ? num(m.comments) : null,
+            m ? num(m.shares ?? null) : null,
+            num(p.insights?.reach ?? null),
+            num(p.insights?.saved ?? null),
+            m && p.collectedAt ? day(p.collectedAt) : '',
+          ]);
+        }
+      }
+      const blob = buildXlsx([
+        { name: '캠페인별 요약', rows: summary, widths: [32, 12, 12, 12, 12, 10, 8, 14, 12, 10, 10, 10, 12, 10, 10] },
+        { name: '인플루언서별 상세', rows: detail, widths: [32, 20, 10, 12, 12, 44, 24, 12, 10, 10, 10, 12, 10, 14] },
+      ]);
+      const stamp = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10).replace(/-/g, '');
+      downloadBlob(blob, `캠페인이력_${stamp}.xlsx`);
+    } catch {
+      setError('엑셀로 내려받지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   /** 아무 조건 없이 첫 쪽을 볼 때만 기기에 남겨 둔다(다음에 열 때 바로 그린다). */
   const isDefaultView = !range.from && !range.to && !status && !category && !campaignId && scope === 'mine' && !debouncedTitle && !debouncedCreator && sort === 'recent' && page === 1;
 
@@ -725,6 +802,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
       {/* 기간 — 위 합계와 아래 목록이 모두 이 기간을 따른다. 캠페인 기간이 겹치면 포함한다. */}
       <div className="mt-6 bg-white rounded-2xl border border-slate-100 shadow-sm p-3 space-y-2.5">
         {!affiliate && (
+          <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="inline-flex p-1 bg-slate-100 rounded-xl">
             {([['mine', '내 캠페인'], ['company', '브랜드 전체']] as const).map(([key, label]) => (
               <button
@@ -736,6 +814,15 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                 {label}
               </button>
             ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => void exportXlsx()}
+            disabled={exporting}
+            className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-[11px] font-black text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+          >
+            {exporting ? '만드는 중...' : '엑셀 다운로드'}
+          </button>
           </div>
         )}
         {/* 캠페인별 보기 — 하나를 고르면 위 합계와 목록이 그 캠페인만 따른다. */}
