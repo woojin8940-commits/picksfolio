@@ -147,6 +147,118 @@ const stripContact = (rows: any[]) =>
  * 캠페인명 · 담당자 · 업로드 기간과, 진행이 확정된 인플루언서(인스타그램 아이디 · 업로드 예정일 ·
  * 업로드 여부 · 단가)만 보낸다. 연락처는 싣지 않는다.
  */
+/**
+ * 캠페인 캘린더(캠페인 메뉴의 "캘린더" 탭).
+ *
+ *   mine     내가 맡은 캠페인의 모든 마감 — 기획안 · 영상 초안 · 수정본 · 업로드 · 정산
+ *   company  회사 전체 캠페인의 업로드 일정만(다 보이면 너무 어지럽다)
+ *
+ * 마감은 협업 단계(collab_stages.due_date)에서 온다. 수정 요청을 받은 단계는 다시 낼 날짜가
+ * 그 단계의 마감이라 '수정본'으로 따로 찍는다. 정산은 캠페인 등록 때 정한 정산 예정일이다.
+ * 아직 내지 않은 단계는 missing 목록으로 함께 보낸다(화면이 지남 · 3일 안 · 그 뒤로 묶는다).
+ * 내 캠페인의 직접 운영 협업은 독촉 메시지에 넣을 단계 링크 토큰도 싣는다.
+ */
+async function campaignCalendar(db: any, business: string, auth: any, scope: "mine" | "company") {
+  const company = String(business || "").trim().toLowerCase().replace(/^biz\//, "");
+  const campaignRows = (await db.sql`
+    SELECT id, title, brand_name, owner_member, settle_due, status
+    FROM campaigns
+    WHERE LOWER(REPLACE(business_username, 'biz/', '')) = ${company}
+      AND deleted_at IS NULL
+      AND status IN ('active', 'inactive', 'pending_approval')
+    ORDER BY created_at DESC
+    LIMIT 300
+  `) as any[];
+  const campaigns = scope === "mine" ? campaignRows.filter((c) => ownsCampaign(auth, c.owner_member)) : campaignRows;
+  const ids = campaigns.map((c) => String(c.id));
+  if (!ids.length) return { events: [], missing: [] };
+  const campaignById = new Map(campaigns.map((c) => [String(c.id), c]));
+  const mineIds = new Set(campaignRows.filter((c) => ownsCampaign(auth, c.owner_member)).map((c) => String(c.id)));
+
+  const stageKeys = scope === "company" ? ["upload"] : ["plan", "video", "upload"];
+  const rows = (await db.sql`
+    SELECT cc.id AS collab_id, cc.campaign_id, cc.creator_username, cc.instagram_handle, cc.self_managed,
+           cc.paid_at, cc.upload_url, ch.instagram_handle AS channel_handle, ch.profile_image,
+           s.stage_key, s.status AS stage_status, s.due_date, s.title AS stage_title,
+           ct.deliverable_spec
+    FROM campaign_collabs cc
+    JOIN collab_stages s ON s.collab_id = cc.id
+    LEFT JOIN collab_terms ct ON ct.collab_id = cc.id
+    LEFT JOIN creator_channels ch ON ch.username = LOWER(cc.creator_username)
+    WHERE cc.campaign_id = ANY(${ids}::text[])
+      AND cc.status <> 'cancelled' AND cc.cancelled_at IS NULL
+      AND s.stage_key = ANY(${stageKeys}::text[])
+      AND s.status <> 'skipped'
+  `) as any[];
+
+  const linkRows = scope === "mine"
+    ? ((await db.sql`
+        SELECT l.collab_id, l.stage, l.token FROM collab_stage_links l
+        WHERE l.campaign_id = ANY(${ids}::text[]) AND l.revoked_at IS NULL
+      `) as any[])
+    : [];
+  const linkOf = new Map(linkRows.map((l) => [`${l.collab_id}:${l.stage}`, String(l.token)]));
+
+  const day = (v: unknown) => {
+    const d = String(v || "").slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : "";
+  };
+  const handleOf = (r: any) =>
+    String(r.instagram_handle || r.channel_handle || "").replace(/^@/, "") ||
+    (String(r.creator_username || "").startsWith("ig:") ? String(r.creator_username).slice(3) : String(r.creator_username || ""));
+  const LABEL: Record<string, string> = { plan: "기획안", video: "영상 초안", upload: "업로드", revision: "수정본", settle: "정산" };
+
+  const events: any[] = [];
+  const missing: any[] = [];
+  const settleSeen = new Set<string>();
+  for (const r of rows) {
+    const campaign = campaignById.get(String(r.campaign_id));
+    if (!campaign) continue;
+    const base = {
+      campaignId: String(r.campaign_id),
+      campaignTitle: String(campaign.title || ""),
+      collabId: String(r.collab_id),
+      handle: handleOf(r),
+      profileImage: String(r.profile_image || ""),
+      mine: mineIds.has(String(r.campaign_id)),
+    };
+    const status = String(r.stage_status || "");
+    const done = status === "done";
+    const submitted = status === "submitted";
+    const due = day(r.due_date);
+    const type = status === "revision" ? "revision" : String(r.stage_key);
+    if (due) {
+      events.push({ ...base, date: due, type, label: LABEL[type] || String(r.stage_title || ""), stage: String(r.stage_key), done, submitted });
+    }
+    if (!done && !submitted && due) {
+      const token = linkOf.get(`${r.collab_id}:${r.stage_key}`) || "";
+      missing.push({
+        ...base,
+        stage: String(r.stage_key),
+        label: status === "revision" ? `${LABEL[String(r.stage_key)] || ""} 수정본` : LABEL[String(r.stage_key)] || "",
+        due,
+        revision: status === "revision",
+        ...(token ? { linkToken: token } : {}),
+      });
+    }
+    // 정산 예정일은 협업마다 한 번.
+    if (scope === "mine" && !settleSeen.has(String(r.collab_id))) {
+      settleSeen.add(String(r.collab_id));
+      let spec: any = r.deliverable_spec;
+      if (typeof spec === "string") {
+        try { spec = JSON.parse(spec); } catch { spec = {}; }
+      }
+      const settle = day(spec?.settleDue) || day(campaign.settle_due);
+      if (settle) {
+        events.push({ ...base, date: settle, type: "settle", label: LABEL.settle, stage: "settlement", done: !!r.paid_at, submitted: false });
+      }
+    }
+  }
+  events.sort((a, b) => a.date.localeCompare(b.date) || a.campaignTitle.localeCompare(b.campaignTitle));
+  missing.sort((a, b) => a.due.localeCompare(b.due));
+  return { events, missing };
+}
+
 async function companyUpcoming(db: any, business: string) {
   const company = String(business || "").trim().toLowerCase().replace(/^biz\//, "");
   const today = todayInSeoul();
@@ -324,6 +436,13 @@ export default async (req: Request) => {
         if (!auth.ok) return auth.response;
         verifiedBusiness = true;
         businessAuth = auth;
+      }
+
+      // 캠페인 캘린더. 내 캠페인은 모든 단계 마감, 회사 전체는 업로드 일정만.
+      if (business && url.searchParams.get("view") === "calendar") {
+        if (!businessAuth?.ok) return Response.json({ error: "로그인이 필요합니다." }, { status: 401 });
+        const scope = url.searchParams.get("scope") === "company" ? "company" : "mine";
+        return Response.json(await campaignCalendar(db, business, businessAuth as any, scope), { headers: { "Cache-Control": "no-store" } });
       }
 
       // 회사 전체의 진행 예정 캠페인 요약(업로드 예정일 · 진행 예정 인플루언서만). 관리자 · 직원 모두 본다.

@@ -2772,4 +2772,24 @@ export const platformTextPatterns = [
     "source": "^(\\d{1,2})월 (\\d{1,2})일 (\\d{2}):(\\d{2})$",
     "replacement": "$1/$2 $3:$4"
   },
+  {
+    "source": "^@(.+?) 님에게 보낼 메시지를 복사했어요\\.$",
+    "replacement": "Copied a message for @$1."
+  },
+  {
+    "source": "^아직 제출 안 된 인플루언서 (\\d+)$",
+    "replacement": "Not submitted yet $1"
+  },
+  {
+    "source": "^마감 지남 (\\d+)$",
+    "replacement": "Overdue $1"
+  },
+  {
+    "source": "^3일 안에 마감 (\\d+)$",
+    "replacement": "Due within 3 days $1"
+  },
+  {
+    "source": "^그 뒤 (\\d+)$",
+    "replacement": "Later $1"
+  },
 ] as const;

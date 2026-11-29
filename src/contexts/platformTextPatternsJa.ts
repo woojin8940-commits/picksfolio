@@ -2788,4 +2788,24 @@ export const platformTextPatternsJa = [
     "source": "^(\\d{1,2})월 (\\d{1,2})일 (\\d{2}):(\\d{2})$",
     "replacement": "$1月$2日 $3:$4"
   },
+  {
+    "source": "^@(.+?) 님에게 보낼 메시지를 복사했어요\\.$",
+    "replacement": "@$1 さんに送るメッセージをコピーしました。"
+  },
+  {
+    "source": "^아직 제출 안 된 인플루언서 (\\d+)$",
+    "replacement": "未提出のインフルエンサー $1"
+  },
+  {
+    "source": "^마감 지남 (\\d+)$",
+    "replacement": "締切超過 $1"
+  },
+  {
+    "source": "^3일 안에 마감 (\\d+)$",
+    "replacement": "3日以内に締切 $1"
+  },
+  {
+    "source": "^그 뒤 (\\d+)$",
+    "replacement": "それ以降 $1"
+  },
 ] as const;
