@@ -2864,4 +2864,20 @@ export const platformTextPatternsJa = [
     "source": "^미제출 (\\d+)$",
     "replacement": "未提出 $1"
   },
+  {
+    "source": "^송장 일괄 입력 \\((\\d+)\\)$",
+    "replacement": "送り状一括入力（$1）"
+  },
+  {
+    "source": "^(\\d+)명 발송 처리했어요\\. (\\d+)명은 저장하지 못했어요\\.$",
+    "replacement": "$1名を発送済みにしました。$2名は保存できませんでした。"
+  },
+  {
+    "source": "^(\\d+)명 발송 처리했어요\\.$",
+    "replacement": "$1名を発送済みにしました。"
+  },
+  {
+    "source": "^발송 완료로 저장 \\((\\d+)명\\)$",
+    "replacement": "発送済みとして保存（$1名）"
+  },
 ] as const;

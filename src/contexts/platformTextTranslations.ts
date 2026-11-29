@@ -7836,4 +7836,9 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "택배함에 넣어 주세요": "Put it in the parcel locker",
   "배송 전에 연락 부탁드려요": "Please call before delivery",
   "부재 시 문 앞에 놓아 주세요": "If no one's home, leave at the door",
+  "송장번호를 하나 이상 적어 주세요.": "Enter at least one tracking number.",
+  "송장 일괄 입력": "Bulk tracking entry",
+  "엑셀에서 송장번호 한 열을 복사해 첫 칸에 붙여 넣으면 아래로 차례대로 들어가요.": "Copy a column of tracking numbers from Excel and paste it into the first box — it fills down in order.",
+  "저장하는 중...": "Saving...",
+  "모두 발송 완료": "All shipped",
 };
