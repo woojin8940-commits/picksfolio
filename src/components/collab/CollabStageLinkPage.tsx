@@ -290,8 +290,8 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
     if (stage === 'plan') {
       const filled = scenes.filter((sc) => sc.shot.trim() || sc.subtitle.trim() || sc.narration.trim());
       const missingShot = scenes.findIndex((sc) => !sc.shot.trim() && (sc.subtitle.trim() || sc.narration.trim()));
-      if (missingShot >= 0) { setToast({ text: `장면 ${missingShot + 1}의 촬영 장면을 적어 주세요.`, error: true }); return; }
-      if (filled.length === 0 && !file && !latest?.fileUrl) { setToast({ text: '장면 1의 촬영 장면을 적어 주세요.', error: true }); return; }
+      if (missingShot >= 0) { setToast({ text: `장면 ${missingShot + 1}의 장면 설명을 적어 주세요.`, error: true }); return; }
+      if (filled.length === 0 && !file && !latest?.fileUrl) { setToast({ text: '장면 1의 장면 설명을 적어 주세요.', error: true }); return; }
       const ok = await act('save_step_work', { stepKey: 'plan', body: formatScenes(filled), ...(file ? { fileUrl: file.url, fileName: file.name } : {}) }, '기획안을 냈어요.');
       if (ok) setFile(null);
       return;
@@ -512,7 +512,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                       )}
                     </div>
                     <div>
-                      <label className={LABEL}>촬영 장면 *</label>
+                      <label className={LABEL}>장면 설명 *</label>
                       <textarea value={sc.shot} onChange={(e) => setScene(i, { shot: e.target.value.slice(0, 1000) })} rows={2} className={INPUT} placeholder="어떤 장면을 찍는지 적어 주세요" />
                     </div>
                     <div>
@@ -740,7 +740,7 @@ const LINK_CHIP = 'inline-flex items-center px-3 py-1.5 rounded-lg bg-blue-50 te
  * 기획안은 장면 목록으로 받되, 저장은 읽기 쉬운 글 한 덩어리로 한다 — 브랜드 쪽 진행 화면과
  * 이전 기록이 글로 보여 주므로 따로 바꿀 것이 없다. 다시 열면 그 글을 장면으로 되돌린다.
  */
-const SCENE_FIELDS: [keyof Scene, string][] = [['shot', '촬영 장면'], ['subtitle', '자막'], ['narration', '나레이션']];
+const SCENE_FIELDS: [keyof Scene, string][] = [['shot', '장면 설명'], ['subtitle', '자막'], ['narration', '나레이션']];
 function formatScenes(scenes: Scene[]): string {
   return scenes
     .map((sc, i) => [`장면 ${i + 1}`, ...SCENE_FIELDS.filter(([k]) => sc[k].trim()).map(([k, label]) => `${label}: ${sc[k].trim()}`)].join('\n'))
@@ -756,7 +756,8 @@ function parseScenes(body: string): Scene[] {
   for (const line of text.split('\n')) {
     if (/^장면 \d+\s*$/.test(line.trim())) { cur = emptyScene(); out.push(cur); field = 'shot'; continue; }
     if (!cur) { cur = emptyScene(); out.push(cur); }
-    const hit = SCENE_FIELDS.find(([, label]) => line.startsWith(`${label}:`));
+    // 예전에 '촬영 장면:' 으로 저장된 기획안도 읽는다.
+    const hit = [...SCENE_FIELDS, ['shot', '촬영 장면'] as [keyof Scene, string]].find(([, label]) => line.startsWith(`${label}:`));
     if (hit) { field = hit[0]; cur[field] = line.slice(hit[1].length + 1).trim(); }
     else if (line.trim()) cur[field] = cur[field] ? `${cur[field]}\n${line}` : line;
   }

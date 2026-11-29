@@ -7859,4 +7859,7 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "자막 (선택)": "Subtitle (optional)",
   "나레이션 (선택)": "Narration (optional)",
   "촬영 장면": "Shot",
+  "장면 1의 장면 설명을 적어 주세요.": "Please describe scene 1.",
+  "장면 설명 *": "Scene description *",
+  "장면 설명": "Scene description",
 };
