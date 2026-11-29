@@ -415,13 +415,10 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                     </div>
                   )}
 
-                  {/* 최근 게시물 3개(등록 시점) */}
+                  {/* 최근 게시물 3개 썸네일(등록 시점). 누르면 게시물로 간다. */}
                   {(row.recentMedia || []).length > 0 && (
                     <div className="mt-2 grid grid-cols-3 gap-1.5">
                       {(row.recentMedia || []).slice(0, 3).map((m, k) => {
-                        const metric = typeof m.views === 'number' && m.views > 0
-                          ? `▶ ${formatCountKo(m.views)}`
-                          : typeof m.likes === 'number' ? `♥ ${formatCountKo(m.likes)}` : '';
                         return (
                           <a
                             key={m.permalink || k}
@@ -434,9 +431,6 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                               <img src={m.imageUrl} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                             ) : (
                               <span className="w-full h-full flex items-center justify-center text-slate-300 text-lg">{m.type === 'VIDEO' ? '▶' : '▣'}</span>
-                            )}
-                            {metric && (
-                              <span className="absolute left-1 bottom-1 px-1.5 py-0.5 rounded-md bg-black/55 text-white text-[10px] font-black">{metric}</span>
                             )}
                           </a>
                         );
