@@ -7,7 +7,7 @@ import CampaignProcessBoard from './collab/CampaignProcessBoard';
 import type { GuidelineFile } from './collab/CampaignGuidelineEditor';
 import { useCloseOnBack } from '../hooks/useCloseOnBack';
 import { uploadSchedule } from '../utils/campaignCollabStatus';
-import { csvCell } from '../utils/csv';
+import { buildXlsx, downloadBlob } from '../utils/xlsxWriter';
 import { CAMPAIGN_TOOL_MODE } from '../utils/featureFlags';
 
 /** 마지막으로 연 협업 상세. 다시 열면 바로 그리고 뒤에서 새로 받는다. */
@@ -202,6 +202,44 @@ type CollabRow = {
  * stageKeys 에는 예전 아홉 단계 묶음의 이름도 함께 적어 둔다. 그 묶음으로 시작한
  * 협업은 단계 이름이 영원히 예전 것이라, 새 이름만 보면 보드에서 통째로 사라진다.
  */
+const CHIP_STEPS: { key: 'shipping' | 'plan' | 'video' | 'upload'; label: string }[] = [
+  { key: 'shipping', label: '배송지' },
+  { key: 'plan', label: '기획안' },
+  { key: 'video', label: '초안' },
+  { key: 'upload', label: '업로드' },
+];
+
+/** 진행 카드 안의 입력 현황 — 들어온 것은 초록 체크, 아직이면 회색. 건너뛴 배송은 뺀다. */
+function SubmittedChips({ collab }: { collab: CollabRow }) {
+  const steps = collab.steps || {};
+  const chips = CHIP_STEPS.filter(({ key }) => steps[key]?.status !== 'skipped' && (key !== 'shipping' || !!steps.shipping?.status));
+  if (chips.length === 0) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1">
+      {chips.map(({ key, label }) => {
+        const done =
+          key === 'shipping'
+            ? !!collab.shipping?.filled || collab.shipping?.status === 'shipped'
+            : key === 'upload'
+              ? !!(steps.upload?.submitted || collab.uploadUrl)
+              : !!steps[key]?.submitted;
+        const text = key === 'shipping' && collab.shipping?.status === 'shipped' ? '발송 완료' : label;
+        return (
+          <span
+            key={key}
+            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-black ${
+              done ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'
+            }`}
+          >
+            {done && <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3.5" d="M5 13l4 4L19 7" /></svg>}
+            {text}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 type ColumnKey = 'shipping' | 'plan' | 'video' | 'upload' | 'settlement';
 
 /**
@@ -705,38 +743,36 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
   };
 
   /**
-   * 배송지를 한 장의 표로 내려받는다.
+   * 배송 정보를 엑셀 한 장으로 내려받는다.
    *
-   * 열 명에게 보낼 때 한 줄씩 복사하면 열 번 오간다. 택배사 대량 등록은 대부분
-   * 엑셀을 받으므로 CSV 로 준다. 앞의 BOM 은 엑셀이 한글을 깨뜨리지 않게 하는
-   * 표식이다 — 이게 없으면 받는 사람 이름이 전부 깨져 보인다.
+   * 열 명에게 보낼 때 한 줄씩 복사하면 열 번 오간다. 택배사 대량 등록은 대부분 엑셀을
+   * 받으므로 .xlsx 로 준다. 이미 발송한 사람도 송장과 함께 넣어 한 파일로 정리되게 한다.
    */
   const downloadAddresses = () => {
-    const filled = collabs.filter(c => c.status === 'in_progress' && c.shipping?.filled);
+    const filled = collabs.filter(c => c.status !== 'cancelled' && c.shipping?.filled);
     if (filled.length === 0) return;
-    const cell = csvCell;
-    const lines = [
-      ['인스타 계정', '받는 분', '연락처', '우편번호', '주소', '상세주소', '요청사항'].map(cell).join(','),
-      ...filled.map(c =>
-        [
-          // 표에는 @ 를 붙이지 않는다. 다른 시트로 옮겨 붙이는 값이다.
-          identityOf(c).handle || String(c.creatorUsername || ''),
-          c.shipping?.recipient || '',
-          formatPhone(c.shipping?.phone),
-          c.shipping?.postcode || '',
-          c.shipping?.address1 || '',
-          c.shipping?.address2 || '',
-          c.shipping?.memo || '',
-        ].map(cell).join(','),
-      ),
+    const rows = [
+      ['인스타 계정', '이름', '받는 분', '연락처', '우편번호', '주소', '상세주소', '요청사항', '상태', '택배사', '송장번호'],
+      ...filled.map(c => [
+        // 표에는 @ 를 붙이지 않는다. 다른 시트로 옮겨 붙이는 값이다.
+        identityOf(c).handle || String(c.creatorUsername || ''),
+        c.influencerName || '',
+        c.shipping?.recipient || '',
+        formatPhone(c.shipping?.phone),
+        c.shipping?.postcode || '',
+        c.shipping?.address1 || '',
+        c.shipping?.address2 || '',
+        c.shipping?.memo || '',
+        c.shipping?.status === 'shipped' ? '발송 완료' : '발송 전',
+        c.shipping?.courier || '',
+        c.shipping?.trackingNumber || '',
+      ]),
     ];
-    const blob = new Blob([`﻿${lines.join('\n')}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `배송지_${filled.length}건.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const title = (filled[0]?.campaignTitle || '배송정보').replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 40);
+    downloadBlob(
+      buildXlsx([{ name: '배송 정보', rows, widths: [18, 10, 10, 15, 9, 40, 20, 24, 10, 12, 18] }]),
+      `${title}_배송정보_${filled.length}명.xlsx`,
+    );
   };
 
   /**
@@ -902,7 +938,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
   const runningCount = collabs.filter(c => c.status === 'in_progress').length;
   const reviewCount = board.reduce((sum, c) => sum + c.reviewCount, 0);
   /** 배송지를 채워 둔 사람 수. 0명이면 내려받을 표가 없으니 버튼도 없다. */
-  const addressCount = collabs.filter(c => c.status === 'in_progress' && c.shipping?.filled).length;
+  const addressCount = collabs.filter(c => c.status !== 'cancelled' && c.shipping?.filled).length;
 
   /**
    * 총 진행 예산 — 확정된 보수의 합.
@@ -1229,7 +1265,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                 onClick={downloadAddresses}
                 className="ml-auto px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-black text-slate-700 transition-colors flex-shrink-0"
               >
-                주소지 일괄 다운로드 {addressCount}건
+                배송 정보 엑셀 다운로드 ({addressCount}명)
               </button>
             )}
           </div>
@@ -1471,6 +1507,8 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                                   브랜드가 이 칸에서 확인하는 것이 게시물과 그 코드다.
                                   코드는 인플루언서가 업로드할 때 함께 넣으므로, 게시물이
                                   올라왔는데 코드가 비어 있으면 그것을 대기로 적는다. */}
+                              {/* 단계마다 입력이 들어왔는지 한 줄로 — 카드를 열지 않아도 누가 무엇을 냈는지 보인다. */}
+                              <SubmittedChips collab={collab} />
                               {column.key === 'upload' && (collab.adCode || collab.uploadUrl) && (
                                 <p
                                   className={`mt-1.5 text-[11px] font-black truncate ${
