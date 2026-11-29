@@ -1,3 +1,4 @@
+import { scheduleOf, type CampaignSchedule } from "./campaign-schedule.mts";
 import { todayInSeoul } from "./campaign-recruit.mts";
 
 /**
@@ -523,6 +524,31 @@ export async function createCollabForApplication(input: CreateCollabInput): Prom
     `;
   }
 
+  // 캠페인 진행 일정 — 브랜드가 등록 화면에서 정한 단계별 날짜. 있으면 그 날짜가
+  // 단계 마감일이고, 꺼 둔 단계(기획안 · 영상 초안 없음)는 건너뛴다. 새로 만든 협업에만
+  // 적용한다 — 이미 진행 중인 협업의 단계 상태를 여기서 바꾸면 진행이 꼬인다.
+  const campaignRows = (await db.sql`SELECT * FROM campaigns WHERE id = ${input.campaignId} LIMIT 1`) as any[];
+  const schedule = scheduleOf(campaignRows?.[0] || {});
+  if (created) {
+    for (const stage of template.stages) {
+      const kind = scheduleKindOf(stage);
+      if (!kind) continue;
+      const required = kind === "plan" ? schedule.planRequired : kind === "video" ? schedule.videoRequired : true;
+      const due = kind === "plan" ? schedule.planDue : kind === "video" ? schedule.videoDue : schedule.uploadDue;
+      if (!required) {
+        await db.sql`
+          UPDATE collab_stages SET status = 'skipped', updated_at = NOW()
+          WHERE collab_id = ${collabId} AND stage_key = ${stage.key} AND status = 'pending'
+        `;
+      } else if (due) {
+        await db.sql`
+          UPDATE collab_stages SET due_date = ${due}, updated_at = NOW()
+          WHERE collab_id = ${collabId} AND stage_key = ${stage.key}
+        `;
+      }
+    }
+  }
+
   // 조건표의 세 마감일. 다섯 단계 묶음에서는 구성안 = 기획안(plan), 콘텐츠 = 영상(video) 이
   // 같은 자리를 차지하므로 둘 다 받아 준다 — 조건표 칸 이름까지 바꾸면 정산·알림을 포함해
   // 이 세 칸을 읽는 곳을 전부 따라 고쳐야 하고, 얻는 것은 칸 이름뿐이다.
@@ -538,7 +564,8 @@ export async function createCollabForApplication(input: CreateCollabInput): Prom
   // 브랜드가 희망 게시일을 적었으면 그 시작일이 업로드 마감이다. 템플릿의 기본
   // 오프셋(시작 +17일)이 희망일을 넘어서면 약속이 처음부터 깨진 상태로 시작한다.
   const uploadDue =
-    dateKey(brief.uploadFrom)
+    schedule.uploadDue
+    || dateKey(brief.uploadFrom)
     || (uploadStage ? addDays(startKey, uploadStage.dueOffsetDays) : "");
   const deliverableSpec = {
     productName: String(brief.productName || ""),
@@ -550,6 +577,8 @@ export async function createCollabForApplication(input: CreateCollabInput): Prom
     secondUseNote: String(brief.secondUseNote || ""),
     uploadFrom: dateKey(brief.uploadFrom),
     uploadTo: dateKey(brief.uploadTo),
+    // 정산 예정일 — 브랜드가 지급하기로 한 날. 캘린더가 읽는다.
+    settleDue: schedule.settleDue,
   };
 
   await db.sql`
@@ -561,8 +590,8 @@ export async function createCollabForApplication(input: CreateCollabInput): Prom
       ${collabId},
       ${Math.max(0, Math.floor(Number(input.fee || 0)))},
       ${String(input.rewardType || "")},
-      ${scriptStage ? addDays(startKey, scriptStage.dueOffsetDays) : ""},
-      ${contentStage ? addDays(startKey, contentStage.dueOffsetDays) : ""},
+      ${scriptStage ? (!schedule.planRequired ? "" : schedule.planDue || addDays(startKey, scriptStage.dueOffsetDays)) : ""},
+      ${contentStage ? (!schedule.videoRequired ? "" : schedule.videoDue || addDays(startKey, contentStage.dueOffsetDays)) : ""},
       ${uploadDue},
       ${JSON.stringify(deliverableSpec)},
       ${String(brief.guideUrl || "")},
@@ -603,6 +632,48 @@ export async function createCollabForApplication(input: CreateCollabInput): Prom
     firstStageKey: resultStageKey,
     created,
   };
+}
+
+/** 단계가 캠페인 일정의 어느 칸을 따르는지. 기획안(구성안) · 영상(콘텐츠) · 업로드. */
+export function scheduleKindOf(stage: { key?: string; stage_key?: string; deliverable?: string }): "plan" | "video" | "upload" | "" {
+  const d = String(stage.deliverable || stage.stage_key || stage.key || "");
+  if (d === "plan" || d === "script") return "plan";
+  if (d === "video" || d === "content") return "video";
+  if (d === "upload") return "upload";
+  return "";
+}
+
+/**
+ * 캠페인 일정이 바뀌면 이미 진행 중인 협업의 단계 마감일도 따라간다.
+ *
+ * 다만 인플루언서별로 따로 바꾼 일정(진행 보드의 일정 변경)은 건드리지 않는다 — 마감일이
+ * 예전 캠페인 날짜와 같을 때만 새 날짜로 옮긴다. 끝난 단계도 그대로 둔다.
+ */
+export async function applyScheduleToCollabs(db: any, campaignId: string, before: CampaignSchedule, after: CampaignSchedule) {
+  const pairs: Array<[string[], string, string]> = [
+    [["plan", "script"], before.planDue, after.planDue],
+    [["video", "content"], before.videoDue, after.videoDue],
+    [["upload"], before.uploadDue, after.uploadDue],
+  ];
+  for (const [keys, prev, next] of pairs) {
+    if (!next || prev === next) continue;
+    await db.sql`
+      UPDATE collab_stages SET due_date = ${next}, updated_at = NOW()
+      WHERE collab_id IN (SELECT id FROM campaign_collabs WHERE campaign_id = ${campaignId} AND cancelled_at IS NULL)
+        AND stage_key = ANY(${keys}::text[])
+        AND status NOT IN ('done', 'skipped')
+        AND (${prev} = '' OR due_date = ${prev})
+    `;
+  }
+  if (before.settleDue !== after.settleDue) {
+    await db.sql`
+      UPDATE collab_terms
+      SET deliverable_spec = jsonb_set(COALESCE(deliverable_spec, '{}'::jsonb), '{settleDue}', to_jsonb(${after.settleDue}::text)),
+          updated_at = NOW()
+      WHERE collab_id IN (SELECT id FROM campaign_collabs WHERE campaign_id = ${campaignId} AND cancelled_at IS NULL)
+        AND COALESCE(deliverable_spec ->> 'settleDue', '') IN (${before.settleDue}, '')
+    `;
+  }
 }
 
 /** 협업 진행률(완료 단계 / 전체 단계). 목록 화면에서 한 줄로 보여줄 값. */

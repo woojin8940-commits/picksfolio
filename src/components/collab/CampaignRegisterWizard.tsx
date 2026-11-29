@@ -81,6 +81,11 @@ export interface CampaignBriefDraft {
   second_use_note?: string;
   upload_from?: string;
   upload_to?: string;
+  plan_due?: string;
+  video_due?: string;
+  settle_due?: string;
+  plan_required?: boolean;
+  video_required?: boolean;
   reward_mode?: string;
   tier_counts?: string;
   product_provide?: string;
@@ -151,6 +156,55 @@ const isEmail = (raw: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim());
 /** 쉼표로 이어 저장된 값 ↔ 배열. 수정 모드에서 기존 캠페인을 되읽을 때 쓴다. */
 const splitCsv = (raw: unknown): string[] =>
   String(raw ?? '').split(',').map(s => s.trim()).filter(Boolean);
+
+/**
+ * 진행 일정 날짜 한 줄. 기획안 · 영상 초안처럼 빼도 되는 단계는 "이 단계 없음"으로 끌 수 있다.
+ * 끄면 협업이 생길 때 그 단계를 건너뛴다.
+ */
+const ScheduleDateRow: React.FC<{
+  label: string;
+  value: string;
+  enabled?: boolean;
+  onToggle?: (on: boolean) => void;
+  onChange: (value: string) => void;
+}> = ({ label, value, enabled = true, onToggle, onChange }) => (
+  <div>
+    <div className="flex items-center justify-between gap-2 mb-1.5">
+      <span className="text-xs font-black text-slate-700">{enabled ? `${label} *` : label}</span>
+      {onToggle && (
+        <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 cursor-pointer select-none">
+          <input type="checkbox" checked={!enabled} onChange={(e) => onToggle(!e.target.checked)} />
+          이 단계 없음
+        </label>
+      )}
+    </div>
+    {enabled ? (
+      <input type="date" value={value} onChange={(e) => onChange(e.target.value)} className={INPUT} />
+    ) : (
+      <p className="text-[11px] text-slate-400 font-medium bg-slate-50 rounded-xl px-4 py-3">이 캠페인은 이 단계 없이 진행해요.</p>
+    )}
+  </div>
+);
+
+/** 진행 일정 순서 확인 — 기획안 ≤ 영상 초안 ≤ 업로드 마감 ≤ 정산. */
+const scheduleOrderMessage = (f: {
+  plan_due: string; video_due: string; settle_due: string; upload_from: string; upload_to: string;
+  plan_required: boolean; video_required: boolean;
+}): string => {
+  if (f.plan_required && !f.plan_due) return '기획안 제출일을 선택해 주세요. 기획안이 없으면 "이 단계 없음"을 눌러 주세요.';
+  if (f.video_required && !f.video_due) return '영상 초안 제출일을 선택해 주세요. 초안이 없으면 "이 단계 없음"을 눌러 주세요.';
+  if (!f.settle_due) return '정산 예정일을 선택해 주세요.';
+  const uploadDue = f.upload_to || f.upload_from;
+  const chain: Array<[string, string]> = [];
+  if (f.plan_required) chain.push(['기획안 제출일', f.plan_due]);
+  if (f.video_required) chain.push(['영상 초안 제출일', f.video_due]);
+  if (uploadDue) chain.push(['업로드 마감일', uploadDue]);
+  chain.push(['정산 예정일', f.settle_due]);
+  for (let i = 1; i < chain.length; i += 1) {
+    if (chain[i][1] < chain[i - 1][1]) return `${chain[i][0]}은 ${chain[i - 1][0]}보다 빠를 수 없어요.`;
+  }
+  return '';
+};
 
 /** 단계별 작성 상태. 사이드바에서 완료/미입력으로 보여 준다. */
 type FieldState = { label: string; done: boolean; required: boolean };
@@ -251,6 +305,12 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
     sale_price: formatNumberWithCommas(digitsOnly(editing?.groupbuy_sale_price || '')),
     upload_from: editing?.upload_from || '',
     upload_to: editing?.upload_to || '',
+    // 진행 일정 — 협업이 생기면 이 날짜가 단계별 마감일이 되고 캘린더에 그대로 나온다.
+    plan_due: String(editing?.plan_due || '').slice(0, 10),
+    video_due: String(editing?.video_due || '').slice(0, 10),
+    settle_due: String(editing?.settle_due || '').slice(0, 10),
+    plan_required: editing?.plan_required !== false,
+    video_required: editing?.video_required !== false,
     video_concept: editing?.video_concept || '',
 
     influencer_gender: editing?.influencer_gender || 'any',
@@ -464,7 +524,12 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         ? [{ label: '모집기간', done: !!form.recruit_from && !!form.recruit_to, required: true }]
         : []),
       ...(hasUploadSchedule
-        ? [{ label: '희망 업로드 일정', done: !!form.upload_from, required: true }]
+        ? [
+            { label: '업로드 일정', done: !!form.upload_from, required: true },
+            ...(form.plan_required ? [{ label: '기획안 제출일', done: !!form.plan_due, required: true }] : []),
+            ...(form.video_required ? [{ label: '영상 초안 제출일', done: !!form.video_due, required: true }] : []),
+            { label: '정산 예정일', done: !!form.settle_due, required: true },
+          ]
         : []),
       { label: conceptLabel, done: !!form.video_concept.trim(), required: true },
     ],
@@ -525,10 +590,12 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         if (form.recruit_from > form.recruit_to) return '모집기간의 시작일이 마감일보다 늦습니다.';
       }
       if (hasUploadSchedule) {
-        if (!form.upload_from) return '희망 업로드 시작일을 선택해 주세요.';
+        if (!form.upload_from) return '업로드 일정을 선택해 주세요.';
         if (form.upload_to && form.upload_from > form.upload_to) {
-          return '희망 업로드 일정의 시작일이 마감일보다 늦습니다.';
+          return '업로드 일정의 시작일이 마감일보다 늦습니다.';
         }
+        const scheduleError = scheduleOrderMessage(form);
+        if (scheduleError) return scheduleError;
       }
       if (mode.hasContentFormat && !form.content_format) return '콘텐츠 형식을 골라 주세요.';
       if (!form.video_concept.trim()) return `원하는 ${conceptLabel}을 적어 주세요.`;
@@ -614,6 +681,11 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         // 업로드 일정을 묻지 않는 방식은 방식을 바꾸기 전에 골라 둔 날짜가 남아 있어도 보내지 않는다.
         upload_from: hasUploadSchedule ? form.upload_from : '',
         upload_to: hasUploadSchedule ? form.upload_to : '',
+        plan_due: hasUploadSchedule && form.plan_required ? form.plan_due : '',
+        video_due: hasUploadSchedule && form.video_required ? form.video_due : '',
+        settle_due: hasUploadSchedule ? form.settle_due : '',
+        plan_required: form.plan_required,
+        video_required: form.video_required,
 
         reward_mode: form.reward_mode,
         // 지원을 받아 고르는 방식에는 희망 인플루언서 조건이 없다. 폼에 남아 있는 값이
@@ -1266,14 +1338,42 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
               )}
 
               {hasUploadSchedule && (
-                <div>
-                  <label className={LABEL}>희망 업로드 일정 *</label>
-                  <DateRangeCalendar
-                    from={form.upload_from}
-                    to={form.upload_to}
-                    onChange={(nextFrom, nextTo) =>
-                      setForm(p => ({ ...p, upload_from: nextFrom, upload_to: nextTo }))
-                    }
+                <div className="space-y-4">
+                  <div>
+                    <label className={LABEL}>진행 일정 *</label>
+                    <p className="text-[11px] text-slate-400 font-medium leading-relaxed break-keep">
+                      정한 날짜가 인플루언서별 단계 마감일이 되고, 캠페인 캘린더에 그대로 나와요. 특정 인플루언서만 일정이 다르면 진행 보드에서 따로 바꿀 수 있어요.
+                    </p>
+                  </div>
+                  <ScheduleDateRow
+                    label="기획안 제출일"
+                    value={form.plan_due}
+                    enabled={form.plan_required}
+                    onToggle={(on) => setForm(p => ({ ...p, plan_required: on }))}
+                    onChange={(v) => setForm(p => ({ ...p, plan_due: v }))}
+                  />
+                  <ScheduleDateRow
+                    label="영상 초안 제출일"
+                    value={form.video_due}
+                    enabled={form.video_required}
+                    onToggle={(on) => setForm(p => ({ ...p, video_required: on }))}
+                    onChange={(v) => setForm(p => ({ ...p, video_due: v }))}
+                  />
+                  <div>
+                    <label className={LABEL}>업로드 일정 *</label>
+                    <DateRangeCalendar
+                      from={form.upload_from}
+                      to={form.upload_to}
+                      onChange={(nextFrom, nextTo) =>
+                        setForm(p => ({ ...p, upload_from: nextFrom, upload_to: nextTo }))
+                      }
+                    />
+                    <p className="text-[11px] text-slate-400 font-medium mt-1.5 break-keep">마감일까지 올리면 돼요. 마감일을 고르지 않으면 시작일이 마감이에요.</p>
+                  </div>
+                  <ScheduleDateRow
+                    label="정산 예정일"
+                    value={form.settle_due}
+                    onChange={(v) => setForm(p => ({ ...p, settle_due: v }))}
                   />
                 </div>
               )}

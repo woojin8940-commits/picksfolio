@@ -5,6 +5,8 @@ import { isOpenApplyMode, isRetiredRewardMode, normalizeRewardMode } from "./_sh
 import { requireAccountOwner } from "./_shared/user-auth.mts";
 import { checkCampaignRegistration } from "./_shared/brand-quota.mts";
 import { memberNames, ownerLabel, ownsCampaign, seatOf } from "./_shared/campaign-owner.mts";
+import { scheduleFromBody, scheduleOf, scheduleOrderError } from "./_shared/campaign-schedule.mts";
+import { applyScheduleToCollabs } from "./_shared/collab-workflow.mts";
 
 /**
  * 조회 결과에 모집 마감 여부(recruit_closed)를 붙인다.
@@ -426,6 +428,12 @@ export default async (req: Request) => {
         return Response.json({ error: "제품 URL(상품 링크)을 입력해 주세요." }, { status: 400 });
       }
 
+      // 진행 일정(기획안 · 영상 초안 · 정산). 업로드 기간과 함께 순서를 먼저 확인한다.
+      const sched = scheduleFromBody(body);
+      if (sched.error) return Response.json({ error: sched.error }, { status: 400 });
+      const orderError = scheduleOrderError(scheduleOf({ ...sched.values, upload_from: body.upload_from, upload_to: body.upload_to }));
+      if (orderError) return Response.json({ error: orderError }, { status: 400 });
+
       const id = `camp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
       // 광고 목적(ad_objective)은 || 가 아니라 ?? 로 받는다. 지원을 받아 고르는 방식
@@ -467,6 +475,15 @@ export default async (req: Request) => {
           ${body.target_audience || ""},
           ${person}, ${phone}, ${email}, ${seatOf(auth)}, ${String(body.wanted_influencers ?? "").trim().slice(0, 1000)}
         )
+      `;
+      await db.sql`
+        UPDATE campaigns SET
+          plan_due = ${sched.values.plan_due ?? ""},
+          video_due = ${sched.values.video_due ?? ""},
+          settle_due = ${sched.values.settle_due ?? ""},
+          plan_required = ${sched.values.plan_required ?? true},
+          video_required = ${sched.values.video_required ?? true}
+        WHERE id = ${id}
       `;
 
       return Response.json({ success: true, id });
@@ -642,6 +659,27 @@ export default async (req: Request) => {
             updated_at = NOW()
         WHERE id = ${id}
       `;
+
+      // 진행 일정. 승인 여부와 상관없는 운영 정보라 본문 수정과 따로 저장한다.
+      const sched = scheduleFromBody(updates);
+      if (sched.error) return Response.json({ error: sched.error }, { status: 400 });
+      if (Object.keys(sched.values).length || updates.upload_from !== undefined || updates.upload_to !== undefined) {
+        const before = scheduleOf(c);
+        const after = scheduleOf({ ...c, ...sched.values, upload_from: updates.upload_from ?? c.upload_from, upload_to: updates.upload_to ?? c.upload_to });
+        const orderError = scheduleOrderError(after);
+        if (orderError) return Response.json({ error: orderError }, { status: 400 });
+        await db.sql`
+          UPDATE campaigns SET
+            plan_due = ${after.planDue},
+            video_due = ${after.videoDue},
+            settle_due = ${after.settleDue},
+            plan_required = ${after.planRequired},
+            video_required = ${after.videoRequired},
+            updated_at = NOW()
+          WHERE id = ${id}
+        `;
+        await applyScheduleToCollabs(db, String(id), before, after);
+      }
 
       return Response.json({ success: true, status: newStatus, requiresApproval });
       });
