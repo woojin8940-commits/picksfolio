@@ -7827,4 +7827,5 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "PDF · 이미지 · 선택 사항이에요. 나중에 진행사항에서 올려도 돼요.": "PDF · images · optional. You can also upload later from Progress.",
   "입력 마감일이 지났는데 아직 안 낸 단계예요.": "Stages past their due date that haven't been submitted.",
   "마감 지난 미입력이 없어요": "Nothing overdue",
+  "미제출이 없어요": "Nothing overdue",
 };

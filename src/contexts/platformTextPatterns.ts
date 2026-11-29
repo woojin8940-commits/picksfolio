@@ -2844,4 +2844,8 @@ export const platformTextPatterns = [
     "source": "^마감 지나고 미입력 (\\d+)$",
     "replacement": "Overdue, not submitted $1"
   },
+  {
+    "source": "^미제출 (\\d+)$",
+    "replacement": "Not submitted $1"
+  },
 ] as const;
