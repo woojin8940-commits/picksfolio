@@ -202,7 +202,7 @@ export default async (req: Request, context?: Context) => {
         await db.sql`UPDATE collab_terms SET fee = ${fee}, updated_at = NOW() WHERE collab_id = ${existing[0].id}`;
         await prepareSelfManagedStages(db, String(existing[0].id), campaign);
         await ensureStageLinks(db, String(existing[0].id), campaignId, auth.username);
-        await refreshCollabProfile(db, String(existing[0].id), handle);
+        await refreshCollabProfile(db, String(existing[0].id), handle, String(campaign.business_username || ""));
         return json({ success: true, collabId: existing[0].id, handle, member: !isExternalCreator(creatorUsername) });
       }
 
@@ -262,7 +262,7 @@ export default async (req: Request, context?: Context) => {
       await prepareSelfManagedStages(db, collab.id, campaign);
       await ensureStageLinks(db, collab.id, campaignId, auth.username);
       // 추가하는 순간 프로필 사진 · 팔로워 · 팔로잉을 받아 둔다(실패해도 추가는 끝난다).
-      await refreshCollabProfile(db, collab.id, handle);
+      await refreshCollabProfile(db, collab.id, handle, String(campaign.business_username || ""));
       await logCollabEvent(db, {
         collabId: collab.id,
         type: "influencer_added",
