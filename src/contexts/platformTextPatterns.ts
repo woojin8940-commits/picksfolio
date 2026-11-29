@@ -2700,4 +2700,8 @@ export const platformTextPatterns = [
     "source": "^그로스 · 이번 달 남은 선정 인플루언서 (\\d+)/(\\d+)명$",
     "replacement": "Growth · Confirmed influencers left this month: $1/$2"
   },
+  {
+    "source": "^(.+?)은 (.+?)보다 빠를 수 없어요\\.$",
+    "replacement": "$1 can't be earlier than $2."
+  },
 ] as const;

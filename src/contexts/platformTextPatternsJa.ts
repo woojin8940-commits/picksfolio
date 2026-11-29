@@ -2716,4 +2716,8 @@ export const platformTextPatternsJa = [
     "source": "^그로스 · 이번 달 남은 선정 인플루언서 (\\d+)/(\\d+)명$",
     "replacement": "グロース · 今月の残り確定インフルエンサー $1/$2人"
   },
+  {
+    "source": "^(.+?)은 (.+?)보다 빠를 수 없어요\\.$",
+    "replacement": "$1は$2より前にはできません。"
+  },
 ] as const;
