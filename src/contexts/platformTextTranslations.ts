@@ -7825,4 +7825,6 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "캠페인을 구분할 브랜드명 · 제품명 · 카테고리만 적으면 돼요. 촬영 방향이나 필수 문구는 콘텐츠 가이드 파일로 올려 두면 진행 화면과 모든 단계 링크에 함께 보여요.": "Just enter the brand, product name and category to identify the campaign. Upload shooting directions or required copy as a content guide file and it shows on the progress screen and every stage link.",
   "파일 더 올리기": "Add more files",
   "PDF · 이미지 · 선택 사항이에요. 나중에 진행사항에서 올려도 돼요.": "PDF · images · optional. You can also upload later from Progress.",
+  "입력 마감일이 지났는데 아직 안 낸 단계예요.": "Stages past their due date that haven't been submitted.",
+  "마감 지난 미입력이 없어요": "Nothing overdue",
 };

@@ -2840,4 +2840,8 @@ export const platformTextPatterns = [
     "source": "^(.+?) 업로드에 실패했어요\\.$",
     "replacement": "Failed to upload $1."
   },
+  {
+    "source": "^마감 지나고 미입력 (\\d+)$",
+    "replacement": "Overdue, not submitted $1"
+  },
 ] as const;
