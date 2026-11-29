@@ -1520,7 +1520,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-colors"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
-                배송 정보 엑셀 다운로드
+                배송정보 엑셀다운
               </button>
               <button
                 onClick={() => trackingFileRef.current?.click()}
