@@ -2864,4 +2864,12 @@ export const platformTextPatterns = [
     "source": "^발송 완료로 저장 \\((\\d+)명\\)$",
     "replacement": "Save as shipped ($1)"
   },
+  {
+    "source": "^(\\d+)명 송장을 불러왔어요\\. (\\d+)줄은 맞는 사람이 없어 건너뛰었어요\\.$",
+    "replacement": "Loaded tracking for $1. Skipped $2 rows with no match."
+  },
+  {
+    "source": "^(\\d+)명 송장을 불러왔어요\\. 확인하고 저장해 주세요\\.$",
+    "replacement": "Loaded tracking for $1. Review and save."
+  },
 ] as const;

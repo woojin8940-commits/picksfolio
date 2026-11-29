@@ -7841,4 +7841,11 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "엑셀에서 송장번호 한 열을 복사해 첫 칸에 붙여 넣으면 아래로 차례대로 들어가요.": "Copy a column of tracking numbers from Excel and paste it into the first box — it fills down in order.",
   "저장하는 중...": "Saving...",
   "모두 발송 완료": "All shipped",
+  "엑셀 파일을 읽지 못했어요. 내려받은 배송 정보 엑셀(.xlsx)에 적어서 올려 주세요.": "Couldn't read the Excel file. Fill in the downloaded shipping info file (.xlsx) and upload it.",
+  "송장번호 열을 찾지 못했어요. 내려받은 엑셀의 첫 줄(제목 줄)은 그대로 두고 올려 주세요.": "Couldn't find the tracking number column. Keep the header row of the downloaded file as is.",
+  "엑셀의 송장을 발송 대기 중인 인플루언서와 맞추지 못했어요.": "Couldn't match the tracking numbers to influencers waiting to ship.",
+  "송장번호가 적힌 줄이 없어요.": "No rows have a tracking number.",
+  "송장 적은 엑셀 올리기": "Upload Excel with tracking",
+  "송장 적은 엑셀 파일로 올리기": "Upload an Excel file with tracking numbers",
+  "택배사 (엑셀에 비어 있는 줄)": "Courier (for rows left blank)",
 };
