@@ -40,6 +40,7 @@ export default async (req: Request) => {
                  (SELECT COUNT(*)::int FROM campaign_applications WHERE campaign_id = campaigns.id) AS application_count
           FROM campaigns
           WHERE deleted_at IS NULL AND status = 'active' AND COALESCE(manager_username, '') = ''
+            AND self_managed IS NOT TRUE
           ORDER BY created_at DESC
           LIMIT 50
         `,

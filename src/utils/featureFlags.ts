@@ -40,3 +40,12 @@ export function canSeeAffiliateStore(username: string | null | undefined): boole
   const name = String(username || '').trim().toLowerCase().replace(/^biz\//, '');
   return AFFILIATE_STORE_TESTERS.includes(name);
 }
+
+/**
+ * 캠페인 도구 모드(서버는 netlify/functions/_shared/campaign-tool-mode.mts — 함께 바꾼다).
+ *
+ * 2026-11-29: 캠페인을 브랜드 · 대행사가 직접 운영하는 도구로 바꾼다. 등록하면 운영 승인 없이 바로
+ * 진행되고, 인플루언서는 인스타 프로필 링크로 직접 추가한다(엑셀 · 리스트업 · 선정 한도 없음).
+ * 일정 변경 · 취소 · 지급 완료도 브랜드가 한다.
+ */
+export const CAMPAIGN_TOOL_MODE = true;

@@ -3,6 +3,7 @@ import { formatNumberWithCommas, formatKoreanWon, digitsOnly, todayInSeoul, form
 import { apiService, authHeaders } from '../../services/apiService';
 import { brandPlanService } from '../../services/brandPlanService';
 import ImageCropper from '../ImageCropper';
+import { CAMPAIGN_TOOL_MODE } from '../../utils/featureFlags';
 import DateRangeCalendar from './DateRangeCalendar';
 import {
   PICKABLE_REWARD_MODES, rewardModeOf, normalizePickableRewardMode, COMMISSION_RANGE,
@@ -406,7 +407,8 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
 
   // 진행 방식이 단계를 정한다. 지원을 받아 고르는 방식은 '희망 인플루언서'가 없다.
   const steps = useMemo(
-    () => (picksInfluencer ? ALL_STEPS : ALL_STEPS.filter(s => s.key !== 'influencer')),
+    // 도구 모드에서는 인플루언서를 브랜드가 인스타 링크로 직접 추가하므로 '희망 인플루언서'를 묻지 않는다.
+    () => (picksInfluencer && !CAMPAIGN_TOOL_MODE ? ALL_STEPS : ALL_STEPS.filter(s => s.key !== 'influencer')),
     [picksInfluencer],
   );
 
@@ -497,12 +499,15 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       { label: '제품명', done: !!form.product_name.trim(), required: true },
       { label: '제품 대표 이미지', done: !!form.thumbnail_url, required: false },
       { label: '제품 카테고리', done: !!form.category, required: true },
-      { label: '제품 URL', done: !!form.product_url.trim(), required: true },
+      { label: '제품 URL', done: !!form.product_url.trim(), required: !CAMPAIGN_TOOL_MODE },
       { label: '제품 소개', done: !!form.description.trim(), required: true },
       { label: '제품 제공 방식', done: !!form.product_provide, required: true },
-      { label: '담당자 이름', done: !!form.contact_person.trim(), required: true },
-      { label: '담당자 연락처', done: digitsOnly(form.contact_phone).length >= 9, required: true },
-      { label: '담당자 이메일', done: isEmail(form.contact_email), required: true },
+      // 도구 모드에는 픽스폴리오 담당자가 없어 연락받을 사람을 묻지 않는다.
+      ...(CAMPAIGN_TOOL_MODE ? [] : [
+        { label: '담당자 이름', done: !!form.contact_person.trim(), required: true },
+        { label: '담당자 연락처', done: digitsOnly(form.contact_phone).length >= 9, required: true },
+        { label: '담당자 이메일', done: isEmail(form.contact_email), required: true },
+      ]),
     ],
     campaign: [
       { label: '진행 방식', done: !!form.reward_mode, required: true },
@@ -511,7 +516,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         ? [{ label: '콘텐츠 형식', done: !!form.content_format, required: true }]
         : []),
       ...(picksInfluencer
-        ? [{ label: '광고 집행 예산', done: budgetKrw >= MIN_PAID_BUDGET, required: true }]
+        ? [{ label: '광고 집행 예산', done: CAMPAIGN_TOOL_MODE ? budgetKrw > 0 : budgetKrw >= MIN_PAID_BUDGET, required: !CAMPAIGN_TOOL_MODE }]
         : [{ label: mode.headcountLabel, done: applyHeadcount > 0, required: true }]),
       ...(isGroupBuy
         ? [
@@ -556,8 +561,9 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       if (!form.category) return '제품 카테고리를 선택해 주세요.';
       // 제품 링크도 필수다. 인플루언서는 상세 페이지를 보고 지원을 정하고, 담당자는
       // 운영 콘솔에서 이 링크로 상품을 확인한 뒤 조건을 조율한다.
-      if (!form.product_url.trim()) return '제품 URL(상품 링크)을 입력해 주세요.';
+      if (!form.product_url.trim() && !CAMPAIGN_TOOL_MODE) return '제품 URL(상품 링크)을 입력해 주세요.';
       if (!form.description.trim()) return '제품 소개를 입력해 주세요. 인플루언서가 가장 먼저 읽는 내용입니다.';
+      if (CAMPAIGN_TOOL_MODE) return '';
       if (!form.contact_person.trim()) return '캠페인 담당자 이름을 입력해 주세요.';
       if (!contactPhoneDigits) return '캠페인 담당자 연락처를 입력해 주세요.';
       // 휴대폰(10~11)뿐 아니라 02 지역번호(9)로 적는 브랜드가 있어 9자리부터 받는다.
@@ -571,7 +577,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
     }
     if (key === 'campaign') {
       if (picksInfluencer) {
-        if (budgetKrw < MIN_PAID_BUDGET) {
+        if (!CAMPAIGN_TOOL_MODE && budgetKrw < MIN_PAID_BUDGET) {
           return `광고 집행 예산은 ${formatKoreanWon(MIN_PAID_BUDGET)}부터 입력할 수 있습니다.`;
         }
       } else if (applyHeadcount < 1) {
@@ -759,6 +765,8 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       onNotify(
         editing
           ? saved.requiresApproval ? '주요 내용이 변경되어 관리자 재승인 대기로 저장했습니다.' : '캠페인이 수정되었습니다.'
+          : CAMPAIGN_TOOL_MODE
+            ? '캠페인을 만들었어요. 인플루언서 탭에서 인스타 프로필 링크로 함께할 분을 추가해 주세요.'
           : picksInfluencer
             ? '캠페인이 등록되었습니다. 담당자가 조건에 맞는 인플루언서를 찾아 리스트업해 드립니다.'
             : '캠페인이 등록되었습니다. 승인 후 캠페인 협업 목록에 올라가고, 지원자가 모이면 그 중에서 고르실 수 있습니다.',
@@ -946,7 +954,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className={LABEL}>제품 URL *</label>
+                  <label className={LABEL}>{CAMPAIGN_TOOL_MODE ? '제품 URL' : '제품 URL *'}</label>
                   <input
                     type="url"
                     value={form.product_url}
@@ -1012,6 +1020,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                 두면 담당이 바뀐 캠페인에도 예전 사람의 번호가 그대로 저장된다. 대신
                 한 번 누르면 채워지므로 매번 다시 적을 필요는 없다.
               */}
+              {!CAMPAIGN_TOOL_MODE && (
               <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div>
@@ -1075,6 +1084,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   </p>
                 </div>
               </div>
+              )}
             </>
           )}
 
@@ -1208,7 +1218,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
 
               {picksInfluencer ? (
                 <div>
-                  <label className={LABEL}>광고 집행 예산 *</label>
+                  <label className={LABEL}>{CAMPAIGN_TOOL_MODE ? '광고 집행 예산' : '광고 집행 예산 *'}</label>
                   <div className="flex items-center gap-3">
                     <input
                       type="text"
@@ -1221,7 +1231,9 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     <span className="text-sm font-black text-slate-500">원</span>
                   </div>
                   <p className="text-[11px] text-slate-400 font-medium mt-1.5">
-                    쓸 수 있는 총액을 적어 주세요. 담당자가 이 예산 안에서 후보를 리스트업합니다.
+                    {CAMPAIGN_TOOL_MODE
+                      ? '선택 항목이에요. 적어 두면 인플루언서 광고비 합계와 나란히 볼 수 있어요.'
+                      : '쓸 수 있는 총액을 적어 주세요. 담당자가 이 예산 안에서 후보를 리스트업합니다.'}
                   </p>
                 </div>
               ) : (

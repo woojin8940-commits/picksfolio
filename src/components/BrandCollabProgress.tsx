@@ -167,6 +167,13 @@ type CollabRow = {
    * 목록에도 담기지 않는다.
    */
   settlement?: { submitted?: boolean; payoutDate?: string; paidAt?: string | null };
+  /**
+   * 브랜드가 인스타 링크로 직접 추가 · 운영하는 협업(도구 모드). 정산은 브랜드가 인플루언서에게
+   * 직접 보내고 "지급 완료"만 누른다 — paidAt 이 그 표시다.
+   */
+  selfManaged?: boolean;
+  instagramHandle?: string;
+  paidAt?: string | null;
 };
 
 /**
@@ -770,6 +777,27 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
   };
 
   const hasGuideline = guidelineFiles.length > 0 || !!guidelineNote.trim() || !!guidelineUrl.trim();
+
+  /** 직접 운영하는 협업의 지급 완료 표시(되돌리기 포함). 인플루언서 확인은 받지 않는다. */
+  const [payingId, setPayingId] = useState('');
+  const togglePaid = async (collab: CollabRow) => {
+    if (payingId) return;
+    const undo = !!collab.paidAt;
+    setPayingId(collab.id);
+    try {
+      const res = await apiService.collabAction(collab.id, 'mark_paid', { undo }, undefined, 'brand');
+      if (res.error) {
+        notify(res.error || '처리하지 못했어요.', 'error');
+        return;
+      }
+      setCollabs(prev => prev.map(c => (c.id === collab.id ? { ...c, paidAt: undo ? null : new Date().toISOString() } : c)));
+      notify(undo ? '지급 완료를 취소했어요.' : '지급 완료로 표시했어요.');
+    } catch {
+      notify('처리하지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
+    } finally {
+      setPayingId('');
+    }
+  };
 
   /**
    * 보드 — 칸마다 그 칸에 서 있는 사람들.
@@ -1403,6 +1431,25 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                                   className="w-full px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-black hover:bg-slate-700 transition-colors"
                                 >
                                   {column.reviewLabel || '확인하기'}
+                                </button>
+                              </div>
+                            ) : column.terminal && collab.selfManaged && !isManager ? (
+                              /* 직접 운영하는 협업: 브랜드가 인플루언서에게 직접 보내고 여기서 끝낸다. */
+                              <div className="px-2.5 pb-2.5">
+                                <p className="text-[11px] font-bold text-slate-500 mb-1.5 truncate">
+                                  {`${Number(collab.fee || 0) > 0 ? formatKoreanWon(collab.fee) : '광고비 미정'}${collab.paidAt ? ` · ${korDate(collab.paidAt)} 지급` : ''}`}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => void togglePaid(collab)}
+                                  disabled={payingId === collab.id}
+                                  className={`w-full px-3 py-2 rounded-lg text-xs font-black transition-colors disabled:opacity-50 ${
+                                    collab.paidAt
+                                      ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                      : 'bg-slate-900 text-white hover:bg-slate-700'
+                                  }`}
+                                >
+                                  {collab.paidAt ? '지급 완료 ✓ (누르면 취소)' : '지급 완료'}
                                 </button>
                               </div>
                             ) : (

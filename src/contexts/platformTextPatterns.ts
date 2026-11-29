@@ -2704,4 +2704,28 @@ export const platformTextPatterns = [
     "source": "^(.+?)은 (.+?)보다 빠를 수 없어요\\.$",
     "replacement": "$1 can't be earlier than $2."
   },
+  {
+    "source": "^@(.+?) 님을 캠페인에서 뺐어요\\.$",
+    "replacement": "Removed @$1 from the campaign."
+  },
+  {
+    "source": "^@(.+?) 님을 추가했어요\\.$",
+    "replacement": "Added @$1."
+  },
+  {
+    "source": "^@(.+?) 님은 이미 이 캠페인에 있어요\\.$",
+    "replacement": "@$1 is already in this campaign."
+  },
+  {
+    "source": "^인플루언서 (\\d+)명$",
+    "replacement": "$1 influencers"
+  },
+  {
+    "source": "^(.+?) 단계 · (.+)$",
+    "replacement": "$1 stage · $2"
+  },
+  {
+    "source": "^(.+?) · (\\d{1,2})월 (\\d{1,2})일 지급$",
+    "replacement": "$1 · Paid $2/$3"
+  },
 ] as const;
