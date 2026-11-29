@@ -21,7 +21,39 @@ type Row = {
   fee: number;
   currentStage: string;
   uploaded: boolean;
+  /** 단계별 입력 링크의 토큰(shipping · plan · video · upload). 건너뛴 단계는 없다. */
+  links?: Record<string, string>;
 };
+
+const LINK_ORDER: { key: string; label: string }[] = [
+  { key: 'shipping', label: '배송' },
+  { key: 'plan', label: '기획안' },
+  { key: 'video', label: '영상 초안' },
+  { key: 'upload', label: '업로드' },
+];
+
+const linkUrl = (token: string) => `${window.location.origin}/w/${token}`;
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
 
 interface Props {
   campaignId: string;
@@ -53,6 +85,8 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState('');
   const [confirmRemove, setConfirmRemove] = useState('');
+  const [openLinks, setOpenLinks] = useState('');
+  const [rotating, setRotating] = useState('');
 
   const headers = useCallback(
     (extra: Record<string, string> = {}) => authHeaders(extra, { account: businessUsername }),
@@ -135,6 +169,37 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
     }
   };
 
+  const copyLink = async (row: Row, stage: { key: string; label: string }) => {
+    const token = row.links?.[stage.key];
+    if (!token) return;
+    const ok = await copyText(linkUrl(token));
+    onNotify(ok ? `@${row.handle} ${stage.label} 링크를 복사했어요.` : '복사하지 못했어요. 링크를 길게 눌러 복사해 주세요.', ok ? 'success' : 'error');
+  };
+
+  const rotateLink = async (row: Row, stage: { key: string; label: string }) => {
+    const key = `${row.collabId}:${stage.key}`;
+    if (rotating) return;
+    setRotating(key);
+    try {
+      const res = await fetch('/api/campaign-influencers', {
+        method: 'POST',
+        headers: await headers({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ action: 'rotate_link', collabId: row.collabId, stage: stage.key }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.token) {
+        onNotify(json?.error || '링크를 새로 만들지 못했어요.', 'error');
+        return;
+      }
+      setRows((prev) => prev.map((r) => (r.collabId === row.collabId ? { ...r, links: { ...(r.links || {}), [stage.key]: json.token } } : r)));
+      onNotify(`${stage.label} 링크를 새로 만들었어요. 예전 링크는 이제 열리지 않아요.`);
+    } catch {
+      onNotify('링크를 새로 만들지 못했어요.', 'error');
+    } finally {
+      setRotating('');
+    }
+  };
+
   const totalFee = rows.reduce((sum, r) => sum + (r.fee || 0), 0);
 
   return (
@@ -200,7 +265,8 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
         ) : (
           <ul className="divide-y divide-slate-100">
             {rows.map((row) => (
-              <li key={row.collabId} className="flex items-center gap-3 py-3">
+              <li key={row.collabId} className="py-3">
+              <div className="flex items-center gap-3">
                 {row.profileImage ? (
                   <img src={row.profileImage} alt="" className="w-9 h-9 rounded-full object-cover bg-slate-100 shrink-0" />
                 ) : (
@@ -246,6 +312,47 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                 >
                   {confirmRemove === row.collabId ? '한 번 더 누르면 빼요' : '빼기'}
                 </button>
+              </div>
+              {/* 단계별 입력 링크. 인플루언서 · 고객사에게 그대로 보내면 가입 없이 그 단계를 채운다. */}
+              {row.links && Object.keys(row.links).length > 0 && (
+                <div className="mt-2 pl-12">
+                  <button
+                    type="button"
+                    onClick={() => setOpenLinks(openLinks === row.collabId ? '' : row.collabId)}
+                    className="text-[11px] font-black text-blue-600 hover:underline"
+                  >
+                    {openLinks === row.collabId ? '단계별 링크 접기' : '단계별 링크 보기'}
+                  </button>
+                  {openLinks === row.collabId && (
+                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {LINK_ORDER.filter((st) => row.links?.[st.key]).map((st) => (
+                        <div key={st.key} className="flex items-center gap-1.5 rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-1.5">
+                          <span className="text-xs font-black text-slate-700 flex-1 min-w-0 truncate">{`${st.label} 링크`}</span>
+                          <button
+                            type="button"
+                            onClick={() => void copyLink(row, st)}
+                            className="px-2 py-1 rounded-md bg-slate-900 text-white text-[11px] font-black"
+                          >
+                            복사
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void rotateLink(row, st)}
+                            disabled={rotating === `${row.collabId}:${st.key}`}
+                            title="예전 링크를 막고 새 링크를 만들어요"
+                            className="px-2 py-1 rounded-md text-[11px] font-black text-slate-400 hover:text-slate-700 disabled:opacity-50"
+                          >
+                            새로 만들기
+                          </button>
+                        </div>
+                      ))}
+                      <p className="sm:col-span-2 text-[11px] text-slate-400 font-medium mt-0.5">
+                        링크를 받은 사람은 가입 없이 이름만 적고 입력 · 피드백 · 승인을 할 수 있어요. 잘못 보냈다면 새로 만들기를 눌러 예전 링크를 막아 주세요.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
               </li>
             ))}
           </ul>

@@ -1,3 +1,4 @@
+import { linkActorName, linkActorUsername, linkRoleFor, resolveStageLink, type ResolvedLink } from "./_shared/collab-link.mts";
 import { getDatabase } from "@picks/netlify-database";
 import type { Config, Context } from "@netlify/functions";
 import { resolveIdentities } from "./_shared/manager-auth.mts";
@@ -678,7 +679,30 @@ export default async (req: Request, context: Context) => {
   const collabId = context.params?.collabId || "";
   const url = new URL(req.url);
 
-  const caller = await resolveCaller(req);
+  /**
+   * 단계별 입력 링크(도구 모드). 로그인 대신 링크 토큰과 적은 이름으로 들어온다.
+   * 링크가 연 단계의 동작만 받는다(linkRoleFor) — 조회는 /api/collab-link 가 따로 한다.
+   */
+  const linkToken = String(req.headers.get("x-collab-link") || "").trim();
+  let link: ResolvedLink | null = null;
+  let linkBody: any = null;
+  let linkName = "";
+  if (linkToken) {
+    if (req.method !== "PATCH" || !collabId) return jsonError("링크로는 할 수 없는 요청이에요.", 400);
+    link = await resolveStageLink(db, linkToken);
+    if (!link || link.collabId !== collabId) {
+      return jsonError("링크가 막혔거나 새로 만들어졌어요. 최근에 받은 링크로 다시 열어 주세요.", 403);
+    }
+    if (link.readOnly) return jsonError("진행이 끝난 협업이라 더 입력할 수 없어요.", 409);
+    linkBody = await req.clone().json().catch(() => ({}));
+    linkName = linkActorName(linkBody?.linkName);
+    if (!linkName) return jsonError("이름을 적어 주세요.");
+    await db.sql`UPDATE collab_stage_links SET last_used_at = NOW() WHERE id = ${link.id}`;
+  }
+
+  const caller: CallerContext | { error: Response } = link
+    ? { username: linkActorUsername(linkName), isManager: false, managerUsername: "" }
+    : await resolveCaller(req);
   if ("error" in caller) return caller.error;
 
   // ------------------------------------------------------------------ 목록
@@ -1203,10 +1227,13 @@ export default async (req: Request, context: Context) => {
   })();
   const roleWith = (business: string) =>
     roleInCollab({ ...collab, business_username: business }, caller.username, caller.isManager, requestedRole);
-  const role =
-    roleWith(collab.business_username || collab.campaign_owner_username) ||
-    roleWith(collab.campaign_owner_username);
-  if (!role) return jsonError("이 협업에 접근할 수 없습니다.", 403);
+  const role = link
+    ? linkRoleFor(link.stage, String(linkBody?.action || ""), linkBody)
+    : roleWith(collab.business_username || collab.campaign_owner_username) ||
+      roleWith(collab.campaign_owner_username);
+  if (!role) {
+    return jsonError(link ? "이 링크로는 할 수 없는 작업이에요." : "이 협업에 접근할 수 없습니다.", 403);
+  }
 
   // 같은 회사라도 이 캠페인 담당자가 아니면 협업(연락처 · 진행 단계)을 열지 않는다.
   if (role === "brand" && caller.teamRole && collab.campaign_id) {
@@ -2121,6 +2148,10 @@ export default async (req: Request, context: Context) => {
         if (stepKey === "upload" && !link) return jsonError("게시물 링크를 입력해 주세요.");
 
         const adCode = String((body as any).adCode || "").trim().slice(0, 500);
+        // 직접 운영하는 협업은 성과(도달 · 저장 · 공유)를 파트너십 코드로 받으므로 코드가 꼭 있어야 한다.
+        if (stepKey === "upload" && collab.self_managed === true && !adCode) {
+          return jsonError("파트너십 코드를 입력해 주세요. 성과 지표를 받으려면 꼭 필요해요.");
+        }
         const payload = { body: text, link, fileUrl: carriedFileUrl, fileName: carriedFileName, adCode, caption, step: stepKey, scenes };
 
         // 덮어쓰지 않고 버전을 쌓는다. 피드백이 "몇 번째 안"에 붙은 말인지가
@@ -2288,8 +2319,16 @@ export default async (req: Request, context: Context) => {
         }
 
         // 피드백이 왔다는 것은 다시 인플루언서 차례라는 뜻이다.
+        // 수정 요청과 함께 다시 낼 날짜(resubmitDue)가 오면 그 단계의 마감으로 둔다.
+        const resubmitDue = (() => {
+          const v = String((body as any).resubmitDue || "").trim().slice(0, 10);
+          return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "";
+        })();
         if (stage && stage.status === "submitted" && isProcessV1(collab.template_key)) {
           await db.sql`UPDATE collab_stages SET status = 'revision', updated_at = NOW() WHERE id = ${stage.id}`;
+        }
+        if (stage && resubmitDue && !["done", "skipped"].includes(stage.status)) {
+          await db.sql`UPDATE collab_stages SET due_date = ${resubmitDue}, updated_at = NOW() WHERE id = ${stage.id}`;
         }
 
         // 원장에는 한 줄만 남긴다. 장면마다 한 줄씩 쌓으면 이력이 같은 시각의 같은

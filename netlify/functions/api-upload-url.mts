@@ -34,6 +34,8 @@ import {
 
 import { checkRateLimit, clientIp } from "./_shared/rate-limit.mts";
 import { requireSignedInUser } from "./_shared/user-auth.mts";
+import { getDatabase } from "@picks/netlify-database";
+import { resolveStageLink } from "./_shared/collab-link.mts";
 
 const bad = (message: string, status = 400) => Response.json({ error: message }, { status });
 
@@ -49,11 +51,21 @@ export default async (req: Request) => {
     signedInUsername = caller.username;
   }
 
+  // 단계별 입력 링크(가입 없이 초안 영상 · 클린본을 올린다). 살아 있는 링크면 로그인한 사람과
+  // 같은 크기까지 받고, 횟수는 링크 단위로 센다.
+  let linkId = "";
+  const linkToken = String(req.headers.get("x-collab-link") || "").trim();
+  if (!signedInUsername && linkToken) {
+    const link = await resolveStageLink(getDatabase(), linkToken).catch(() => null);
+    if (!link || link.readOnly) return bad("링크가 막혔거나 진행이 끝났어요.", 403);
+    linkId = link.id;
+  }
+
   // 링크 발급도 횟수를 묶는다. 링크 하나가 곧 저장소 쓰기 한 번이다.
   const limited = await checkRateLimit({
     bucket: "upload-url",
-    key: signedInUsername ? `user:${signedInUsername}` : clientIp(req),
-    limit: signedInUsername ? 60 : 10,
+    key: signedInUsername ? `user:${signedInUsername}` : linkId ? `link:${linkId}` : clientIp(req),
+    limit: signedInUsername || linkId ? 60 : 10,
     windowSeconds: 600,
     message: "업로드 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
   });
@@ -67,7 +79,7 @@ export default async (req: Request) => {
   const contentType = resolveContentType(filename, String(body.mimeType || ""));
   if (!contentType) return bad("허용되지 않는 파일 형식입니다.", 415);
   if (!Number.isFinite(size) || size <= 0) return bad("파일 크기를 알 수 없습니다.");
-  const maxBytes = signedInUsername
+  const maxBytes = signedInUsername || linkId
     ? DIRECT_UPLOAD_MAX_BYTES
     : Math.min(DIRECT_UPLOAD_MAX_BYTES, 20 * 1024 * 1024);
   if (size > maxBytes) {

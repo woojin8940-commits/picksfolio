@@ -2728,4 +2728,48 @@ export const platformTextPatterns = [
     "source": "^(.+?) · (\\d{1,2})월 (\\d{1,2})일 지급$",
     "replacement": "$1 · Paid $2/$3"
   },
+  {
+    "source": "^@(.+?) (.+?) 링크를 복사했어요\\.$",
+    "replacement": "Copied @$1's $2 link."
+  },
+  {
+    "source": "^(.+?) 링크를 새로 만들었어요\\. 예전 링크는 이제 열리지 않아요\\.$",
+    "replacement": "Created a new $1 link. The old link no longer opens."
+  },
+  {
+    "source": "^(.+?) 링크$",
+    "replacement": "$1 link"
+  },
+  {
+    "source": "^업로드에 실패했어요\\. \\((\\d+)\\)$",
+    "replacement": "Upload failed. ($1)"
+  },
+  {
+    "source": "^앞 단계\\((.+?)\\)가 끝나면 입력할 수 있어요\\.$",
+    "replacement": "You can enter this after the previous step ($1) is done."
+  },
+  {
+    "source": "^요청 사항: (.+)$",
+    "replacement": "Notes: $1"
+  },
+  {
+    "source": "^승인 완료(.*)$",
+    "replacement": "Approved$1"
+  },
+  {
+    "source": "^올리는 중 (\\d+)%$",
+    "replacement": "Uploading $1%"
+  },
+  {
+    "source": "^(.+?) \\(그대로 두려면 고르지 않아도 돼요\\)$",
+    "replacement": "$1 (leave as is to keep it)"
+  },
+  {
+    "source": "^수정 요청 · (.+)$",
+    "replacement": "Revision request · $1"
+  },
+  {
+    "source": "^(\\d{1,2})월 (\\d{1,2})일 (\\d{2}):(\\d{2})$",
+    "replacement": "$1/$2 $3:$4"
+  },
 ] as const;
