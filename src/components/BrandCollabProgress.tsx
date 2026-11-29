@@ -209,10 +209,11 @@ const CHIP_STEPS: { key: 'shipping' | 'plan' | 'video' | 'upload'; label: string
   { key: 'upload', label: '업로드' },
 ];
 
-/** 진행 카드 안의 입력 현황 — 들어온 것은 초록 원, 아직이면 빈 원. 건너뛴 배송은 뺀다. */
-function SubmittedChips({ collab }: { collab: CollabRow }) {
+/** 진행 카드 안의 그 칸 입력 현황 — 들어온 것은 초록 원, 아직이면 빈 원. 건너뛴 배송은 뺀다. */
+function SubmittedChips({ collab, only }: { collab: CollabRow; only: string }) {
   const steps = collab.steps || {};
-  const chips = CHIP_STEPS.filter(({ key }) => steps[key]?.status !== 'skipped' && (key !== 'shipping' || !!steps.shipping?.status));
+  // 칸마다 그 칸의 입력만 — 배송 칸에는 배송지, 기획안 칸에는 기획안.
+  const chips = CHIP_STEPS.filter(({ key }) => key === only && steps[key]?.status !== 'skipped' && (key !== 'shipping' || !!steps.shipping?.status));
   if (chips.length === 0) return null;
   return (
     <div className="mt-1.5 flex flex-wrap gap-1">
@@ -223,7 +224,7 @@ function SubmittedChips({ collab }: { collab: CollabRow }) {
             : key === 'upload'
               ? !!(steps.upload?.submitted || collab.uploadUrl)
               : !!steps[key]?.submitted;
-        const text = key === 'shipping' && collab.shipping?.status === 'shipped' ? '발송 완료' : label;
+        const text = key === 'shipping' && collab.shipping?.status === 'shipped' ? '발송 완료' : `${label} ${done ? '입력 완료' : '입력 전'}`;
         return (
           <span
             key={key}
@@ -1508,7 +1509,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                                   코드는 인플루언서가 업로드할 때 함께 넣으므로, 게시물이
                                   올라왔는데 코드가 비어 있으면 그것을 대기로 적는다. */}
                               {/* 단계마다 입력이 들어왔는지 한 줄로 — 카드를 열지 않아도 누가 무엇을 냈는지 보인다. */}
-                              <SubmittedChips collab={collab} />
+                              <SubmittedChips collab={collab} only={column.key} />
                               {column.key === 'upload' && (collab.adCode || collab.uploadUrl) && (
                                 <p
                                   className={`mt-1.5 text-[11px] font-black truncate ${

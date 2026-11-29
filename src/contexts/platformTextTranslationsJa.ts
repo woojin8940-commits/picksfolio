@@ -6418,4 +6418,6 @@ export const platformTextTranslationsJa: Readonly<Record<string, string>> = {
   "배송정보": "配送情報",
   "배송 정보": "配送情報",
   "배송 정보 엑셀 다운로드 (": "配送情報をExcelでダウンロード（",
+  "입력 완료": "入力済み",
+  "입력 전": "未入力",
 };
