@@ -31,7 +31,7 @@ export type DiscoveredProfile =
       mediaCount: number | null;
       profilePictureUrl: string;
     }
-  | { ok: false; reason: "not_professional" | "unavailable" };
+  | { ok: false; reason: "not_professional" | "unavailable"; detail?: "no_link" | "no_ig_account" | "graph_error" };
 
 let cachedIgUserId: { id: string; at: number } | null = null;
 
@@ -54,12 +54,12 @@ export async function discoverInstagramProfile(handle: string): Promise<Discover
   const stored = await readMetaAdsToken(DISCOVERY_ACCOUNT());
   if (!stored.ok) {
     console.warn("[ig-discovery] 조회용 메타 연동 없음:", stored.reason);
-    return { ok: false, reason: "unavailable" };
+    return { ok: false, reason: "unavailable", detail: "no_link" };
   }
   const igUserId = await discoveryIgUserId(stored.token, stored.proof);
   if (!igUserId) {
     console.warn("[ig-discovery] 조회용 인스타 비즈니스 계정을 찾지 못함");
-    return { ok: false, reason: "unavailable" };
+    return { ok: false, reason: "unavailable", detail: "no_ig_account" };
   }
   const res = await graphGet(
     igUserId,
@@ -73,7 +73,7 @@ export async function discoverInstagramProfile(handle: string): Promise<Discover
     // 110/2207013: 계정이 없거나 비즈니스 · 크리에이터 계정이 아님.
     if (res.errorCode === 110 || res.errorSubcode === 2207013) return { ok: false, reason: "not_professional" };
     console.warn("[ig-discovery] 조회 실패:", res.errorCode || res.status, res.errorSubcode || "");
-    return { ok: false, reason: "unavailable" };
+    return { ok: false, reason: "unavailable", detail: "graph_error" };
   }
   const bd = res.data?.business_discovery;
   if (!bd) return { ok: false, reason: "not_professional" };
@@ -121,7 +121,9 @@ export async function refreshCollabProfile(db: any, collabId: string, handle: st
     const p = await discoverInstagramProfile(handle);
     if (!p.ok) {
       await db.sql`
-        UPDATE campaign_collabs SET ig_lookup_status = ${p.reason}, ig_checked_at = NOW() WHERE id = ${collabId}
+        UPDATE campaign_collabs
+        SET ig_lookup_status = ${p.detail ? `${p.reason}:${p.detail}` : p.reason}, ig_checked_at = NOW()
+        WHERE id = ${collabId}
       `;
       return;
     }
@@ -152,7 +154,7 @@ export async function refreshStaleCollabProfiles(db: any, campaignId: string, li
     SELECT id, instagram_handle FROM campaign_collabs
     WHERE campaign_id = ${campaignId} AND self_managed = TRUE AND status <> 'cancelled'
       AND instagram_handle <> ''
-      AND COALESCE(ig_lookup_status, '') IN ('', 'unavailable')
+      AND (COALESCE(ig_lookup_status, '') = '' OR ig_lookup_status LIKE 'unavailable%')
       AND (ig_checked_at IS NULL OR ig_checked_at < ${cutoff})
     ORDER BY ig_checked_at ASC NULLS FIRST
     LIMIT ${limit}
