@@ -753,7 +753,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
     const filled = collabs.filter(c => c.status !== 'cancelled' && c.shipping?.filled);
     if (filled.length === 0) return;
     const rows = [
-      ['인스타 계정', '이름', '받는 분', '연락처', '우편번호', '주소', '상세주소', '요청사항', '상태', '택배사', '송장번호'],
+      ['인스타 계정', '이름', '받는 분', '연락처', '우편번호', '주소', '요청사항', '택배사', '송장번호'],
       ...filled.map(c => [
         // 표에는 @ 를 붙이지 않는다. 다른 시트로 옮겨 붙이는 값이다.
         identityOf(c).handle || String(c.creatorUsername || ''),
@@ -761,17 +761,15 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
         c.shipping?.recipient || '',
         formatPhone(c.shipping?.phone),
         c.shipping?.postcode || '',
-        c.shipping?.address1 || '',
-        c.shipping?.address2 || '',
+        [c.shipping?.address1, c.shipping?.address2].filter(Boolean).join(' '),
         c.shipping?.memo || '',
-        c.shipping?.status === 'shipped' ? '발송 완료' : '발송 전',
         c.shipping?.courier || '',
         c.shipping?.trackingNumber || '',
       ]),
     ];
     const title = (filled[0]?.campaignTitle || '배송정보').replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 40);
     downloadBlob(
-      buildXlsx([{ name: '배송 정보', rows, widths: [18, 10, 10, 15, 9, 40, 20, 24, 10, 12, 18] }]),
+      buildXlsx([{ name: '배송 정보', rows, widths: [18, 10, 10, 15, 9, 52, 24, 12, 18] }]),
       `${title}_배송정보_${filled.length}명.xlsx`,
     );
   };
@@ -873,6 +871,66 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
     } finally {
       setPayingId('');
     }
+  };
+
+  /**
+   * 송장 일괄 입력 — 배송지는 들어왔는데 아직 발송 처리 안 한 사람들을 한 창에서.
+   * 택배사는 한 번만 고르고, 송장번호 칸에 엑셀 한 열을 붙여 넣으면 아래 줄로 차례대로 들어간다.
+   */
+  const COURIERS = ['CJ대한통운', '롯데택배', '한진택배', '우체국택배', '로젠택배', '경동택배', 'CU 편의점택배', 'GS25 편의점택배'];
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkCourier, setBulkCourier] = useState('CJ대한통운');
+  const [bulkTracking, setBulkTracking] = useState<Record<string, string>>({});
+  const [bulkSaving, setBulkSaving] = useState(false);
+  useCloseOnBack(bulkOpen, () => setBulkOpen(false));
+  const pendingShipRows = collabs.filter(c => c.status === 'in_progress' && c.shipping?.filled && c.shipping.status !== 'shipped');
+  const pendingShipCount = pendingShipRows.length;
+  const openBulkTracking = () => {
+    setBulkTracking({});
+    setBulkOpen(true);
+  };
+  const pasteTracking = (startIndex: number, text: string) => {
+    const lines = text.split(/\r?\n/).map(v => v.split('\t').pop()!.trim()).filter(Boolean);
+    if (lines.length <= 1) return false;
+    setBulkTracking(prev => {
+      const next = { ...prev };
+      lines.forEach((v, i) => {
+        const row = pendingShipRows[startIndex + i];
+        if (row) next[row.id] = v.slice(0, 80);
+      });
+      return next;
+    });
+    return true;
+  };
+  const saveBulkTracking = async () => {
+    const targets = pendingShipRows.filter(c => (bulkTracking[c.id] || '').trim());
+    if (targets.length === 0) {
+      notify('송장번호를 하나 이상 적어 주세요.', 'error');
+      return;
+    }
+    setBulkSaving(true);
+    let ok = 0;
+    let failed = 0;
+    for (const c of targets) {
+      try {
+        const res = await apiService.collabAction(
+          c.id,
+          'mark_shipped',
+          { courier: bulkCourier, trackingNumber: bulkTracking[c.id].trim() },
+          undefined,
+          'brand',
+        );
+        if (res.error) failed += 1;
+        else ok += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    setBulkSaving(false);
+    if (ok) notify(failed ? `${ok}명 발송 처리했어요. ${failed}명은 저장하지 못했어요.` : `${ok}명 발송 처리했어요.`, failed ? 'error' : 'success');
+    else notify('저장하지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
+    if (!failed) setBulkOpen(false);
+    await load();
   };
 
   /**
@@ -1042,6 +1100,59 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
 
   return (
     <div className="space-y-3">
+      {bulkOpen && (
+        <div className="fixed inset-0 z-[90] bg-slate-900/50 flex items-center justify-center p-4" onClick={() => !bulkSaving && setBulkOpen(false)}>
+          <div className="w-full max-w-2xl max-h-[85vh] bg-white rounded-2xl shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}>
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-base font-black text-slate-900">송장 일괄 입력</p>
+                <p className="text-[11px] text-slate-400 font-medium mt-0.5">엑셀에서 송장번호 한 열을 복사해 첫 칸에 붙여 넣으면 아래로 차례대로 들어가요.</p>
+              </div>
+              <button onClick={() => setBulkOpen(false)} disabled={bulkSaving} className="text-sm font-black text-slate-400 hover:text-slate-700">닫기</button>
+            </div>
+            <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2">
+              <label className="text-xs font-black text-slate-500 flex-shrink-0">택배사</label>
+              <select value={bulkCourier} onChange={e => setBulkCourier(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-bold">
+                {COURIERS.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <ul className="flex-1 overflow-y-auto divide-y divide-slate-100">
+              {pendingShipRows.map((c, i) => (
+                <li key={c.id} className="px-5 py-2.5 flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-black text-slate-900 truncate">
+                      {`${c.shipping?.recipient || ''}`}
+                      <span className="ml-1.5 text-xs font-bold text-slate-400">{identityOf(c).handle ? `@${identityOf(c).handle}` : ''}</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500 font-medium truncate">{addressLine(c.shipping)}</p>
+                  </div>
+                  <input
+                    value={bulkTracking[c.id] || ''}
+                    inputMode="numeric"
+                    placeholder="송장번호"
+                    onChange={e => setBulkTracking(prev => ({ ...prev, [c.id]: e.target.value.slice(0, 80) }))}
+                    onPaste={e => {
+                      if (pasteTracking(i, e.clipboardData.getData('text'))) e.preventDefault();
+                    }}
+                    className="w-44 flex-shrink-0 px-3 py-2 rounded-lg border border-slate-200 text-sm font-bold focus:outline-none focus:border-slate-900"
+                  />
+                </li>
+              ))}
+            </ul>
+            <div className="px-5 py-4 border-t border-slate-100">
+              <button
+                onClick={() => void saveBulkTracking()}
+                disabled={bulkSaving}
+                className="w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-black disabled:opacity-50"
+              >
+                {bulkSaving
+                  ? '저장하는 중...'
+                  : `발송 완료로 저장 (${pendingShipRows.filter(c => (bulkTracking[c.id] || '').trim()).length}명)`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {openId ? (
         /* ── 한 사람의 진행사항 ───────────────────────────────────────────
            단계 카드를 옆에 남겨 두지 않고 자리를 통째로 바꾼다. 여기서 브랜드가 하는
@@ -1261,15 +1372,6 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                 확인 필요 {reviewCount}건
               </span>
             )}
-            {addressCount > 0 && (
-              <button
-                onClick={downloadAddresses}
-                className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition-colors flex-shrink-0"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
-                배송 정보 엑셀 다운로드 ({addressCount}명)
-              </button>
-            )}
           </div>
 
           {/* ── 콘텐츠 가이드 ────────────────────────────────────────────
@@ -1360,6 +1462,24 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                   key={column.key}
                   className="w-[268px] flex-shrink-0 rounded-2xl border border-slate-100 bg-slate-50/80"
                 >
+                  {column.key === 'shipping' && addressCount > 0 && (
+                    <div className="p-2 grid grid-cols-2 gap-1.5 border-b border-slate-100">
+                      <button
+                        onClick={downloadAddresses}
+                        className="inline-flex items-center justify-center gap-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-colors"
+                      >
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
+                        엑셀 다운로드
+                      </button>
+                      <button
+                        onClick={openBulkTracking}
+                        disabled={pendingShipCount === 0}
+                        className="py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-black transition-colors disabled:opacity-40"
+                      >
+                        {pendingShipCount > 0 ? `송장 일괄 입력 (${pendingShipCount})` : '모두 발송 완료'}
+                      </button>
+                    </div>
+                  )}
                   <div className="px-3 py-2.5 flex items-center gap-2 border-b border-slate-100">
                     <span className="text-slate-400 flex-shrink-0">{column.icon}</span>
                     <p className="text-sm font-black text-slate-900 flex-shrink-0">{column.title}</p>
