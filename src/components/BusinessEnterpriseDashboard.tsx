@@ -70,6 +70,8 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     if (!signal.aborted) setCollabUnread(unreadTotal);
   }, 120000, !!cleanUsername && currentSubView !== 'campaign-collab', cleanUsername, 4000);
   const showAffiliateStore = canSeeAffiliateStore(cleanUsername);
+  /** 캠페인 이력에서 볼 이력. 캠페인과 어필리에이트가 둘 다 열려 있으면 탭으로 고른다. */
+  const [historySource, setHistorySource] = useState<'campaign' | 'affiliate'>(CAMPAIGN_MENUS_VISIBLE ? 'campaign' : 'affiliate');
   // 볼 수 없는 계정이면 예전에 저장된 탭으로도 들어가지 못하게 한다.
   useEffect(() => {
     if (currentSubView === 'affiliate-store' && !showAffiliateStore) setCurrentSubView('dashboard');
@@ -431,10 +433,25 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     case 'campaign-history':
       subComponent = (
         <LazyRoute>
+          {CAMPAIGN_MENUS_VISIBLE && showAffiliateStore && (
+            <div className="inline-flex p-1 bg-slate-100 rounded-xl mb-4">
+              {([['campaign', '캠페인'], ['affiliate', '어필리에이트']] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setHistorySource(key)}
+                  className={`px-4 py-2 rounded-lg text-sm font-black transition-all ${historySource === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <BusinessCampaignHistory
+            key={historySource}
             businessUsername={businessUsername}
             companyName={companyName}
-            source={CAMPAIGN_MENUS_VISIBLE ? "campaign" : "affiliate"}
+            source={CAMPAIGN_MENUS_VISIBLE && (historySource === 'campaign' || !showAffiliateStore) ? 'campaign' : 'affiliate'}
             onViewAdStatus={() => setCurrentSubView('ad-status')}
           />
         </LazyRoute>

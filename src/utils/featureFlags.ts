@@ -24,8 +24,11 @@ export const AFFILIATE_MENUS_VISIBLE = true;
  * 2026-11-29: 의류 어필리에이트에 집중하려고 캠페인 방식을 숨긴다 — 브랜드 캠페인 메뉴 ·
  * 대시보드 캠페인 카드 · 팀원 관리, 인플루언서 MY 캠페인, 운영 콘솔 캠페인 탭. 캠페인 이력은
  * 어필리에이트 이력을 보여 준다. 화면 · 서버 코드는 남겨 두었으므로 true 로 바꾸면 그대로 돌아온다.
+ *
+ * 2026-11-29: 캠페인을 브랜드 · 대행사가 직접 운영하는 도구(CAMPAIGN_TOOL_MODE)로 바꾸고 다시 연다.
+ * 어필리에이트 메뉴도 함께 보인다. 캠페인 이력은 캠페인 / 어필리에이트를 탭으로 고른다.
  */
-export const CAMPAIGN_MENUS_VISIBLE = false;
+export const CAMPAIGN_MENUS_VISIBLE = true;
 
 /** 구매자 주문 내역 링크(개인 페이지 바닥). 메뉴를 숨겨도 이미 산 사람은 주문을 확인해야 한다. */
 export function canSeeAffiliateOrders(username: string | null | undefined): boolean {
