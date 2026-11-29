@@ -7851,4 +7851,5 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "엑셀에서 불러온 송장이에요. 확인하고 저장해 주세요.": "Tracking numbers loaded from Excel. Review and save.",
   "배송 정보 엑셀 다운로드": "Download shipping info",
   "받은 엑셀의 택배사 · 송장번호 칸을 채워 올리면 한 번에 입력돼요.": "Fill in the courier and tracking columns in the downloaded file and upload it to enter them all at once.",
+  "배송정보 엑셀다운": "Download shipping Excel",
 };
