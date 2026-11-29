@@ -2808,4 +2808,12 @@ export const platformTextPatternsJa = [
     "source": "^그 뒤 (\\d+)$",
     "replacement": "それ以降 $1"
   },
+  {
+    "source": "^(\\d+)명을 지급 완료로 표시했어요\\.$",
+    "replacement": "$1名を支払い完了にしました。"
+  },
+  {
+    "source": "^일괄 지급 완료 \\((\\d+)명\\)$",
+    "replacement": "一括支払い完了（$1名）"
+  },
 ] as const;

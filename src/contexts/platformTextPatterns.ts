@@ -2792,4 +2792,12 @@ export const platformTextPatterns = [
     "source": "^그 뒤 (\\d+)$",
     "replacement": "Later $1"
   },
+  {
+    "source": "^(\\d+)명을 지급 완료로 표시했어요\\.$",
+    "replacement": "Marked $1 people as paid."
+  },
+  {
+    "source": "^일괄 지급 완료 \\((\\d+)명\\)$",
+    "replacement": "Mark all paid ($1)"
+  },
 ] as const;

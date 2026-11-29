@@ -5,20 +5,20 @@ import { authHeaders } from '../../services/apiService';
  * 캠페인 메뉴의 "캘린더" 탭.
  *
  * 내 캠페인 — 내가 맡은 캠페인의 모든 마감(기획안 · 영상 초안 · 수정본 · 업로드 · 정산).
- * 회사 전체 — 회사 캠페인의 업로드 일정만. 전부 찍으면 너무 어지럽다.
+ * 회사 전체 — 회사 모든 캠페인의 업로드 기간만(캠페인 단위). 사람별 일정은 없다.
  *
- * 옆(좁은 화면에서는 아래)에는 아직 내지 않은 인플루언서를 지남 · 3일 안 · 그 뒤로 묶어 둔다.
- * 줄마다 진행 보드 열기와 독촉 메시지 복사가 있다. 회사 전체에서는 업로드를 안 낸 줄만 나온다.
+ * 내 캠페인에서는 옆(좁은 화면에서는 아래)에 아직 내지 않은 인플루언서를 지남 · 3일 안 · 그 뒤로
+ * 묶어 두고, 줄마다 진행 보드 열기가 있다.
  */
 
 type CalEvent = {
   date: string; type: 'plan' | 'video' | 'upload' | 'revision' | 'settle'; label: string; stage: string;
   campaignId: string; campaignTitle: string; collabId: string; handle: string; profileImage: string;
-  mine: boolean; done: boolean; submitted: boolean;
+  mine: boolean; done: boolean; submitted: boolean; ownerName?: string;
 };
 type Missing = {
   campaignId: string; campaignTitle: string; collabId: string; handle: string; profileImage: string;
-  mine: boolean; stage: string; label: string; due: string; revision: boolean; linkToken?: string;
+  mine: boolean; stage: string; label: string; due: string; revision: boolean;
 };
 
 interface Props {
@@ -51,40 +51,6 @@ const seoulToday = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice
 const ymd = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
 const dateText = (v: string) => `${Number(v.slice(5, 7))}월 ${Number(v.slice(8, 10))}일`;
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      return ok;
-    } catch {
-      return false;
-    }
-  }
-}
-
-/** 독촉 메시지. 단계 링크가 있으면 끝에 붙인다. */
-const reminderText = (m: Missing, today: string) => {
-  const left = dayDiff(m.due, today);
-  const when = left < 0 ? `${dateText(m.due)}까지였어요` : left === 0 ? '오늘까지예요' : `${dateText(m.due)}까지예요`;
-  const lines = [
-    `안녕하세요 @${m.handle} 님!`,
-    `[${m.campaignTitle}] ${m.label} 제출이 ${when}.`,
-    left < 0 ? '확인하시고 최대한 빨리 올려 주세요.' : '일정 맞춰 올려 주시면 감사하겠습니다.',
-  ];
-  if (m.linkToken) lines.push('', `입력 링크: ${window.location.origin}/w/${m.linkToken}`);
-  return lines.join('\n');
-};
 
 const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, onNotify }) => {
   const today = seoulToday();
@@ -167,11 +133,6 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
     notify('다른 담당자의 캠페인이라 진행 보드를 열 수 없어요.', 'error');
   };
 
-  const copyReminder = async (m: Missing) => {
-    const ok = await copyText(reminderText(m, today));
-    notify(ok ? `@${m.handle} 님에게 보낼 메시지를 복사했어요.` : '복사하지 못했어요.', ok ? 'success' : 'error');
-  };
-
   const pickedEvents = picked ? byDate.get(picked) || [] : [];
 
   return (
@@ -199,7 +160,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
         </div>
       </div>
       {scope === 'company' && (
-        <p className="text-[11px] text-slate-400 font-medium">회사 전체는 업로드 일정만 보여요.</p>
+        <p className="text-[11px] text-slate-400 font-medium">회사 전체는 모든 캠페인의 업로드 기간만 보여요.</p>
       )}
 
       {error ? (
@@ -208,7 +169,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
           <button type="button" onClick={() => void load()} className="mt-3 font-bold">다시 시도</button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-3 items-start">
+        <div className={`grid grid-cols-1 gap-3 items-start ${scope === 'mine' ? 'xl:grid-cols-[minmax(0,1fr)_340px]' : ''}`}>
           {/* 달력 */}
           <div className="bg-white rounded-2xl border border-slate-100 p-3 md:p-4">
             <div className="flex items-center justify-between mb-3">
@@ -256,7 +217,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                           key={k}
                           className={`block truncate rounded px-1 py-0.5 text-[10px] font-black ${e.done ? 'bg-slate-50 text-slate-300 line-through' : TYPE_STYLE[e.type]}`}
                         >
-                          {`${e.label} @${e.handle}`}
+                          {scope === 'company' ? e.campaignTitle || '제목 없는 캠페인' : `${e.label} @${e.handle}`}
                         </span>
                       ))}
                       {list.length > 3 && <span className="text-[10px] font-bold text-slate-400 px-1">{`외 ${list.length - 3}건`}</span>}
@@ -277,11 +238,20 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                     {pickedEvents.map((e, k) => (
                       <li key={k} className="flex items-center gap-2">
                         <span className={`px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${TYPE_STYLE[e.type]}`}>{e.label}</span>
-                        <span className="text-xs font-black text-slate-800 truncate">{`@${e.handle}`}</span>
-                        <span className="text-xs text-slate-400 font-bold truncate flex-1 min-w-0">{e.campaignTitle}</span>
-                        <span className={`text-[10px] font-black shrink-0 ${e.done ? 'text-emerald-600' : e.submitted ? 'text-amber-600' : 'text-slate-400'}`}>
-                          {e.done ? (e.type === 'settle' ? '지급 완료' : '완료') : e.submitted ? '확인 대기' : '대기'}
-                        </span>
+                        {scope === 'company' ? (
+                          <>
+                            <span className="text-xs font-black text-slate-800 truncate flex-1 min-w-0">{e.campaignTitle || '제목 없는 캠페인'}</span>
+                            {e.ownerName && <span className="text-[11px] text-slate-400 font-bold shrink-0">{e.ownerName}</span>}
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-xs font-black text-slate-800 truncate">{`@${e.handle}`}</span>
+                            <span className="text-xs text-slate-400 font-bold truncate flex-1 min-w-0">{e.campaignTitle}</span>
+                            <span className={`text-[10px] font-black shrink-0 ${e.done ? 'text-emerald-600' : e.submitted ? 'text-amber-600' : 'text-slate-400'}`}>
+                              {e.done ? (e.type === 'settle' ? '지급 완료' : '완료') : e.submitted ? '확인 대기' : '대기'}
+                            </span>
+                          </>
+                        )}
                         {e.mine && (
                           <button type="button" onClick={() => openBoard(e.campaignId)} className="text-[11px] font-black text-blue-600 shrink-0">열기</button>
                         )}
@@ -293,12 +263,11 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
             )}
           </div>
 
-          {/* 아직 안 낸 인플루언서 */}
+          {/* 아직 안 낸 인플루언서(내 캠페인만) */}
+          {scope === 'mine' && (
           <div className="bg-white rounded-2xl border border-slate-100 p-4">
             <p className="text-sm font-black text-slate-900">{`아직 제출 안 된 인플루언서 ${missing.length}`}</p>
-            <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-              {scope === 'company' ? '회사 전체 캠페인에서 업로드를 아직 안 한 사람이에요.' : '마감이 있는데 아직 안 낸 단계예요.'}
-            </p>
+            <p className="text-[11px] text-slate-400 font-medium mt-0.5">마감이 있는데 아직 안 낸 단계예요.</p>
             {missing.length === 0 && !loading ? (
               <p className="text-xs text-slate-400 font-bold text-center py-8">모두 제출했어요</p>
             ) : (
@@ -328,23 +297,13 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                                 </p>
                               </div>
                             </div>
-                            <div className="mt-2 grid grid-cols-2 gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => openBoard(m.campaignId)}
-                                disabled={!m.mine}
-                                className="py-1.5 rounded-lg border border-slate-200 text-[11px] font-black text-slate-600 hover:border-slate-400 disabled:opacity-40"
-                              >
-                                진행 보드 열기
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void copyReminder(m)}
-                                className="py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-black"
-                              >
-                                독촉 메시지 복사
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => openBoard(m.campaignId)}
+                              className="mt-2 w-full py-1.5 rounded-lg border border-slate-200 text-[11px] font-black text-slate-600 hover:border-slate-400"
+                            >
+                              진행 보드 열기
+                            </button>
                           </li>
                         );
                       })}
@@ -354,6 +313,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
               </div>
             )}
           </div>
+          )}
         </div>
       )}
     </div>
