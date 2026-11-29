@@ -271,10 +271,10 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
           {/* 아직 안 낸 인플루언서(내 캠페인만) */}
           {scope === 'mine' && (
           <div className="bg-white rounded-2xl border border-slate-100 p-4">
-            <p className="text-sm font-black text-slate-900">{`마감 지나고 미입력 ${overdue.length}`}</p>
+            <p className="text-sm font-black text-slate-900">{`미제출 ${overdue.length}`}</p>
             <p className="text-[11px] text-slate-400 font-medium mt-0.5">입력 마감일이 지났는데 아직 안 낸 단계예요.</p>
             {overdue.length === 0 && !loading ? (
-              <p className="text-xs text-slate-400 font-bold text-center py-8">마감 지난 미입력이 없어요</p>
+              <p className="text-xs text-slate-400 font-bold text-center py-8">미제출이 없어요</p>
             ) : (
               <div className="mt-3 space-y-4">
                 {groups.filter((g) => g.rows.length > 0).map((g) => (

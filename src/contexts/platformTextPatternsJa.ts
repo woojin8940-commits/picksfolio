@@ -2860,4 +2860,8 @@ export const platformTextPatternsJa = [
     "source": "^마감 지나고 미입력 (\\d+)$",
     "replacement": "締切切れ・未提出 $1"
   },
+  {
+    "source": "^미제출 (\\d+)$",
+    "replacement": "未提出 $1"
+  },
 ] as const;
