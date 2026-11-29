@@ -169,7 +169,7 @@ export default async (req: Request, context?: Context) => {
       if ("error" in owned) return owned.error;
       const rows = (await db.sql`
         SELECT cc.id, cc.creator_username, cc.instagram_handle, cc.instagram_url, cc.status, cc.influencer_name,
-               cc.ig_followers, cc.ig_follows, cc.ig_profile_image, cc.ig_lookup_status,
+               cc.ig_followers, cc.ig_follows, cc.ig_profile_image, cc.ig_lookup_status, cc.ig_recent_media,
                cc.current_stage_key, cc.upload_url, cc.created_at, cc.self_managed,
                COALESCE(ct.fee, 0) AS fee,
                ch.instagram_handle AS channel_handle, ch.profile_image
@@ -216,6 +216,12 @@ export default async (req: Request, context?: Context) => {
             follows: r.ig_follows === null || r.ig_follows === undefined ? null : Number(r.ig_follows),
             /** ok · not_professional(개인 · 없는 계정) · unavailable · ''(아직 안 봄) */
             lookupStatus: String(r.ig_lookup_status || ""),
+            /** 등록 시점의 최근 게시물(최대 3개). */
+            recentMedia: (() => {
+              let v: any = r.ig_recent_media;
+              if (typeof v === "string") { try { v = JSON.parse(v); } catch { v = []; } }
+              return Array.isArray(v) ? v.slice(0, 3) : [];
+            })(),
             fee: Math.max(0, Number(r.fee || 0)),
             currentStage: String(r.current_stage_key || ""),
             uploaded: !!String(r.upload_url || "").trim(),

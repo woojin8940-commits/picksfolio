@@ -30,8 +30,24 @@ export type DiscoveredProfile =
       follows: number | null;
       mediaCount: number | null;
       profilePictureUrl: string;
+      recentMedia: DiscoveredMedia[];
     }
   | { ok: false; reason: "not_professional" | "unavailable"; detail?: "no_link" | "no_ig_account" | "graph_error" };
+
+export type DiscoveredMedia = {
+  id: string;
+  permalink: string;
+  type: string;
+  /** 사진이면 사진, 영상이면 표지(받을 수 있을 때). 저장 전에는 메타 임시 주소. */
+  imageUrl: string;
+  likes: number | null;
+  comments: number | null;
+  views: number | null;
+  timestamp: string;
+};
+
+const PROFILE_FIELDS = "username,name,profile_picture_url,followers_count,follows_count,media_count";
+const MEDIA_FIELDS = "id,media_type,media_url,thumbnail_url,permalink,like_count,comments_count,view_count,timestamp";
 
 const cachedIgUserId = new Map<string, { id: string; at: number }>();
 
@@ -75,14 +91,21 @@ async function discoverWith(account: string, clean: string): Promise<DiscoveredP
     console.warn("[ig-discovery] 조회용 인스타 비즈니스 계정을 찾지 못함");
     return { ok: false, reason: "unavailable", detail: "no_ig_account" };
   }
-  const res = await graphGet(
+  // 최근 게시물 3개도 함께 받는다. 게시물 칸 때문에 거절되면(필드 미지원 등) 프로필만 다시 받는다.
+  let res = await graphGet(
     igUserId,
     stored.token,
-    {
-      fields: `business_discovery.username(${clean}){username,name,profile_picture_url,followers_count,follows_count,media_count}`,
-    },
+    { fields: `business_discovery.username(${clean}){${PROFILE_FIELDS},media.limit(3){${MEDIA_FIELDS}}}` },
     stored.proof,
   );
+  if (!res.ok && res.errorCode === 100) {
+    res = await graphGet(
+      igUserId,
+      stored.token,
+      { fields: `business_discovery.username(${clean}){${PROFILE_FIELDS}}` },
+      stored.proof,
+    );
+  }
   if (!res.ok) {
     // 110/2207013: 계정이 없거나 비즈니스 · 크리에이터 계정이 아님.
     if (res.errorCode === 110 || res.errorSubcode === 2207013) return { ok: false, reason: "not_professional" };
@@ -100,13 +123,26 @@ async function discoverWith(account: string, clean: string): Promise<DiscoveredP
     follows: num(bd.follows_count),
     mediaCount: num(bd.media_count),
     profilePictureUrl: String(bd.profile_picture_url || ""),
+    recentMedia: (Array.isArray(bd.media?.data) ? bd.media.data : []).slice(0, 3).map((m: any) => {
+      const type = String(m?.media_type || "");
+      return {
+        id: String(m?.id || ""),
+        permalink: String(m?.permalink || ""),
+        type,
+        imageUrl: String(type === "VIDEO" ? m?.thumbnail_url || "" : m?.media_url || m?.thumbnail_url || ""),
+        likes: num(m?.like_count),
+        comments: num(m?.comments_count),
+        views: num(m?.view_count),
+        timestamp: String(m?.timestamp || ""),
+      };
+    }),
   };
 }
 
 const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 /** 프로필 사진을 우리 저장소에 복사한다. 실패하면 빈 문자열. */
-async function mirrorAvatar(handle: string, source: string): Promise<string> {
+async function mirrorAvatar(handle: string, source: string, folder = "collab-avatar"): Promise<string> {
   if (!source) return "";
   try {
     const res = await fetchAllowed(
@@ -120,7 +156,7 @@ async function mirrorAvatar(handle: string, source: string): Promise<string> {
     if (!ext) return "";
     const buffer = await res.arrayBuffer();
     if (!buffer.byteLength || buffer.byteLength > 3 * 1024 * 1024) return "";
-    const key = `collab-avatar/${safeKeyPrefix(handle)}/${Date.now()}.${ext}`;
+    const key = `${folder}/${safeKeyPrefix(handle)}/${Date.now()}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
     await getStore("images").set(key, buffer, { metadata: { contentType: type } });
     return `/api/images/${key}`;
   } catch (e) {
@@ -142,11 +178,17 @@ export async function refreshCollabProfile(db: any, collabId: string, handle: st
       return;
     }
     const image = await mirrorAvatar(handle, p.profilePictureUrl);
+    // 게시물 표지도 우리 저장소로(메타 주소는 며칠 뒤 만료된다). 못 받은 장은 빈 칸으로 둔다.
+    const media = [];
+    for (const m of p.recentMedia) {
+      media.push({ ...m, imageUrl: m.imageUrl ? await mirrorAvatar(handle, m.imageUrl, "collab-media") : "" });
+    }
     await db.sql`
       UPDATE campaign_collabs
       SET ig_followers = ${p.followers}, ig_follows = ${p.follows}, ig_media_count = ${p.mediaCount},
           ig_profile_name = ${p.name.slice(0, 100)},
           ig_profile_image = CASE WHEN ${image} = '' THEN ig_profile_image ELSE ${image} END,
+          ig_recent_media = ${JSON.stringify(media)}::jsonb,
           ig_lookup_status = 'ok', ig_checked_at = NOW()
       WHERE id = ${collabId}
     `;
@@ -169,7 +211,11 @@ export async function refreshStaleCollabProfiles(db: any, campaignId: string, li
     SELECT id, instagram_handle, business_username FROM campaign_collabs
     WHERE campaign_id = ${campaignId} AND self_managed = TRUE AND status <> 'cancelled'
       AND instagram_handle <> ''
-      AND (COALESCE(ig_lookup_status, '') = '' OR ig_lookup_status LIKE 'unavailable%')
+      AND (
+        COALESCE(ig_lookup_status, '') = '' OR ig_lookup_status LIKE 'unavailable%'
+        -- 최근 게시물을 받기 전(2026-11-29)에 등록된 줄은 한 번만 다시 받는다.
+        OR (ig_lookup_status = 'ok' AND ig_checked_at < '2026-11-29T13:00:00Z')
+      )
       AND (ig_checked_at IS NULL OR ig_checked_at < ${cutoff})
     ORDER BY ig_checked_at ASC NULLS FIRST
     LIMIT ${limit}
