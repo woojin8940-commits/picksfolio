@@ -7828,4 +7828,12 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "입력 마감일이 지났는데 아직 안 낸 단계예요.": "Stages past their due date that haven't been submitted.",
   "마감 지난 미입력이 없어요": "Nothing overdue",
   "미제출이 없어요": "Nothing overdue",
+  "송장번호를 적어 주세요.": "Please enter the tracking number.",
+  "선택 안 함": "None",
+  "요청 사항을 적어 주세요": "Enter your request",
+  "문 앞에 놓아 주세요": "Leave at the door",
+  "경비실에 맡겨 주세요": "Leave with the security office",
+  "택배함에 넣어 주세요": "Put it in the parcel locker",
+  "배송 전에 연락 부탁드려요": "Please call before delivery",
+  "부재 시 문 앞에 놓아 주세요": "If no one's home, leave at the door",
 };
