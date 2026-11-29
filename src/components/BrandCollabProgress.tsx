@@ -209,7 +209,7 @@ const CHIP_STEPS: { key: 'shipping' | 'plan' | 'video' | 'upload'; label: string
   { key: 'upload', label: '업로드' },
 ];
 
-/** 진행 카드 안의 입력 현황 — 들어온 것은 초록 체크, 아직이면 회색. 건너뛴 배송은 뺀다. */
+/** 진행 카드 안의 입력 현황 — 들어온 것은 초록 원, 아직이면 빈 원. 건너뛴 배송은 뺀다. */
 function SubmittedChips({ collab }: { collab: CollabRow }) {
   const steps = collab.steps || {};
   const chips = CHIP_STEPS.filter(({ key }) => steps[key]?.status !== 'skipped' && (key !== 'shipping' || !!steps.shipping?.status));
@@ -227,11 +227,11 @@ function SubmittedChips({ collab }: { collab: CollabRow }) {
         return (
           <span
             key={key}
-            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-black ${
+            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-black ${
               done ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'
             }`}
           >
-            {done && <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3.5" d="M5 13l4 4L19 7" /></svg>}
+            <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${done ? 'bg-emerald-500' : 'border border-slate-300'}`} />
             {text}
           </span>
         );
