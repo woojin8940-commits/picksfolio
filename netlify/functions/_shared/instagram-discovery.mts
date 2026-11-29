@@ -33,30 +33,44 @@ export type DiscoveredProfile =
     }
   | { ok: false; reason: "not_professional" | "unavailable"; detail?: "no_link" | "no_ig_account" | "graph_error" };
 
-let cachedIgUserId: { id: string; at: number } | null = null;
+const cachedIgUserId = new Map<string, { id: string; at: number }>();
 
 /** 조회 주체(우리 인스타 비즈니스 계정)의 IG 사용자 ID. 페이지에 연결된 첫 인스타 계정. */
-async function discoveryIgUserId(token: string, proof: string): Promise<string> {
-  if (cachedIgUserId && Date.now() - cachedIgUserId.at < 6 * 3600_000) return cachedIgUserId.id;
-  const pinned = String(process.env.IG_DISCOVERY_IG_USER_ID || "").trim();
-  if (pinned) return pinned;
+async function discoveryIgUserId(account: string, token: string, proof: string): Promise<string> {
+  const hit = cachedIgUserId.get(account);
+  if (hit && Date.now() - hit.at < 6 * 3600_000) return hit.id;
   const res = await graphGet("me/accounts", token, { fields: "instagram_business_account{id}", limit: 50 }, proof);
   if (!res.ok) return "";
   const row = (Array.isArray(res.data?.data) ? res.data.data : []).find((p: any) => p?.instagram_business_account?.id);
   const id = row ? String(row.instagram_business_account.id) : "";
-  if (id) cachedIgUserId = { id, at: Date.now() };
+  if (id) cachedIgUserId.set(account, { id, at: Date.now() });
   return id;
 }
 
-export async function discoverInstagramProfile(handle: string): Promise<DiscoveredProfile> {
+/**
+ * 조회에 쓸 연동을 고른다. 캠페인 브랜드가 메타 광고 연동을 해 두었으면 그 연동을 먼저 쓰고,
+ * 없거나 그 연동에 인스타 비즈니스 계정이 없으면 픽스폴리오 계정(IG_DISCOVERY_ACCOUNT)으로 대신한다.
+ */
+export async function discoverInstagramProfile(handle: string, preferAccount = ""): Promise<DiscoveredProfile> {
   const clean = String(handle || "").replace(/^@/, "").trim().toLowerCase();
   if (!/^[a-z0-9._]{1,30}$/.test(clean)) return { ok: false, reason: "not_professional" };
-  const stored = await readMetaAdsToken(DISCOVERY_ACCOUNT());
+  const accounts = [...new Set([preferAccount, DISCOVERY_ACCOUNT()].map((a) => String(a || "").replace(/^biz\//, "").trim().toLowerCase()).filter(Boolean))];
+  let last: DiscoveredProfile = { ok: false, reason: "unavailable", detail: "no_link" };
+  for (const account of accounts) {
+    last = await discoverWith(account, clean);
+    // 상대 계정 자체의 결과(받음 · 개인 계정)는 다른 연동으로 다시 물어도 같다.
+    if (last.ok || last.reason === "not_professional") return last;
+  }
+  return last;
+}
+
+async function discoverWith(account: string, clean: string): Promise<DiscoveredProfile> {
+  const stored = await readMetaAdsToken(account);
   if (!stored.ok) {
     console.warn("[ig-discovery] 조회용 메타 연동 없음:", stored.reason);
     return { ok: false, reason: "unavailable", detail: "no_link" };
   }
-  const igUserId = await discoveryIgUserId(stored.token, stored.proof);
+  const igUserId = await discoveryIgUserId(account, stored.token, stored.proof);
   if (!igUserId) {
     console.warn("[ig-discovery] 조회용 인스타 비즈니스 계정을 찾지 못함");
     return { ok: false, reason: "unavailable", detail: "no_ig_account" };
@@ -116,9 +130,9 @@ async function mirrorAvatar(handle: string, source: string): Promise<string> {
 }
 
 /** 협업 한 줄의 인스타 공개 프로필을 받아 저장한다. 실패해도 예전 값은 남긴다. */
-export async function refreshCollabProfile(db: any, collabId: string, handle: string): Promise<void> {
+export async function refreshCollabProfile(db: any, collabId: string, handle: string, businessUsername = ""): Promise<void> {
   try {
-    const p = await discoverInstagramProfile(handle);
+    const p = await discoverInstagramProfile(handle, businessUsername);
     if (!p.ok) {
       await db.sql`
         UPDATE campaign_collabs
@@ -145,13 +159,14 @@ export async function refreshCollabProfile(db: any, collabId: string, handle: st
  * 프로필은 인플루언서를 등록할 때 한 번만 받는다(그 시점 기준). 다시 갱신하지 않는다.
  *
  * 예외는 등록 때 받지 못한 경우뿐이다 — 조회용 연동이 아직 없었거나 메타가 잠깐 거절한 경우
- * (unavailable). 그런 줄만 목록을 열 때 한 시간에 한 번 다시 시도한다. 받은 줄(ok)과 개인 계정
+ * (unavailable). 그런 줄만 목록을 열 때 5분 간격으로 다시 시도한다. 받은 줄(ok)과 개인 계정
  * (not_professional)은 다시 묻지 않는다.
  */
 export async function refreshStaleCollabProfiles(db: any, campaignId: string, limit = 6): Promise<void> {
-  const cutoff = new Date(Date.now() - 3600_000).toISOString();
+  // 연동을 다시 하고 바로 확인할 수 있게 5분 간격으로 다시 시도한다.
+  const cutoff = new Date(Date.now() - 5 * 60_000).toISOString();
   const rows = (await db.sql`
-    SELECT id, instagram_handle FROM campaign_collabs
+    SELECT id, instagram_handle, business_username FROM campaign_collabs
     WHERE campaign_id = ${campaignId} AND self_managed = TRUE AND status <> 'cancelled'
       AND instagram_handle <> ''
       AND (COALESCE(ig_lookup_status, '') = '' OR ig_lookup_status LIKE 'unavailable%')
@@ -159,5 +174,5 @@ export async function refreshStaleCollabProfiles(db: any, campaignId: string, li
     ORDER BY ig_checked_at ASC NULLS FIRST
     LIMIT ${limit}
   `) as any[];
-  for (const r of rows) await refreshCollabProfile(db, String(r.id), String(r.instagram_handle));
+  for (const r of rows) await refreshCollabProfile(db, String(r.id), String(r.instagram_handle), String(r.business_username || ""));
 }
