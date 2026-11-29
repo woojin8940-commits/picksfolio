@@ -196,10 +196,27 @@ export default async (req: Request) => {
         return json({ success: true, collabId: existing[0].id, handle, member: !isExternalCreator(creatorUsername) });
       }
 
+      // campaign_collabs.application_id 는 지원서(campaign_applications)를 가리키는 NOT NULL 외래키다.
+      // 리스트업과 같게 지원서 한 줄을 만들어 두고(source='tool'), 지원자 목록에는 올리지 않는다.
+      const applicationId = `app_tool_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      await db.sql`
+        INSERT INTO campaign_applications (
+          id, campaign_id, applicant_username, message, contact, portfolio_url,
+          status, source, instagram_url, decided_by, decided_at
+        ) VALUES (
+          ${applicationId}, ${campaignId}, ${creatorUsername}, ${"브랜드가 직접 추가"}, ${""}, ${""},
+          'accepted', 'tool', ${instagramProfileUrl(handle)}, ${auth.username}, NOW()
+        )
+        ON CONFLICT (campaign_id, applicant_username) DO UPDATE SET status = 'accepted', updated_at = NOW()
+      `;
+      const appRows = (await db.sql`
+        SELECT id FROM campaign_applications WHERE campaign_id = ${campaignId} AND applicant_username = ${creatorUsername} LIMIT 1
+      `) as any[];
+
       const collab = await createCollabForApplication({
         db,
         campaignId,
-        applicationId: "",
+        applicationId: String(appRows[0]?.id || applicationId),
         campaignType: campaign.type,
         packageTier: campaign.package_tier,
         rewardMode: campaign.reward_mode,
