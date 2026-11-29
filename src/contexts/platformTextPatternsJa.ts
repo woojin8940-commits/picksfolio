@@ -2840,4 +2840,8 @@ export const platformTextPatternsJa = [
     "source": "^@(.+?) 님이 목록에 두 번 들어 있어요\\.$",
     "replacement": "@$1 さんがリストに2回入っています。"
   },
+  {
+    "source": "^@(.+?) 님을 삭제했어요\\.$",
+    "replacement": "@$1 さんを削除しました。"
+  },
 ] as const;

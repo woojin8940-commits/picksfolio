@@ -206,13 +206,13 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        onNotify(json?.error || '빼지 못했어요.', 'error');
+        onNotify(json?.error || '삭제하지 못했어요.', 'error');
         return;
       }
-      onNotify(`@${row.handle} 님을 캠페인에서 뺐어요.`);
+      onNotify(`@${row.handle} 님을 삭제했어요.`);
       setRows((prev) => prev.filter((r) => r.collabId !== row.collabId));
     } catch {
-      onNotify('빼지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
+      onNotify('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
     } finally {
       setRemoving('');
       setConfirmRemove('');
@@ -320,11 +320,11 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
             <button
               type="button"
               onClick={() => setEntries((prev) => (prev.length >= 50 ? prev : [...prev, blankEntry()]))}
-              className="text-xs font-black text-blue-600 hover:underline"
+              className="text-xs font-black text-blue-600 hover:underline whitespace-nowrap"
             >
-              + 한 명 더
+              + 인원 추가
             </button>
-            <span className="text-[11px] text-slate-400 font-medium">
+            <span className="hidden sm:inline text-[11px] text-slate-400 font-medium">
               엑셀에서 "링크 · 이름 · 단가" 칸을 여러 줄 복사해 링크 칸에 붙여 넣으면 한 번에 채워져요.
             </span>
           </div>
@@ -353,88 +353,77 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
         ) : rows.length === 0 ? (
           <p className="text-sm text-slate-400 font-bold text-center py-8">아직 추가한 인플루언서가 없어요</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
-            {rows.map((row) => (
-              <li key={row.collabId} className="py-3">
-              <div className="flex items-center gap-3">
-                {row.profileImage ? (
-                  <img src={row.profileImage} alt="" className="w-9 h-9 rounded-full object-cover bg-slate-100 shrink-0" />
-                ) : (
-                  <span className="w-9 h-9 rounded-full bg-slate-100 shrink-0 flex items-center justify-center text-xs font-black text-slate-400">
-                    {(row.handle || '?').slice(0, 1).toUpperCase()}
-                  </span>
-                )}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <a
-                      href={row.profileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm font-black text-slate-900 truncate hover:text-blue-600"
-                    >
-                      {`@${row.handle}`}
-                    </a>
-                    {row.name && <span className="text-xs font-bold text-slate-500 truncate shrink-0 max-w-[40%]">{row.name}</span>}
-                  </div>
-                  <p className="text-[11px] text-slate-400 font-bold mt-0.5">
-                    {`${stageText(row)} · ${row.fee > 0 ? formatKoreanWon(row.fee) : '단가 미정'}`}
-                  </p>
-                  <p className="text-[11px] font-bold mt-0.5">
-                    {typeof row.followers === 'number' ? (
-                      <span className="text-slate-600">
-                        {`팔로워 ${formatCountKo(row.followers)}${typeof row.follows === 'number' ? ` · 팔로잉 ${formatCountKo(row.follows)}` : ''}`}
-                      </span>
-                    ) : row.lookupStatus === 'not_professional' ? (
-                      <span className="text-slate-400">개인 계정이라 팔로워를 불러올 수 없어요</span>
-                    ) : String(row.lookupStatus || '').startsWith('unavailable') ? (
-                      <span
-                        className="text-slate-400"
-                        title={
-                          row.lookupStatus === 'unavailable:no_link' ? '조회용 메타 연동이 없거나 만료됐어요'
-                            : row.lookupStatus === 'unavailable:no_ig_account' ? '조회용 연동에 인스타 비즈니스 계정이 연결된 페이지가 없어요'
-                            : '메타 응답 오류'
-                        }
-                      >
-                        프로필을 아직 불러오지 못했어요
-                      </span>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+            {rows.map((row) => {
+              const hasStats = typeof row.followers === 'number';
+              const linksOpen = openLinks === row.collabId;
+              const confirming = confirmRemove === row.collabId;
+              return (
+                <li key={row.collabId} className="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col">
+                  {/* 머리: 프로필 사진 · 아이디 · 이름 */}
+                  <div className="flex items-center gap-3">
+                    {row.profileImage ? (
+                      <img src={row.profileImage} alt="" className="w-14 h-14 rounded-full object-cover bg-slate-100 shrink-0 ring-2 ring-slate-100" />
                     ) : (
-                      <span className="text-slate-300">프로필 불러오는 중</span>
+                      <span className="w-14 h-14 rounded-full bg-slate-100 shrink-0 flex items-center justify-center text-lg font-black text-slate-400">
+                        {(row.handle || '?').slice(0, 1).toUpperCase()}
+                      </span>
                     )}
-                  </p>
-                </div>
-                {onOpenProgress && (
-                  <button
-                    type="button"
-                    onClick={onOpenProgress}
-                    className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-black text-slate-600 hover:border-slate-400 whitespace-nowrap"
-                  >
-                    진행 보기
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void remove(row)}
-                  onBlur={() => setConfirmRemove((v) => (v === row.collabId ? '' : v))}
-                  disabled={removing === row.collabId}
-                  className={`px-3 py-2 rounded-lg text-xs font-black whitespace-nowrap disabled:opacity-50 ${
-                    confirmRemove === row.collabId ? 'bg-red-600 text-white' : 'text-slate-400 hover:text-red-600'
-                  }`}
-                >
-                  {confirmRemove === row.collabId ? '한 번 더 누르면 빼요' : '빼기'}
-                </button>
-              </div>
-              {/* 단계별 입력 링크. 인플루언서 · 고객사에게 그대로 보내면 가입 없이 그 단계를 채운다. */}
-              {row.links && Object.keys(row.links).length > 0 && (
-                <div className="mt-2 pl-12">
-                  <button
-                    type="button"
-                    onClick={() => setOpenLinks(openLinks === row.collabId ? '' : row.collabId)}
-                    className="text-[11px] font-black text-blue-600 hover:underline"
-                  >
-                    {openLinks === row.collabId ? '단계별 링크 접기' : '단계별 링크 보기'}
-                  </button>
-                  {openLinks === row.collabId && (
-                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    <div className="min-w-0 flex-1">
+                      <a
+                        href={row.profileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block text-base font-black text-slate-900 truncate hover:text-blue-600"
+                      >
+                        {`@${row.handle}`}
+                      </a>
+                      <p className="text-sm font-bold text-slate-500 truncate">{row.name || '이름 없음'}</p>
+                    </div>
+                  </div>
+
+                  {/* 팔로워 · 팔로잉 */}
+                  {hasStats ? (
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <div className="rounded-xl bg-slate-50 px-3 py-2.5">
+                        <p className="text-[11px] font-bold text-slate-400">팔로워</p>
+                        <p className="text-lg font-black text-slate-900 leading-tight mt-0.5">{formatCountKo(row.followers as number)}</p>
+                      </div>
+                      <div className="rounded-xl bg-slate-50 px-3 py-2.5">
+                        <p className="text-[11px] font-bold text-slate-400">팔로잉</p>
+                        <p className="text-lg font-black text-slate-900 leading-tight mt-0.5">
+                          {typeof row.follows === 'number' ? formatCountKo(row.follows) : '-'}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className="mt-4 rounded-xl bg-slate-50 px-3 min-h-[62px] flex items-center justify-center text-xs font-bold text-slate-400 text-center"
+                      title={
+                        row.lookupStatus === 'unavailable:no_link' ? '조회용 메타 연동이 없거나 만료됐어요'
+                          : row.lookupStatus === 'unavailable:no_ig_account' ? '조회용 연동에 인스타 비즈니스 계정이 연결된 페이지가 없어요'
+                          : String(row.lookupStatus || '').startsWith('unavailable') ? '메타 응답 오류' : undefined
+                      }
+                    >
+                      {row.lookupStatus === 'not_professional'
+                        ? '개인 계정이라 팔로워를 불러올 수 없어요'
+                        : String(row.lookupStatus || '').startsWith('unavailable')
+                          ? '프로필을 아직 불러오지 못했어요'
+                          : '프로필 불러오는 중'}
+                    </div>
+                  )}
+
+                  {/* 진행 단계 · 단가 */}
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span className="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-black whitespace-nowrap">{stageText(row)}</span>
+                    <span className="text-sm font-black text-slate-900 whitespace-nowrap">
+                      {row.fee > 0 ? formatKoreanWon(row.fee) : <span className="text-slate-400 font-bold">단가 미정</span>}
+                    </span>
+                  </div>
+
+                  {/* 단계별 입력 링크. 인플루언서 · 고객사에게 그대로 보내면 가입 없이 그 단계를 채운다. */}
+                  {linksOpen && row.links && (
+                    <div className="mt-3 space-y-1.5">
                       {LINK_ORDER.filter((st) => row.links?.[st.key]).map((st) => (
                         <div key={st.key} className="flex items-center gap-1.5 rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-1.5">
                           <span className="text-xs font-black text-slate-700 flex-1 min-w-0 truncate">{`${st.label} 링크`}</span>
@@ -450,21 +439,53 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                             onClick={() => void rotateLink(row, st)}
                             disabled={rotating === `${row.collabId}:${st.key}`}
                             title="예전 링크를 막고 새 링크를 만들어요"
-                            className="px-2 py-1 rounded-md text-[11px] font-black text-slate-400 hover:text-slate-700 disabled:opacity-50"
+                            className="px-1.5 py-1 rounded-md text-[11px] font-black text-slate-400 hover:text-slate-700 disabled:opacity-50"
                           >
                             새로 만들기
                           </button>
                         </div>
                       ))}
-                      <p className="sm:col-span-2 text-[11px] text-slate-400 font-medium mt-0.5">
+                      <p className="text-[11px] text-slate-400 font-medium leading-relaxed">
                         링크를 받은 사람은 가입 없이 이름만 적고 입력 · 피드백 · 승인을 할 수 있어요. 잘못 보냈다면 새로 만들기를 눌러 예전 링크를 막아 주세요.
                       </p>
                     </div>
                   )}
-                </div>
-              )}
-              </li>
-            ))}
+
+                  {/* 버튼 */}
+                  <div className="mt-auto pt-4 grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setOpenLinks(linksOpen ? '' : row.collabId)}
+                      disabled={!row.links || Object.keys(row.links).length === 0}
+                      className={`py-2 rounded-lg text-xs font-black border transition-colors disabled:opacity-40 ${
+                        linksOpen ? 'bg-slate-900 border-slate-900 text-white' : 'border-slate-200 text-slate-600 hover:border-slate-400'
+                      }`}
+                    >
+                      단계별 링크
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onOpenProgress}
+                      disabled={!onOpenProgress}
+                      className="py-2 rounded-lg border border-slate-200 text-xs font-black text-slate-600 hover:border-slate-400 disabled:opacity-40"
+                    >
+                      진행 보기
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void remove(row)}
+                      onBlur={() => setConfirmRemove((v) => (v === row.collabId ? '' : v))}
+                      disabled={removing === row.collabId}
+                      className={`py-2 rounded-lg text-xs font-black border transition-colors disabled:opacity-50 ${
+                        confirming ? 'bg-red-600 border-red-600 text-white' : 'border-slate-200 text-slate-400 hover:text-red-600 hover:border-red-200'
+                      }`}
+                    >
+                      {confirming ? '한 번 더 누르면 삭제' : '삭제'}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

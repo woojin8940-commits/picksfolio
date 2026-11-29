@@ -7799,4 +7799,11 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "추가하지 못했어요. 줄마다 사유를 확인해 주세요.": "Couldn't add. Check the reason on each row.",
   "+ 한 명 더": "+ Add another",
   "엑셀에서 \"링크 · 이름 · 단가\" 칸을 여러 줄 복사해 링크 칸에 붙여 넣으면 한 번에 채워져요.": "Copy several rows of \"link · name · fee\" from a spreadsheet and paste them into the link field to fill them all at once.",
+  "삭제하지 못했어요.": "Couldn't delete.",
+  "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.": "Couldn't delete. Please try again shortly.",
+  "+ 인원 추가": "+ Add person",
+  "이름 없음": "No name",
+  "한 번 더 누르면 삭제": "Tap again to delete",
+  "단계별 링크": "Stage links",
+  "직접 추가한 인플루언서만 삭제할 수 있어요.": "You can only delete influencers you added yourself.",
 };
