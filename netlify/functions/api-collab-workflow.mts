@@ -813,6 +813,9 @@ export default async (req: Request, context: Context) => {
 
       const creatorNames = [...new Set(rows.map((r) => norm(r.creator_username)).filter(Boolean))];
       const campaignIds = [...new Set(rows.map((r) => r.campaign_id).filter(Boolean))];
+      // 안 읽은 기록 수도 아래 조회들과 함께 보낸다(DB 왕복 한 번을 줄인다).
+      const unreadP = unreadEventCounts(db, ids, viewer, role);
+      unreadP.catch(() => {});
       const [
         stages, openFeedback, workRows, uploadedRows, shipRows, termRows,
         settlementRows, channelRows, siteRows, campaignRows, guideAssetRows,
@@ -893,7 +896,7 @@ export default async (req: Request, context: Context) => {
        * 협업마다 "상대가 남긴, 내가 안 본 기록"의 수. 카드 위에 붙는 빨간 표시가
        * 이 값이다 — 목록을 열어 놓고 있는 화면도 상대가 움직였는지 알 수 있다.
        */
-      const unreadMap = await unreadEventCounts(db, ids, viewer, role);
+      const unreadMap = await unreadP;
       const openMap = new Map(openFeedback.map((r) => [r.collab_id, r.open_count]));
 
       /**

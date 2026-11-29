@@ -174,10 +174,9 @@ export default async (req: Request, context?: Context) => {
       const mark = (name: string) => { const now = Date.now(); marks.push(`${name};dur=${now - last}`); last = now; };
       const campaignId = String(url.searchParams.get("campaignId") || "");
       if (!campaignId) return json({ error: "캠페인을 골라 주세요." }, 400);
-      const owned = await loadOwnedCampaign(req, db, campaignId, mark);
-      mark("auth");
-      if ("error" in owned) return owned.error;
-      const rows = (await db.sql`
+      // DB 왕복이 한 번에 150ms 안팎이라 순서대로 기다리지 않는다. 캠페인 · 인플루언서 · 링크를 동시에
+      // 묻고, 권한 확인이 끝난 뒤에만 결과를 쓴다(권한이 없으면 버린다).
+      const rowsP: Promise<any[]> = Promise.resolve(db.sql`
         SELECT cc.id, cc.creator_username, cc.instagram_handle, cc.instagram_url, cc.status, cc.influencer_name,
                cc.ig_followers, cc.ig_follows, cc.ig_profile_image, cc.ig_lookup_status, cc.ig_recent_media,
                cc.current_stage_key, cc.upload_url, cc.created_at, cc.self_managed,
@@ -188,20 +187,23 @@ export default async (req: Request, context?: Context) => {
         LEFT JOIN creator_channels ch ON ch.username = cc.creator_username
         WHERE cc.campaign_id = ${campaignId} AND cc.status <> 'cancelled'
         ORDER BY cc.created_at ASC
-      `) as any[];
+      `);
+      const readLinks = (): Promise<any[]> => Promise.resolve(db.sql`
+        SELECT collab_id, stage, token FROM collab_stage_links
+        WHERE campaign_id = ${campaignId} AND revoked_at IS NULL
+      `);
+      const linksP = readLinks();
+      rowsP.catch(() => {});
+      linksP.catch(() => {});
+      const owned = await loadOwnedCampaign(req, db, campaignId, mark);
+      mark("auth");
+      if ("error" in owned) return owned.error;
+      const [rows, firstLinks] = await Promise.all([rowsP, linksP]);
       // 인스타 공개 프로필은 등록 때 받은 값을 쓴다. 등록 때 못 받은 줄만 뒤에서 다시 시도한다.
       const refresh = refreshStaleCollabProfiles(db, campaignId).catch(() => {});
       if (context?.waitUntil) context.waitUntil(refresh);
-      // 링크는 한 번에 읽고, 아직 없는 협업(예전에 만든 것)만 채운 뒤 다시 읽는다.
-      const ids = rows.map((r) => String(r.id));
-      const readLinks = async () =>
-        ids.length
-          ? ((await db.sql`
-              SELECT collab_id, stage, token FROM collab_stage_links
-              WHERE collab_id = ANY(${ids}::text[]) AND revoked_at IS NULL
-            `) as any[])
-          : [];
-      let linkRows = await readLinks();
+      // 링크가 아직 없는 협업(예전에 만든 것)만 채운 뒤 다시 읽는다.
+      let linkRows = firstLinks;
       const withLinks = new Set(linkRows.map((l) => String(l.collab_id)));
       const missing = rows.filter((r) => r.self_managed === true && !withLinks.has(String(r.id)));
       for (const r of missing) await ensureStageLinks(db, String(r.id), campaignId, owned.auth.username);
