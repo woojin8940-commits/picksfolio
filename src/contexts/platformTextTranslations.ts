@@ -7820,4 +7820,6 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "배송정보": "Shipping info",
   "배송 정보": "Shipping info",
   "배송 정보 엑셀 다운로드 (": "Download shipping info (",
+  "입력 완료": "Submitted",
+  "입력 전": "Not yet",
 };
