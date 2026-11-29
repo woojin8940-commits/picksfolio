@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { authHeaders } from '../../services/apiService';
-import { digitsOnly, formatKoreanWon, formatNumberWithCommas } from '../../utils/formatters';
+import { digitsOnly, formatCountKo, formatKoreanWon, formatNumberWithCommas } from '../../utils/formatters';
 
 /**
  * 캠페인 인플루언서 추가(도구 모드).
@@ -21,6 +21,11 @@ type Row = {
   fee: number;
   currentStage: string;
   uploaded: boolean;
+  /** 인스타 공개 프로필(메타 Business Discovery). 못 받았으면 null. */
+  followers?: number | null;
+  follows?: number | null;
+  /** ok · not_professional(개인 · 없는 계정) · unavailable · ''(아직) */
+  lookupStatus?: string;
   /** 단계별 입력 링크의 토큰(shipping · plan · video · upload). 건너뛴 단계는 없다. */
   links?: Record<string, string>;
 };
@@ -296,6 +301,19 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                   </div>
                   <p className="text-[11px] text-slate-400 font-bold mt-0.5">
                     {`${stageText(row)} · ${row.fee > 0 ? formatKoreanWon(row.fee) : '단가 미정'}`}
+                  </p>
+                  <p className="text-[11px] font-bold mt-0.5">
+                    {typeof row.followers === 'number' ? (
+                      <span className="text-slate-600">
+                        {`팔로워 ${formatCountKo(row.followers)}${typeof row.follows === 'number' ? ` · 팔로잉 ${formatCountKo(row.follows)}` : ''}`}
+                      </span>
+                    ) : row.lookupStatus === 'not_professional' ? (
+                      <span className="text-slate-400">개인 계정이라 팔로워를 불러올 수 없어요</span>
+                    ) : row.lookupStatus === 'unavailable' ? (
+                      <span className="text-slate-400">프로필을 아직 불러오지 못했어요</span>
+                    ) : (
+                      <span className="text-slate-300">프로필 불러오는 중</span>
+                    )}
                   </p>
                 </div>
                 {onOpenProgress && (

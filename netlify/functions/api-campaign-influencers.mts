@@ -1,5 +1,6 @@
 import { getDatabase } from "@picks/netlify-database";
-import type { Config } from "@netlify/functions";
+import type { Config, Context } from "@netlify/functions";
+import { refreshCollabProfile, refreshStaleCollabProfiles } from "./_shared/instagram-discovery.mts";
 import { requireAccountOwner } from "./_shared/user-auth.mts";
 import { ownsCampaign } from "./_shared/campaign-owner.mts";
 import { createCollabForApplication, logCollabEvent } from "./_shared/collab-workflow.mts";
@@ -44,7 +45,7 @@ async function loadOwnedCampaign(req: Request, db: any, campaignId: string) {
   return { campaign, auth };
 }
 
-export default async (req: Request) => {
+export default async (req: Request, context?: Context) => {
   const db = getDatabase();
   const url = new URL(req.url);
 
@@ -56,6 +57,7 @@ export default async (req: Request) => {
       if ("error" in owned) return owned.error;
       const rows = (await db.sql`
         SELECT cc.id, cc.creator_username, cc.instagram_handle, cc.instagram_url, cc.status, cc.influencer_name,
+               cc.ig_followers, cc.ig_follows, cc.ig_profile_image, cc.ig_lookup_status,
                cc.current_stage_key, cc.upload_url, cc.created_at, cc.self_managed,
                COALESCE(ct.fee, 0) AS fee,
                ch.instagram_handle AS channel_handle, ch.profile_image
@@ -65,6 +67,9 @@ export default async (req: Request) => {
         WHERE cc.campaign_id = ${campaignId} AND cc.status <> 'cancelled'
         ORDER BY cc.created_at ASC
       `) as any[];
+      // 인스타 공개 프로필(팔로워 · 팔로잉 · 사진)은 하루에 한 번, 응답을 막지 않고 뒤에서 갱신한다.
+      const refresh = refreshStaleCollabProfiles(db, campaignId).catch(() => {});
+      if (context?.waitUntil) context.waitUntil(refresh);
       // 링크가 아직 없는 협업(예전에 만든 것 · 다시 넣은 것)은 여기서 채운다.
       for (const r of rows) {
         if (r.self_managed === true) await ensureStageLinks(db, String(r.id), campaignId, owned.auth.username);
@@ -91,7 +96,11 @@ export default async (req: Request) => {
             name: String(r.influencer_name || ""),
             profileUrl: r.instagram_url || instagramProfileUrl(handle),
             member: !isExternalCreator(r.creator_username),
-            profileImage: String(r.profile_image || ""),
+            profileImage: String(r.profile_image || r.ig_profile_image || ""),
+            followers: r.ig_followers === null || r.ig_followers === undefined ? null : Number(r.ig_followers),
+            follows: r.ig_follows === null || r.ig_follows === undefined ? null : Number(r.ig_follows),
+            /** ok · not_professional(개인 · 없는 계정) · unavailable · ''(아직 안 봄) */
+            lookupStatus: String(r.ig_lookup_status || ""),
             fee: Math.max(0, Number(r.fee || 0)),
             currentStage: String(r.current_stage_key || ""),
             uploaded: !!String(r.upload_url || "").trim(),
@@ -193,6 +202,7 @@ export default async (req: Request) => {
         await db.sql`UPDATE collab_terms SET fee = ${fee}, updated_at = NOW() WHERE collab_id = ${existing[0].id}`;
         await prepareSelfManagedStages(db, String(existing[0].id), campaign);
         await ensureStageLinks(db, String(existing[0].id), campaignId, auth.username);
+        await refreshCollabProfile(db, String(existing[0].id), handle);
         return json({ success: true, collabId: existing[0].id, handle, member: !isExternalCreator(creatorUsername) });
       }
 
@@ -251,6 +261,8 @@ export default async (req: Request) => {
       `;
       await prepareSelfManagedStages(db, collab.id, campaign);
       await ensureStageLinks(db, collab.id, campaignId, auth.username);
+      // 추가하는 순간 프로필 사진 · 팔로워 · 팔로잉을 받아 둔다(실패해도 추가는 끝난다).
+      await refreshCollabProfile(db, collab.id, handle);
       await logCollabEvent(db, {
         collabId: collab.id,
         type: "influencer_added",

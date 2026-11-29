@@ -40,9 +40,9 @@ export const GRAPH_VERSION = "v25.0";
  *   pages_read_engagement  페이지 게시물 반응 (좋아요·댓글·공유)
  *   instagram_basic · instagram_branded_content_ads_brand
  *                          파트너십 광고(광고 코드 부스팅) — 2026-10-30 메타 앱 심사 승인
- *
- * 인스타그램 인사이트(instagram_manage_insights)는 여기 넣지 않는다. 그 권한은 이미
- * 인스타그램 연동에서 받고 있다.
+ *   instagram_manage_insights
+ *                          Business Discovery(인스타 아이디로 다른 계정의 팔로워 · 팔로잉 ·
+ *                          프로필 사진 조회)에 필요하다. 같은 앱에서 승인돼 있다.
  *
  * 그 밖의 추가 권한은 META_ADS_EXTRA_SCOPES(쉼표 구분)로 붙인다 — 심사를 받지 않은
  * 권한을 기본값에 넣으면 역할이 없는 사용자의 동의 화면이 깨진다.
@@ -53,6 +53,7 @@ const BASE_SCOPES = [
   "business_management",
   "pages_show_list",
   "pages_read_engagement",
+  "instagram_manage_insights",
 ];
 
 /**
