@@ -139,13 +139,20 @@ export async function refreshCollabProfile(db: any, collabId: string, handle: st
   }
 }
 
-/** 하루 넘게 다시 보지 않은 협업을 몇 개씩 갱신한다(목록을 열 때 뒤에서). */
+/**
+ * 프로필은 인플루언서를 등록할 때 한 번만 받는다(그 시점 기준). 다시 갱신하지 않는다.
+ *
+ * 예외는 등록 때 받지 못한 경우뿐이다 — 조회용 연동이 아직 없었거나 메타가 잠깐 거절한 경우
+ * (unavailable). 그런 줄만 목록을 열 때 한 시간에 한 번 다시 시도한다. 받은 줄(ok)과 개인 계정
+ * (not_professional)은 다시 묻지 않는다.
+ */
 export async function refreshStaleCollabProfiles(db: any, campaignId: string, limit = 6): Promise<void> {
-  const cutoff = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const cutoff = new Date(Date.now() - 3600_000).toISOString();
   const rows = (await db.sql`
     SELECT id, instagram_handle FROM campaign_collabs
     WHERE campaign_id = ${campaignId} AND self_managed = TRUE AND status <> 'cancelled'
       AND instagram_handle <> ''
+      AND COALESCE(ig_lookup_status, '') IN ('', 'unavailable')
       AND (ig_checked_at IS NULL OR ig_checked_at < ${cutoff})
     ORDER BY ig_checked_at ASC NULLS FIRST
     LIMIT ${limit}
