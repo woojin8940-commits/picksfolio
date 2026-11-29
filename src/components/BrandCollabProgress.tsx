@@ -8,6 +8,7 @@ import type { GuidelineFile } from './collab/CampaignGuidelineEditor';
 import { useCloseOnBack } from '../hooks/useCloseOnBack';
 import { uploadSchedule } from '../utils/campaignCollabStatus';
 import { buildXlsx, downloadBlob } from '../utils/xlsxWriter';
+import { readXlsxRows } from '../utils/xlsxReader';
 import { CAMPAIGN_TOOL_MODE } from '../utils/featureFlags';
 
 /** 마지막으로 연 협업 상세. 다시 열면 바로 그리고 뒤에서 새로 받는다. */
@@ -882,12 +883,77 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
   const [bulkCourier, setBulkCourier] = useState('CJ대한통운');
   const [bulkTracking, setBulkTracking] = useState<Record<string, string>>({});
   const [bulkSaving, setBulkSaving] = useState(false);
+  /** 올린 엑셀에 사람마다 적힌 택배사. 비어 있으면 위에서 고른 택배사를 쓴다. */
+  const [bulkCourierById, setBulkCourierById] = useState<Record<string, string>>({});
+  const trackingFileRef = React.useRef<HTMLInputElement>(null);
   useCloseOnBack(bulkOpen, () => setBulkOpen(false));
   const pendingShipRows = collabs.filter(c => c.status === 'in_progress' && c.shipping?.filled && c.shipping.status !== 'shipped');
   const pendingShipCount = pendingShipRows.length;
   const openBulkTracking = () => {
     setBulkTracking({});
+    setBulkCourierById({});
     setBulkOpen(true);
+  };
+
+  /**
+   * 내려받은 배송 정보 엑셀에 택배사 · 송장번호를 적어 다시 올리면 그대로 채운다.
+   * 인스타 계정으로 사람을 찾고, 계정 칸이 비었으면 받는 분 + 연락처로 찾는다.
+   * 바로 저장하지 않고 확인 창에 채워서 연다 — 줄이 밀렸는지 한 번 보고 저장하게.
+   */
+  const uploadTrackingFile = async (file: File | undefined) => {
+    if (trackingFileRef.current) trackingFileRef.current.value = '';
+    if (!file) return;
+    let rows: string[][];
+    try {
+      rows = await readXlsxRows(file);
+    } catch {
+      notify('엑셀 파일을 읽지 못했어요. 내려받은 배송 정보 엑셀(.xlsx)에 적어서 올려 주세요.', 'error');
+      return;
+    }
+    const headerAt = rows.findIndex(row => row.some(v => v.replace(/\s/g, '') === '송장번호'));
+    if (headerAt < 0) {
+      notify('송장번호 열을 찾지 못했어요. 내려받은 엑셀의 첫 줄(제목 줄)은 그대로 두고 올려 주세요.', 'error');
+      return;
+    }
+    const header = rows[headerAt].map(v => v.replace(/\s/g, ''));
+    const col = (name: string) => header.indexOf(name);
+    const cHandle = col('인스타계정');
+    const cCourier = col('택배사');
+    const cTracking = col('송장번호');
+    const cRecipient = col('받는분');
+    const cPhone = col('연락처');
+    const norm = (v: string) => v.trim().replace(/^@/, '').toLowerCase();
+    const digits = (v: string) => v.replace(/\D/g, '');
+
+    const tracking: Record<string, string> = {};
+    const couriers: Record<string, string> = {};
+    let unmatched = 0;
+    for (const row of rows.slice(headerAt + 1)) {
+      const t = (row[cTracking] || '').trim();
+      if (!t) continue;
+      const handle = cHandle >= 0 ? norm(row[cHandle] || '') : '';
+      const target =
+        (handle && pendingShipRows.find(c => norm(identityOf(c).handle || String(c.creatorUsername || '')) === handle)) ||
+        pendingShipRows.find(
+          c =>
+            cRecipient >= 0 && cPhone >= 0 &&
+            (c.shipping?.recipient || '').trim() === (row[cRecipient] || '').trim() &&
+            digits(c.shipping?.phone || '') === digits(row[cPhone] || ''),
+        );
+      if (!target) { unmatched += 1; continue; }
+      tracking[target.id] = t.slice(0, 80);
+      const courier = cCourier >= 0 ? (row[cCourier] || '').trim() : '';
+      if (courier) couriers[target.id] = courier.slice(0, 60);
+    }
+    const found = Object.keys(tracking).length;
+    if (found === 0) {
+      notify(unmatched ? '엑셀의 송장을 발송 대기 중인 인플루언서와 맞추지 못했어요.' : '송장번호가 적힌 줄이 없어요.', 'error');
+      return;
+    }
+    setBulkTracking(tracking);
+    setBulkCourierById(couriers);
+    setBulkOpen(true);
+    notify(unmatched ? `${found}명 송장을 불러왔어요. ${unmatched}줄은 맞는 사람이 없어 건너뛰었어요.` : `${found}명 송장을 불러왔어요. 확인하고 저장해 주세요.`);
   };
   const pasteTracking = (startIndex: number, text: string) => {
     const lines = text.split(/\r?\n/).map(v => v.split('\t').pop()!.trim()).filter(Boolean);
@@ -916,7 +982,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
         const res = await apiService.collabAction(
           c.id,
           'mark_shipped',
-          { courier: bulkCourier, trackingNumber: bulkTracking[c.id].trim() },
+          { courier: bulkCourierById[c.id] || bulkCourier, trackingNumber: bulkTracking[c.id].trim() },
           undefined,
           'brand',
         );
@@ -1107,11 +1173,16 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
               <div>
                 <p className="text-base font-black text-slate-900">송장 일괄 입력</p>
                 <p className="text-[11px] text-slate-400 font-medium mt-0.5">엑셀에서 송장번호 한 열을 복사해 첫 칸에 붙여 넣으면 아래로 차례대로 들어가요.</p>
+                <button onClick={() => trackingFileRef.current?.click()} disabled={bulkSaving} className="mt-1 text-[11px] font-black text-emerald-700 underline">
+                  송장 적은 엑셀 파일로 올리기
+                </button>
               </div>
               <button onClick={() => setBulkOpen(false)} disabled={bulkSaving} className="text-sm font-black text-slate-400 hover:text-slate-700">닫기</button>
             </div>
             <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2">
-              <label className="text-xs font-black text-slate-500 flex-shrink-0">택배사</label>
+              <label className="text-xs font-black text-slate-500 flex-shrink-0">
+                {Object.keys(bulkCourierById).length ? '택배사 (엑셀에 비어 있는 줄)' : '택배사'}
+              </label>
               <select value={bulkCourier} onChange={e => setBulkCourier(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-bold">
                 {COURIERS.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -1125,6 +1196,9 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                       <span className="ml-1.5 text-xs font-bold text-slate-400">{identityOf(c).handle ? `@${identityOf(c).handle}` : ''}</span>
                     </p>
                     <p className="text-[11px] text-slate-500 font-medium truncate">{addressLine(c.shipping)}</p>
+                    {bulkCourierById[c.id] && (
+                      <p className="text-[11px] text-emerald-700 font-black mt-0.5">{bulkCourierById[c.id]}</p>
+                    )}
                   </div>
                   <input
                     value={bulkTracking[c.id] || ''}
@@ -1464,6 +1538,13 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                 >
                   {column.key === 'shipping' && addressCount > 0 && (
                     <div className="p-2 grid grid-cols-2 gap-1.5 border-b border-slate-100">
+                      <input
+                        ref={trackingFileRef}
+                        type="file"
+                        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        className="hidden"
+                        onChange={e => void uploadTrackingFile(e.target.files?.[0])}
+                      />
                       <button
                         onClick={downloadAddresses}
                         className="inline-flex items-center justify-center gap-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-colors"
@@ -1478,6 +1559,14 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                       >
                         {pendingShipCount > 0 ? `송장 일괄 입력 (${pendingShipCount})` : '모두 발송 완료'}
                       </button>
+                      {pendingShipCount > 0 && (
+                        <button
+                          onClick={() => trackingFileRef.current?.click()}
+                          className="col-span-2 py-2 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-black transition-colors"
+                        >
+                          송장 적은 엑셀 올리기
+                        </button>
+                      )}
                     </div>
                   )}
                   <div className="px-3 py-2.5 flex items-center gap-2 border-b border-slate-100">
