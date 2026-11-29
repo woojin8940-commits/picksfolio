@@ -7806,4 +7806,5 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "한 번 더 누르면 삭제": "Tap again to delete",
   "단계별 링크": "Stage links",
   "직접 추가한 인플루언서만 삭제할 수 있어요.": "You can only delete influencers you added yourself.",
+  "진행 정보를 불러오지 못했어요. 다시 시도해 주세요.": "Couldn't load progress details. Please try again.",
 };

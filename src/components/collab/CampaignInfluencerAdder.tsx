@@ -331,9 +331,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
             >
               + 인원 추가
             </button>
-            <span className="hidden sm:inline text-[11px] text-slate-400 font-medium">
-              엑셀에서 "링크 · 이름 · 단가" 칸을 여러 줄 복사해 링크 칸에 붙여 넣으면 한 번에 채워져요.
-            </span>
+
           </div>
           <button
             type="submit"
