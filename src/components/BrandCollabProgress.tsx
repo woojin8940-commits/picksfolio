@@ -8,6 +8,10 @@ import type { GuidelineFile } from './collab/CampaignGuidelineEditor';
 import { useCloseOnBack } from '../hooks/useCloseOnBack';
 import { uploadSchedule } from '../utils/campaignCollabStatus';
 import { csvCell } from '../utils/csv';
+import { CAMPAIGN_TOOL_MODE } from '../utils/featureFlags';
+
+/** 마지막으로 연 협업 상세. 다시 열면 바로 그리고 뒤에서 새로 받는다. */
+const detailCache = new Map<string, any>();
 
 /**
  * 협업 진행 현황 — 단계를 가로로 늘어놓은 보드.
@@ -574,7 +578,8 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
     const request = ++loadRequestRef.current;
     const [res, listup] = await Promise.all([
       apiService.getCollabs(viewer),
-      campaignId ? apiService.getCampaignListup(campaignId) : Promise.resolve(null),
+      // 도구 모드에는 리스트업이 없다 — 기다릴 이유가 없는 요청을 빼서 보드가 빨리 뜨게 한다.
+      campaignId && !CAMPAIGN_TOOL_MODE ? apiService.getCampaignListup(campaignId) : Promise.resolve(null),
     ]);
     if (request !== loadRequestRef.current) return;
     setLoading(false);
@@ -641,6 +646,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
         notify(res.error, 'error');
         return null;
       }
+      detailCache.set(`${viewer}:${collabId}`, res);
       setDetail(res);
       return res;
     },
@@ -663,8 +669,9 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
     setOpenId(collabId);
     openIdRef.current = collabId;
     setFocusStep(step);
-    setDetail(null);
-    setDetailLoading(true);
+    const cached = detailCache.get(`${viewer}:${collabId}`);
+    setDetail(cached || null);
+    setDetailLoading(!cached);
     /* 진행사항을 열었다 = 이 사람의 기록은 다 봤다. 카드의 빨간 표시를 곧바로
        지우고(응답을 기다리면 열어 놓고도 표시가 남아 있다) 서버에도 남긴다. */
     setCollabs(prev => prev.map(r => (r.id === collabId ? { ...r, unreadEvents: 0 } : r)));

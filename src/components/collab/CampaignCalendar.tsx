@@ -52,6 +52,9 @@ const ymd = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
 const dateText = (v: string) => `${Number(v.slice(5, 7))}월 ${Number(v.slice(8, 10))}일`;
 
+/** 계정 · 보기(내 캠페인/회사 전체)마다 마지막으로 받은 일정. 다시 열면 바로 그린다. */
+const calendarCache = new Map<string, { events: CalEvent[]; missing: Missing[] }>();
+
 const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, onNotify }) => {
   const today = seoulToday();
   const [scope, setScope] = useState<'mine' | 'company'>('mine');
@@ -65,7 +68,15 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
   const notify = (msg: string, type: 'success' | 'error' = 'success') => onNotify?.(msg, type);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    const cacheKey = `${businessUsername}:${scope}`;
+    const hit = calendarCache.get(cacheKey);
+    if (hit) {
+      setEvents(hit.events);
+      setMissing(hit.missing);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
       const res = await fetch(
         `/api/campaigns?business=${encodeURIComponent(businessUsername)}&view=calendar&scope=${scope}`,
@@ -73,8 +84,13 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
       );
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || '');
-      setEvents(Array.isArray(json.events) ? json.events : []);
-      setMissing(Array.isArray(json.missing) ? json.missing : []);
+      const next = {
+        events: Array.isArray(json.events) ? json.events : [],
+        missing: Array.isArray(json.missing) ? json.missing : [],
+      };
+      calendarCache.set(cacheKey, next);
+      setEvents(next.events);
+      setMissing(next.missing);
       setError('');
     } catch (e) {
       setError((e as Error)?.message || '일정을 불러오지 못했어요.');

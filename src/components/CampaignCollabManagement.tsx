@@ -515,6 +515,8 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
   };
 
   const handleSelectCampaign = (campaign: Campaign) => {
+    // 진행사항 탭이 바로 뜨도록 협업 목록을 미리 받아 둔다(같은 요청은 apiService 가 25초 묶어 둔다).
+    void apiService.getCollabs('brand');
     selectedIdRef.current = campaign.id;
     setSelectedCampaign(campaign);
     // 누른 값은 저장된 사본일 수 있다. 상세를 열면서 목록을 다시 읽어, 그사이 바뀐

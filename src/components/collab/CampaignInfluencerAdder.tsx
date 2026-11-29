@@ -86,9 +86,12 @@ const stageText = (row: Row) => {
   return `${STAGE_LABEL[row.currentStage] || '진행'} 단계`;
 };
 
+/** 캠페인마다 마지막으로 받은 목록. 다시 열면 바로 그리고, 뒤에서 새로 받아 바꾼다. */
+const listCache = new Map<string, Row[]>();
+
 const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername, onNotify, onOpenProgress }) => {
-  const [rows, setRows] = useState<Row[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [rows, setRows] = useState<Row[]>(() => listCache.get(campaignId) || []);
+  const [loading, setLoading] = useState(() => !listCache.has(campaignId));
   const [error, setError] = useState('');
   /** 입력 줄. 여러 명을 한 번에 넣는다. error 는 서버가 거절한 줄의 사유. */
   const [entries, setEntries] = useState<Entry[]>([blankEntry()]);
@@ -104,7 +107,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
   );
 
   const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
+    if (!silent && !listCache.has(campaignId)) setLoading(true);
     try {
       const res = await fetch(`/api/campaign-influencers?campaignId=${encodeURIComponent(campaignId)}`, {
         headers: await headers(),
@@ -112,7 +115,9 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || '');
-      setRows(Array.isArray(json.influencers) ? json.influencers : []);
+      const next = Array.isArray(json.influencers) ? json.influencers : [];
+      listCache.set(campaignId, next);
+      setRows(next);
       setError('');
     } catch (e) {
       setError((e as Error)?.message || '인플루언서 목록을 불러오지 못했어요.');
@@ -417,7 +422,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
 
                   {/* 최근 게시물 3개 썸네일(등록 시점). 누르면 게시물로 간다. */}
                   {(row.recentMedia || []).length > 0 && (
-                    <div className="mt-2 grid grid-cols-3 gap-1.5">
+                    <div className="mt-2 grid grid-cols-3 gap-1.5 items-start">
                       {(row.recentMedia || []).slice(0, 3).map((m, k) => {
                         return (
                           <a
@@ -425,12 +430,13 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                             href={m.permalink || row.profileUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="relative block aspect-square rounded-lg overflow-hidden bg-slate-100 group"
+                            className="relative block rounded-lg overflow-hidden bg-slate-100 group"
                           >
+                            {/* 게시물 원래 비율 그대로(릴스 9:16 · 피드 4:5 · 정사각형). 자르지 않는다. */}
                             {m.imageUrl ? (
-                              <img src={m.imageUrl} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                              <img src={m.imageUrl} alt="" loading="lazy" className="block w-full h-auto group-hover:opacity-90 transition-opacity" />
                             ) : (
-                              <span className="w-full h-full flex items-center justify-center text-slate-300 text-lg">{m.type === 'VIDEO' ? '▶' : '▣'}</span>
+                              <span className={`w-full flex items-center justify-center text-slate-300 text-lg ${m.type === 'VIDEO' ? 'aspect-[9/16]' : 'aspect-[4/5]'}`}>{m.type === 'VIDEO' ? '▶' : '▣'}</span>
                             )}
                           </a>
                         );
