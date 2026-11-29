@@ -108,6 +108,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
   const [loading, setLoading] = useState(true);
   const [side, setSide] = useState<'' | 'input' | 'review'>('');
   const [postcodeFailed, setPostcodeFailed] = useState(false);
+  const [memoCustom, setMemoCustom] = useState(false);
   const sideTouched = useRef(false);
   const [name, setName] = useState(() => {
     try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; }
@@ -125,6 +126,8 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
   const [progress, setProgress] = useState<number | null>(null);
   const [ship, setShip] = useState({ recipient: '', phone: '', postcode: '', address1: '', address2: '', memo: '' });
   const [courier, setCourier] = useState('');
+  // 저장된 요청 사항이 목록에 없는 문장이면 직접 입력 칸으로 보여 준다.
+  const memoIsPreset = !memoCustom && (ship.memo === '' || MEMO_PRESETS.includes(ship.memo));
   const [tracking, setTracking] = useState('');
   const [revising, setRevising] = useState(false);
   const [comment, setComment] = useState('');
@@ -298,7 +301,8 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
 
   const approve = async () => {
     if (stage === 'shipping') {
-      await act('mark_shipped', { courier, trackingNumber: tracking }, '발송 완료로 저장했어요.');
+      if (!tracking.trim()) { setToast({ text: '송장번호를 적어 주세요.', error: true }); return; }
+      await act('mark_shipped', { courier, trackingNumber: tracking }, '발송 완료로 저장했어요.', data?.campaign.brandName || '브랜드');
       return;
     }
     await act('confirm_step', { stepKey: stage }, stage === 'upload' ? '업로드를 확인했어요.' : '승인했어요. 다음 단계로 넘어갔어요.');
@@ -380,8 +384,8 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
           )}
         </div>
 
-        {/* 이름 — 배송지 입력은 받는 분 이름으로 대신한다 */}
-        {!data.readOnly && !(stage === 'shipping' && side !== 'review') && (
+        {/* 이름 — 배송 단계는 묻지 않는다(배송지는 받는 분 이름, 송장은 브랜드 이름으로 남긴다) */}
+        {!data.readOnly && stage !== 'shipping' && (
           <div className="bg-white rounded-2xl border border-slate-100 p-4">
             <label className={LABEL}>이름</label>
             <input
@@ -459,7 +463,28 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                 </div>
                 <div>
                   <label className={LABEL}>요청 사항</label>
-                  <input value={ship.memo} onChange={(e) => setShip({ ...ship, memo: e.target.value.slice(0, 500) })} className={INPUT} />
+                  <select
+                    value={memoIsPreset ? ship.memo : MEMO_CUSTOM}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (v === MEMO_CUSTOM) { setMemoCustom(true); setShip({ ...ship, memo: '' }); }
+                      else { setMemoCustom(false); setShip({ ...ship, memo: v }); }
+                    }}
+                    className={`${INPUT} bg-white`}
+                  >
+                    <option value="">선택 안 함</option>
+                    {MEMO_PRESETS.map((m) => <option key={m} value={m}>{m}</option>)}
+                    <option value={MEMO_CUSTOM}>직접 입력</option>
+                  </select>
+                  {!memoIsPreset && (
+                    <input
+                      value={ship.memo}
+                      onChange={(e) => setShip({ ...ship, memo: e.target.value.slice(0, 500) })}
+                      placeholder="요청 사항을 적어 주세요"
+                      className={`${INPUT} mt-2`}
+                      autoFocus={memoCustom}
+                    />
+                  )}
                 </div>
               </>
             ) : stage === 'plan' ? (
@@ -665,5 +690,14 @@ const VersionCard: React.FC<{ v: Version; feedbacks: Feedback[]; highlight?: boo
     )}
   </div>
 );
+
+const MEMO_PRESETS = [
+  '문 앞에 놓아 주세요',
+  '경비실에 맡겨 주세요',
+  '택배함에 넣어 주세요',
+  '배송 전에 연락 부탁드려요',
+  '부재 시 문 앞에 놓아 주세요',
+];
+const MEMO_CUSTOM = '__custom__';
 
 export default CollabStageLinkPage;

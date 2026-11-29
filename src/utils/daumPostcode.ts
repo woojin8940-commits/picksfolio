@@ -1,5 +1,5 @@
 /**
- * 다음(카카오) 우편번호 검색 — 필요할 때만 불러오는 공용 도우미.
+ * 카카오(구 다음) 우편번호 검색 — 필요할 때만 불러오는 공용 도우미.
  *
  * 주소를 손으로 적게 두면 우편번호가 비거나 도로명과 지번이 섞여 들어온다. 그 주소로
  * 택배를 부치는 쪽은 결국 되물어야 한다. 검색으로 받은 값만 우편번호·기본주소에 넣고
@@ -21,13 +21,23 @@ let sdkPromise: Promise<any> | null = null;
 
 const loadSdk = (): Promise<any> => {
   if (typeof window === 'undefined') return Promise.reject(new Error('no window'));
-  if ((window as any).daum?.Postcode) return Promise.resolve((window as any).daum);
+  const ready = () => {
+    const w = window as any;
+    // 2026-11-30 로 daumcdn 이 닫혀 kakaocdn 에서 받는다. 새 스크립트는 kakao.Postcode 를 쓰고
+    // daum.Postcode 도 당분간 남긴다 — 둘 중 있는 쪽을 쓴다. (window.kakao 는 로그인 SDK 도 쓰므로 Postcode 로 확인)
+    return w.kakao?.Postcode ? w.kakao : w.daum?.Postcode ? w.daum : null;
+  };
+  if (ready()) return Promise.resolve(ready());
   if (sdkPromise) return sdkPromise;
   sdkPromise = new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+    script.src = 'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
     script.async = true;
-    script.onload = () => resolve((window as any).daum);
+    script.onload = () => {
+      const sdk = ready();
+      if (sdk) resolve(sdk);
+      else { sdkPromise = null; reject(new Error('postcode sdk missing')); }
+    };
     // 실패한 약속을 남겨 두면 다음 클릭도 같은 실패를 되돌려준다.
     script.onerror = () => { sdkPromise = null; reject(new Error('postcode sdk load failed')); };
     document.head.appendChild(script);
@@ -44,7 +54,7 @@ const loadSdk = (): Promise<any> => {
 export const openPostcodeSearch = async (onSelect: (result: PostcodeResult) => void): Promise<boolean> => {
   let overlay: HTMLDivElement | null = null;
   try {
-    const daum = await loadSdk();
+    const sdk = await loadSdk();
     overlay = document.createElement('div');
     const activeOverlay = overlay;
     const panel = document.createElement('div');
@@ -75,7 +85,7 @@ export const openPostcodeSearch = async (onSelect: (result: PostcodeResult) => v
     activeOverlay.appendChild(panel);
     document.body.appendChild(activeOverlay);
 
-    const postcode = new daum.Postcode({
+    const postcode = new sdk.Postcode({
       oncomplete: (data: any) => {
         onSelect({
           postcode: String(data?.zonecode || ''),
