@@ -47,7 +47,8 @@ export type DiscoveredMedia = {
 };
 
 const PROFILE_FIELDS = "username,name,profile_picture_url,followers_count,follows_count,media_count";
-const MEDIA_FIELDS = "id,media_type,media_url,thumbnail_url,permalink,like_count,comments_count,view_count,timestamp";
+// 썸네일만 쓴다(조회수 · 좋아요는 받지 않는다).
+const MEDIA_FIELDS = "id,media_type,media_url,thumbnail_url,permalink,timestamp";
 
 const cachedIgUserId = new Map<string, { id: string; at: number }>();
 
