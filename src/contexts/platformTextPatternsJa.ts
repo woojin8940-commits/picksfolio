@@ -2856,4 +2856,8 @@ export const platformTextPatternsJa = [
     "source": "^(.+?) 업로드에 실패했어요\\.$",
     "replacement": "$1のアップロードに失敗しました。"
   },
+  {
+    "source": "^마감 지나고 미입력 (\\d+)$",
+    "replacement": "締切切れ・未提出 $1"
+  },
 ] as const;

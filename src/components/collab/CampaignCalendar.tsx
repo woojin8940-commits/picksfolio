@@ -122,22 +122,11 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
     return out;
   }, [month]);
 
-  const groups = useMemo(() => {
-    const over: Missing[] = [];
-    const soon: Missing[] = [];
-    const later: Missing[] = [];
-    for (const m of missing) {
-      const left = dayDiff(m.due, today);
-      if (left < 0) over.push(m);
-      else if (left <= 3) soon.push(m);
-      else later.push(m);
-    }
-    return [
-      { key: 'over', title: '마감 지남', cls: 'text-red-600', rows: over },
-      { key: 'soon', title: '3일 안에 마감', cls: 'text-amber-600', rows: soon },
-      { key: 'later', title: '그 뒤', cls: 'text-slate-500', rows: later },
-    ];
-  }, [missing, today]);
+  // 마감이 지났는데 아직 안 낸 단계만 — 마감 전인 사람은 기다리면 되니 목록에 올리지 않는다.
+  const overdue = useMemo(() => missing.filter((m) => dayDiff(m.due, today) < 0), [missing, today]);
+  const groups = useMemo(() => [
+    { key: 'over', title: '마감 지남', cls: 'text-red-600', rows: overdue },
+  ], [overdue]);
 
   const moveMonth = (n: number) => setMonth(({ y, m }) => {
     const d = new Date(Date.UTC(y, m + n, 1));
@@ -282,10 +271,10 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
           {/* 아직 안 낸 인플루언서(내 캠페인만) */}
           {scope === 'mine' && (
           <div className="bg-white rounded-2xl border border-slate-100 p-4">
-            <p className="text-sm font-black text-slate-900">{`아직 제출 안 된 인플루언서 ${missing.length}`}</p>
-            <p className="text-[11px] text-slate-400 font-medium mt-0.5">마감이 있는데 아직 안 낸 단계예요.</p>
-            {missing.length === 0 && !loading ? (
-              <p className="text-xs text-slate-400 font-bold text-center py-8">모두 제출했어요</p>
+            <p className="text-sm font-black text-slate-900">{`마감 지나고 미입력 ${overdue.length}`}</p>
+            <p className="text-[11px] text-slate-400 font-medium mt-0.5">입력 마감일이 지났는데 아직 안 낸 단계예요.</p>
+            {overdue.length === 0 && !loading ? (
+              <p className="text-xs text-slate-400 font-bold text-center py-8">마감 지난 미입력이 없어요</p>
             ) : (
               <div className="mt-3 space-y-4">
                 {groups.filter((g) => g.rows.length > 0).map((g) => (
