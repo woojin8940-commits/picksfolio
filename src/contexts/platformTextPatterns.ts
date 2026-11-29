@@ -2872,4 +2872,12 @@ export const platformTextPatterns = [
     "source": "^(\\d+)명 송장을 불러왔어요\\. 확인하고 저장해 주세요\\.$",
     "replacement": "Loaded tracking for $1. Review and save."
   },
+  {
+    "source": "^장면 (\\d+)$",
+    "replacement": "Scene $1"
+  },
+  {
+    "source": "^장면 (\\d+)의 촬영 장면을 적어 주세요\\.$",
+    "replacement": "Please describe the shot for scene $1."
+  },
 ] as const;

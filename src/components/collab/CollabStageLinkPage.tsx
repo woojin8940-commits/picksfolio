@@ -118,7 +118,8 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
   const [showGuide, setShowGuide] = useState(false);
 
   // 입력값
-  const [text, setText] = useState('');
+  const [scenes, setScenes] = useState<Scene[]>([emptyScene()]);
+  const setScene = (i: number, patch: Partial<Scene>) => setScenes((prev) => prev.map((sc, j) => (j === i ? { ...sc, ...patch } : sc)));
   const [caption, setCaption] = useState('');
   const [postLink, setPostLink] = useState('');
   const [adCode, setAdCode] = useState('');
@@ -160,7 +161,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
     if (!data) return;
     const last = data.versions[0];
     if (last) {
-      setText(last.body || '');
+      setScenes(parseScenes(last.body || ''));
       setCaption(last.caption || '');
       setPostLink(last.link || data.upload?.url || '');
       setAdCode(last.adCode || data.upload?.adCode || '');
@@ -177,6 +178,8 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
   useEffect(() => {
     if (!data || sideTouched.current || data.readOnly) return;
     if (data.stage === 'shipping' && !data.shipping?.address1 && data.step.status !== 'done') setSide('input');
+    // 다른 단계도 아직 낸 것이 없으면 입력 칸부터 펼친다.
+    else if (data.stage !== 'shipping' && data.versions.length === 0 && data.step.status !== 'done' && !data.step.waitingFor) setSide('input');
   }, [data]);
 
   const rememberName = (v: string) => {
@@ -184,7 +187,9 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
     try { localStorage.setItem(NAME_KEY, v); } catch { /* 저장하지 못해도 이번 입력에는 쓴다. */ }
   };
 
-  const act = async (action: string, payload: Record<string, unknown>, ok: string, actor = name) => {
+  // 입력하는 쪽(인플루언서)은 이름을 묻지 않고 계정으로 남긴다. 이름 칸은 확인하는 쪽에만 둔다.
+  const influencerActor = data?.influencer.handle ? `@${data.influencer.handle}` : '인플루언서';
+  const act = async (action: string, payload: Record<string, unknown>, ok: string, actor = side === 'input' ? influencerActor : name) => {
     if (!data || busy) return false;
     if (!actor.trim()) {
       setToast({ text: '먼저 이름을 적어 주세요.', error: true });
@@ -283,8 +288,11 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
       return;
     }
     if (stage === 'plan') {
-      if (!text.trim() && !file && !latest?.fileUrl) { setToast({ text: '기획안 내용을 적거나 파일을 올려 주세요.', error: true }); return; }
-      const ok = await act('save_step_work', { stepKey: 'plan', body: text, ...(file ? { fileUrl: file.url, fileName: file.name } : {}) }, '기획안을 냈어요.');
+      const filled = scenes.filter((sc) => sc.shot.trim() || sc.subtitle.trim() || sc.narration.trim());
+      const missingShot = scenes.findIndex((sc) => !sc.shot.trim() && (sc.subtitle.trim() || sc.narration.trim()));
+      if (missingShot >= 0) { setToast({ text: `장면 ${missingShot + 1}의 촬영 장면을 적어 주세요.`, error: true }); return; }
+      if (filled.length === 0 && !file && !latest?.fileUrl) { setToast({ text: '장면 1의 촬영 장면을 적어 주세요.', error: true }); return; }
+      const ok = await act('save_step_work', { stepKey: 'plan', body: formatScenes(filled), ...(file ? { fileUrl: file.url, fileName: file.name } : {}) }, '기획안을 냈어요.');
       if (ok) setFile(null);
       return;
     }
@@ -366,17 +374,21 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
           {showGuide && (
             <div className="px-4 pb-4 space-y-2 text-sm">
               {campaign.productName && <p className="font-bold text-slate-800">{campaign.productName}</p>}
-              {campaign.productUrl && (
-                <a href={campaign.productUrl} target="_blank" rel="noopener noreferrer" className="block text-xs font-black text-blue-600 break-all">제품 페이지 열기 →</a>
-              )}
               {campaign.concept && <p className="text-xs text-slate-600 whitespace-pre-wrap">{campaign.concept}</p>}
               {campaign.guideNote && <p className="text-xs text-slate-600 whitespace-pre-wrap">{campaign.guideNote}</p>}
-              {campaign.guideUrl && (
-                <a href={campaign.guideUrl} target="_blank" rel="noopener noreferrer" className="block text-xs font-black text-blue-600 break-all">가이드 링크 열기 →</a>
+              {(campaign.productUrl || campaign.guideUrl || campaign.guideFiles.length > 0) && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {campaign.productUrl && (
+                    <a href={campaign.productUrl} target="_blank" rel="noopener noreferrer" className={LINK_CHIP}>제품링크</a>
+                  )}
+                  {campaign.guideUrl && (
+                    <a href={campaign.guideUrl} target="_blank" rel="noopener noreferrer" className={LINK_CHIP}>가이드 링크</a>
+                  )}
+                  {campaign.guideFiles.map((f) => (
+                    <a key={f.url} href={f.url} target="_blank" rel="noopener noreferrer" className={`${LINK_CHIP} max-w-[220px] truncate`}>{`📎 ${f.name || '가이드 파일'}`}</a>
+                  ))}
+                </div>
               )}
-              {campaign.guideFiles.map((f) => (
-                <a key={f.url} href={f.url} target="_blank" rel="noopener noreferrer" className="block text-xs font-black text-blue-600 truncate">{`📎 ${f.name || '가이드 파일'}`}</a>
-              ))}
               {!campaign.productName && !campaign.concept && !campaign.guideNote && !campaign.guideUrl && campaign.guideFiles.length === 0 && (
                 <p className="text-xs text-slate-400 font-bold">등록된 가이드가 없어요.</p>
               )}
@@ -385,7 +397,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
         </div>
 
         {/* 이름 — 배송 단계는 묻지 않는다(배송지는 받는 분 이름, 송장은 브랜드 이름으로 남긴다) */}
-        {!data.readOnly && stage !== 'shipping' && (
+        {!data.readOnly && stage !== 'shipping' && side === 'review' && (
           <div className="bg-white rounded-2xl border border-slate-100 p-4">
             <label className={LABEL}>이름</label>
             <input
@@ -489,10 +501,39 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
               </>
             ) : stage === 'plan' ? (
               <>
-                <div>
-                  <label className={LABEL}>기획안</label>
-                  <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 8000))} rows={8} className={INPUT} placeholder="장면 구성 · 자막 · 멘트를 적어 주세요" />
-                </div>
+                {scenes.map((sc, i) => (
+                  <div key={i} className="rounded-xl border border-slate-200 p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-black text-slate-900">{`장면 ${i + 1}`}</p>
+                      {scenes.length > 1 && (
+                        <button type="button" onClick={() => setScenes(scenes.filter((_, j) => j !== i))} className="text-[11px] font-black text-slate-400 hover:text-red-500">
+                          삭제
+                        </button>
+                      )}
+                    </div>
+                    <div>
+                      <label className={LABEL}>촬영 장면 *</label>
+                      <textarea value={sc.shot} onChange={(e) => setScene(i, { shot: e.target.value.slice(0, 1000) })} rows={2} className={INPUT} placeholder="어떤 장면을 찍는지 적어 주세요" />
+                    </div>
+                    <div>
+                      <label className={LABEL}>자막 (선택)</label>
+                      <input value={sc.subtitle} onChange={(e) => setScene(i, { subtitle: e.target.value.slice(0, 500) })} className={INPUT} />
+                    </div>
+                    <div>
+                      <label className={LABEL}>나레이션 (선택)</label>
+                      <input value={sc.narration} onChange={(e) => setScene(i, { narration: e.target.value.slice(0, 500) })} className={INPUT} />
+                    </div>
+                  </div>
+                ))}
+                {scenes.length < 30 && (
+                  <button
+                    type="button"
+                    onClick={() => setScenes([...scenes, emptyScene()])}
+                    className="w-full py-2.5 rounded-xl border border-dashed border-slate-300 text-sm font-black text-slate-500 hover:border-slate-500 hover:text-slate-700"
+                  >
+                    + 장면 추가
+                  </button>
+                )}
                 <FilePicker file={file} existing={latest?.fileName || ''} progress={progress} accept="image/*,application/pdf,video/*" onPick={pickFile} label="파일 첨부(선택)" />
               </>
             ) : stage === 'video' ? (
@@ -690,6 +731,37 @@ const VersionCard: React.FC<{ v: Version; feedbacks: Feedback[]; highlight?: boo
     )}
   </div>
 );
+
+type Scene = { shot: string; subtitle: string; narration: string };
+const emptyScene = (): Scene => ({ shot: '', subtitle: '', narration: '' });
+const LINK_CHIP = 'inline-flex items-center px-3 py-1.5 rounded-lg bg-blue-50 text-xs font-black text-blue-600 hover:bg-blue-100';
+
+/**
+ * 기획안은 장면 목록으로 받되, 저장은 읽기 쉬운 글 한 덩어리로 한다 — 브랜드 쪽 진행 화면과
+ * 이전 기록이 글로 보여 주므로 따로 바꿀 것이 없다. 다시 열면 그 글을 장면으로 되돌린다.
+ */
+const SCENE_FIELDS: [keyof Scene, string][] = [['shot', '촬영 장면'], ['subtitle', '자막'], ['narration', '나레이션']];
+function formatScenes(scenes: Scene[]): string {
+  return scenes
+    .map((sc, i) => [`장면 ${i + 1}`, ...SCENE_FIELDS.filter(([k]) => sc[k].trim()).map(([k, label]) => `${label}: ${sc[k].trim()}`)].join('\n'))
+    .join('\n\n');
+}
+function parseScenes(body: string): Scene[] {
+  const text = body.trim();
+  if (!text) return [emptyScene()];
+  if (!/^장면 \d+\s*$/m.test(text)) return [{ ...emptyScene(), shot: text.slice(0, 1000) }];
+  const out: Scene[] = [];
+  let cur: Scene | null = null;
+  let field: keyof Scene = 'shot';
+  for (const line of text.split('\n')) {
+    if (/^장면 \d+\s*$/.test(line.trim())) { cur = emptyScene(); out.push(cur); field = 'shot'; continue; }
+    if (!cur) { cur = emptyScene(); out.push(cur); }
+    const hit = SCENE_FIELDS.find(([, label]) => line.startsWith(`${label}:`));
+    if (hit) { field = hit[0]; cur[field] = line.slice(hit[1].length + 1).trim(); }
+    else if (line.trim()) cur[field] = cur[field] ? `${cur[field]}\n${line}` : line;
+  }
+  return out.length ? out : [emptyScene()];
+}
 
 const MEMO_PRESETS = [
   '문 앞에 놓아 주세요',

@@ -7852,4 +7852,11 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "배송 정보 엑셀 다운로드": "Download shipping info",
   "받은 엑셀의 택배사 · 송장번호 칸을 채워 올리면 한 번에 입력돼요.": "Fill in the courier and tracking columns in the downloaded file and upload it to enter them all at once.",
   "배송정보 엑셀다운": "Download shipping Excel",
+  "장면 1의 촬영 장면을 적어 주세요.": "Please describe the shot for scene 1.",
+  "제품링크": "Product link",
+  "촬영 장면 *": "Shot *",
+  "어떤 장면을 찍는지 적어 주세요": "Describe what you'll film",
+  "자막 (선택)": "Subtitle (optional)",
+  "나레이션 (선택)": "Narration (optional)",
+  "촬영 장면": "Shot",
 };

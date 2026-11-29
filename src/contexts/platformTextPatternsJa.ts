@@ -2888,4 +2888,12 @@ export const platformTextPatternsJa = [
     "source": "^(\\d+)명 송장을 불러왔어요\\. 확인하고 저장해 주세요\\.$",
     "replacement": "$1名の送り状を読み込みました。確認して保存してください。"
   },
+  {
+    "source": "^장면 (\\d+)$",
+    "replacement": "シーン$1"
+  },
+  {
+    "source": "^장면 (\\d+)의 촬영 장면을 적어 주세요\\.$",
+    "replacement": "シーン$1の撮影シーンを入力してください。"
+  },
 ] as const;
