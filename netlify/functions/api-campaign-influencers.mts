@@ -32,10 +32,11 @@ import { ensureStageLinks, isLinkStage, prepareSelfManagedStages, rotateStageLin
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/^biz\//, "");
 
-async function loadOwnedCampaign(req: Request, db: any, campaignId: string) {
+async function loadOwnedCampaign(req: Request, db: any, campaignId: string, mark?: (name: string) => void) {
   const rows = (await db.sql`
     SELECT * FROM campaigns WHERE id = ${campaignId} AND deleted_at IS NULL LIMIT 1
   `) as any[];
+  mark?.("db_campaign");
   const campaign = rows[0];
   if (!campaign) return { error: json({ error: "캠페인을 찾을 수 없어요." }, 404) };
   const auth = await requireAccountOwner(req, String(campaign.business_username || ""));
@@ -157,15 +158,24 @@ async function addInfluencer(db: any, campaign: any, auth: any, input: any): Pro
   return { ok: true, input: raw, handle, collabId: collab.id };
 }
 
+// 따뜻한 인스턴스에서는 DB 클라이언트를 다시 쓴다(요청마다 새 연결을 만들지 않는다).
+let cachedDb: any = null;
+const database = () => (cachedDb ??= getDatabase());
+
 export default async (req: Request, context?: Context) => {
-  const db = getDatabase();
+  const db = database();
   const url = new URL(req.url);
 
   try {
     if (req.method === "GET") {
+      // 어디서 시간이 드는지 브라우저 개발자 도구(Server-Timing)로 볼 수 있게 남긴다.
+      const marks: string[] = [];
+      let last = Date.now();
+      const mark = (name: string) => { const now = Date.now(); marks.push(`${name};dur=${now - last}`); last = now; };
       const campaignId = String(url.searchParams.get("campaignId") || "");
       if (!campaignId) return json({ error: "캠페인을 골라 주세요." }, 400);
-      const owned = await loadOwnedCampaign(req, db, campaignId);
+      const owned = await loadOwnedCampaign(req, db, campaignId, mark);
+      mark("auth");
       if ("error" in owned) return owned.error;
       const rows = (await db.sql`
         SELECT cc.id, cc.creator_username, cc.instagram_handle, cc.instagram_url, cc.status, cc.influencer_name,
@@ -196,13 +206,14 @@ export default async (req: Request, context?: Context) => {
       const missing = rows.filter((r) => r.self_managed === true && !withLinks.has(String(r.id)));
       for (const r of missing) await ensureStageLinks(db, String(r.id), campaignId, owned.auth.username);
       if (missing.length) linkRows = await readLinks();
+      mark("rows_links");
       const linksOf = new Map<string, Record<string, string>>();
       for (const l of linkRows) {
         const m = linksOf.get(String(l.collab_id)) || {};
         m[String(l.stage)] = String(l.token);
         linksOf.set(String(l.collab_id), m);
       }
-      return json({
+      return Response.json({
         influencers: rows.map((r) => {
           const handle = String(r.instagram_handle || r.channel_handle || "").replace(/^@/, "");
           return {
@@ -230,7 +241,7 @@ export default async (req: Request, context?: Context) => {
             addedAt: r.created_at,
           };
         }),
-      });
+      }, { headers: { "Server-Timing": [...marks, `driver;desc="${String(db.driver || "")}"`].join(", "), "Cache-Control": "no-store" } });
     }
 
     if (req.method === "POST") {
