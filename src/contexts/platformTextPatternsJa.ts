@@ -2816,4 +2816,8 @@ export const platformTextPatternsJa = [
     "source": "^일괄 지급 완료 \\((\\d+)명\\)$",
     "replacement": "一括支払い完了（$1名）"
   },
+  {
+    "source": "^팔로워 (.+?) · 팔로잉 (.+)$",
+    "replacement": "フォロワー $1 · フォロー中 $2"
+  },
 ] as const;

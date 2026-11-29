@@ -1,0 +1,154 @@
+import { getStore } from "@netlify/blobs";
+import { fetchAllowed } from "./allowed-fetch.mts";
+import { graphGet } from "./meta-ads-graph.mts";
+import { readMetaAdsToken } from "./meta-ads.mts";
+import { safeKeyPrefix } from "./upload-media.mts";
+
+/**
+ * 인스타 아이디로 공개 프로필을 받는다 — 메타 공식 API(Business Discovery).
+ *
+ * 브랜드가 인스타 링크로 추가한 인플루언서는 가입하지 않아 연동 토큰이 없다. 그래서 우리
+ * 쪽 인스타 비즈니스 계정(기본 inplace — 메타 광고 연동이 되어 있어야 한다)으로 상대 계정의
+ * 공개 정보를 조회한다: 팔로워 · 팔로잉 · 게시물 수 · 프로필 사진 · 이름.
+ *
+ *   권한: instagram_basic · instagram_manage_insights · pages_read_engagement (페이스북 로그인)
+ *   대상: 비즈니스 · 크리에이터 계정만. 개인 계정 · 없는 계정은 not_professional.
+ *
+ * 프로필 사진 주소는 서명 · 만료 시각이 박힌 임시 주소라 우리 저장소에 복사해 둔다.
+ * 토큰 · 원본 응답은 로그에 남기지 않는다.
+ */
+
+const DISCOVERY_ACCOUNT = () =>
+  String(process.env.IG_DISCOVERY_ACCOUNT || "inplace").trim().toLowerCase();
+
+export type DiscoveredProfile =
+  | {
+      ok: true;
+      username: string;
+      name: string;
+      followers: number | null;
+      follows: number | null;
+      mediaCount: number | null;
+      profilePictureUrl: string;
+    }
+  | { ok: false; reason: "not_professional" | "unavailable" };
+
+let cachedIgUserId: { id: string; at: number } | null = null;
+
+/** 조회 주체(우리 인스타 비즈니스 계정)의 IG 사용자 ID. 페이지에 연결된 첫 인스타 계정. */
+async function discoveryIgUserId(token: string, proof: string): Promise<string> {
+  if (cachedIgUserId && Date.now() - cachedIgUserId.at < 6 * 3600_000) return cachedIgUserId.id;
+  const pinned = String(process.env.IG_DISCOVERY_IG_USER_ID || "").trim();
+  if (pinned) return pinned;
+  const res = await graphGet("me/accounts", token, { fields: "instagram_business_account{id}", limit: 50 }, proof);
+  if (!res.ok) return "";
+  const row = (Array.isArray(res.data?.data) ? res.data.data : []).find((p: any) => p?.instagram_business_account?.id);
+  const id = row ? String(row.instagram_business_account.id) : "";
+  if (id) cachedIgUserId = { id, at: Date.now() };
+  return id;
+}
+
+export async function discoverInstagramProfile(handle: string): Promise<DiscoveredProfile> {
+  const clean = String(handle || "").replace(/^@/, "").trim().toLowerCase();
+  if (!/^[a-z0-9._]{1,30}$/.test(clean)) return { ok: false, reason: "not_professional" };
+  const stored = await readMetaAdsToken(DISCOVERY_ACCOUNT());
+  if (!stored.ok) {
+    console.warn("[ig-discovery] 조회용 메타 연동 없음:", stored.reason);
+    return { ok: false, reason: "unavailable" };
+  }
+  const igUserId = await discoveryIgUserId(stored.token, stored.proof);
+  if (!igUserId) {
+    console.warn("[ig-discovery] 조회용 인스타 비즈니스 계정을 찾지 못함");
+    return { ok: false, reason: "unavailable" };
+  }
+  const res = await graphGet(
+    igUserId,
+    stored.token,
+    {
+      fields: `business_discovery.username(${clean}){username,name,profile_picture_url,followers_count,follows_count,media_count}`,
+    },
+    stored.proof,
+  );
+  if (!res.ok) {
+    // 110/2207013: 계정이 없거나 비즈니스 · 크리에이터 계정이 아님.
+    if (res.errorCode === 110 || res.errorSubcode === 2207013) return { ok: false, reason: "not_professional" };
+    console.warn("[ig-discovery] 조회 실패:", res.errorCode || res.status, res.errorSubcode || "");
+    return { ok: false, reason: "unavailable" };
+  }
+  const bd = res.data?.business_discovery;
+  if (!bd) return { ok: false, reason: "not_professional" };
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  return {
+    ok: true,
+    username: String(bd.username || clean),
+    name: String(bd.name || ""),
+    followers: num(bd.followers_count),
+    follows: num(bd.follows_count),
+    mediaCount: num(bd.media_count),
+    profilePictureUrl: String(bd.profile_picture_url || ""),
+  };
+}
+
+const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/** 프로필 사진을 우리 저장소에 복사한다. 실패하면 빈 문자열. */
+async function mirrorAvatar(handle: string, source: string): Promise<string> {
+  if (!source) return "";
+  try {
+    const res = await fetchAllowed(
+      source,
+      { signal: AbortSignal.timeout(6000) },
+      (u) => u.protocol === "https:" && ["cdninstagram.com", "fbcdn.net"].some((d) => u.hostname === d || u.hostname.endsWith(`.${d}`)),
+    );
+    if (!res.ok) return "";
+    const type = String(res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    const ext = IMAGE_TYPES[type];
+    if (!ext) return "";
+    const buffer = await res.arrayBuffer();
+    if (!buffer.byteLength || buffer.byteLength > 3 * 1024 * 1024) return "";
+    const key = `collab-avatar/${safeKeyPrefix(handle)}/${Date.now()}.${ext}`;
+    await getStore("images").set(key, buffer, { metadata: { contentType: type } });
+    return `/api/images/${key}`;
+  } catch (e) {
+    console.warn("[ig-discovery] 프로필 사진 저장 실패:", (e as Error)?.message);
+    return "";
+  }
+}
+
+/** 협업 한 줄의 인스타 공개 프로필을 받아 저장한다. 실패해도 예전 값은 남긴다. */
+export async function refreshCollabProfile(db: any, collabId: string, handle: string): Promise<void> {
+  try {
+    const p = await discoverInstagramProfile(handle);
+    if (!p.ok) {
+      await db.sql`
+        UPDATE campaign_collabs SET ig_lookup_status = ${p.reason}, ig_checked_at = NOW() WHERE id = ${collabId}
+      `;
+      return;
+    }
+    const image = await mirrorAvatar(handle, p.profilePictureUrl);
+    await db.sql`
+      UPDATE campaign_collabs
+      SET ig_followers = ${p.followers}, ig_follows = ${p.follows}, ig_media_count = ${p.mediaCount},
+          ig_profile_name = ${p.name.slice(0, 100)},
+          ig_profile_image = CASE WHEN ${image} = '' THEN ig_profile_image ELSE ${image} END,
+          ig_lookup_status = 'ok', ig_checked_at = NOW()
+      WHERE id = ${collabId}
+    `;
+  } catch (e) {
+    console.warn("[ig-discovery] 저장 실패:", (e as Error)?.message);
+  }
+}
+
+/** 하루 넘게 다시 보지 않은 협업을 몇 개씩 갱신한다(목록을 열 때 뒤에서). */
+export async function refreshStaleCollabProfiles(db: any, campaignId: string, limit = 6): Promise<void> {
+  const cutoff = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const rows = (await db.sql`
+    SELECT id, instagram_handle FROM campaign_collabs
+    WHERE campaign_id = ${campaignId} AND self_managed = TRUE AND status <> 'cancelled'
+      AND instagram_handle <> ''
+      AND (ig_checked_at IS NULL OR ig_checked_at < ${cutoff})
+    ORDER BY ig_checked_at ASC NULLS FIRST
+    LIMIT ${limit}
+  `) as any[];
+  for (const r of rows) await refreshCollabProfile(db, String(r.id), String(r.instagram_handle));
+}

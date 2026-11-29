@@ -601,7 +601,7 @@ export default async (req: Request, context: Context) => {
     // 빼되 목록에는 남긴다 — "몇 명이 중간에 빠졌는지"도 이력이다.
     const collabRows = (await db.sql`
       SELECT cc.id, cc.campaign_id, cc.creator_username, cc.status, cc.upload_url,
-             cc.ad_code, cc.clean_file_url, cc.clean_file_name, cc.instagram_handle, cc.paid_at, cc.self_managed,
+             cc.ad_code, cc.clean_file_url, cc.clean_file_name, cc.instagram_handle, cc.paid_at, cc.self_managed, cc.ig_followers,
              cc.confirmed_at, cc.completed_at, cc.cancelled_at, cc.created_at,
              -- 브랜드 화면이므로 금액은 인플루언서 보수가 아니라 브랜드가 내는 광고비다
              -- (_shared/brand-billing.mts 와 같은 규칙). 보수를 실으면 마진이 드러난다.
@@ -780,7 +780,8 @@ export default async (req: Request, context: Context) => {
           cleanFileUrl: String(collab.clean_file_url || "").trim(),
           cleanFileName: String(collab.clean_file_name || "").trim(),
           fee: intOf(collab.fee),
-          followers: intOf(channel?.followers),
+          // 가입하지 않은 인플루언서는 인스타 공개 프로필에서 받아 둔 팔로워.
+          followers: intOf(channel?.followers) || intOf(collab.ig_followers),
           metricsSource: String(channel?.metrics_source || ""),
           // 지표가 없으면 왜 없는지까지 보낸다. 화면이 "아직 안 올렸다"와
           // "올렸는데 연동이 없다"를 다르게 안내해야 브랜드가 할 일을 안다.

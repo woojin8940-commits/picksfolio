@@ -2800,4 +2800,8 @@ export const platformTextPatterns = [
     "source": "^일괄 지급 완료 \\((\\d+)명\\)$",
     "replacement": "Mark all paid ($1)"
   },
+  {
+    "source": "^팔로워 (.+?) · 팔로잉 (.+)$",
+    "replacement": "$1 followers · $2 following"
+  },
 ] as const;

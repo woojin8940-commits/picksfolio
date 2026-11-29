@@ -214,7 +214,8 @@ async function campaignCalendar(db: any, business: string, auth: any, scope: "mi
   const stageKeys = ["plan", "video", "upload"];
   const rows = (await db.sql`
     SELECT cc.id AS collab_id, cc.campaign_id, cc.creator_username, cc.instagram_handle, cc.self_managed,
-           cc.paid_at, cc.upload_url, ch.instagram_handle AS channel_handle, ch.profile_image,
+           cc.paid_at, cc.upload_url, ch.instagram_handle AS channel_handle,
+           COALESCE(NULLIF(ch.profile_image, ''), cc.ig_profile_image, '') AS profile_image,
            s.stage_key, s.status AS stage_status, s.due_date, s.title AS stage_title,
            ct.deliverable_spec
     FROM campaign_collabs cc

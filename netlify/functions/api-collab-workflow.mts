@@ -611,8 +611,18 @@ async function scheduleSettlementFor(db: any, collab: any) {
  * 사진과 함께 보이던 터라 "인스타 연동이 안 된다"로 읽혔다. 리스트업과 같은 규칙으로
  * (채널 사진 → 픽스폴리오 아바타) 되돌아간다.
  */
-function shapeCreatorChannel(row: any, username: string, fallbackImage = "") {
+function shapeCreatorChannel(row: any, username: string, fallbackImage = "", collab?: any) {
   // 가입하지 않은 인플루언서(브랜드가 인스타 링크로 추가)는 'ig:<아이디>' 자리라 채널 줄이 없다.
+  // 그때는 협업 줄에 받아 둔 공개 프로필(Business Discovery)을 쓴다.
+  if (!row && collab) {
+    row = {
+      instagram_handle: collab.instagram_handle || "",
+      instagram_url: collab.instagram_url || "",
+      profile_image: collab.ig_profile_image || "",
+      followers: collab.ig_followers || 0,
+      connected: false,
+    };
+  }
   const external = String(username || "").startsWith("ig:") ? String(username).slice(3) : "";
   const handle = String(row?.instagram_handle || external || "");
   return {
@@ -1100,6 +1110,7 @@ export default async (req: Request, context: Context) => {
             channelMap.get(norm(row.creator_username)),
             row.creator_username,
             avatarMap.get(norm(row.creator_username)) || "",
+            row,
           ),
           managerUsername: row.manager_username,
           status: row.status,
@@ -1419,6 +1430,7 @@ export default async (req: Request, context: Context) => {
           (channelRows as any[])?.[0],
           collab.creator_username,
           avatarFromSite((siteRows as any[])?.[0]),
+          collab,
         ),
         /** 진행이 확정된 인플루언서 연락처 — 담당자에게만. 브랜드에게는 항상 null. */
         creatorContact,
