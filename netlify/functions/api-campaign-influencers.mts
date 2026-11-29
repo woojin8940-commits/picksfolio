@@ -67,7 +67,7 @@ export default async (req: Request, context?: Context) => {
         WHERE cc.campaign_id = ${campaignId} AND cc.status <> 'cancelled'
         ORDER BY cc.created_at ASC
       `) as any[];
-      // 인스타 공개 프로필(팔로워 · 팔로잉 · 사진)은 하루에 한 번, 응답을 막지 않고 뒤에서 갱신한다.
+      // 인스타 공개 프로필은 등록 때 받은 값을 쓴다. 등록 때 못 받은 줄만 뒤에서 다시 시도한다.
       const refresh = refreshStaleCollabProfiles(db, campaignId).catch(() => {});
       if (context?.waitUntil) context.waitUntil(refresh);
       // 링크가 아직 없는 협업(예전에 만든 것 · 다시 넣은 것)은 여기서 채운다.
