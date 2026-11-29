@@ -44,7 +44,9 @@ export default async (req: Request, context: Context) => {
     // 브랜드 영업용 링크(/pick/<토큰>)는 사용자 페이지가 아니다.
     url.pathname.startsWith('/pick/') ||
     // 어필리에이트 인플루언서 전용 상품 링크(/shop/<코드>)도 사용자 페이지가 아니다.
-    url.pathname.startsWith('/shop/')
+    url.pathname.startsWith('/shop/') ||
+    // 단계별 입력 링크(/w/<토큰>)도 사용자 페이지가 아니다. 미리보기에 프로필이 뜨면 안 된다.
+    url.pathname.startsWith('/w/')
   ) {
     return
   }

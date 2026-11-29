@@ -48,6 +48,8 @@ const salesLinkToken = window.location.pathname.match(/^\/pick\/([A-Za-z0-9_-]{6
 // 되돌린 뒤에 판단해야 하므로 renderApp 안에서 주소를 읽는다.
 const AffiliateShopPage = lazyWithRetry(() => import('./components/affiliateStore/AffiliateShopPage'));
 const BuyerMyPage = lazyWithRetry(() => import('./components/affiliateStore/BuyerMyPage'));
+// 단계별 입력 링크(/w/<토큰>). 가입 없이 진행 단계를 채우는 공개 화면이다.
+const CollabStageLinkPage = lazyWithRetry(() => import('./components/collab/CollabStageLinkPage'));
 
 const renderStandalone = (node: React.ReactNode) =>
   root.render(
@@ -63,6 +65,8 @@ const renderApp = () => {
   const shopCode = path.match(/^\/shop\/([A-Za-z0-9]{6,32})\/?$/)?.[1];
   if (shopCode) return renderStandalone(<AffiliateShopPage code={shopCode} />);
   if (/^\/my(\/|$)/.test(path)) return renderStandalone(<BuyerMyPage />);
+  const stageLinkToken = path.match(/^\/w\/([A-Za-z0-9_-]{20,64})\/?$/)?.[1];
+  if (stageLinkToken) return renderStandalone(<CollabStageLinkPage token={stageLinkToken} />);
   return renderMain();
 };
 

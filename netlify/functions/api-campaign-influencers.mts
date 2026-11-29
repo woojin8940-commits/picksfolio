@@ -9,13 +9,17 @@ import {
   instagramProfileUrl,
   isExternalCreator,
 } from "./_shared/instagram-handle.mts";
+import { ensureStageLinks, isLinkStage, prepareSelfManagedStages, rotateStageLink } from "./_shared/collab-link.mts";
 
 /**
  * 캠페인 인플루언서 — 브랜드 · 대행사가 인스타 프로필 링크로 직접 추가한다(도구 모드).
  *
  *   GET    /api/campaign-influencers?campaignId=   추가한 인플루언서 목록
  *   POST   /api/campaign-influencers              { campaignId, profileUrl, fee }
+ *   POST   /api/campaign-influencers              { action: 'rotate_link', collabId, stage }  링크 다시 만들기
  *   DELETE /api/campaign-influencers?collabId=     협업 취소(진행 기록은 남긴다)
+ *
+ * 목록에는 단계별 입력 링크(배송 · 기획안 · 영상 초안 · 업로드)의 토큰이 함께 온다.
  *
  * 인플루언서는 가입하지 않아도 된다. 회원이면(연동한 인스타 아이디가 같으면) 회원 계정으로
  * 묶어 MY 캠페인에도 보이게 하고, 아니면 'ig:<아이디>' 자리로 만든다. 협업은 처음부터
@@ -60,6 +64,23 @@ export default async (req: Request) => {
         WHERE cc.campaign_id = ${campaignId} AND cc.status <> 'cancelled'
         ORDER BY cc.created_at ASC
       `) as any[];
+      // 링크가 아직 없는 협업(예전에 만든 것 · 다시 넣은 것)은 여기서 채운다.
+      for (const r of rows) {
+        if (r.self_managed === true) await ensureStageLinks(db, String(r.id), campaignId, owned.auth.username);
+      }
+      const ids = rows.map((r) => String(r.id));
+      const linkRows = ids.length
+        ? ((await db.sql`
+            SELECT collab_id, stage, token FROM collab_stage_links
+            WHERE collab_id = ANY(${ids}::text[]) AND revoked_at IS NULL
+          `) as any[])
+        : [];
+      const linksOf = new Map<string, Record<string, string>>();
+      for (const l of linkRows) {
+        const m = linksOf.get(String(l.collab_id)) || {};
+        m[String(l.stage)] = String(l.token);
+        linksOf.set(String(l.collab_id), m);
+      }
       return json({
         influencers: rows.map((r) => {
           const handle = String(r.instagram_handle || r.channel_handle || "").replace(/^@/, "");
@@ -73,6 +94,7 @@ export default async (req: Request) => {
             currentStage: String(r.current_stage_key || ""),
             uploaded: !!String(r.upload_url || "").trim(),
             selfManaged: r.self_managed === true,
+            links: linksOf.get(String(r.id)) || {},
             addedAt: r.created_at,
           };
         }),
@@ -81,6 +103,22 @@ export default async (req: Request) => {
 
     if (req.method === "POST") {
       const body = (await req.json().catch(() => ({}))) as any;
+
+      if (body?.action === "rotate_link") {
+        const collabId = String(body?.collabId || "");
+        const stage = String(body?.stage || "");
+        if (!collabId || !isLinkStage(stage)) return json({ error: "다시 만들 링크를 골라 주세요." }, 400);
+        const rows = (await db.sql`
+          SELECT id, campaign_id, self_managed FROM campaign_collabs WHERE id = ${collabId} LIMIT 1
+        `) as any[];
+        if (!rows[0]?.campaign_id) return json({ error: "협업을 찾을 수 없어요." }, 404);
+        const owned = await loadOwnedCampaign(req, db, String(rows[0].campaign_id));
+        if ("error" in owned) return owned.error;
+        if (rows[0].self_managed !== true) return json({ error: "직접 추가한 인플루언서만 링크를 만들 수 있어요." }, 403);
+        const token = await rotateStageLink(db, collabId, String(rows[0].campaign_id), stage, owned.auth.username);
+        return json({ success: true, stage, token });
+      }
+
       const campaignId = String(body?.campaignId || "");
       if (!campaignId) return json({ error: "캠페인을 골라 주세요." }, 400);
       const handle = instagramHandleFrom(body?.profileUrl);
@@ -121,6 +159,8 @@ export default async (req: Request) => {
           WHERE id = ${existing[0].id}
         `;
         await db.sql`UPDATE collab_terms SET fee = ${fee}, updated_at = NOW() WHERE collab_id = ${existing[0].id}`;
+        await prepareSelfManagedStages(db, String(existing[0].id), campaign.product_provide);
+        await ensureStageLinks(db, String(existing[0].id), campaignId, auth.username);
         return json({ success: true, collabId: existing[0].id, handle, member: !isExternalCreator(creatorUsername) });
       }
 
@@ -160,6 +200,8 @@ export default async (req: Request) => {
             manager_username = '', updated_at = NOW()
         WHERE id = ${collab.id}
       `;
+      await prepareSelfManagedStages(db, collab.id, campaign.product_provide);
+      await ensureStageLinks(db, collab.id, campaignId, auth.username);
       await logCollabEvent(db, {
         collabId: collab.id,
         type: "influencer_added",
