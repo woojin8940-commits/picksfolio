@@ -78,6 +78,7 @@ export interface CampaignBriefDraft {
   video_concept?: string;
   guideline_url?: string;
   guideline_note?: string;
+  guideline_files?: unknown;
   second_use_fee?: number | string;
   second_use_note?: string;
   upload_from?: string;
@@ -248,6 +249,27 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         : '';
   const [thumbnailPreview, setThumbnailPreview] = useState(editing?.thumbnail_url || '');
   const [uploadingImage, setUploadingImage] = useState(false);
+  // 콘텐츠 가이드 파일 — 만들 때 올려 두면 진행 화면과 모든 단계 링크에 바로 보인다(선택).
+  const [guideFiles, setGuideFiles] = useState<{ url: string; name: string; mimeType?: string; uploadedAt?: string }[]>(() => {
+    let v: unknown = editing?.guideline_files;
+    if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = []; } }
+    return Array.isArray(v) ? (v as any[]).filter(f => f && typeof f.url === 'string') : [];
+  });
+  const [guideUploading, setGuideUploading] = useState(false);
+  const guideInputRef = useRef<HTMLInputElement>(null);
+  const addGuideFiles = async (picked: FileList | null) => {
+    if (!picked || picked.length === 0) return;
+    setGuideUploading(true);
+    const added: typeof guideFiles = [];
+    for (const file of Array.from(picked)) {
+      const res = await apiService.uploadAttachment(businessUsername, file, undefined, 'guideline');
+      if (res.url) added.push({ url: res.url, name: file.name, mimeType: file.type || '', uploadedAt: new Date().toISOString() });
+      else onNotify(res.error || `${file.name} 업로드에 실패했어요.`, 'error');
+    }
+    if (added.length) setGuideFiles(prev => [...prev, ...added].slice(0, 20));
+    setGuideUploading(false);
+    if (guideInputRef.current) guideInputRef.current.value = '';
+  };
   const [cropperSrc, setCropperSrc] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -500,6 +522,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       { label: '브랜드명', done: !!form.brand_name.trim(), required: true },
       { label: '제품명', done: !!form.product_name.trim(), required: true },
       { label: '제품 대표 이미지', done: !!form.thumbnail_url, required: false },
+      { label: '콘텐츠 가이드', done: guideFiles.length > 0, required: false },
       { label: '제품 카테고리', done: !!form.category, required: true },
       { label: '제품 URL', done: !!form.product_url.trim(), required: !CAMPAIGN_TOOL_MODE },
       // 도구 모드에는 인플루언서가 지원하며 읽는 소개 · 제공 방식이 필요 없다(가이드로 전달한다).
@@ -555,7 +578,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
   }), [
     form, mode, picksInfluencer, isGroupBuy, hasRecruitPeriod, hasUploadSchedule, conceptLabel,
     applyHeadcount, commissionRate, productPrice, salePrice, badSalePrice,
-    badCommission, budgetKrw, headcount,
+    badCommission, budgetKrw, headcount, guideFiles,
   ]);
 
   /** 그 단계에서 반드시 있어야 하는 것. 없으면 다음으로 넘기지 않는다. */
@@ -666,6 +689,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         description: form.description,
         brand_name: form.brand_name,
         thumbnail_url: form.thumbnail_url,
+        guideline_files: guideFiles,
         category: form.category,
         // 제품 협찬형은 지급할 광고비가 없다 — 보상 유형을 '제품 제공'으로 남기고
         // 금액은 비워 둔다. 0 을 넣으면 인플루언서 화면에 보상이 "0원"으로 크게 찍힌다.
@@ -800,7 +824,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
     product: CAMPAIGN_TOOL_MODE
       ? {
           title: '무엇을 적으면 되나요?',
-          body: '캠페인을 구분할 브랜드명 · 제품명 · 카테고리만 적으면 돼요. 촬영 방향이나 필수 문구는 캠페인을 만든 뒤 콘텐츠 가이드로 올리면 모든 단계 링크에 함께 보여요.',
+          body: '캠페인을 구분할 브랜드명 · 제품명 · 카테고리만 적으면 돼요. 촬영 방향이나 필수 문구는 콘텐츠 가이드 파일로 올려 두면 진행 화면과 모든 단계 링크에 함께 보여요.',
         }
       : {
           title: '제품 소개는 왜 필요할까요?',
@@ -957,6 +981,52 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     <p className="text-[11px] text-slate-400 font-medium mt-1.5">JPG · PNG · 5MB 이하</p>
                   </div>
                   <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                </div>
+              </div>
+
+              <div>
+                <label className={LABEL}>콘텐츠 가이드</label>
+                <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-4">
+                  {guideFiles.length > 0 && (
+                    <ul className="space-y-1.5 mb-3">
+                      {guideFiles.map((f, i) => (
+                        <li key={`${f.url}-${i}`} className="flex items-center gap-2 rounded-xl bg-white border border-slate-100 px-3 py-2">
+                          <span className="text-[10px] font-black text-slate-400 flex-shrink-0">
+                            {/pdf/i.test(f.mimeType || f.name) ? 'PDF' : '이미지'}
+                          </span>
+                          <a href={f.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 text-xs font-bold text-slate-700 truncate hover:underline">
+                            {f.name}
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setGuideFiles(prev => prev.filter((_, j) => j !== i))}
+                            className="text-[11px] font-black text-slate-400 hover:text-red-500 flex-shrink-0"
+                          >
+                            삭제
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => guideInputRef.current?.click()}
+                      disabled={guideUploading}
+                      className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-black disabled:opacity-50 flex-shrink-0"
+                    >
+                      {guideUploading ? '올리는 중...' : guideFiles.length ? '파일 더 올리기' : '가이드 파일 올리기'}
+                    </button>
+                    <p className="text-[11px] text-slate-400 font-medium">PDF · 이미지 · 선택 사항이에요. 나중에 진행사항에서 올려도 돼요.</p>
+                  </div>
+                  <input
+                    ref={guideInputRef}
+                    type="file"
+                    accept="application/pdf,image/*"
+                    multiple
+                    onChange={e => void addGuideFiles(e.target.files)}
+                    className="hidden"
+                  />
                 </div>
               </div>
 

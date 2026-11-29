@@ -2852,4 +2852,8 @@ export const platformTextPatternsJa = [
     "source": "^(.+?) 링크를 복사했어요\\.$",
     "replacement": "$1リンクをコピーしました。"
   },
+  {
+    "source": "^(.+?) 업로드에 실패했어요\\.$",
+    "replacement": "$1のアップロードに失敗しました。"
+  },
 ] as const;

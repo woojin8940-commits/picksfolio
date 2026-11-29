@@ -2836,4 +2836,8 @@ export const platformTextPatterns = [
     "source": "^(.+?) 링크를 복사했어요\\.$",
     "replacement": "Copied the $1 link."
   },
+  {
+    "source": "^(.+?) 업로드에 실패했어요\\.$",
+    "replacement": "Failed to upload $1."
+  },
 ] as const;
