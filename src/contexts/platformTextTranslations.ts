@@ -7807,4 +7807,6 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "단계별 링크": "Stage links",
   "직접 추가한 인플루언서만 삭제할 수 있어요.": "You can only delete influencers you added yourself.",
   "진행 정보를 불러오지 못했어요. 다시 시도해 주세요.": "Couldn't load progress details. Please try again.",
+  "단계마다 입력 링크를 복사해 인플루언서 · 고객사에게 보내 주세요. 링크에서 입력한 내용은 여기에 바로 쌓여요.": "Copy each stage's input link and send it to the influencer or client. Anything entered through the link shows up here right away.",
+  "인플루언서 · 고객사에게 보내면 가입 없이 이 단계를 입력하고 확인할 수 있어요.": "Send it to the influencer or client — they can fill in and review this step without signing up.",
 };

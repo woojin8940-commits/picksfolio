@@ -2844,4 +2844,12 @@ export const platformTextPatternsJa = [
     "source": "^@(.+?) 님을 삭제했어요\\.$",
     "replacement": "@$1 さんを削除しました。"
   },
+  {
+    "source": "^(.+?) 입력 링크$",
+    "replacement": "$1 入力リンク"
+  },
+  {
+    "source": "^(.+?) 링크를 복사했어요\\.$",
+    "replacement": "$1リンクをコピーしました。"
+  },
 ] as const;

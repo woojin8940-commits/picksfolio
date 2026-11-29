@@ -1142,7 +1142,9 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                 <p className="text-xs text-slate-400 font-bold px-1">
                   {isManager
                     ? '조건 · 일정 · 정산은 담당자가 정리합니다. 브랜드 의견은 단계별 피드백으로 들어옵니다.'
-                    : '기획안 · 영상 피드백은 인플루언서에게 바로 전달됩니다. 조건 · 일정 · 정산 문의는 담당자에게 남겨 주세요.'}
+                    : openedCollab?.selfManaged
+                      ? '단계마다 입력 링크를 복사해 인플루언서 · 고객사에게 보내 주세요. 링크에서 입력한 내용은 여기에 바로 쌓여요.'
+                      : '기획안 · 영상 피드백은 인플루언서에게 바로 전달됩니다. 조건 · 일정 · 정산 문의는 담당자에게 남겨 주세요.'}
                 </p>
               </div>
             )}
