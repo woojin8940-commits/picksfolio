@@ -41,6 +41,7 @@ export default async () => {
              MAX(COALESCE(cc.upload_confirmed_at, cc.updated_at)) AS last_upload,
              COUNT(*) AS posts
       FROM campaign_collabs cc
+      JOIN campaigns c ON c.id = cc.campaign_id AND c.brand_history_hidden_at IS NULL
       WHERE COALESCE(cc.upload_url, '') <> ''
         AND cc.cancelled_at IS NULL
         AND cc.status <> 'cancelled'

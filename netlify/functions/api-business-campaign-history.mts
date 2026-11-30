@@ -1,4 +1,5 @@
 import { getDatabase } from "@picks/netlify-database";
+import { getStore } from "@netlify/blobs";
 import type { Config, Context } from "@netlify/functions";
 import { requireAccountOwner } from "./_shared/user-auth.mts";
 import { collectCollabMetrics } from "./_shared/post-metrics.mts";
@@ -529,10 +530,25 @@ export default async (req: Request, context: Context) => {
         if (!ownsCampaign(auth, c.owner_member)) {
           return Response.json({ error: "담당한 캠페인만 이력에서 삭제할 수 있어요." }, { status: 403 });
         }
+        /*
+         * 성과 데이터는 실제로 지운다(브랜드 요청) — 게시물별 수치 · 날짜별 기록 · 복사해 둔 게시물 사진.
+         * 캠페인 · 진행 · 정산 기록은 거래 기록이라 남기고 이력 목록에서만 내린다. 되돌릴 수 없다.
+         * 숨긴 캠페인은 매일 아침 수집에서도 빠진다(scheduled-post-metrics).
+         */
+        const thumbs = (await db.sql`
+          SELECT thumbnail_url FROM collab_post_metrics WHERE campaign_id = ${campaignId}
+        `) as any[];
         await db.sql`
           UPDATE campaigns SET brand_history_hidden_at = COALESCE(brand_history_hidden_at, NOW())
           WHERE id = ${campaignId}
         `;
+        await db.sql`DELETE FROM collab_post_metric_snapshots WHERE campaign_id = ${campaignId}`;
+        await db.sql`DELETE FROM collab_post_metrics WHERE campaign_id = ${campaignId}`;
+        const store = getStore("images");
+        for (const t of thumbs) {
+          const key = String(t?.thumbnail_url || "").replace(/^\/api\/images\//, "");
+          if (key.startsWith("collab-post/")) await store.delete(key).catch(() => undefined);
+        }
         return Response.json({ ok: true });
       } catch (err: any) {
         console.error("[business-campaign-history] 캠페인 이력 삭제 실패:", err?.message || err);
