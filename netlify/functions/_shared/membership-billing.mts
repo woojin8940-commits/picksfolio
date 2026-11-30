@@ -28,9 +28,9 @@
 // AI 협업 · 커머스 · 프로도 예전 구독 기록을 읽기 위해서만 남는다.
 //
 // 2026-12 개편: 브랜드가 직접 운영하는 캠페인 도구에 맞춰 세 등급으로 바꿨다(엔터프라이즈는 문의).
-//   · 'brand_starter'  = 스타터(월 29,000원)  — 월 인플루언서 15명 · 팀원 1명
-//   · 'brand_standard' = 스탠다드(월 49,000원) — 월 인플루언서 30명 · 팀원 3명 · 성과 집계 · Meta 부스팅
-//   · 'brand_pro'      = 프로(월 99,000원)    — 월 인플루언서 70명 · 팀원 5명 · 성과 집계 · Meta 부스팅
+//   · 'brand_starter'  = 스타터(월 49,000원)  — 월 인플루언서 15명 · 팀원 1명
+//   · 'brand_standard' = 스탠다드(월 89,000원) — 월 인플루언서 30명 · 팀원 3명 · 성과 집계 · Meta 부스팅
+//   · 'brand_pro'      = 프로(월 179,000원)   — 월 인플루언서 70명 · 팀원 5명 · 성과 집계 · Meta 부스팅
 // 캠페인 등록 수는 제한하지 않는다(2026-12).
 // 라이트(brand_campaign) · 그로스(brand_growth)는 새로 판매하지 않는다. 예전 구독자는 그대로 갱신된다.
 export type MembershipTier =
@@ -54,9 +54,9 @@ export const isBrandPlanTier = (tier: unknown): tier is BrandPlanTier =>
 /** 등급별 월 이용료(관리자 계정 1개 포함)와 직원 좌석 1석 금액. 부가세 포함. */
 export const BRAND_CAMPAIGN_BASE_KRW = 179000
 export const BRAND_GROWTH_BASE_KRW = 399000
-export const BRAND_STARTER_KRW = 29000
-export const BRAND_STANDARD_KRW = 49000
-export const BRAND_PRO_KRW = 99000
+export const BRAND_STARTER_KRW = 49000
+export const BRAND_STANDARD_KRW = 89000
+export const BRAND_PRO_KRW = 179000
 export const BRAND_PLAN_PRICE_KRW: Record<BrandPlanTier, number> = {
   brand_campaign: BRAND_CAMPAIGN_BASE_KRW,
   brand_growth: BRAND_GROWTH_BASE_KRW,

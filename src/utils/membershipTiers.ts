@@ -4,8 +4,8 @@
  * 서버(netlify/functions/_shared/membership-billing.mts)의 티어·가격·라벨과 반드시 같은
  * 값을 유지한다.
  *
- * 지금 판매하는 플랜은 브랜드 계정 전용 세 등급이다(2026-12) — 스타터(29,000 · 월 인플루언서 15명 ·
- * 팀원 1명), 스탠다드(49,000 · 30명 · 팀원 3명 · 성과 집계 · Meta 부스팅), 프로(99,000 · 70명 · 팀원 5명).
+ * 지금 판매하는 플랜은 브랜드 계정 전용 세 등급이다(2026-12) — 스타터(49,000 · 월 인플루언서 15명 ·
+ * 팀원 1명), 스탠다드(89,000 · 30명 · 팀원 3명 · 성과 집계 · Meta 부스팅), 프로(179,000 · 70명 · 팀원 5명).
  * 캠페인 등록 수는 제한하지 않는다. 엔터프라이즈는 별도 문의. 라이트 · 그로스는 예전 구독자 갱신용.
  * 관리자 계정 1개 · 리스트업 · 이력/성과 · 자동 디엠이 포함되고, 직원 좌석은 1석당
  * 49,000원으로 결제한 만큼 늘린다. 자동 디엠 플랜(5,900)은 판매를 종료했다(예전 구독자는 다음 결제일까지 이용).
@@ -46,9 +46,9 @@ export const BRAND_CAMPAIGN_PRICE = 179000;
 /** 브랜드 그로스 멤버십 월 이용료. */
 export const BRAND_GROWTH_PRICE = 399000;
 /** 2026-12 등급 월 이용료(부가세 포함). 서버 BRAND_PLAN_PRICE_KRW 와 같다. */
-export const BRAND_STARTER_PRICE = 29000;
-export const BRAND_STANDARD_PRICE = 49000;
-export const BRAND_PRO_PRICE = 99000;
+export const BRAND_STARTER_PRICE = 49000;
+export const BRAND_STANDARD_PRICE = 89000;
+export const BRAND_PRO_PRICE = 179000;
 export const BRAND_PLAN_PRICE: Record<BrandPlanTier, number> = {
   brand_campaign: BRAND_CAMPAIGN_PRICE,
   brand_growth: BRAND_GROWTH_PRICE,
