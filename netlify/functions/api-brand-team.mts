@@ -4,7 +4,6 @@ import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { checkRateLimit, clientIp } from "./_shared/rate-limit.mts";
 import { checkUsernameRules } from "./_shared/username-rules.mts";
 import { usernameHasBlobLeftovers } from "./_shared/username-leftovers.mts";
-import { redactSellerRecord } from "./_shared/seller-record.mts";
 import { isBrandPlanTier } from "./_shared/membership-billing.mts";
 import {
   hasActiveBrandPlan,
@@ -12,7 +11,6 @@ import {
   inviteSeatCapacity,
   paidExtraSeats,
   staffSeatCapacity,
-  purchaseSeats,
   readSeatRecord,
   scheduleSeatCount,
   seatPlanSummary,
@@ -39,7 +37,7 @@ import {
  *   · revoke_invite   초대 취소 → 좌석이 다시 빈다 (관리자)
  *   · set_admin       직원을 관리자로 바꾸기 · 다시 직원으로 (관리자)
  *   · remove_member   퇴사한 직원 삭제 → 좌석이 다시 빈다, 맡던 캠페인은 관리자에게, 계정은 삭제 (관리자)
- *   · add_seats       직원 좌석 추가 결제(남은 기간 일할) (관리자)
+ *   · add_seats       (판매 종료 2026-12) 거절 안내만 한다 — 팀원은 등급 포함 좌석만큼
  *   · schedule_seats  다음 결제일부터 좌석 줄이기 · 예약 취소 (관리자)
  *   · invite_info     초대 링크 확인 (로그인 없이)
  *   · join            초대 링크로 직원 계정 만들기 (로그인 없이)
@@ -333,23 +331,9 @@ export default async (req: Request) => {
     }
 
     if (action === "add_seats") {
-      if (!isOwner) return ownerOnly();
-      const limited = await checkRateLimit({
-        bucket: "brand-seat-purchase",
-        key: company,
-        limit: 10,
-        windowSeconds: 3600,
-        message: "좌석 결제를 너무 많이 시도했습니다. 잠시 후 다시 시도해 주세요.",
-      });
-      if (!limited.ok) return limited.response;
-      const result = await purchaseSeats(company, Number(body?.count));
-      if (!result.ok) return fail(result.status, result.error);
-      return Response.json({
-        success: true,
-        chargedKrw: result.chargedKrw,
-        record: redactSellerRecord(result.record),
-        ...(await overview(company)),
-      });
+      // 좌석 추가 판매는 종료했다(2026-12). 팀원은 등급에 포함된 좌석만큼 쓴다 — 더 필요하면 등급을 올린다.
+      // 예전에 결제한 좌석은 그대로 쓰고, 줄이기(set_seats)는 계속 받는다.
+      return fail(400, "팀원 좌석 추가 판매는 종료됐어요. 팀원이 더 필요하면 멤버십 등급을 올려 주세요.");
     }
 
     if (action === "schedule_seats") {
