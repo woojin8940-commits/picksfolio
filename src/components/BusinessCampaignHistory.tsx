@@ -611,13 +611,16 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
 
   // 판매가 끝난(판매 중지 · 종료 · 삭제) 어필리에이트 상품을 이력에서 내린다. 주문 · 정산 기록은 그대로 남는다.
   const removeFromHistory = async (c: HistoryCampaign) => {
-    if (!window.confirm(`'${c.title || '이 상품'}'을(를) 어필리에이트 이력에서 삭제할까요?\n주문 · 정산 기록은 그대로 남습니다.`)) return;
+    const ok = affiliate
+      ? window.confirm(`'${c.title || '이 상품'}'을(를) 어필리에이트 이력에서 삭제할까요?\n주문 · 정산 기록은 그대로 남습니다.`)
+      : window.confirm(`'${c.title || '이 캠페인'}'을(를) 캠페인 이력에서 삭제할까요?\n캠페인과 진행 · 정산 기록은 그대로 남고, 이력 목록에서만 사라집니다.`);
+    if (!ok) return;
     setRemovingId(c.id);
     try {
       const res = await fetch(`/api/business/campaign-history/${encodeURIComponent(cleanUsername)}`, {
         method: 'POST',
         headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'hide_affiliate', productId: c.id }),
+        body: JSON.stringify(affiliate ? { action: 'hide_affiliate', productId: c.id } : { action: 'hide_campaign', campaignId: c.id }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -1111,6 +1114,18 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                           disabled={removingId === c.id}
                           onClick={() => removeFromHistory(c)}
                           className="h-8 px-3 rounded-lg border border-red-200 text-[11px] font-black text-red-500 hover:bg-red-50 disabled:opacity-50 flex-shrink-0"
+                        >
+                          {removingId === c.id ? '삭제 중…' : '이력에서 삭제'}
+                        </button>
+                      </div>
+                    )}
+                    {!affiliate && (
+                      <div className="flex justify-end mb-2">
+                        <button
+                          type="button"
+                          disabled={removingId === c.id}
+                          onClick={() => removeFromHistory(c)}
+                          className="h-7 px-2.5 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-400 hover:border-red-200 hover:text-red-500 disabled:opacity-50"
                         >
                           {removingId === c.id ? '삭제 중…' : '이력에서 삭제'}
                         </button>
