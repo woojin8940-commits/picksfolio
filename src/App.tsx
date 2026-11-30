@@ -151,7 +151,7 @@ const SLASH_ALIASES: Record<string, View> = {
  */
 const RESERVED_PATHS = new Set([
   'settings', 'checkout', 'success', 'fail', 'profile', 'business',
-  'api', 'assets', 'toss', 'portone', 'shop', 'my', 'index.html', 'favicon.ico',
+  'api', 'assets', 'toss', 'portone', 'shop', 'my', 'index.html', 'favicon.ico', 'pay', 'w',
 ]);
 
 function initialPublicProfileUsername(): string {

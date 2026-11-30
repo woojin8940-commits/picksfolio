@@ -50,6 +50,8 @@ const AffiliateShopPage = lazyWithRetry(() => import('./components/affiliateStor
 const BuyerMyPage = lazyWithRetry(() => import('./components/affiliateStore/BuyerMyPage'));
 // 단계별 입력 링크(/w/<토큰>). 가입 없이 진행 단계를 채우는 공개 화면이다.
 const CollabStageLinkPage = lazyWithRetry(() => import('./components/collab/CollabStageLinkPage'));
+// 정산 정보 링크(/pay/<토큰>). 가입 없이 정산 서류를 보내는 공개 화면이다.
+const CollabPayoutLinkPage = lazyWithRetry(() => import('./components/collab/CollabPayoutLinkPage'));
 
 const renderStandalone = (node: React.ReactNode) =>
   root.render(
@@ -67,6 +69,8 @@ const renderApp = () => {
   if (/^\/my(\/|$)/.test(path)) return renderStandalone(<BuyerMyPage />);
   const stageLinkToken = path.match(/^\/w\/([A-Za-z0-9_-]{20,64})\/?$/)?.[1];
   if (stageLinkToken) return renderStandalone(<CollabStageLinkPage token={stageLinkToken} />);
+  const payoutLinkToken = path.match(/^\/pay\/([A-Za-z0-9_-]{20,64})\/?$/)?.[1];
+  if (payoutLinkToken) return renderStandalone(<CollabPayoutLinkPage token={payoutLinkToken} />);
   return renderMain();
 };
 

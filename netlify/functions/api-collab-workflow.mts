@@ -1,3 +1,4 @@
+import { ensurePayoutLink, loadPayoutRow, payoutReveal, payoutSummary, purgePayoutDocs, readPayoutFile } from "./_shared/collab-payout.mts";
 import { linkActorName, linkActorUsername, linkRoleFor, resolveStageLink, skipShippingStage, type ResolvedLink } from "./_shared/collab-link.mts";
 import { getDatabase } from "@picks/netlify-database";
 import type { Config, Context } from "@netlify/functions";
@@ -1276,6 +1277,11 @@ export default async (req: Request, context: Context) => {
             `)
           : Promise.resolve([]);
       stageLinksP.catch(() => {});
+      // 정산 정보 링크(직접 운영 협업)와 받은 서류의 가린 요약 — 운영하는 브랜드 · 담당자에게만.
+      const payoutP: Promise<any | null> =
+        collab.self_managed === true && (role === "brand" || role === "manager")
+          ? loadPayoutRow(db, collabId).catch(() => null)
+          : Promise.resolve(null);
       const [stages, deliverables, feedbacks, events, termsRows, scheduleChanges, assets, shippingRows, settlementRows, brandSettlementRows, channelRows, siteRows, listupRows] = await Promise.all([
         loadStages(db, collabId),
         db.sql`SELECT * FROM collab_deliverables WHERE collab_id = ${collabId} ORDER BY created_at ASC` as PromiseLike<any[]>,
@@ -1435,7 +1441,12 @@ export default async (req: Request, context: Context) => {
           cancelReason: collab.cancel_reason || "",
           progress: progressOf(stages),
           /** 단계별 입력 링크 토큰 { shipping, plan, video, upload } — 직접 운영 협업 · 브랜드/담당자에게만. */
-          stageLinks: Object.fromEntries(((await stageLinksP) as any[]).map((l) => [String(l.stage), String(l.token)])),
+          stageLinks: Object.fromEntries(
+            ((await stageLinksP) as any[]).filter((l) => String(l.stage) !== "payout").map((l) => [String(l.stage), String(l.token)]),
+          ),
+          /** 정산 정보 링크 토큰(없으면 '') · 받은 서류 요약(가린 값). */
+          payoutLink: String(((await stageLinksP) as any[]).find((l) => String(l.stage) === "payout")?.token || ""),
+          payoutDocs: payoutSummary(await payoutP),
           createdAt: collab.created_at,
         },
         guideline,
@@ -1633,6 +1644,45 @@ export default async (req: Request, context: Context) => {
 
   try {
     switch (action) {
+      // 정산 정보 링크(직접 운영 협업) ------------------------------------
+      //
+      // 링크로 받은 서류는 운영하는 쪽(브랜드 · 담당자)만 연다. 주민등록번호 · 계좌번호 원문과
+      // 서류 파일은 요청할 때만 복호화해 보내고, 로그에는 남기지 않는다.
+      case "payout_link": {
+        if (!runsCollab || collab.self_managed !== true) return jsonError("직접 운영하는 협업에서만 쓸 수 있어요.", 403);
+        const token = await ensurePayoutLink(db, collabId, String(collab.campaign_id || ""), caller.username, (body as any).rotate === true);
+        return Response.json({ success: true, token });
+      }
+      case "payout_docs_reveal": {
+        if (!runsCollab || collab.self_managed !== true) return jsonError("열람 권한이 없어요.", 403);
+        const row = await loadPayoutRow(db, collabId);
+        if (!row?.submitted_at) return jsonError("아직 받은 정산 정보가 없어요.", 404);
+        return Response.json({ success: true, ...payoutReveal(row) });
+      }
+      case "payout_doc_file": {
+        if (!runsCollab || collab.self_managed !== true) return jsonError("열람 권한이 없어요.", 403);
+        const which = String((body as any).which || "");
+        if (which !== "doc" && which !== "bankbook") return jsonError("파일을 찾을 수 없어요.", 400);
+        const row = await loadPayoutRow(db, collabId);
+        const key = String(row?.[which === "doc" ? "doc_key" : "bankbook_key"] || "");
+        const bytes = key ? await readPayoutFile(key) : null;
+        if (!bytes) return jsonError("파일을 찾을 수 없어요.", 404);
+        return Response.json(
+          {
+            success: true,
+            type: String(row[which === "doc" ? "doc_type" : "bankbook_type"] || "application/octet-stream"),
+            name: String(row[which === "doc" ? "doc_name" : "bankbook_name"] || ""),
+            data: Buffer.from(bytes).toString("base64"),
+          },
+          { headers: { "Cache-Control": "no-store" } },
+        );
+      }
+      case "payout_docs_delete": {
+        if (!runsCollab || collab.self_managed !== true) return jsonError("삭제 권한이 없어요.", 403);
+        await purgePayoutDocs(db, collabId);
+        await logCollabEvent(db, { collabId, type: "payout_docs_deleted", ...actor, stageKey: "settlement", summary: "정산 정보 삭제" });
+        return Response.json({ success: true });
+      }
       case "add_asset": {
         const kind = String((body as any).kind || "other");
         const allowed = role === "brand" ? ["guide", "other"] : role === "influencer" ? ["plan", "video", "other"] : ["guide", "plan", "video", "other"];

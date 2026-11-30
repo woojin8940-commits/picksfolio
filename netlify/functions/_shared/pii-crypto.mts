@@ -70,3 +70,27 @@ export const maskRrn = (digits13: string) => `${digits13.slice(0, 6)}-${digits13
 export const formatRrn = (digits13: string) => `${digits13.slice(0, 6)}-${digits13.slice(6)}`;
 /** 계좌번호 화면 표시: 뒤 4자리만. */
 export const maskAccount = (last4: string) => (last4 ? `****${last4}` : "");
+
+/**
+ * 서류 사본(신분증 · 사업자등록증 · 통장 사본) 파일 암호화. 같은 키 · 같은 방식(AES-256-GCM).
+ * 형식: [iv 12바이트][tag 16바이트][암호문]. 평문 파일은 어디에도 남기지 않는다.
+ */
+export function encryptPiiBytes(plain: Uint8Array): Uint8Array {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key(), iv);
+  const enc = Buffer.concat([cipher.update(plain), cipher.final()]);
+  return new Uint8Array(Buffer.concat([iv, cipher.getAuthTag(), enc]));
+}
+
+export function decryptPiiBytes(stored: Uint8Array): Uint8Array {
+  const buf = Buffer.from(stored);
+  if (buf.length < 29) throw new PiiCryptoError("BAD_FORMAT");
+  try {
+    const decipher = createDecipheriv("aes-256-gcm", key(), buf.subarray(0, 12));
+    decipher.setAuthTag(buf.subarray(12, 28));
+    return new Uint8Array(Buffer.concat([decipher.update(buf.subarray(28)), decipher.final()]));
+  } catch (e) {
+    if (e instanceof PiiCryptoError) throw e;
+    throw new PiiCryptoError("DECRYPT_FAILED");
+  }
+}

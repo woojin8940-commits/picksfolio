@@ -2908,4 +2908,32 @@ export const platformTextPatterns = [
     "source": "^크리에이터 오디언스를 만들지 못해 없이 집행합니다\\. 인플루언서가 브랜드에 계정 단위 파트너십 권한을 줬는지 확인해 주세요\\. \\((.+)\\)$",
     "replacement": "Couldn't create the creator audience, so the ad runs without it. Check that the creator granted the brand account-level partnership permission. ($1)"
   },
+  {
+    "source": "^(.+) 링크를 복사했어요\\.$",
+    "replacement": "$1 link copied."
+  },
+  {
+    "source": "^(.+)를 복사했어요\\.$",
+    "replacement": "Copied $1."
+  },
+  {
+    "source": "^정산 정보를 (.+)에 전달했어요\\.$",
+    "replacement": "Payout info sent to $1."
+  },
+  {
+    "source": "^정산금 지급과 세금 신고에 필요한 정보예요\\. 입력한 내용은 암호화해 보관하고 (.+)만 확인할 수 있어요\\.$",
+    "replacement": "This information is needed for payout and tax filing. It's stored encrypted and only $1 can view it."
+  },
+  {
+    "source": "^정산금 지급과 세금 신고를 위해 위 정보를 (.+)에 제공하는 데 동의합니다\\. 정보는 관련 법령에 따른 보관 기간이 지나면 파기됩니다\\.$",
+    "replacement": "I agree to provide the above information to $1 for payout and tax filing. It will be destroyed after the retention period required by law."
+  },
+  {
+    "source": "^등록됨 · (.+)$",
+    "replacement": "Uploaded · $1"
+  },
+  {
+    "source": "^(.+) \\(변경할 때만 입력\\)$",
+    "replacement": "$1 (enter only to change)"
+  },
 ] as const;
