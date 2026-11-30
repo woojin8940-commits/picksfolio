@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { brandTeamService, type TeamOverview } from '../services/brandTeamService';
-import { BRAND_SEAT_PRICE } from '../utils/membershipTiers';
 import { isNativeApp } from '../utils/appEnv';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -19,18 +18,6 @@ const formatDate = (iso: string | null | undefined, language: string) => {
   });
 };
 
-/** 서버(brand-seats.proratedSeatAmount)와 같은 계산 — 화면 안내용 예상 금액. */
-const estimateProrated = (seats: number, nextBillingIso: string | null) => {
-  const full = BRAND_SEAT_PRICE * seats;
-  const next = nextBillingIso ? Date.parse(nextBillingIso) : NaN;
-  const now = Date.now();
-  if (!Number.isFinite(next) || next <= now) return full;
-  const startDate = new Date(next);
-  startDate.setUTCMonth(startDate.getUTCMonth() - 1);
-  const cycle = next - startDate.getTime();
-  if (cycle <= 0) return full;
-  return Math.max(100, Math.round((full * Math.min(1, (next - now) / cycle)) / 10) * 10);
-};
 
 const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembership }) => {
   const { language } = useLanguage();
@@ -39,7 +26,6 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [seatCount, setSeatCount] = useState(1);
   const [reduceTo, setReduceTo] = useState<number | null>(null);
   const [inviteLabel, setInviteLabel] = useState('');
   const [createdLink, setCreatedLink] = useState<string | null>(null);
@@ -100,15 +86,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
   // 결제 좌석은 (직원 + 대기 초대) 중 등급 포함 좌석을 뺀 만큼 아래로 줄일 수 없다.
   const minimumSeats = Math.max(0, data.members.length + data.invites.length - (seats.included || 0));
 
-  const purchase = async () => {
-    const estimate = estimateProrated(seatCount, plan.nextBillingDate);
-    const ok = window.confirm(
-      `직원 좌석 ${seatCount}석을 추가합니다.\n\n지금 결제: 약 ${won(estimate)} (다음 결제일까지 남은 기간만큼)\n다음 달부터: 월 ${won(plan.nextMonthlyKrw + BRAND_SEAT_PRICE * seatCount)}\n\n등록된 결제 수단으로 바로 결제됩니다. 진행할까요?`,
-    );
-    if (!ok) return;
-    await run(() => brandTeamService.addSeats(seatCount), `직원 좌석 ${seatCount}석을 추가했어요.`);
-    setSeatCount(1);
-  };
+
 
   const schedule = async (target: number) => {
     await run(
@@ -149,7 +127,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
       <header className="mb-8">
         <h2 className="text-xl md:text-3xl font-black text-slate-900">팀원 관리</h2>
         <p className="text-slate-500 mt-2 text-sm md:text-base leading-relaxed max-w-3xl">
-          직원 좌석을 늘리고, 빈 좌석마다 초대 링크를 보내 직원 계정을 추가하세요. 직원은 링크로 자기 아이디와 비밀번호를 만들어 회사 워크스페이스에 들어옵니다.
+빈 좌석마다 초대 링크를 보내 팀원 계정을 추가하세요. 팀원은 링크로 자기 아이디와 비밀번호를 만들어 회사 워크스페이스에 들어옵니다. 팀원 좌석은 멤버십 등급에 포함된 만큼 쓸 수 있어요(스타터 1석 · 스탠다드 3석 · 프로 5석).
         </p>
       </header>
 
@@ -164,9 +142,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
         <section className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 md:p-8 shadow-sm">
           <h3 className="text-lg font-black text-slate-900 mb-2">멤버십을 구독하면 직원 계정을 추가할 수 있어요</h3>
           <p className="text-sm text-slate-500 leading-relaxed mb-5">
-            {seats.included > 0
-              ? `멤버십에는 관리자 계정 1개가 들어 있고, 직원 좌석 ${seats.included}석은 무료로 제공됩니다. 그 이상은 1석당 월 ${won(BRAND_SEAT_PRICE)}으로 늘릴 수 있습니다.`
-              : `멤버십에는 관리자 계정 1개가 들어 있고, 직원 좌석은 1석당 월 ${won(BRAND_SEAT_PRICE)}으로 필요한 만큼 늘릴 수 있습니다.`}
+            멤버십에는 관리자 계정 1개와 팀원 좌석이 들어 있어요(스타터 1석 · 스탠다드 3석 · 프로 5석). 팀원이 더 필요하면 등급을 올려 주세요.
           </p>
           {isOwner && onOpenMembership && !native && (
             <button
@@ -183,9 +159,9 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
           {/* 좌석 현황 */}
           <section className="max-w-3xl grid grid-cols-3 gap-2 md:gap-4 mb-6">
             {[
-              { label: '전체 좌석', value: `${seats.total}석`, sub: seats.included > 0 ? `관리자 1 + 무료 ${seats.included} + 추가 ${seats.extra}` : `관리자 1 + 직원 ${seats.extra}` },
+              { label: '전체 좌석', value: `${seats.total}석`, sub: seats.extra > 0 ? `관리자 1 + 팀원 ${seats.included} + 예전 추가 ${seats.extra}` : `관리자 1 + 팀원 ${seats.included}` },
               { label: '사용 중', value: `${seats.used + 1}석`, sub: `직원 ${data.members.length} · 초대 ${data.invites.length}` },
-              { label: '빈 좌석', value: `${seats.available}석`, sub: seats.available > 0 ? '바로 초대할 수 있어요' : '좌석을 추가해 주세요' },
+              { label: '빈 좌석', value: `${seats.available}석`, sub: seats.available > 0 ? '바로 초대할 수 있어요' : '등급을 올리면 늘어나요' },
             ].map((card) => (
               <div key={card.label} className="bg-white rounded-2xl border border-slate-100 p-4 md:p-5 shadow-sm">
                 <p className="text-[12.5px] md:text-xs font-black text-slate-400">{card.label}</p>
@@ -216,54 +192,31 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
                     <span className="text-sm font-bold text-slate-500 ml-2">{formatDate(plan.nextBillingDate, language)}</span>
                   )}
                 </p>
-                <p className="text-xs text-slate-500 font-medium mt-1">
-                  {`멤버십 ${won(plan.baseMonthlyKrw)} + 직원 좌석 ${plan.scheduledSeats ?? plan.extraSeats}석 × ${won(plan.seatPriceKrw)}`}
-                </p>
+                {(plan.scheduledSeats ?? plan.extraSeats) > 0 && (
+                  <p className="text-xs text-slate-500 font-medium mt-1">
+                    {`멤버십 ${won(plan.baseMonthlyKrw)} + 예전에 추가한 좌석 ${plan.scheduledSeats ?? plan.extraSeats}석 × ${won(plan.seatPriceKrw)}`}
+                  </p>
+                )}
                 {plan.scheduledSeats !== null && (
                   <p className="text-xs font-bold text-amber-600 mt-1">
                     다음 결제일부터 직원 좌석이 {plan.extraSeats}석 → {plan.scheduledSeats}석으로 줄어들어요.
                   </p>
                 )}
-                {plan.cancelAtPeriodEnd && (
-                  <p className="text-xs font-bold text-amber-600 mt-1">해지 예약 중이라 좌석을 추가할 수 없어요.</p>
-                )}
+
               </div>
               )}
             </div>
 
             {isOwner && !native && plan.granted && (
               <p className="mt-5 pt-5 border-t border-slate-100 text-xs font-bold text-emerald-700">
-                픽스폴리오가 제공한 멤버십이라 좌석을 결제로 늘릴 수 없어요. 좌석이 더 필요하면 담당자에게 문의해 주세요.
+                픽스폴리오가 제공한 멤버십이에요. 좌석이 더 필요하면 담당자에게 문의해 주세요.
               </p>
             )}
-            {isOwner && !native && !plan.granted && (
-              <div className="mt-5 pt-5 border-t border-slate-100 grid md:grid-cols-2 gap-5">
+            {isOwner && !native && !plan.granted && plan.extraSeats > 0 && (
+              <div className="mt-5 pt-5 border-t border-slate-100 grid gap-5">
                 <div>
-                  <p className="text-sm font-black text-slate-800 mb-2">직원 좌석 추가</p>
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center border border-slate-200 rounded-xl overflow-hidden">
-                      <button type="button" className="w-10 h-10 font-black text-slate-600 hover:bg-slate-50 disabled:opacity-40" disabled={seatCount <= 1 || busy} onClick={() => setSeatCount((n) => Math.max(1, n - 1))}>−</button>
-                      <span className="w-10 text-center font-black text-slate-900">{seatCount}</span>
-                      <button type="button" className="w-10 h-10 font-black text-slate-600 hover:bg-slate-50 disabled:opacity-40" disabled={seatCount >= 50 || busy} onClick={() => setSeatCount((n) => Math.min(50, n + 1))}>+</button>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={purchase}
-                      disabled={busy || plan.cancelAtPeriodEnd || plan.chargePending}
-                      className="flex-1 h-10 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition-all"
-                    >
-                      {seatCount}석 추가 결제
-                    </button>
-                  </div>
-                  <p className="text-[12.5px] text-slate-500 font-medium mt-2 leading-relaxed">
-                    지금은 다음 결제일까지 남은 기간만큼 약 {won(estimateProrated(seatCount, plan.nextBillingDate))}이 결제되고, 다음 달부터 1석당 월 {won(BRAND_SEAT_PRICE)}이 함께 청구됩니다.
-                  </p>
-                  {plan.chargePending && (
-                    <p className="text-[12.5px] font-bold text-amber-600 mt-1">좌석 결제를 확인하는 중이에요. 잠시 후 새로고침해 주세요.</p>
-                  )}
-                </div>
-                <div>
-                  <p className="text-sm font-black text-slate-800 mb-2">직원 좌석 줄이기</p>
+                  <p className="text-sm font-black text-slate-800 mb-2">예전에 추가한 좌석 줄이기</p>
+                  <p className="text-[12.5px] text-slate-500 font-medium mb-2">좌석 추가 판매는 종료됐어요. 예전에 결제한 좌석은 그대로 쓰거나 줄일 수 있어요.</p>
                   {plan.extraSeats === 0 ? (
                     <p className="text-xs text-slate-500 font-medium">줄일 직원 좌석이 없어요.</p>
                   ) : (
@@ -298,9 +251,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
                 </div>
               </div>
             )}
-            {isOwner && native && (
-              <p className="mt-4 text-xs text-slate-500 font-medium">좌석 결제는 PICKS Folio 웹사이트에서 할 수 있어요.</p>
-            )}
+
           </section>
 
           {/* 초대 */}
@@ -330,7 +281,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
                   </button>
                 </div>
               ) : (
-                <p className="text-sm text-slate-500 font-medium">빈 좌석이 없어요. {isOwner ? '좌석을 추가하거나 ' : ''}직원 · 초대를 정리하면 다시 초대할 수 있어요.</p>
+                <p className="text-sm text-slate-500 font-medium">빈 좌석이 없어요. {isOwner ? '등급을 올리거나 ' : ''}팀원 · 초대를 정리하면 다시 초대할 수 있어요.</p>
               )}
 
               {createdLink && (
@@ -439,7 +390,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
 
       <section className="max-w-3xl mt-6">
         <ul className="list-disc pl-5 space-y-1.5 text-xs text-slate-500 marker:text-slate-400">
-          <li>회사 대표 계정 = 회사 아이디로 로그인한 계정이에요. 멤버십 결제와 좌석 결제는 대표 계정만 할 수 있어요.</li>
+          <li>회사 대표 계정 = 회사 아이디로 로그인한 계정이에요. 멤버십 결제와 등급 변경은 대표 계정만 할 수 있어요.</li>
           <li>대표 계정은 직원을 관리자로 바꿀 수 있어요. 관리자는 직원 초대 · 계정 삭제 · 관리자 변경을 함께 할 수 있어요.</li>
           <li>초대 링크로 가입할 때 직원이 부서와 이름을 적어요. 직원 목록에 함께 보여 누가 누구인지 알아보기 쉬워요.</li>
           <li>캠페인 메뉴에는 각자 맡은 캠페인만 보여요. 진행이 확정된 인플루언서의 연락처도 그 캠페인 담당자에게만 보입니다.</li>

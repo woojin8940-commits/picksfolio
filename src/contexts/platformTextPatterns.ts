@@ -3012,4 +3012,12 @@ export const platformTextPatterns = [
     "source": "^지금 이용 중인 (.+) 멤버십은 판매가 끝난 등급이에요\\. 그대로 이용하셔도 되고, 아래 새 등급으로 바꿀 수도 있어요\\.$",
     "replacement": "Your current $1 plan is no longer sold. You can keep using it or switch to a new plan below."
   },
+  {
+    "source": "^관리자 1 \\+ 팀원 (\\d+)$",
+    "replacement": "Admin 1 + members $1"
+  },
+  {
+    "source": "^관리자 1 \\+ 팀원 (\\d+) \\+ 예전 추가 (\\d+)$",
+    "replacement": "Admin 1 + members $1 + legacy $2"
+  },
 ] as const;

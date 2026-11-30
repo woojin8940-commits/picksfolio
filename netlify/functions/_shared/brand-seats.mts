@@ -408,7 +408,7 @@ export const scheduleBrandPlan = async (company: string, toTier: BrandPlanTier, 
     return {
       ok: false,
       status: 409,
-      error: "내리려는 등급에 포함된 팀원 좌석보다 지금 쓰는 좌석이 많아요. 팀원 좌석을 추가 결제하거나 팀원 · 초대를 정리한 뒤 내려 주세요.",
+      error: "내리려는 등급에 포함된 팀원 좌석보다 지금 쓰는 좌석이 많아요. 팀원 계정이나 대기 중인 초대를 정리한 뒤 내려 주세요.",
     };
   }
   return { ok: true, record: saved };
