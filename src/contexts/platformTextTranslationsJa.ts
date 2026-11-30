@@ -6486,4 +6486,5 @@ export const platformTextTranslationsJa: Readonly<Record<string, string>> = {
   "전달 중...": "送信中...",
   "수정 요청 내용": "修正依頼の内容",
   "재제출 기한": "再提出期限",
+  "업로드 정보": "アップロード情報",
 };
