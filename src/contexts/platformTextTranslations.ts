@@ -8103,4 +8103,13 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "등급별": "By tier",
   "등급별 인원을 한 명 이상 정해 주세요.": "Set at least one creator in a tier.",
   "예: 20대 여성 팔로워가 많은 계정, 참고 계정 @example": "e.g. accounts with many female followers in their 20s, reference @example",
+  "픽스폴리오 담당자가 캠페인 조건에 맞는 인플루언서를 찾아 리스트업해 드려요.": "A PICKSFOLIO manager will find and list influencers that fit your campaign.",
+  "추가 요청하기": "Request more",
+  "✨ 인플루언서 리스트업 요청": "✨ Request influencer listup",
+  "예산과 등급별 인원을 알려 주시면 픽스폴리오 담당자가 캠페인에 맞는 인플루언서를 찾아 드려요.": "Tell us your budget and creators per tier, and a PICKSFOLIO manager will find influencers for your campaign.",
+  "💰 총 예산": "💰 Total budget",
+  "만 원": "×10K KRW",
+  "예: 500": "e.g. 500",
+  "👥 등급별 인원": "👥 Creators by tier",
+  "리스트업 요청을 보냈어요. 픽스폴리오 담당자가 확인 후 연락드릴게요.": "Listup request sent. A PICKSFOLIO manager will review it and get in touch.",
 };

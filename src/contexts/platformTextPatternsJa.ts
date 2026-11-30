@@ -2976,4 +2976,12 @@ export const platformTextPatternsJa = [
     "source": "^(.+) (줄이기|늘리기)$",
     "replacement": "$1 $2"
   },
+  {
+    "source": "^1인 평균 약 (.+)$",
+    "replacement": "1人平均 約$1"
+  },
+  {
+    "source": "^총 (\\d+)명 · (.+)$",
+    "replacement": "計$1名・$2"
+  },
 ] as const;
