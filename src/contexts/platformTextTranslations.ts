@@ -7894,4 +7894,6 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "최근 등록순": "Newest first",
   "업로드 일정 빠른 순": "Upload date: earliest",
   "업로드 일정 늦은 순": "Upload date: latest",
+  "Meta 광고현황": "Meta ads",
+  "광고에 쓸 금액과 광고가 게재될 기간을 정합니다. 판매 목표는 하루 예산을 목표 구매 단가의 5배 이상으로 잡아야 학습이 빨리 끝나요(광고 세트당 주 50건 전환이 기준).": "Set how much to spend and how long the ad runs. For sales, a daily budget of at least 5× your target cost per purchase helps the ad exit learning faster (about 50 conversions per ad set per week).",
 };
