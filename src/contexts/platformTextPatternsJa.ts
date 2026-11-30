@@ -2984,4 +2984,20 @@ export const platformTextPatternsJa = [
     "source": "^총 (\\d+)명 · (.+)$",
     "replacement": "計$1名・$2"
   },
+  {
+    "source": "^픽스폴리오 리스트업 (\\d+)명$",
+    "replacement": "PICKSFOLIOリストアップ $1名"
+  },
+  {
+    "source": "^선정 (\\d+)명 · 픽스폴리오 정산 예정$",
+    "replacement": "選定$1名・PICKSFOLIO精算予定"
+  },
+  {
+    "source": "^(.+) 님을 선정할까요\\? 선정하면 진행사항에 추가되고, 정산은 픽스폴리오가 한 번에 진행해요\\.$",
+    "replacement": "$1 さんを選定しますか?選定すると進行状況に追加され、精算はPICKSFOLIOがまとめて行います。"
+  },
+  {
+    "source": "^(.+) 님을 선정했어요\\. 진행사항에서 이어서 진행해 주세요\\.$",
+    "replacement": "$1 さんを選定しました。進行状況で続けてください。"
+  },
 ] as const;

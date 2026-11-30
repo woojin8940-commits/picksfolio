@@ -1,4 +1,5 @@
 import { getDatabase } from "@picks/netlify-database";
+import { CAMPAIGN_TOOL_MODE } from "./_shared/campaign-tool-mode.mts";
 import type { Config } from "@netlify/functions";
 import { requireManager } from "./_shared/manager-auth.mts";
 import { isManagerListupMode, normalizeRewardMode } from "./_shared/reward-mode.mts";
@@ -79,7 +80,8 @@ const shape = (row: any) => ({
   // 진행 방식과, 여기에 담당자 리스트업이 붙는지. 제품 협찬형은 지원자만 받으므로
   // 담당자 화면이 이 값으로 명단 관련 자리를 감춘다.
   rewardMode: normalizeRewardMode(row.reward_mode),
-  managerListup: isManagerListupMode(row.reward_mode),
+  // 도구 모드에서는 브랜드가 리스트업을 요청하면 방식과 무관하게 담당자가 명단을 올린다.
+  managerListup: CAMPAIGN_TOOL_MODE || isManagerListupMode(row.reward_mode),
   // 집행 예산. 담당자 화면의 인사이트 탭이 단가 설명에 쓴다(브랜드 화면과 같은 값이다).
   budgetKrw: Number(row.budget_krw || 0),
   approvedAt: row.admin_approved_at || null,

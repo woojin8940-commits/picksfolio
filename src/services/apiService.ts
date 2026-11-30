@@ -2827,6 +2827,7 @@ export const apiService = {
     id: string,
     action:
       | 'brand_decision'
+      | 'tool_select'
       | 'send_offer'
       | 'withdraw_offer'
       | 'start_collab'
