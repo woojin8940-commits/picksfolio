@@ -253,6 +253,22 @@ export interface MetaAdRecord {
   adName?: string;
   /** 표시 링크 — 버튼 옆에 보이는 주소(link_caption). 실제로 이동하는 주소는 linkUrl 이다. */
   displayLink?: string;
+
+  /**
+   * 기존 캠페인에 넣기. 있으면 새 캠페인을 만들지 않고 그 캠페인 아래에 광고 세트를 만든다.
+   * 캠페인 예산(CBO)이 걸린 캠페인이면 광고 세트에는 예산 · 입찰 전략을 싣지 않는다.
+   * 지우기 · 끄고 켜기는 이 기록이 만든 광고 세트 · 광고까지만 — 남의 캠페인은 건드리지 않는다.
+   */
+  existingCampaignId?: string;
+  campaignHasBudget?: boolean;
+  /** 기여 설정(전환 집계 기준). 판매 목표에서만 쓴다. 비어 있으면 메타 기본값. */
+  attribution?: "7c1v" | "7c" | "1c" | "1c1v";
+  /** Advantage+ 크리에이티브(메타 자동 보정). 기본 끔 — 인플루언서 게시물을 원본 그대로 낸다. */
+  creativeEnhancements?: "off" | "on";
+  /** 크리에이터 오디언스 — 인플루언서 계정에 반응한 사람을 넣거나 뺀다. */
+  creatorAudience?: "" | "include" | "exclude";
+  creatorAudienceId?: string;
+  creatorAudienceTried?: boolean;
 }
 
 const RECORD_STORE = "meta-ads";

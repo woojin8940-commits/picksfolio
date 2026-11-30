@@ -370,7 +370,24 @@ export type AdAdvancedSettings = {
   adName?: string;
   /** 표시 링크 — 버튼 옆에 보이는 주소. 실제로 이동하는 주소는 linkUrl 이다. */
   displayLink?: string;
+  /** 기존 캠페인에 넣기(없으면 새 캠페인). */
+  existingCampaignId?: string;
+  /** 기여 설정 — 판매 목표에서만. 7c1v = 클릭 후 7일 · 조회 후 1일. */
+  attribution?: '7c1v' | '7c' | '1c' | '1c1v';
+  /** 메타 자동 보정(Advantage+ 크리에이티브). 기본 off. */
+  creativeEnhancements?: 'off' | 'on';
+  /** 크리에이터 오디언스. */
+  creatorAudience?: '' | 'include' | 'exclude';
 };
+
+export type MetaCampaignOption = { id: string; name: string; objective: string; status: string; campaignBudget: boolean };
+
+/** 기존 캠페인에 넣기 — 광고 계정의 진행 중 · 일시중지 캠페인. */
+export const fetchMetaCampaigns = (username: string, adAccountId: string) =>
+  call<{ campaigns: MetaCampaignOption[] }>(username, `/api/meta-ads/ads/${encodeURIComponent(normalize(username))}`, {
+    method: 'POST',
+    body: JSON.stringify({ action: 'campaigns', adAccountId }),
+  });
 
 /** 목록 조회 때 메타에서 새로 읽은 값. */
 export type MetaAdLive = {
