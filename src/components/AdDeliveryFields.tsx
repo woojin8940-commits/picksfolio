@@ -111,7 +111,8 @@ export const useAdDelivery = () => {
   const categoryItems = useRef<Partial<Record<AdInterestCategory, AdTargetItem[]>>>({});
   const [audiences, setAudiences] = useState<AdTargetItem[]>([]);
   const [excludedAudiences, setExcludedAudiences] = useState<AdTargetItem[]>([]);
-  const [advantageAudience, setAdvantageAudience] = useState(false);
+  // 메타 광고 관리자의 기본값이자 권장값(2026) — 연령 · 관심사를 '제안'으로 쓰고 넓혀 찾는다. 지역 · 제외 타겟은 지킨다.
+  const [advantageAudience, setAdvantageAudience] = useState(true);
   const [placementMode, setPlacementMode] = useState<'auto' | 'manual'>('auto');
   const [placements, setPlacements] = useState<AdPlacement[]>([]);
 
@@ -587,7 +588,7 @@ export const AdDeliveryFields: React.FC<{
   return (
     <>
       {basic && (
-      <AdSection title="예산 및 일정" desc="광고에 쓸 금액과 광고가 게재될 기간을 정합니다.">
+      <AdSection title="예산 및 일정" desc="광고에 쓸 금액과 광고가 게재될 기간을 정합니다. 판매 목표는 하루 예산을 목표 구매 단가의 5배 이상으로 잡아야 학습이 빨리 끝나요(광고 세트당 주 50건 전환이 기준).">
         <div>
           <p className={labelCls}>예산</p>
           <Segmented

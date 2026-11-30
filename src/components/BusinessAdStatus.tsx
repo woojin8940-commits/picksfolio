@@ -899,7 +899,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
       <div className="mb-6 md:mb-10 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-xl md:text-3xl font-black text-slate-900">광고 현황</h2>
+            <h2 className="text-xl md:text-3xl font-black text-slate-900">Meta 광고현황</h2>
             {/* 숫자가 어디서 오는지. 연동하고 계정을 골랐을 때만 붙는다. */}
             {connected && account && !adsNeedReconnect && !adsError && (
               <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[12px] font-black">
