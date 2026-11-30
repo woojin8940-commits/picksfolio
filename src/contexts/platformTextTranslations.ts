@@ -8159,4 +8159,7 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "판매가 종료된 플랜입니다. 스타터 · 스탠다드 · 프로 중에서 골라 주세요.": "This plan is no longer sold. Please choose Starter, Standard or Pro.",
   "멤버십을 구독한 뒤에 인플루언서를 추가할 수 있어요.": "Subscribe to a plan to add influencers.",
   "멤버십 정기결제가 실패한 상태예요. 결제 수단을 확인해 결제가 다시 되면 추가할 수 있습니다.": "Your recurring payment failed. Once payment succeeds you can add again.",
+  "캠페인은 제한 없이 등록할 수 있고, 인플루언서는 캠페인에 넣을 때(직접 추가 · 픽스폴리오 리스트업 선정) 1명씩 차감돼요. 남은 인원은 다음 달로 넘어가지 않아요. 더 필요하면 등급을 올려 주세요.": "Campaigns are unlimited. Influencers count when added to a campaign (direct add or PICKSFOLIO listup pick). Unused seats don't roll over. Upgrade if you need more.",
+  "캠페인은 제한 없이 등록할 수 있고, 캠페인에 넣는 인플루언서 수만 등급별로 정해져 있습니다(스타터 월 15명 · 스탠다드 30명 · 프로 70명). 한도는 결제일마다 다시 채워지고, 남은 인원은 다음 달로 넘어가지 않습니다.": "Campaigns are unlimited; only the number of influencers you add is limited by plan (Starter 15 · Standard 30 · Pro 70 per month). Limits reset every billing date and don't roll over.",
+  "캠페인 진행 관리(단계별 링크 · 배송 · 피드백 · 업로드)와 픽스폴리오 리스트업 요청을 이용할 수 있어요. 한 달에 진행할 인플루언서 수에 맞춰 스타터 · 스탠다드 · 프로 중에 고르세요. 캠페인은 제한 없이 등록할 수 있어요. 성과 집계와 Meta 부스팅은 스탠다드부터 포함돼요.": "Run campaigns end to end — stage links, shipping, feedback and uploads — and request PICKSFOLIO listups. Campaigns are unlimited — pick Starter, Standard or Pro by how many influencers you run each month; performance tracking and Meta boosting start from Standard.",
 };

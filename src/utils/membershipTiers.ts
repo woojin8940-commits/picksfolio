@@ -4,9 +4,9 @@
  * 서버(netlify/functions/_shared/membership-billing.mts)의 티어·가격·라벨과 반드시 같은
  * 값을 유지한다.
  *
- * 지금 판매하는 플랜은 브랜드 계정 전용 세 등급이다(2026-12) — 스타터(49,000 · 월 캠페인 3건 ·
- * 인플루언서 30명 · 팀원 1명), 스탠다드(99,000 · 10건 · 100명 · 팀원 3명 · 성과 집계 · Meta 부스팅),
- * 프로(199,000 · 무제한 · 팀원 5명). 엔터프라이즈는 별도 문의. 라이트 · 그로스는 예전 구독자 갱신용.
+ * 지금 판매하는 플랜은 브랜드 계정 전용 세 등급이다(2026-12) — 스타터(29,000 · 월 인플루언서 15명 ·
+ * 팀원 1명), 스탠다드(49,000 · 30명 · 팀원 3명 · 성과 집계 · Meta 부스팅), 프로(99,000 · 70명 · 팀원 5명).
+ * 캠페인 등록 수는 제한하지 않는다. 엔터프라이즈는 별도 문의. 라이트 · 그로스는 예전 구독자 갱신용.
  * 관리자 계정 1개 · 리스트업 · 이력/성과 · 자동 디엠이 포함되고, 직원 좌석은 1석당
  * 49,000원으로 결제한 만큼 늘린다. 자동 디엠 플랜(5,900)은 판매를 종료했다(예전 구독자는 다음 결제일까지 이용).
  * 스탠다드(4,900) · AI 협업(6,900) · 프로(18,700)도 예전 구독 기록을 읽기 위해서만 남는다.
@@ -46,9 +46,9 @@ export const BRAND_CAMPAIGN_PRICE = 179000;
 /** 브랜드 그로스 멤버십 월 이용료. */
 export const BRAND_GROWTH_PRICE = 399000;
 /** 2026-12 등급 월 이용료(부가세 포함). 서버 BRAND_PLAN_PRICE_KRW 와 같다. */
-export const BRAND_STARTER_PRICE = 49000;
-export const BRAND_STANDARD_PRICE = 99000;
-export const BRAND_PRO_PRICE = 199000;
+export const BRAND_STARTER_PRICE = 29000;
+export const BRAND_STANDARD_PRICE = 49000;
+export const BRAND_PRO_PRICE = 99000;
 export const BRAND_PLAN_PRICE: Record<BrandPlanTier, number> = {
   brand_campaign: BRAND_CAMPAIGN_PRICE,
   brand_growth: BRAND_GROWTH_PRICE,
@@ -62,9 +62,9 @@ export const UNLIMITED = 100000;
 export const BRAND_PLAN_LIMITS: Record<BrandPlanTier, { campaigns: number; selected: number }> = {
   brand_campaign: { campaigns: UNLIMITED, selected: 15 },
   brand_growth: { campaigns: UNLIMITED, selected: 40 },
-  brand_starter: { campaigns: 3, selected: 30 },
-  brand_standard: { campaigns: 10, selected: 100 },
-  brand_pro: { campaigns: UNLIMITED, selected: UNLIMITED },
+  brand_starter: { campaigns: UNLIMITED, selected: 15 },
+  brand_standard: { campaigns: UNLIMITED, selected: 30 },
+  brand_pro: { campaigns: UNLIMITED, selected: 70 },
 };
 /** 등급에 처음부터 들어 있는 팀원(직원) 좌석. 서버 BRAND_PLAN_INCLUDED_SEATS 와 같다. */
 export const BRAND_PLAN_INCLUDED_SEATS: Record<BrandPlanTier, number> = {

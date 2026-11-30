@@ -152,7 +152,7 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
         </div>
         <p className="text-[12.5px] text-slate-400 font-bold">부가세 포함</p>
         <ul className="mt-4 space-y-2 text-sm text-slate-600 flex-1">
-          <li className="flex justify-between"><span>월 캠페인</span><strong className="text-slate-900">{limitText(limits.campaigns, '건')}</strong></li>
+          <li className="flex justify-between"><span>캠페인</span><strong className="text-slate-900">무제한</strong></li>
           <li className="flex justify-between"><span>월 인플루언서</span><strong className="text-slate-900">{limitText(limits.selected, '명')}</strong></li>
           <li className="flex justify-between"><span>팀원</span><strong className="text-slate-900">{`${BRAND_PLAN_INCLUDED_SEATS[tier]}명`}</strong></li>
           <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>단계별 입력 링크 · 진행 관리</li>
@@ -217,12 +217,11 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
               {plan?.granted ? `${formatDate(quota.cycle.start)} ~ ${formatDate(quota.cycle.end)}` : `${formatDate(quota.cycle.start)} ~ ${formatDate(quota.cycle.end)} · 다음 결제 ${won(plan?.nextMonthlyKrw || 0)}`}
             </p>
           </div>
-          <div className="grid md:grid-cols-2 gap-5">
-            <Meter label="캠페인 등록" used={quota.used.campaigns} total={quota.limits.campaigns + quota.addons.campaigns} unit="건" />
+          <div className="grid gap-5">
             <Meter label="인플루언서" used={quota.used.selected} total={quota.limits.selected + quota.addons.selected} unit="명" />
           </div>
           <p className="text-[12.5px] text-slate-400 font-medium mt-3 leading-relaxed">
-            캠페인은 등록할 때, 인플루언서는 캠페인에 넣을 때(직접 추가 · 픽스폴리오 리스트업 선정) 1씩 차감돼요. 남은 한도는 다음 달로 넘어가지 않아요. 더 필요하면 등급을 올려 주세요.
+            캠페인은 제한 없이 등록할 수 있고, 인플루언서는 캠페인에 넣을 때(직접 추가 · 픽스폴리오 리스트업 선정) 1명씩 차감돼요. 남은 인원은 다음 달로 넘어가지 않아요. 더 필요하면 등급을 올려 주세요.
           </p>
           {quota.pastDue && (
             <p className="text-xs font-bold text-red-600 mt-2">정기결제가 실패했어요. 결제 수단을 확인해 주세요. 결제가 다시 될 때까지 캠페인 등록과 인플루언서 추가가 멈춥니다.</p>
@@ -259,7 +258,8 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
           <p className="text-lg font-black text-slate-900">엔터프라이즈</p>
           <p className="text-3xl font-black text-slate-900 mt-2">별도 문의</p>
           <ul className="mt-4 space-y-2 text-sm text-slate-600 flex-1">
-            <li className="flex justify-between"><span>캠페인 · 인플루언서</span><strong className="text-slate-900">협의</strong></li>
+            <li className="flex justify-between"><span>캠페인</span><strong className="text-slate-900">무제한</strong></li>
+            <li className="flex justify-between"><span>월 인플루언서</span><strong className="text-slate-900">협의</strong></li>
             <li className="flex justify-between"><span>팀원</span><strong className="text-slate-900">협의</strong></li>
             <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>프로의 모든 기능</li>
             <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>맞춤 구성 · 전담 지원</li>
