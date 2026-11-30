@@ -143,6 +143,7 @@ export default async (req: Request) => {
       feedbacks: feedbackRows.map((f) => ({
         id: String(f.id),
         versionId: String(f.deliverable_id || ""),
+        anchor: String(f.anchor || ""),
         body: String(f.body || ""),
         by: displayActor(f.author_username, f.author_type === "influencer" ? "인플루언서" : "브랜드"),
         status: String(f.status || ""),

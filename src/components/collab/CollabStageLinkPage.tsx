@@ -15,7 +15,7 @@ type Version = {
   fileUrl: string; fileName: string; caption: string; adCode: string;
   by: string; at: string; reviewedBy: string; reviewedAt: string | null;
 };
-type Feedback = { id: string; versionId: string; body: string; by: string; status: string; at: string };
+type Feedback = { id: string; versionId: string; anchor?: string; body: string; by: string; status: string; at: string };
 type Shipping = {
   recipient: string; phone: string; postcode: string; address1: string; address2: string; memo: string;
   status: string; courier: string; trackingNumber: string; shippedAt: string | null; savedBy: string;
@@ -192,7 +192,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
   const act = async (action: string, payload: Record<string, unknown>, ok: string, actor = side === 'input' ? influencerActor : name) => {
     if (!data || busy) return false;
     if (!actor.trim()) {
-      setToast({ text: '먼저 이름을 적어 주세요.', error: true });
+      setToast({ text: '이름을 입력해 주세요.', error: true });
       return false;
     }
     setBusy(true);
@@ -241,6 +241,11 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
     return m;
   }, [data]);
 
+  // 마지막 제출본에 달린 피드백. 전체 피드백을 먼저, 그다음 장면 순서대로.
+  const latestFeedbacks = (latest ? feedbackByVersion.get(latest.id) || [] : [])
+    .slice()
+    .sort((a, b) => anchorOrder(a.anchor) - anchorOrder(b.anchor));
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -280,9 +285,9 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
 
   const submitInput = async () => {
     if (stage === 'shipping') {
-      if (!ship.recipient.trim()) { setToast({ text: '받는 분 이름을 적어 주세요.', error: true }); return; }
-      if (!ship.phone.trim()) { setToast({ text: '연락처를 적어 주세요.', error: true }); return; }
-      if (!ship.address1.trim()) { setToast({ text: '주소를 찾아 넣어 주세요.', error: true }); return; }
+      if (!ship.recipient.trim()) { setToast({ text: '받는 분 이름을 입력해 주세요.', error: true }); return; }
+      if (!ship.phone.trim()) { setToast({ text: '연락처를 입력해 주세요.', error: true }); return; }
+      if (!ship.address1.trim()) { setToast({ text: '주소를 검색해 입력해 주세요.', error: true }); return; }
       // 배송지는 받는 분이 직접 적는다 — 그 이름을 입력한 사람으로 남겨서 이름을 두 번 적지 않게 한다.
       await act('save_shipping', ship, '배송지를 저장했어요.', ship.recipient);
       return;
@@ -290,39 +295,39 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
     if (stage === 'plan') {
       const filled = scenes.filter((sc) => sc.shot.trim() || sc.subtitle.trim() || sc.narration.trim());
       const missingShot = scenes.findIndex((sc) => !sc.shot.trim() && (sc.subtitle.trim() || sc.narration.trim()));
-      if (missingShot >= 0) { setToast({ text: `장면 ${missingShot + 1}의 장면 설명을 적어 주세요.`, error: true }); return; }
-      if (filled.length === 0 && !file && !latest?.fileUrl) { setToast({ text: '장면 1의 장면 설명을 적어 주세요.', error: true }); return; }
-      const ok = await act('save_step_work', { stepKey: 'plan', body: formatScenes(filled), ...(file ? { fileUrl: file.url, fileName: file.name } : {}) }, '기획안을 냈어요.');
+      if (missingShot >= 0) { setToast({ text: `장면 ${missingShot + 1}의 장면 설명을 입력해 주세요.`, error: true }); return; }
+      if (filled.length === 0 && !file && !latest?.fileUrl) { setToast({ text: '장면 1의 장면 설명을 입력해 주세요.', error: true }); return; }
+      const ok = await act('save_step_work', { stepKey: 'plan', body: formatScenes(filled), ...(file ? { fileUrl: file.url, fileName: file.name } : {}) }, '기획안을 제출했어요.');
       if (ok) setFile(null);
       return;
     }
     if (stage === 'video') {
       if (!file && !latest?.fileUrl) { setToast({ text: '초안 영상 파일을 올려 주세요.', error: true }); return; }
-      const ok = await act('save_step_work', { stepKey: 'video', caption, ...(file ? { fileUrl: file.url, fileName: file.name } : {}) }, '초안을 냈어요.');
+      const ok = await act('save_step_work', { stepKey: 'video', caption, ...(file ? { fileUrl: file.url, fileName: file.name } : {}) }, '영상 초안을 제출했어요.');
       if (ok) setFile(null);
       return;
     }
-    if (!postLink.trim()) { setToast({ text: '게시물 링크를 넣어 주세요.', error: true }); return; }
-    if (!adCode.trim()) { setToast({ text: '파트너십 코드를 넣어 주세요.', error: true }); return; }
+    if (!postLink.trim()) { setToast({ text: '게시물 링크를 입력해 주세요.', error: true }); return; }
+    if (!adCode.trim()) { setToast({ text: '파트너십 코드를 입력해 주세요.', error: true }); return; }
     await act('save_step_work', { stepKey: 'upload', link: postLink.trim(), adCode: adCode.trim() }, '업로드 정보를 저장했어요.');
   };
 
   const approve = async () => {
     if (stage === 'shipping') {
-      if (!tracking.trim()) { setToast({ text: '송장번호를 적어 주세요.', error: true }); return; }
-      await act('mark_shipped', { courier, trackingNumber: tracking }, '발송 완료로 저장했어요.', data?.campaign.brandName || '브랜드');
+      if (!tracking.trim()) { setToast({ text: '송장번호를 입력해 주세요.', error: true }); return; }
+      await act('mark_shipped', { courier, trackingNumber: tracking }, '발송 완료 처리했어요.', data?.campaign.brandName || '브랜드');
       return;
     }
-    await act('confirm_step', { stepKey: stage }, stage === 'upload' ? '업로드를 확인했어요.' : '승인했어요. 다음 단계로 넘어갔어요.');
+    await act('confirm_step', { stepKey: stage }, stage === 'upload' ? '업로드를 확인했어요.' : '승인했어요. 다음 단계가 시작됐어요.');
   };
 
   const requestRevision = async () => {
-    if (!comment.trim()) { setToast({ text: '무엇을 고칠지 적어 주세요.', error: true }); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(resubmitDue)) { setToast({ text: '다시 낼 날짜를 골라 주세요.', error: true }); return; }
+    if (!comment.trim()) { setToast({ text: '수정할 내용을 입력해 주세요.', error: true }); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(resubmitDue)) { setToast({ text: '재제출 기한을 선택해 주세요.', error: true }); return; }
     const ok = await act(
       'step_feedback',
       { stepKey: stage, items: [{ anchor: '', body: comment.trim() }], resubmitDue },
-      '수정 요청을 보냈어요.',
+      '수정 요청을 전달했어요.',
     );
     if (ok) { setComment(''); setRevising(false); }
   };
@@ -430,6 +435,21 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
         {/* 입력하는 쪽 */}
         {side === 'input' && !data.readOnly && (
           <div className="bg-white rounded-2xl border border-slate-100 p-4 space-y-3">
+            {/* 받은 피드백 — 고쳐 낼 때 가장 먼저 보이도록 입력 칸 맨 위에 둔다. */}
+            {!locked && !blocked && latestFeedbacks.length > 0 && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+                <p className="text-sm font-black text-amber-900">{`브랜드 피드백 ${latestFeedbacks.length}건`}</p>
+                <p className="text-[11px] font-bold text-amber-700 mt-0.5">아래 내용을 반영해 수정한 뒤 수정 완료를 눌러 주세요.</p>
+                <ul className="mt-2.5 space-y-2">
+                  {latestFeedbacks.map((f) => (
+                    <li key={f.id} className="rounded-lg bg-white border border-amber-100 px-3 py-2">
+                      <p className="text-[11px] font-black text-amber-700">{feedbackLabel(f.anchor)}</p>
+                      <p className="text-sm text-slate-800 whitespace-pre-wrap mt-0.5">{f.body}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {locked ? (
               <p className="text-sm font-bold text-emerald-600">이 단계는 완료됐어요.</p>
             ) : blocked ? (
@@ -467,11 +487,11 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                     readOnly={!postcodeFailed}
                     onClick={() => { if (!postcodeFailed && !ship.address1) void searchAddress(); }}
                     onChange={(e) => setShip({ ...ship, address1: e.target.value.slice(0, 300) })}
-                    placeholder={postcodeFailed ? '주소를 직접 적어 주세요' : '주소 찾기를 눌러 검색해 주세요'}
+                    placeholder={postcodeFailed ? '주소를 직접 입력해 주세요' : '주소 찾기를 눌러 검색해 주세요'}
                     className={`${INPUT} mt-2 ${postcodeFailed ? '' : 'cursor-pointer bg-slate-50'}`}
                   />
                   <input id="link-ship-detail" value={ship.address2} onChange={(e) => setShip({ ...ship, address2: e.target.value.slice(0, 300) })} placeholder="상세 주소 (동 · 호수)" className={`${INPUT} mt-2`} />
-                  {postcodeFailed && <p className="text-[11px] text-amber-600 font-bold mt-1">주소 검색을 불러오지 못했어요. 직접 적어 주세요.</p>}
+                  {postcodeFailed && <p className="text-[11px] text-amber-600 font-bold mt-1">주소 검색을 불러오지 못했어요. 직접 입력해 주세요.</p>}
                 </div>
                 <div>
                   <label className={LABEL}>요청 사항</label>
@@ -492,7 +512,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                     <input
                       value={ship.memo}
                       onChange={(e) => setShip({ ...ship, memo: e.target.value.slice(0, 500) })}
-                      placeholder="요청 사항을 적어 주세요"
+                      placeholder="요청 사항을 입력해 주세요"
                       className={`${INPUT} mt-2`}
                       autoFocus={memoCustom}
                     />
@@ -554,7 +574,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                 <div>
                   <label className={LABEL}>파트너십 코드 *</label>
                   <input value={adCode} onChange={(e) => setAdCode(e.target.value.slice(0, 500))} placeholder="게시물 설정 → 파트너십 광고 코드" className={INPUT} />
-                  <p className="text-[11px] text-slate-400 font-medium mt-1">도달 · 저장 · 공유 같은 성과를 받는 데 써요. 꼭 넣어 주세요.</p>
+                  <p className="text-[11px] text-slate-400 font-medium mt-1">도달 · 저장 · 공유 성과 집계에 사용돼요. 꼭 입력해 주세요.</p>
                 </div>
               </>
             )}
@@ -565,7 +585,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                 disabled={busy || progress !== null}
                 className="w-full py-3 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50"
               >
-                {busy ? '저장 중...' : step.status === 'revision' ? '수정해서 다시 제출' : stage === 'shipping' ? '배송지 저장' : '제출'}
+                {busy ? '저장 중...' : step.status === 'revision' ? '수정 완료' : stage === 'shipping' ? '배송지 저장' : '제출'}
               </button>
             )}
           </div>
@@ -623,15 +643,15 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                     <div className="space-y-2">
                       <div>
                         <label className={LABEL}>수정할 내용 *</label>
-                        <textarea value={comment} onChange={(e) => setComment(e.target.value.slice(0, 4000))} rows={4} className={INPUT} placeholder="무엇을 어떻게 고치면 좋을지 적어 주세요" />
+                        <textarea value={comment} onChange={(e) => setComment(e.target.value.slice(0, 4000))} rows={4} className={INPUT} placeholder="수정이 필요한 내용을 입력해 주세요" />
                       </div>
                       <div>
-                        <label className={LABEL}>다시 낼 날짜 *</label>
+                        <label className={LABEL}>재제출 기한 *</label>
                         <input type="date" value={resubmitDue} min={seoulToday()} onChange={(e) => setResubmitDue(e.target.value)} className={INPUT} />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <button type="button" onClick={() => setRevising(false)} className="py-3 rounded-xl border border-slate-200 text-sm font-black text-slate-600">취소</button>
-                        <button type="button" onClick={() => void requestRevision()} disabled={busy} className="py-3 rounded-xl bg-red-600 text-white text-sm font-black disabled:opacity-50">수정 요청 보내기</button>
+                        <button type="button" onClick={() => void requestRevision()} disabled={busy} className="py-3 rounded-xl bg-red-600 text-white text-sm font-black disabled:opacity-50">수정 요청 전달</button>
                       </div>
                     </div>
                   ) : (
@@ -644,7 +664,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                   )
                 ) : (
                   <p className="text-sm font-bold text-slate-500">
-                    {step.status === 'revision' ? '수정 요청을 보냈어요. 다시 내면 여기서 확인할 수 있어요.' : '확인할 차례가 아니에요.'}
+                    {step.status === 'revision' ? '수정 요청을 전달했어요. 재제출되면 이 화면에서 확인할 수 있어요.' : '아직 확인 단계가 아니에요.'}
                   </p>
                 )}
               </>
@@ -692,13 +712,24 @@ const FilePicker: React.FC<{
             ? file.name
             : existing
               ? `${existing} (그대로 두려면 고르지 않아도 돼요)`
-              : '파일 고르기'}
+              : '파일 선택'}
       </span>
       <span className="text-xs font-black text-blue-600 shrink-0">선택</span>
       <input type="file" accept={accept} className="hidden" onChange={(e) => { onPick(e.target.files?.[0]); e.target.value = ''; }} />
     </label>
   </div>
 );
+
+const anchorOrder = (anchor?: string) => {
+  const m = /^scene:(\d+)$/.exec(anchor || '');
+  return m ? Number(m[1]) : anchor ? 999 : 0;
+};
+const feedbackLabel = (anchor?: string) => {
+  const m = /^scene:(\d+)$/.exec(anchor || '');
+  if (m) return `장면 ${m[1]}`;
+  if (anchor === 'caption') return '본문 캡션';
+  return '전체';
+};
 
 const VersionCard: React.FC<{ v: Version; feedbacks: Feedback[]; highlight?: boolean }> = ({ v, feedbacks, highlight }) => (
   <div className={`rounded-xl border px-3 py-2.5 ${highlight ? 'border-blue-100 bg-blue-50/30' : 'border-slate-100'}`}>
