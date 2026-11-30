@@ -960,7 +960,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
       <p className="text-[10px] font-black text-slate-500 mb-1.5">
         {deferred ? '기획안 전체에 대한 피드백' : '브랜드 피드백 남기기'}
       </p>
-      <textarea
+      <AutoGrowTextarea
         value={reply[step] || ''}
         onChange={e => setReply(prev => ({ ...prev, [step]: e.target.value }))}
         rows={3}
@@ -995,7 +995,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
     return (
       <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
         <p className="text-[10px] font-black text-slate-500 mb-1.5">{title}</p>
-        <textarea
+        <AutoGrowTextarea
           value={text}
           onChange={e => setReply(prev => ({ ...prev, [key]: e.target.value }))}
           rows={3}
@@ -1023,15 +1023,15 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
   const renderPlanFeedbackSave = () => (
     <div className="rounded-lg border border-slate-200 bg-white p-3">
       <p className="text-[10px] font-bold text-slate-400 leading-relaxed">
-        장면마다 적은 피드백과 전체 피드백을 한 번에 저장합니다. 저장하면 인플루언서에게
-        바로 전달되고, 각 피드백은 적어 둔 장면 아래에 그대로 붙습니다.
+        장면마다 적은 피드백과 전체 피드백이 한 번에 인플루언서에게 전달되고, 각 피드백은
+        적어 둔 장면 아래에 그대로 붙습니다.
       </p>
       <button
         onClick={savePlanFeedback}
         disabled={busy || pendingFeedback.length === 0}
         className="mt-2 w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
       >
-        {pendingFeedback.length > 0 ? `피드백 ${pendingFeedback.length}개 저장하기` : '저장하기'}
+        피드백 전달하기
       </button>
     </div>
   );
@@ -1150,7 +1150,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
     const text = reply[key] || '';
     return (
       <div className="mt-2">
-        <textarea
+        <AutoGrowTextarea
           value={text}
           onChange={e => setReply(prev => ({ ...prev, [key]: e.target.value }))}
           rows={2}
@@ -2535,5 +2535,27 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
     </div>
   );
 };
+
+/**
+ * 적는 만큼 늘어나는 글상자. 처음엔 rows 줄, 글이 길어지면 maxRows 줄까지 늘고 그 뒤로는 스크롤.
+ * 피드백이 3~4줄을 넘으면 위 내용이 가려져 다시 읽기 어려웠다.
+ */
+function AutoGrowTextarea({ maxRows = 12, className = '', ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { maxRows?: number }) {
+  const ref = React.useRef<HTMLTextAreaElement>(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const cs = window.getComputedStyle(el);
+    const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5 || 18;
+    const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+    const max = line * maxRows + pad;
+    const border = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+    el.style.height = 'auto';
+    const full = el.scrollHeight + border;
+    el.style.height = `${Math.min(full, max)}px`;
+    el.style.overflowY = full > max + 1 ? 'auto' : 'hidden';
+  }, [props.value, maxRows]);
+  return <textarea ref={ref} {...props} className={`${className} resize-none`} />;
+}
 
 export default CampaignProcessBoard;

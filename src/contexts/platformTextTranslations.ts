@@ -7863,4 +7863,6 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "장면 설명 *": "Scene description *",
   "장면 설명": "Scene description",
   "수정해서 다시 제출": "Revise and resubmit",
+  "피드백 전달하기": "Send feedback",
+  "장면마다 적은 피드백과 전체 피드백이 한 번에 인플루언서에게 전달되고, 각 피드백은 적어 둔 장면 아래에 그대로 붙습니다.": "Scene and overall feedback are sent to the influencer together, and each note stays under its scene.",
 };
