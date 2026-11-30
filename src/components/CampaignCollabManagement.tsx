@@ -1843,8 +1843,9 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
   }
 
   // --- Campaign List ---
+  // 캘린더는 넓게 — 한 달을 한눈에 보려면 칸이 커야 한다(다른 탭은 카드 폭 그대로).
   return (
-    <main className="p-4 md:p-10 w-full animate-in fade-in duration-500 max-w-[1560px] mx-auto pb-[calc(88px+env(safe-area-inset-bottom,0px))] md:pb-10">
+    <main className={`p-4 md:p-10 w-full animate-in fade-in duration-500 ${listScope === 'calendar' ? 'max-w-[2200px]' : 'max-w-[1560px]'} mx-auto pb-[calc(88px+env(safe-area-inset-bottom,0px))] md:pb-10`}>
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
         <div>
           <h2 className="text-lg md:text-2xl font-black text-slate-900">캠페인 리스트</h2>
