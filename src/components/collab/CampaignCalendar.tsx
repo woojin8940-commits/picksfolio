@@ -174,13 +174,13 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
           <button type="button" onClick={() => void load()} className="mt-3 font-bold">다시 시도</button>
         </div>
       ) : (
-        <div className={`grid grid-cols-1 gap-3 items-start ${scope === 'mine' ? 'xl:grid-cols-[minmax(0,1fr)_340px]' : ''}`}>
+        <div className={`grid grid-cols-1 gap-3 items-start ${scope === 'mine' ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : ''}`}>
           {/* 달력 */}
-          <div className="bg-white rounded-2xl border border-slate-100 p-3 md:p-4">
-            <div className="flex items-center justify-between mb-3">
-              <button type="button" onClick={() => moveMonth(-1)} aria-label="이전 달" className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-black">‹</button>
+          <div className="bg-white rounded-2xl border border-slate-100 p-3 md:p-5">
+            <div className="flex items-center justify-between mb-4">
+              <button type="button" onClick={() => moveMonth(-1)} aria-label="이전 달" className="w-10 h-10 text-xl rounded-lg hover:bg-slate-100 text-slate-500 font-black">‹</button>
               <div className="flex items-center gap-2">
-                <p className="text-base font-black text-slate-900">{`${month.y}년 ${month.m + 1}월`}</p>
+                <p className="text-xl font-black text-slate-900">{`${month.y}년 ${month.m + 1}월`}</p>
                 <button
                   type="button"
                   onClick={() => setMonth({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 })}
@@ -189,14 +189,14 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                   오늘
                 </button>
               </div>
-              <button type="button" onClick={() => moveMonth(1)} aria-label="다음 달" className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-black">›</button>
+              <button type="button" onClick={() => moveMonth(1)} aria-label="다음 달" className="w-10 h-10 text-xl rounded-lg hover:bg-slate-100 text-slate-500 font-black">›</button>
             </div>
             <div className="grid grid-cols-7 gap-px bg-slate-100 rounded-xl overflow-hidden border border-slate-100">
               {WEEK.map((w, i) => (
-                <div key={w} className={`bg-slate-50 text-center text-[12.5px] font-black py-1.5 ${i === 0 ? 'text-red-400' : i === 6 ? 'text-blue-400' : 'text-slate-400'}`}>{w}</div>
+                <div key={w} className={`bg-slate-50 text-center text-sm font-black py-2 ${i === 0 ? 'text-red-400' : i === 6 ? 'text-blue-400' : 'text-slate-400'}`}>{w}</div>
               ))}
               {cells.map((d, i) => {
-                if (!d) return <div key={`e${i}`} className="bg-white min-h-[56px] md:min-h-[92px]" />;
+                if (!d) return <div key={`e${i}`} className="bg-white min-h-[64px] md:min-h-[128px] xl:min-h-[140px]" />;
                 const list = byDate.get(d) || [];
                 const isToday = d === today;
                 const active = picked === d;
@@ -205,9 +205,9 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                     key={d}
                     type="button"
                     onClick={() => setPicked(active ? '' : d)}
-                    className={`bg-white min-h-[56px] md:min-h-[92px] p-1 text-left align-top flex flex-col gap-0.5 hover:bg-slate-50 ${active ? 'ring-2 ring-inset ring-slate-900' : ''}`}
+                    className={`bg-white min-h-[64px] md:min-h-[128px] xl:min-h-[140px] p-1.5 text-left align-top flex flex-col gap-1 hover:bg-slate-50 ${active ? 'ring-2 ring-inset ring-slate-900' : ''}`}
                   >
-                    <span className={`text-[12.5px] font-black w-5 h-5 flex items-center justify-center rounded-full ${isToday ? 'bg-slate-900 text-white' : 'text-slate-500'}`}>
+                    <span className={`text-sm font-black w-7 h-7 flex items-center justify-center rounded-full ${isToday ? 'bg-slate-900 text-white' : 'text-slate-500'}`}>
                       {Number(d.slice(8, 10))}
                     </span>
                     {/* 좁은 화면은 점만, 넓은 화면은 이름까지 */}
@@ -217,15 +217,15 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                       ))}
                     </span>
                     <span className="hidden md:flex flex-col gap-0.5 min-w-0">
-                      {list.slice(0, 3).map((e, k) => (
+                      {list.slice(0, 4).map((e, k) => (
                         <span
                           key={k}
-                          className={`block truncate rounded px-1 py-0.5 text-[12px] font-black ${e.done ? 'bg-slate-50 text-slate-300 line-through' : TYPE_STYLE[e.type]}`}
+                          className={`block truncate rounded px-1.5 py-1 text-[12.5px] font-black ${e.done ? 'bg-slate-50 text-slate-300 line-through' : TYPE_STYLE[e.type]}`}
                         >
                           {scope === 'company' ? e.campaignTitle || '제목 없는 캠페인' : `${e.label} @${e.handle}`}
                         </span>
                       ))}
-                      {list.length > 3 && <span className="text-[12px] font-bold text-slate-400 px-1">{`외 ${list.length - 3}건`}</span>}
+                      {list.length > 4 && <span className="text-[12.5px] font-bold text-slate-400 px-1">{`외 ${list.length - 4}건`}</span>}
                     </span>
                   </button>
                 );

@@ -1,3 +1,4 @@
+import { SortSelect, sortCampaigns, type CampaignSort } from './collab/CampaignSort';
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { lazyWithRetry } from '../utils/lazyRoute';
 import { useVisiblePolling } from '../hooks/useVisiblePolling';
@@ -170,12 +171,6 @@ interface CampaignCollabManagementProps {
   initialCampaignId?: string;
 }
 
-const CAMPAIGN_TYPES = [
-  { value: '', label: '전체' },
-  { value: 'ad_collab', label: '광고 협업' },
-  { value: 'other', label: '기타' },
-];
-
 const CATEGORIES = [
   { value: '', label: '카테고리 선택' },
   { value: 'beauty', label: '뷰티' },
@@ -243,7 +238,6 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
   const cacheKey = `picks_biz_campaigns_${businessUsername.replace(/^biz\//, '').toLowerCase()}`;
 
   /* 필터 칩 줄은 한 줄로 둔다. 넘치는 만큼은 마우스로 끌어 넘긴다. */
-  const typeRowRef = useDragScroll<HTMLDivElement>();
   const statusRowRef = useDragScroll<HTMLDivElement>();
   const categoryRowRef = useDragScroll<HTMLDivElement>();
 
@@ -320,7 +314,8 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
    * 확정된 합계"를 총 예산 자리에 넣으면 예산이 줄어든 것처럼 읽힌다.
    */
   const [actualSpend, setActualSpend] = useState<Record<string, { total: number; count: number }>>({});
-  const [activeTypeFilter, setActiveTypeFilter] = useState('');
+  const [activeTypeFilter] = useState('');
+  const [listSort, setListSort] = useState<CampaignSort>('recent');
   // 카테고리·모집 상태 필터. 캠페인이 쌓이면 진행 방식만으로는 원하는 캠페인을 찾을
   // 수 없다("지난달 뷰티 캠페인 중 마감된 것"처럼 두 조건이 겹친다).
   const [activeCategoryFilter, setActiveCategoryFilter] = useState('');
@@ -851,12 +846,14 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
     return c.status === 'active' ? 'open' : 'closed';
   };
 
-  const filteredCampaigns = campaigns.filter(c => {
+  const filteredCampaigns = sortCampaigns(campaigns.filter(c => {
     if (activeTypeFilter && c.type !== activeTypeFilter) return false;
     if (activeCategoryFilter && (c.category || '') !== activeCategoryFilter) return false;
     if (activeStatusFilter && recruitStateOf(c) !== activeStatusFilter) return false;
     return true;
-  });
+  }), listSort);
+  /** 내 캠페인에 실제로 쓰인 카테고리만 칩으로 보인다(없는 카테고리까지 늘어놓지 않는다). */
+  const usedCategories = new Set(campaigns.map(c => String(c.category || '')).filter(Boolean));
 
   /** 상태 필터 칩에 붙는 개수. 고른 조건과 무관하게 늘 전체 기준으로 센다. */
   const statusCounts = campaigns.reduce(
@@ -1912,24 +1909,9 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
           }}
         />
       ) : (<>
-      {/* Type Filter Tabs */}
-      <div
-        ref={typeRowRef}
-        className="flex items-center gap-1 mb-2.5 overflow-x-auto pb-1 scrollbar-hide"
-      >
-        {CAMPAIGN_TYPES.map(ct => (
-          <button
-            key={ct.value}
-            onClick={() => setActiveTypeFilter(ct.value)}
-            className={`px-4 py-2 rounded-full text-sm font-black whitespace-nowrap transition-all ${
-              activeTypeFilter === ct.value
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-            }`}
-          >
-            {ct.label}
-          </button>
-        ))}
+      {/* 정렬 · 개수. (진행 방식 칩 '광고 협업 · 기타'는 도구 모드에서 쓰지 않아 뺐다.) */}
+      <div className="flex items-center gap-2 mb-2.5">
+        <SortSelect value={listSort} onChange={setListSort} />
         <div className="ml-auto pl-4 text-sm text-slate-400 font-bold whitespace-nowrap">
           총 {filteredCampaigns.length}개
         </div>
@@ -1964,7 +1946,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
         ref={categoryRowRef}
         className="flex items-center gap-1.5 mb-6 overflow-x-auto pb-1 scrollbar-hide"
       >
-        {CATEGORIES.map(cat => (
+        {CATEGORIES.filter(cat => cat.value === '' || usedCategories.has(cat.value) || activeCategoryFilter === cat.value).map(cat => (
           <button
             key={cat.value || 'all'}
             onClick={() => setActiveCategoryFilter(cat.value)}
