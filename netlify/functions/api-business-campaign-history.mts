@@ -640,7 +640,7 @@ export default async (req: Request, context: Context) => {
     const readPostMetrics = async () =>
       collabIds.length
         ? ((await db.sql`
-            SELECT collab_id, views, likes, comments, reach, shares, saves, source, collected_at, thumbnail_url
+            SELECT collab_id, views, likes, comments, reach, shares, saves, source, collected_at, thumbnail_url, note
             FROM collab_post_metrics WHERE collab_id = ANY(${collabIds})
           `) as any[])
         : [];
@@ -853,6 +853,7 @@ export default async (req: Request, context: Context) => {
           followers: intOf(channel?.followers) || intOf(collab.ig_followers),
           /** 카드 머리의 프로필 사진 — 프로필 링크로 추가할 때 받아 둔 사진(가입 인플루언서는 비어 있을 수 있다). */
           profileImage: String(collab.ig_profile_image || ""),
+          metricsNote: fromPartnership ? String(fromPartnership.note || "") : "",
           metricsSource: fromPartnership ? "partnership" : String(channel?.metrics_source || ""),
           // 지표가 없으면 왜 없는지까지 보낸다. 화면이 "아직 안 올렸다"와
           // "올렸는데 연동이 없다"를 다르게 안내해야 브랜드가 할 일을 안다.

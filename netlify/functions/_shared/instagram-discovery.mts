@@ -232,28 +232,36 @@ export async function refreshStaleCollabProfiles(db: any, campaignId: string, li
  * 메타 사진 주소는 며칠 뒤 만료되므로 복사해 둔 주소를 돌려준다. 못 찾으면 빈 문자열.
  */
 export async function discoverPostThumbnail(handle: string, permalink: string, preferAccount = ""): Promise<string> {
+  return (await discoverPostThumbnailWithReason(handle, permalink, preferAccount)).url;
+}
+
+/** 표지와 함께 못 받은 이유를 돌려준다(기록용 — 토큰 · 원본 응답은 싣지 않는다). */
+export async function discoverPostThumbnailWithReason(handle: string, permalink: string, preferAccount = ""): Promise<{ url: string; reason: string }> {
   const clean = String(handle || "").replace(/^@/, "").replace(/^ig:/, "").trim().toLowerCase();
   const code = (String(permalink || "").match(/instagram\.com\/(?:[^/]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i) || [])[1] || "";
-  if (!/^[a-z0-9._]{1,30}$/.test(clean) || !code) return "";
+  if (!/^[a-z0-9._]{1,30}$/.test(clean) || !code) return { url: "", reason: "계정 또는 게시물 주소 없음" };
+  let reason = "조회용 메타 연동 없음";
   const accounts = [...new Set([preferAccount, DISCOVERY_ACCOUNT()].map((a) => String(a || "").replace(/^biz\//, "").trim().toLowerCase()).filter(Boolean))];
   for (const account of accounts) {
     const stored = await readMetaAdsToken(account);
     if (!stored.ok) continue;
     const igUserId = await discoveryIgUserId(account, stored.token, stored.proof);
-    if (!igUserId) continue;
+    if (!igUserId) { reason = "조회용 인스타 비즈니스 계정 없음"; continue; }
     const res = await graphGet(
       igUserId,
       stored.token,
       { fields: `business_discovery.username(${clean}){media.limit(50){permalink,media_type,media_url,thumbnail_url}}` },
       stored.proof,
     );
-    if (!res.ok) continue;
+    if (!res.ok) { reason = `조회 실패 ${res.errorCode || res.status || ""} ${String(res.error || "").slice(0, 80)}`; continue; }
     const list = Array.isArray(res.data?.business_discovery?.media?.data) ? res.data.business_discovery.media.data : [];
     const hit = list.find((m: any) => String(m?.permalink || "").includes(`/${code}`));
-    if (!hit) return "";
+    if (!hit) return { url: "", reason: `최근 게시물 ${list.length}개 중 없음` };
     const type = String(hit.media_type || "");
     const source = String(type === "VIDEO" ? hit.thumbnail_url || "" : hit.media_url || hit.thumbnail_url || "");
-    return await mirrorAvatar(clean, source, "collab-post");
+    if (!source) return { url: "", reason: `사진 주소 없음(${type})` };
+    const url = await mirrorAvatar(clean, source, "collab-post");
+    return { url, reason: url ? "" : "사진 복사 실패" };
   }
-  return "";
+  return { url: "", reason };
 }
