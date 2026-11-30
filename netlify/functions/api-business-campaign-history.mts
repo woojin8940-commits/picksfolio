@@ -514,6 +514,31 @@ export default async (req: Request, context: Context) => {
   // 어필리에이트 이력에서 판매가 끝난(판매 중지 · 종료 · 삭제) 상품을 지운다. 주문 · 수수료 기록은 그대로 두고 이력 화면에서만 내린다.
   if (req.method === "POST") {
     const body = await req.json().catch(() => ({}));
+    // 캠페인 이력에서 지우기 — 캠페인 · 협업 · 정산 · 성과 기록은 그대로 두고 이력 목록에서만 내린다.
+    // 팀 직원은 자기가 맡은 캠페인만 지울 수 있다(목록에 보이는 범위와 같다).
+    if (body?.action === "hide_campaign") {
+      const campaignId = String(body?.campaignId || "").trim().slice(0, 80);
+      if (!campaignId) return Response.json({ error: "캠페인을 찾을 수 없습니다." }, { status: 400 });
+      try {
+        const rows = (await db.sql`
+          SELECT id, owner_member FROM campaigns
+          WHERE id = ${campaignId} AND LOWER(REPLACE(business_username, 'biz/', '')) = ${username}
+        `) as any[];
+        const c = rows[0];
+        if (!c) return Response.json({ error: "캠페인을 찾을 수 없습니다." }, { status: 404 });
+        if (!ownsCampaign(auth, c.owner_member)) {
+          return Response.json({ error: "담당한 캠페인만 이력에서 삭제할 수 있어요." }, { status: 403 });
+        }
+        await db.sql`
+          UPDATE campaigns SET brand_history_hidden_at = COALESCE(brand_history_hidden_at, NOW())
+          WHERE id = ${campaignId}
+        `;
+        return Response.json({ ok: true });
+      } catch (err: any) {
+        console.error("[business-campaign-history] 캠페인 이력 삭제 실패:", err?.message || err);
+        return Response.json({ error: "이력에서 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요." }, { status: 500 });
+      }
+    }
     if (body?.action !== "hide_affiliate") return Response.json({ error: "알 수 없는 요청입니다." }, { status: 400 });
     const productId = String(body?.productId || "").trim().slice(0, 60);
     if (!productId) return Response.json({ error: "상품을 찾을 수 없습니다." }, { status: 400 });
@@ -579,6 +604,7 @@ export default async (req: Request, context: Context) => {
              start_date, end_date, budget_krw, created_at, deleted_at, owner_member
       FROM campaigns
       WHERE LOWER(REPLACE(business_username, 'biz/', '')) = ${username}
+        AND brand_history_hidden_at IS NULL
       ORDER BY created_at DESC, id DESC
     `) as any[];
     // 내 캠페인(내가 맡은 것) / 회사 전체. 회사 전체는 관리자 · 직원 모두 볼 수 있다(성과만 — 연락처는 없다).
