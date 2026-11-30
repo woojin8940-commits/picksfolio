@@ -42,6 +42,7 @@ import {
   placementSummary,
   targetSummary,
 } from '../utils/adBoosts';
+import { fetchMetaCampaigns, type MetaCampaignOption } from '../utils/metaAdsApi';
 import { AdDeliveryFields, AdSection, Segmented, fieldCls, inputCls, labelCls, selectCls, useAdDelivery } from './AdDeliveryFields';
 import MetaAdProgress from './MetaAdProgress';
 import MetaPagePicker from './MetaPagePicker';
@@ -279,6 +280,11 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
       setFreqImpressions(resume.frequencyCap.impressions);
       setFreqDays(resume.frequencyCap.days);
     }
+    const rx = resume as typeof resume & { existingCampaignId?: string; attribution?: string; creativeEnhancements?: string; creatorAudience?: string };
+    if (rx.existingCampaignId) { setCampaignMode('existing'); setExistingCampaignId(rx.existingCampaignId); }
+    if (rx.attribution === '7c' || rx.attribution === '1c' || rx.attribution === '1c1v' || rx.attribution === '7c1v') setAttribution(rx.attribution);
+    setCreativeEnhancements(rx.creativeEnhancements === 'on' ? 'on' : 'off');
+    setCreatorAudience(rx.creatorAudience === 'include' || rx.creatorAudience === 'exclude' ? rx.creatorAudience : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resume?.id]);
 
@@ -322,6 +328,29 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
   })();
   const ctaOptions = ctasForObjective(objective === 'engagement' ? 'awareness' : objective);
 
+  // 캠페인 묶기 · 기여 설정 · 자동 보정 · 크리에이터 오디언스
+  const [campaignMode, setCampaignMode] = useState<'new' | 'existing'>('new');
+  const [existingCampaignId, setExistingCampaignId] = useState('');
+  const [campaignOptions, setCampaignOptions] = useState<{ loading: boolean; error: string; list: MetaCampaignOption[] }>({ loading: false, error: '', list: [] });
+  const [attribution, setAttribution] = useState<'7c1v' | '7c' | '1c' | '1c1v'>('7c1v');
+  const [creativeEnhancements, setCreativeEnhancements] = useState<'off' | 'on'>('off');
+  const [creatorAudience, setCreatorAudience] = useState<'' | 'include' | 'exclude'>('');
+  const META_OBJECTIVE: Record<string, string> = { conversions: 'OUTCOME_SALES', traffic: 'OUTCOME_TRAFFIC', engagement: 'OUTCOME_ENGAGEMENT', awareness: 'OUTCOME_AWARENESS' };
+  useEffect(() => {
+    if (campaignMode !== 'existing' || !connected || !adAccountId) return;
+    let alive = true;
+    setCampaignOptions((p) => ({ ...p, loading: true, error: '' }));
+    void fetchMetaCampaigns(businessUsername, adAccountId).then((res) => {
+      if (!alive) return;
+      setCampaignOptions(res.ok ? { loading: false, error: '', list: res.campaigns || [] } : { loading: false, error: res.error || '캠페인 목록을 불러오지 못했어요.', list: [] });
+    });
+    return () => { alive = false; };
+  }, [campaignMode, connected, adAccountId, businessUsername]);
+  const matchingCampaigns = campaignOptions.list.filter((c) => c.objective === META_OBJECTIVE[objective]);
+  useEffect(() => {
+    if (existingCampaignId && !campaignOptions.loading && campaignOptions.list.length > 0 && !matchingCampaigns.some((c) => c.id === existingCampaignId)) setExistingCampaignId('');
+  }, [existingCampaignId, matchingCampaigns]);
+
   /** 광고 관리자와 같은 설정 묶음. 집행 · 이어서 만들기 · 타겟 규모 추정이 같은 값을 쓴다. */
   const settings = () => ({
     objective,
@@ -336,6 +365,10 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
     cta: cleanUrl ? cta : undefined,
     urlTags: (cleanUrl && cleanTags) || undefined,
     frequencyCap: canCapFrequency && freqOn ? { impressions: freqImpressions, days: freqDays } : null,
+    existingCampaignId: campaignMode === 'existing' && existingCampaignId ? existingCampaignId : undefined,
+    attribution: objective === 'conversions' ? attribution : undefined,
+    creativeEnhancements,
+    creatorAudience,
     ...delivery.payload(),
   });
 
@@ -455,6 +488,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
     toWebsite && !cleanUrl ? '버튼을 누르면 이동할 주소를 입력해 주세요.' : '',
     cleanUrl && !/^https?:\/\/\S+\.\S+/i.test(cleanUrl) ? '이동할 주소는 https:// 로 시작하는 주소로 입력해 주세요.' : '',
     goal.value === 'LANDING_PAGE_VIEWS' && !cleanUrl ? '랜딩 페이지 조회 최적화는 이동할 주소가 있어야 합니다.' : '',
+    campaignMode === 'existing' && !existingCampaignId ? '광고를 넣을 기존 캠페인을 골라 주세요. 없으면 새 캠페인으로 바꿔 주세요.' : '',
     delivery.validate(),
   ].filter(Boolean);
 
@@ -998,6 +1032,103 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                     </button>
                     {showAdvanced && (
                       <div className="px-4 pb-4 space-y-4 border-t border-slate-100 pt-4">
+                        {/* 캠페인 묶기 */}
+                        <div>
+                          <p className={labelCls}>캠페인</p>
+                          <div className="mt-1.5">
+                            <Segmented
+                              value={campaignMode}
+                              onChange={(v) => setCampaignMode(v as 'new' | 'existing')}
+                              options={[
+                                { value: 'new', label: '새 캠페인 만들기' },
+                                { value: 'existing', label: '기존 캠페인에 넣기' },
+                              ]}
+                            />
+                          </div>
+                          {campaignMode === 'existing' && (
+                            <div className="mt-2">
+                              {campaignOptions.loading ? (
+                                <p className="text-[12px] text-slate-400 font-bold">캠페인 목록을 불러오는 중...</p>
+                              ) : campaignOptions.error ? (
+                                <p className="text-[12px] text-red-500 font-bold">{campaignOptions.error}</p>
+                              ) : matchingCampaigns.length === 0 ? (
+                                <p className="text-[12px] text-slate-500 font-bold">이 목표와 같은 진행 중 캠페인이 없어요. 새 캠페인으로 만들어 주세요.</p>
+                              ) : (
+                                <div className="relative">
+                                  <select value={existingCampaignId} onChange={(e) => setExistingCampaignId(e.target.value)} className={selectCls}>
+                                    <option value="">캠페인을 골라 주세요</option>
+                                    {matchingCampaigns.map((c) => (
+                                      <option key={c.id} value={c.id}>{`${c.name}${c.status === 'PAUSED' ? ' (일시중지)' : ''}${c.campaignBudget ? ' · 캠페인 예산' : ''}`}</option>
+                                    ))}
+                                  </select>
+                                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                              )}
+                              <p className="text-[12px] text-slate-400 font-bold mt-1 leading-relaxed">
+                                이미 돌리고 있는 캠페인에 광고 세트로 추가해 함께 학습시켜요. 캠페인 예산이 걸린 캠페인이면 위 예산 · 입찰 대신 캠페인 설정을 따라요.
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* 크리에이터 오디언스 */}
+                        <div>
+                          <p className={labelCls}>크리에이터 오디언스</p>
+                          <div className="mt-1.5">
+                            <Segmented
+                              value={creatorAudience || 'none'}
+                              onChange={(v) => setCreatorAudience(v === 'none' ? '' : (v as 'include' | 'exclude'))}
+                              options={[
+                                { value: 'none', label: '사용 안 함' },
+                                { value: 'include', label: '반응한 사람 포함' },
+                                { value: 'exclude', label: '반응한 사람 제외' },
+                              ]}
+                            />
+                          </div>
+                          <p className="text-[12px] text-slate-400 font-bold mt-1 leading-relaxed">
+                            {`@${creatorHandle || '인플루언서'} 계정에 최근 1년간 반응한 사람을 타겟에 넣거나 빼요. 인플루언서가 브랜드에 계정 단위 파트너십 권한을 준 경우에만 메타가 허용해요(광고 코드만으로는 안 돼요). 안 되면 이 설정 없이 집행하고 알려 드려요.`}
+                          </p>
+                        </div>
+
+                        {/* 메타 자동 보정 */}
+                        <div>
+                          <p className={labelCls}>메타 자동 보정 (Advantage+ 크리에이티브)</p>
+                          <div className="mt-1.5">
+                            <Segmented
+                              value={creativeEnhancements}
+                              onChange={(v) => setCreativeEnhancements(v as 'off' | 'on')}
+                              options={[
+                                { value: 'off', label: '끄기 · 원본 그대로' },
+                                { value: 'on', label: '메타에 맡기기' },
+                              ]}
+                            />
+                          </div>
+                          <p className="text-[12px] text-slate-400 font-bold mt-1 leading-relaxed">
+                            켜 두면 메타가 밝기 · 자르기 · 문구 · 댓글 노출 등을 자동으로 바꿔 내보내요. 인플루언서 게시물은 원본 그대로 두는 걸 권해요.
+                          </p>
+                        </div>
+
+                        {objective === 'conversions' && (
+                          <div>
+                            <label className={labelCls} htmlFor="boost-attribution">기여 설정 (전환 집계 기준)</label>
+                            <div className="relative mt-1.5">
+                              <select
+                                id="boost-attribution"
+                                value={attribution}
+                                onChange={(e) => setAttribution(e.target.value as '7c1v' | '7c' | '1c' | '1c1v')}
+                                className={selectCls}
+                              >
+                                <option value="7c1v">클릭 후 7일 · 조회 후 1일 (메타 기본)</option>
+                                <option value="7c">클릭 후 7일</option>
+                                <option value="1c1v">클릭 후 1일 · 조회 후 1일</option>
+                                <option value="1c">클릭 후 1일</option>
+                              </select>
+                              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            </div>
+                            <p className="text-[12px] text-slate-400 font-bold mt-1">광고를 보고 며칠 안에 산 것까지 이 광고 성과로 셀지예요. 짧게 잡을수록 보수적으로 집계돼요.</p>
+                          </div>
+                        )}
+
                         <div>
                           <label className={labelCls} htmlFor="boost-goal">성과 목표</label>
                           <div className="relative mt-1.5">

@@ -2896,4 +2896,16 @@ export const platformTextPatterns = [
     "source": "^총 (\\d+)개$",
     "replacement": "$1 total"
   },
+  {
+    "source": "^@(.*) 계정에 최근 1년간 반응한 사람을 타겟에 넣거나 빼요\\. 인플루언서가 브랜드에 계정 단위 파트너십 권한을 준 경우에만 메타가 허용해요\\(광고 코드만으로는 안 돼요\\)\\. 안 되면 이 설정 없이 집행하고 알려 드려요\\.$",
+    "replacement": "Include or exclude people who engaged with @$1 in the past year. Meta allows this only if the creator granted the brand account-level partnership permission (an ad code alone isn't enough). If it fails, the ad runs without it and we'll let you know."
+  },
+  {
+    "source": "^고른 캠페인의 목표\\((.+)\\)가 이 광고의 목표\\((.+)\\)와 달라 넣을 수 없습니다\\. 같은 목표의 캠페인을 고르거나 새 캠페인으로 만들어 주세요\\.$",
+    "replacement": "The selected campaign's objective ($1) differs from this ad's objective ($2). Choose a campaign with the same objective or create a new one."
+  },
+  {
+    "source": "^크리에이터 오디언스를 만들지 못해 없이 집행합니다\\. 인플루언서가 브랜드에 계정 단위 파트너십 권한을 줬는지 확인해 주세요\\. \\((.+)\\)$",
+    "replacement": "Couldn't create the creator audience, so the ad runs without it. Check that the creator granted the brand account-level partnership permission. ($1)"
+  },
 ] as const;

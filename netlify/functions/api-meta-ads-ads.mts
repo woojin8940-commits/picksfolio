@@ -141,6 +141,23 @@ async function runCampaign(username: string, token: string, proof: string, r: Me
     r.pixelId = undefined;
   }
   r.metaObjective = objective;
+  if (r.existingCampaignId) {
+    // 기존 캠페인에 넣는다 — 이 광고 계정의 캠페인인지, 목표가 맞는지 확인한다.
+    const c = await graphGet(r.existingCampaignId, token, { fields: "id,account_id,objective,daily_budget,lifetime_budget,effective_status" }, proof);
+    if (!c.ok) return { ...c, error: c.error || "고른 캠페인을 찾지 못했습니다." };
+    const accountId = `act_${String(c.data?.account_id || "")}`;
+    if (accountId !== r.adAccountId) return { ok: false, status: 400, data: {}, error: "고른 캠페인이 이 광고 계정의 캠페인이 아닙니다." };
+    const existingObjective = String(c.data?.objective || "");
+    if (existingObjective !== objective) {
+      return {
+        ok: false, status: 400, data: {},
+        error: `고른 캠페인의 목표(${existingObjective})가 이 광고의 목표(${objective})와 달라 넣을 수 없습니다. 같은 목표의 캠페인을 고르거나 새 캠페인으로 만들어 주세요.`,
+      };
+    }
+    r.campaignHasBudget = Number(c.data?.daily_budget || 0) > 0 || Number(c.data?.lifetime_budget || 0) > 0;
+    if (r.campaignHasBudget) r.warnings.push("고른 캠페인에 캠페인 예산이 걸려 있어, 이 광고 세트의 예산 · 입찰은 캠페인 설정을 따릅니다.");
+    return { ok: true, status: 200, data: { id: r.existingCampaignId } };
+  }
   return postWithFallback(
     username, r,
     `${r.adAccountId}/campaigns`,
@@ -203,7 +220,64 @@ function bidParams(r: MetaAdRecord): Record<string, unknown> {
   return { bid_strategy: "LOWEST_COST_WITHOUT_CAP" };
 }
 
+/**
+ * 크리에이터 오디언스 — 인플루언서 인스타 계정에 반응한 사람(최근 365일 · 프로필 전체 반응)으로
+ * 맞춤 타겟을 만들어 넣거나 뺀다. 메타는 인플루언서가 브랜드에 '계정 단위' 파트너십 권한을 준
+ * 경우에만 이 타겟을 허용한다(광고 코드만으로는 안 된다). 만들지 못하면 경고만 남기고 없이 진행한다.
+ */
+async function ensureCreatorAudience(token: string, proof: string, r: MetaAdRecord): Promise<void> {
+  if (!r.creatorAudience || r.creatorAudienceTried) return;
+  r.creatorAudienceTried = true;
+  const handle = String(r.creatorHandle || "").replace(/^@/, "").replace(/^ig:/, "").trim().toLowerCase();
+  const fail = (why: string): void => {
+    r.warnings.push(`크리에이터 오디언스를 만들지 못해 없이 집행합니다. 인플루언서가 브랜드에 계정 단위 파트너십 권한을 줬는지 확인해 주세요. (${why})`);
+  };
+  if (!/^[a-z0-9._]{1,30}$/.test(handle) || !r.instagramUserId) return fail("인플루언서 계정을 확인할 수 없음");
+  const found = await graphGet(r.instagramUserId, token, { fields: `business_discovery.username(${handle}){id}` }, proof);
+  const creatorIgId = String(found.data?.business_discovery?.id || "");
+  if (!found.ok || !creatorIgId) return fail(found.error || "인플루언서 계정 조회 실패");
+  const created = await graphPost(
+    `${r.adAccountId}/customaudiences`,
+    token,
+    {
+      name: `[PICKSfolio] @${handle} 반응자 365일`,
+      rule: {
+        inclusions: {
+          operator: "or",
+          rules: [
+            {
+              event_sources: [{ id: creatorIgId, type: "ig_business" }],
+              retention_seconds: 31536000,
+              filter: { operator: "and", filters: [{ field: "event", operator: "eq", value: "ig_business_profile_all" }] },
+            },
+          ],
+        },
+      },
+      prefill: 1,
+    },
+    proof,
+  );
+  const id = String(created.data?.id || "");
+  if (!created.ok || !id) return fail(created.error || "맞춤 타겟 생성 거절");
+  r.creatorAudienceId = id;
+  const item = { id, name: `@${handle} 반응자` };
+  if (r.creatorAudience === "include") r.audiences = [...(r.audiences || []), item];
+  else r.excludedAudiences = [...(r.excludedAudiences || []), item];
+}
+
+/** 기여 설정 → attribution_spec. 판매(전환) 최적화에서만 싣는다. */
+function attributionSpec(r: MetaAdRecord, goal: string) {
+  if (!r.attribution || r.metaObjective !== "OUTCOME_SALES" || !["OFFSITE_CONVERSIONS", "VALUE"].includes(goal)) return undefined;
+  const click = r.attribution.startsWith("7") ? 7 : 1;
+  const view = r.attribution.endsWith("1v");
+  return [
+    { event_type: "CLICK_THROUGH", window_days: click },
+    ...(view ? [{ event_type: "VIEW_THROUGH", window_days: 1 }] : []),
+  ];
+}
+
 async function runAdSet(username: string, token: string, proof: string, r: MetaAdRecord): Promise<GraphResult> {
+  await ensureCreatorAudience(token, proof, r);
   const { targeting, warning, error } = await buildTargeting(token, proof, r);
   if (warning) r.warnings.push(warning);
   // 맞춤 타겟의 소속을 확인하지 못했으면 광고 세트를 만들지 않는다. 이 단계에서 멈춰 두면
@@ -238,10 +312,12 @@ async function runAdSet(username: string, token: string, proof: string, r: MetaA
       name: r.adSetName || `${r.name} · 광고 세트`,
       campaign_id: r.campaignId,
       status: r.initialStatus,
-      ...(r.budgetType === "daily" ? { daily_budget: budget } : { lifetime_budget: budget }),
+      // 캠페인 예산(CBO)이 걸린 기존 캠페인이면 예산 · 입찰은 캠페인 설정을 따른다.
+      ...(r.campaignHasBudget ? {} : r.budgetType === "daily" ? { daily_budget: budget } : { lifetime_budget: budget }),
       ...times,
       billing_event: "IMPRESSIONS",
-      ...bidParams(r),
+      ...(r.campaignHasBudget ? {} : bidParams(r)),
+      attribution_spec: attributionSpec(r, optimization_goal),
       optimization_goal,
       promoted_object,
       destination_type,
@@ -336,12 +412,31 @@ async function runCreative(
       ? { call_to_action: { type: "LEARN_MORE", value: { link: r.linkUrl } }, url_tags: r.urlTags || undefined }
       : null;
 
-    const attempts: Record<string, unknown>[] = [];
-    if (captioned) attempts.push({ ...base, ...captioned });
-    attempts.push({ ...base, ...link });
-    if (fallbackCta) attempts.push({ ...base, ...fallbackCta });
-    if (r.linkUrl) attempts.push(base);
-    attempts.push(igOnly);
+    const plainAttempts: Record<string, unknown>[] = [];
+    if (captioned) plainAttempts.push({ ...base, ...captioned });
+    plainAttempts.push({ ...base, ...link });
+    if (fallbackCta) plainAttempts.push({ ...base, ...fallbackCta });
+    if (r.linkUrl) plainAttempts.push(base);
+    plainAttempts.push(igOnly);
+    /*
+     * Advantage+ 크리에이티브(메타 자동 보정)를 끈다 — 인플루언서 게시물이 밝기 · 자르기 · 문구가
+     * 바뀌어 나가지 않게. 메타 v22 이후 기능별로 enroll_status: OPT_OUT 을 준다. 메타가 이 값을
+     * 받지 않는 계정 · 형식이면 보정 설정 없이(메타 기본값) 다시 만든다.
+     */
+    const OPT_OUT = { enroll_status: "OPT_OUT" };
+    const dof = {
+      creative_features_spec: {
+        image_template: OPT_OUT,
+        image_touchups: OPT_OUT,
+        text_optimizations: OPT_OUT,
+        inline_comment: OPT_OUT,
+        video_auto_crop: OPT_OUT,
+      },
+    };
+    const optOut = r.creativeEnhancements !== "on";
+    const attempts: Record<string, unknown>[] = optOut
+      ? [...plainAttempts.map((a) => ({ ...a, degrees_of_freedom_spec: dof })), ...plainAttempts]
+      : plainAttempts;
     // 예전 방식(게시물 ID)도 마지막에 시도한다. 크리에이터가 계정 단위로 허가해 둔 경우 이것으로도 나간다.
     if (contentId) {
       attempts.push({
@@ -358,6 +453,9 @@ async function runCreative(
       const res = await creationPost(username, r, `${r.adAccountId}/adcreatives`, token, attempts[i], proof);
       if (res.uncertain) return res;
       if (res.ok) {
+        if (optOut && !("degrees_of_freedom_spec" in attempts[i])) {
+          r.warnings.push("메타 자동 보정 끄기를 이 게시물에 적용하지 못해 메타 기본 설정으로 만들었습니다.");
+        }
         const usedCta = (attempts[i].call_to_action as { type?: string } | undefined)?.type;
         if (fallbackCta && usedCta === "LEARN_MORE") {
           r.warnings.push("고른 버튼을 Meta가 이 게시물에 받지 않아 '더 알아보기' 버튼으로 만들었습니다.");
@@ -530,7 +628,7 @@ async function recover(username: string, token: string, proof: string, r: MetaAd
   if (r.pendingStep === 'resume') {
     if (!r.pendingResume) return Response.json({ record: publicRecord(r), error: '설정을 확인한 뒤 이 설정으로 이어서 만들기를 눌러 주세요.', code: 'AD_RESUME_SETTINGS' }, { status: 409 });
     if (r.campaignId) {
-      const deletion = await deleteCampaign(token, proof, r.campaignId);
+      const deletion = await deleteRecordObjects(token, proof, r);
       if (deletion) return deletion;
     }
     const next = r.pendingResume;
@@ -917,6 +1015,10 @@ async function buildRecord(
     adSetName: clean(draft.adSetName, 200) || undefined,
     adName: clean(draft.adName, 200) || undefined,
     displayLink: (linkUrl && clean(draft.displayLink, 200)) || undefined,
+    existingCampaignId: /^\d+$/.test(clean(draft.existingCampaignId, 30)) ? clean(draft.existingCampaignId, 30) : undefined,
+    attribution: (["7c1v", "7c", "1c", "1c1v"] as const).find((a) => a === draft.attribution),
+    creativeEnhancements: draft.creativeEnhancements === "on" ? "on" : "off",
+    creatorAudience: source === "partnership" && (draft.creatorAudience === "include" || draft.creatorAudience === "exclude") ? draft.creatorAudience : "",
   };
 
   return record;
@@ -939,6 +1041,12 @@ function partnershipScopeError(granted: string[] | undefined): Response | null {
     },
     { status: 403 },
   );
+}
+
+/** 이 기록이 만든 것만 지운다 — 기존 캠페인에 넣었으면 광고 세트만, 아니면 캠페인째. */
+async function deleteRecordObjects(token: string, proof: string, r: MetaAdRecord): Promise<Response | null> {
+  if (r.existingCampaignId) return r.adSetId ? deleteCampaign(token, proof, r.adSetId) : null;
+  return r.campaignId ? deleteCampaign(token, proof, r.campaignId) : null;
 }
 
 async function deleteCampaign(token: string, proof: string, campaignId: string): Promise<Response | null> {
@@ -996,6 +1104,31 @@ export default async (req: Request, context: Context) => {
   if ((action === 'create' || action === 'resume') && !/^[A-Za-z0-9_-]{16,100}$/.test(requestId)) {
     return Response.json({ error: '생성 요청을 새로 시작해 주세요.' }, { status: 400 });
   }
+  // 기존 캠페인에 넣기 — 고른 광고 계정의 진행 중 · 일시중지 캠페인 목록.
+  if (action === "campaigns") {
+    const accountId = String(body?.adAccountId || "");
+    if (!accounts.some((a) => a.id === accountId)) return Response.json({ error: "연동된 광고 계정을 골라 주세요." }, { status: 400 });
+    const list = await graphGet(
+      `${accountId}/campaigns`,
+      token,
+      {
+        fields: "id,name,objective,effective_status,daily_budget,lifetime_budget",
+        effective_status: ["ACTIVE", "PAUSED"],
+        limit: 100,
+      },
+      proof,
+    );
+    if (!list.ok) return graphErrorResponse(list, "캠페인 목록을 불러오지 못했습니다.");
+    const rows = (Array.isArray(list.data?.data) ? list.data.data : []).map((c: any) => ({
+      id: String(c.id),
+      name: String(c.name || ""),
+      objective: String(c.objective || ""),
+      status: String(c.effective_status || ""),
+      campaignBudget: Number(c.daily_budget || 0) > 0 || Number(c.lifetime_budget || 0) > 0,
+    }));
+    return Response.json({ campaigns: rows });
+  }
+
   const recordId = action === 'create' ? `mad_${requestId}` : String(body?.id || '');
   if (!recordId) return Response.json({ error: '광고 ID가 필요합니다.' }, { status: 400 });
   const result = await withAdRecordLock(username, recordId, async () => {
@@ -1020,7 +1153,7 @@ export default async (req: Request, context: Context) => {
       // 캠페인을 지우면 그 아래 광고 세트·광고도 메타가 같이 지운다. 이미 메타에서 지워진
       // 캠페인이면 그대로 기록만 지운다.
       if (body?.removeFromMeta !== false && record.campaignId) {
-        const res = await deleteCampaign(token, proof, record.campaignId);
+        const res = await deleteRecordObjects(token, proof, record);
         if (res) return res;
       }
       await removeAdRecords(username, [record.id], true, { [record.id]: Number(record.revision) });
@@ -1068,7 +1201,7 @@ export default async (req: Request, context: Context) => {
         record.pendingResume = built;
         record.pendingStep = 'resume';
         await saveAdRecord(username, record);
-        const res = await deleteCampaign(token, proof, record.campaignId);
+        const res = await deleteRecordObjects(token, proof, record);
         if (res) {
           const result = await res.json();
           if (!result.uncertain) {
@@ -1098,7 +1231,8 @@ export default async (req: Request, context: Context) => {
     // 다시 켤 때는 셋 다 켠다 — 일시중지로 만든 광고는 캠페인·세트·광고가 모두 꺼져 있다.
     // 켤 때는 광고부터 위로, 끌 때는 캠페인부터 아래로 바꾼다. 중간에 실패해도 켜는 쪽은
     // 캠페인이 꺼진 채라 돈이 나가지 않고, 끄는 쪽은 첫 호출에서 이미 노출이 멈춘다.
-    const chain = [record.campaignId, record.adSetId, record.adId].filter(Boolean) as string[];
+    // 기존 캠페인에 넣은 광고는 캠페인 상태를 건드리지 않는다(그 캠페인의 다른 광고까지 꺼진다).
+    const chain = [record.existingCampaignId ? '' : record.campaignId, record.adSetId, record.adId].filter(Boolean) as string[];
     for (const id of status === "ACTIVE" ? chain.reverse() : chain) {
       const res = await graphPost(id, token, { status }, proof);
       if (res.ok) continue;
