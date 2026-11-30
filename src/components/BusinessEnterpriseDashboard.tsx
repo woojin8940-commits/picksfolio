@@ -31,7 +31,7 @@ const BusinessAdStatus = lazyWithRetry(() => import('./BusinessAdStatus'));
 // 인사이트 — 브랜드 계정 자체의 성과(팔로워 · 릴스). 인플루언서용 인사이트와 같은
 // 화면을 브랜드 모드로 연다. 태그된 인플루언서 콘텐츠는 캠페인 이력 · 광고 현황에서 본다.
 const CreatorInsights = lazyWithRetry(() => import('./CreatorInsights'));
-import { CAMPAIGN_MENUS_VISIBLE, canSeeAffiliateStore } from '../utils/featureFlags';
+import { CAMPAIGN_MENUS_VISIBLE, CAMPAIGN_TOOL_MODE, canSeeAffiliateStore } from '../utils/featureFlags';
 // 어필리에이트 스토어(ZVZO 방식) — 입점 신청 → 운영자 승인 → 상품 등록. 공개 여부는 utils/featureFlags.ts 에서 정한다.
 const BrandAffiliateStore = lazyWithRetry(() => import('./affiliateStore/BrandAffiliateStore'));
 
@@ -601,7 +601,11 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
                     <span className="bg-red-500 text-white text-[12px] font-black min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full">{collabUnread > 99 ? '99+' : collabUnread}</span>
                   )}
                 </h3>
-                <p className="opacity-80 font-bold text-[11px] md:text-base">광고비 지급 캠페인을 등록하고, 담당자가 추천한 인플루언서를 선정해 기획안 · 초안 영상 · 업로드까지 진행하세요.</p>
+                <p className="opacity-80 font-bold text-[11px] md:text-base">
+                  {CAMPAIGN_TOOL_MODE
+                    ? '캠페인을 등록하고 인플루언서를 추가해 배송 · 기획안 · 초안 영상 · 업로드 · 정산 서류까지 링크로 진행하세요.'
+                    : '광고비 지급 캠페인을 등록하고, 담당자가 추천한 인플루언서를 선정해 기획안 · 초안 영상 · 업로드까지 진행하세요.'}
+                </p>
               </div>
               <button onClick={() => setCurrentSubView('campaign-collab')} className="bg-white text-violet-700 px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">캠페인 관리</button>
             </div>

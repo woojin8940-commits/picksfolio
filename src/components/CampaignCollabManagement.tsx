@@ -1286,7 +1286,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
           </div>
         )}
         {/* 정원을 채워도 지원은 계속 받는다 — 담당자가 더 나은 후보를 고를 수 있게 하기 위함. */}
-        {selectedCampaign.status === 'active' && !isPastDeadline(selectedCampaign.end_date) && isQuotaReached(selectedCampaign) && (
+        {!CAMPAIGN_TOOL_MODE && selectedCampaign.status === 'active' && !isPastDeadline(selectedCampaign.end_date) && isQuotaReached(selectedCampaign) && (
           <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-4">
             <p className="text-sm font-black text-emerald-700">예정 인원을 모두 채웠습니다</p>
             <p className="text-xs text-emerald-600 font-medium mt-1">

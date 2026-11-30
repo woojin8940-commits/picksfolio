@@ -99,7 +99,7 @@ async function checkAccountLocked(username: string, today: string): Promise<numb
     if (notices.__reconnect__) return 0;
     const delivered = await sendPushToUser(username, {
       title: 'Meta 광고 계정을 다시 연동해 주세요',
-      body: '광고 계정 연결 또는 권한을 확인하지 못했습니다. 광고 현황에서 다시 연동해 주세요.',
+      body: '광고 계정 연결 또는 권한을 확인하지 못했습니다. Meta 광고현황에서 다시 연동해 주세요.',
       data: { type: 'meta_ads_reconnect', path: '/business-admin?tab=ads' },
     });
     if (!delivered) return 0;
@@ -137,7 +137,7 @@ async function checkAccountLocked(username: string, today: string): Promise<numb
         title: "광고가 메타 심사에서 반려됐어요",
         body: reason
           ? `'${name}' 광고가 반려되어 노출되지 않고 있어요. 사유: ${reason}`
-          : `'${name}' 광고가 반려되어 노출되지 않고 있어요. 광고 현황에서 사유를 확인해 주세요.`,
+          : `'${name}' 광고가 반려되어 노출되지 않고 있어요. Meta 광고현황에서 사유를 확인해 주세요.`,
         data: { type: "meta_ad_rejected", adId: r.adId, path: "/business-admin?tab=ads" },
       });
       if (!delivered) continue;

@@ -412,8 +412,8 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                 </p>
                 <p className="text-[12.5px] text-blue-600 font-bold mt-3 leading-relaxed">
                   {startPaused
-                    ? '일시중지 상태로 만들어 노출·과금은 시작되지 않습니다. 광고 현황에서 재개할 수 있습니다.'
-                    : 'Meta 광고 검토가 끝나면 노출이 시작됩니다. 검토 상태는 광고 현황에 Meta가 알려 주는 그대로 표시됩니다.'}
+                    ? '일시중지 상태로 만들어 노출·과금은 시작되지 않습니다. Meta 광고현황에서 재개할 수 있습니다.'
+                    : 'Meta 광고 검토가 끝나면 노출이 시작됩니다. 검토 상태는 Meta 광고현황에 Meta가 알려 주는 그대로 표시됩니다.'}
                 </p>
               </div>
             ) : (
@@ -422,7 +422,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                   {runError ? '광고를 만드는 중 멈췄습니다' : 'Meta에 광고를 만드는 중'}
                 </p>
                 <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">
-                  창을 닫아도 만들어진 단계는 남습니다. 광고 현황에서 이어서 만들 수 있습니다.
+                  창을 닫아도 만들어진 단계는 남습니다. Meta 광고현황에서 이어서 만들 수 있습니다.
                 </p>
               </div>
             )}
@@ -468,7 +468,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                 disabled={submitting}
                 className="flex-1 py-3 rounded-xl bg-slate-900 text-white text-[12px] font-black hover:bg-slate-800 disabled:opacity-50 transition-colors"
               >
-                광고 현황으로 돌아가기
+                Meta 광고현황으로 돌아가기
               </button>
             </div>
           </div>
@@ -710,7 +710,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                     Meta 광고 계정이 아직 정해지지 않았습니다
                   </p>
                   <p className="text-[12px] text-amber-700 font-medium mt-0.5 leading-relaxed">
-                    광고 현황에서 Meta 계정을 연동하고 광고 계정을 고르면 이 창에서 바로 집행할 수 있습니다.
+                    Meta 광고현황에서 Meta 계정을 연동하고 광고 계정을 고르면 이 창에서 바로 집행할 수 있습니다.
                   </p>
                 </div>
               )}
@@ -743,7 +743,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                         <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
                       <p className="text-[12px] text-slate-400 font-bold mt-1">
-                        이 이벤트가 일어날 사람에게 노출하고, 광고 현황의 '결과'도 이 이벤트로 셉니다
+                        이 이벤트가 일어날 사람에게 노출하고, Meta 광고현황의 '결과'도 이 이벤트로 셉니다
                       </p>
                     </div>
                   )}

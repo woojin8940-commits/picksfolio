@@ -1035,7 +1035,7 @@ function partnershipScopeError(granted: string[] | undefined): Response | null {
   return Response.json(
     {
       error:
-        `파트너십 광고 권한(${missing.join(", ")})이 연동에 없습니다. 광고 현황에서 메타 광고 계정을 다시 연동하고 ` +
+        `파트너십 광고 권한(${missing.join(", ")})이 연동에 없습니다. Meta 광고현황에서 메타 광고 계정을 다시 연동하고 ` +
         "동의 화면에서 해당 권한을 허용해 주세요.",
       missingScopes: missing,
     },
@@ -1259,10 +1259,10 @@ export default async (req: Request, context: Context) => {
   await saveAdRecord(username, record);
   return Response.json({ record: publicRecord(record) });
   });
-  return result || Response.json({ error: '이 광고를 처리 중입니다. 잠시 후 광고 현황에서 확인해 주세요.', code: 'AD_BUSY' }, { status: 409 });
+  return result || Response.json({ error: '이 광고를 처리 중입니다. 잠시 후 Meta 광고현황에서 확인해 주세요.', code: 'AD_BUSY' }, { status: 409 });
   } catch (error) {
     console.error('[meta-ads] operation failed:', (error as Error)?.message);
-    return Response.json({ error: '광고 기록을 안전하게 처리하지 못했습니다. 광고 현황에서 확인 후 다시 시도해 주세요.' }, { status: 503 });
+    return Response.json({ error: '광고 기록을 안전하게 처리하지 못했습니다. Meta 광고현황에서 확인 후 다시 시도해 주세요.' }, { status: 503 });
   }
 };
 

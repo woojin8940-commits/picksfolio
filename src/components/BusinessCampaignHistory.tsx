@@ -274,7 +274,7 @@ const AudienceSummary: React.FC<{ audience?: CreatorAudience }> = ({ audience })
 /** 지표를 못 붙인 이유를 브랜드가 할 일로 바꿔서 적는다. */
 const REASON_LABEL: Record<string, string> = {
   not_uploaded: '업로드 전',
-  not_linked: '채널 연동 전',
+  not_linked: '파트너십 코드 확인 필요',
   out_of_window: '집계 전',
   cancelled: '취소된 협업',
 };
@@ -734,7 +734,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
             value={shown.insightsMatched > 0 ? formatNumberWithCommas(shown.reach) : '—'}
             unit={shown.insightsMatched > 0 ? '명' : undefined}
             pending={shown.insightsMatched === 0}
-            hint={insightCoverage || '인플루언서 인사이트 연동에서 받아옵니다'}
+            hint={insightCoverage || '파트너십 코드로 받아옵니다'}
           />
         )}
         {!affiliate && (
@@ -743,7 +743,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
             value={shown.insightsMatched > 0 ? formatNumberWithCommas(shown.saved) : '—'}
             unit={shown.insightsMatched > 0 ? '회' : undefined}
             pending={shown.insightsMatched === 0}
-            hint={insightCoverage || '인플루언서 인사이트 연동에서 받아옵니다'}
+            hint={insightCoverage || '파트너십 코드로 받아옵니다'}
           />
         )}
         <Kpi
@@ -758,7 +758,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
           value={shown.sharesMatched > 0 ? formatNumberWithCommas(shown.shares) : '—'}
           unit={shown.sharesMatched > 0 ? '회' : undefined}
           pending={shown.sharesMatched === 0}
-          hint={shareCoverage || '인플루언서 채널 인사이트에서 받아옵니다'}
+          hint={shareCoverage || '파트너십 코드로 받아옵니다'}
         />
         {affiliate ? (
         <Kpi
@@ -793,13 +793,11 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
       )}
 
       <div className="mt-5 bg-blue-50 border border-blue-100 rounded-2xl p-4">
-        <p className="text-[12px] font-black text-blue-800">게시물 지표는 인플루언서 채널 연동에서 받아옵니다</p>
+        <p className="text-[12px] font-black text-blue-800">게시물 지표는 광고 파트너십 코드로 받아옵니다</p>
         <p className="text-[12.5px] text-blue-600 font-medium mt-1 leading-relaxed">
-          업로드된 게시물 주소를 인플루언서의 메타 계정 최근 게시물과 맞춰 조회수·댓글·공유를 가져옵니다.
-          도달·저장수와 팔로워 분포는 인플루언서가 인스타그램 인사이트를 연동한 경우에만 보입니다.
-          공유 수는 인스타그램 인사이트 값이라, 인플루언서가 채널을 다시 동기화한 뒤부터 채워집니다.
-          인플루언서가 직접 적은 숫자는 성과 근거로 쓰지 않기 때문에, 연동 전 게시물은 집계 전으로 남습니다.
-          메타는 최근 게시물만 돌려주므로 오래된 캠페인의 게시물도 집계에서 빠질 수 있습니다.
+          인플루언서가 업로드 단계에 남긴 광고 파트너십 코드로, 연동한 Meta 계정에서 조회수 · 도달 · 좋아요 · 댓글 · 공유 · 저장과 게시물 사진을 가져옵니다.
+          파트너십 코드가 없으면 인플루언서가 채널을 연동한 경우에만 집계됩니다.
+          인플루언서가 직접 적은 숫자는 성과 근거로 쓰지 않습니다. 지표는 이력을 열 때와 매일 아침에 새로 받아 옵니다.
         </p>
       </div>
 

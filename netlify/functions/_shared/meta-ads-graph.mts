@@ -27,7 +27,7 @@ const GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
 const adLeaseContext = new AsyncLocalStorage<() => Promise<boolean>>();
 async function requireActiveAdLease(): Promise<void> {
   const ownsLease = adLeaseContext.getStore();
-  if (ownsLease && !await ownsLease()) throw new Error('광고 처리 점유가 만료되었습니다. 광고 현황에서 다시 확인해 주세요.');
+  if (ownsLease && !await ownsLease()) throw new Error('광고 처리 점유가 만료되었습니다. Meta 광고현황에서 다시 확인해 주세요.');
 }
 
 /** 객체·배열 파라미터는 메타가 받는 모양(JSON 문자열)으로 바꾼다. */
@@ -346,7 +346,7 @@ export async function saveAdRecord(username: string, record: MetaAdRecord): Prom
     WHERE meta_ad_records.revision = ${record.revision || 0}
     RETURNING revision
   `;
-  if (!rows.length) throw new Error('광고 기록이 변경되었습니다. 광고 현황을 다시 불러와 주세요.');
+  if (!rows.length) throw new Error('광고 기록이 변경되었습니다. Meta 광고현황을 다시 불러와 주세요.');
   record.revision = Number(rows[0].revision);
 }
 

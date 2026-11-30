@@ -547,7 +547,7 @@ export async function runRemainingSteps(
   let current = record;
   let waits = 0;
   while (current.step !== 'done') {
-    if (signal?.aborted) return { record: current, error: '요청을 중단했습니다. 광고 현황에서 진행 상태를 확인해 주세요.' };
+    if (signal?.aborted) return { record: current, error: '요청을 중단했습니다. Meta 광고현황에서 진행 상태를 확인해 주세요.' };
     let res = current.pendingStep || current.resumeRetryRequired
       ? await recoverMetaAd(username, current, signal)
       : await continueMetaAd(username, current.id, signal);
@@ -561,11 +561,11 @@ export async function runRemainingSteps(
         res = await recoverMetaAd(username, current, signal, { objectId: objectId.trim() });
       }
     }
-    if (signal?.aborted) return { record: res.record || current, error: '요청을 중단했습니다. 광고 현황에서 진행 상태를 확인해 주세요.' };
+    if (signal?.aborted) return { record: res.record || current, error: '요청을 중단했습니다. Meta 광고현황에서 진행 상태를 확인해 주세요.' };
     if (!res.ok) return { record: res.record || current, error: res.error };
     current = res.record;
     if (res.pending) {
-      if (++waits > 200) return { record: current, error: 'Meta 처리가 길어지고 있습니다. 광고 현황에서 다시 확인해 주세요.' };
+      if (++waits > 200) return { record: current, error: 'Meta 처리가 길어지고 있습니다. Meta 광고현황에서 다시 확인해 주세요.' };
       onStep(current, res.note || 'Meta가 영상을 처리하고 있습니다');
       await sleep(Math.max(300, Math.min(5000, res.retryAfterMs || 5000)));
       continue;

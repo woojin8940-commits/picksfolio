@@ -475,7 +475,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                         </div>
                       ))}
                       <p className="text-[12.5px] text-slate-400 font-medium leading-relaxed">
-                        링크를 받은 사람은 가입 없이 이름만 적고 입력 · 피드백 · 승인을 할 수 있어요. 잘못 보냈다면 새로 만들기를 눌러 예전 링크를 막아 주세요.
+                        링크를 받은 사람은 가입 없이 바로 입력 · 피드백 · 승인을 할 수 있어요. 잘못 보냈다면 새로 만들기를 눌러 예전 링크를 막아 주세요.
                       </p>
                     </div>
                   )}

@@ -192,14 +192,14 @@ export default function MetaPixelField({
         <p className="text-[12px] font-bold text-slate-500 leading-relaxed">
           {mode === 'optimize'
             ? '이 광고 계정에는 아직 픽셀이 없습니다. 만들어서 웹사이트에 설치하면 구매 · 방문을 재고 전환에 맞춰 집행할 수 있어요. 만들지 않아도 광고는 링크 클릭 최적화로 집행됩니다.'
-            : '이 광고 계정에는 아직 픽셀이 없습니다. 만들어서 웹사이트에 설치하면 광고를 보고 들어온 사람의 구매 · 장바구니 · 가입을 광고 현황에서 볼 수 있어요.'}
+            : '이 광고 계정에는 아직 픽셀이 없습니다. 만들어서 웹사이트에 설치하면 광고를 보고 들어온 사람의 구매 · 장바구니 · 가입을 Meta 광고현황에서 볼 수 있어요.'}
         </p>
       )}
 
       {mode === 'track' && pixels.length > 0 && (
         <p className="text-[12px] font-bold text-slate-400 leading-relaxed">
           최적화는 고른 성과 목표로 하고, 이 픽셀은 측정에만 씁니다. 광고를 보고 사이트에 들어온 사람의 구매 ·
-          장바구니가 광고 현황의 이 광고 성과로 잡힙니다.
+          장바구니가 Meta 광고현황의 이 광고 성과로 잡힙니다.
         </p>
       )}
 
