@@ -728,7 +728,7 @@ const FilePicker: React.FC<{
           : file
             ? file.name
             : existing
-              ? `${existing} (그대로 두려면 고르지 않아도 돼요)`
+              ? existing
               : '파일 선택'}
       </span>
       <span className="text-xs font-black text-blue-600 shrink-0">선택</span>
