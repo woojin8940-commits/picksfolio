@@ -101,6 +101,11 @@ const CollabPayoutLinkPage: React.FC<{ token: string }> = ({ token }) => {
     void load();
   }, [load]);
 
+  // 브라우저 탭 · 공유 제목도 카톡 미리보기와 같은 이름으로.
+  useEffect(() => {
+    document.title = '정산 정보 입력 | PICKSFOLIO';
+  }, []);
+
   const existing = data?.submitted || null;
 
   const submit = async () => {
@@ -178,7 +183,7 @@ const CollabPayoutLinkPage: React.FC<{ token: string }> = ({ token }) => {
             </div>
           </div>
           <div className="mt-3 flex items-center gap-2 flex-wrap">
-            <span className="px-2 py-1 rounded-lg bg-slate-900 text-white text-xs font-black">정산 정보</span>
+            <span className="px-2 py-1 rounded-lg bg-slate-900 text-white text-xs font-black">정산 정보 입력</span>
             <span className={`px-2 py-1 rounded-lg text-xs font-black ${existing ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
               {existing ? '제출 완료' : '제출 전'}
             </span>
