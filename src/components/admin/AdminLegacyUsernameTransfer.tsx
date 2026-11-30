@@ -148,9 +148,9 @@ const AdminLegacyUsernameTransfer: React.FC<Props> = ({ token }) => {
 
       {issued && (
         <div className="mt-3 rounded-xl border-2 border-emerald-200 bg-emerald-50 p-3">
-          <p className="text-[11px] font-black text-emerald-700">이전 코드 — 지금 한 번만 보입니다</p>
+          <p className="text-[12.5px] font-black text-emerald-700">이전 코드 — 지금 한 번만 보입니다</p>
           <p className="text-2xl font-black tracking-[0.25em] text-emerald-800 mt-1 select-all">{issued.code}</p>
-          <p className="text-[11px] font-bold text-emerald-700 mt-1">
+          <p className="text-[12.5px] font-bold text-emerald-700 mt-1">
             {formatDate(issued.expiresAt)}까지 유효 · 카카오로 가입한 뒤 링크 만들기 화면에서 유저네임 @{clean} 과 함께 입력하면 됩니다.
           </p>
         </div>

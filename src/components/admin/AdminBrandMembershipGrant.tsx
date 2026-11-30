@@ -79,7 +79,7 @@ const AdminBrandMembershipGrant: React.FC<{ token: string }> = ({ token }) => {
         <button type="button" disabled={busy} onClick={async () => { setMessage(null); await call(); }}
           className="h-9 px-3 rounded-lg bg-slate-900 text-white text-xs font-black disabled:opacity-40">조회</button>
       </div>
-      {message && <p className={`text-[11px] font-bold rounded-lg px-3 py-2 ${message.error ? 'text-red-600 bg-red-50' : 'text-emerald-700 bg-emerald-50'}`}>{message.text}</p>}
+      {message && <p className={`text-[12.5px] font-bold rounded-lg px-3 py-2 ${message.error ? 'text-red-600 bg-red-50' : 'text-emerald-700 bg-emerald-50'}`}>{message.text}</p>}
       {data && (
         <div className="space-y-4">
           <div className="text-xs text-slate-600 font-medium space-y-1">
@@ -93,7 +93,7 @@ const AdminBrandMembershipGrant: React.FC<{ token: string }> = ({ token }) => {
             )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <label className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+            <label className="text-[12.5px] font-bold text-slate-500 flex items-center gap-1.5">
               기간
               <select value={months} onChange={(e) => setMonths(Number(e.target.value))} className={input}>
                 {[1, 3, 6, 12].map((m) => <option key={m} value={m}>{`${m}개월`}</option>)}
@@ -109,11 +109,11 @@ const AdminBrandMembershipGrant: React.FC<{ token: string }> = ({ token }) => {
             )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-black text-slate-500">별도 한도(엔터프라이즈 협의분, 등급 한도에 더함)</span>
+            <span className="text-[12.5px] font-black text-slate-500">별도 한도(엔터프라이즈 협의분, 등급 한도에 더함)</span>
             <input value={override.selected} onChange={(e) => setOverride((p) => ({ ...p, selected: e.target.value.replace(/\D/g, '') }))} placeholder="선정 인원" className={`${input} w-24`} />
             <button type="button" disabled={busy} onClick={saveOverride} className="h-9 px-3 rounded-lg border border-slate-200 text-xs font-black text-slate-700 disabled:opacity-40">저장</button>
           </div>
-          <p className="text-[11px] text-slate-400 font-medium leading-relaxed">
+          <p className="text-[12.5px] text-slate-400 font-medium leading-relaxed">
             결제 수단이 없는 계정은 정기결제가 청구되지 않아요. 결제로 구독 중인 계정은 등급을 바꿀 수 없고 별도 한도만 넣을 수 있어요.
           </p>
         </div>

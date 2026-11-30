@@ -95,8 +95,8 @@ const BrandContactCard: React.FC<BrandContactCardProps> = ({
   return (
     <div className={`bg-white rounded-xl border border-slate-100 p-4 ${className}`}>
       <div className="flex items-center justify-between mb-2">
-        <p className="text-[9px] text-slate-400 font-black uppercase">캠페인 담당자 연락처</p>
-        {badge && <span className={`text-[9px] font-black ${badge.tone}`}>{badge.label}</span>}
+        <p className="text-[11px] text-slate-400 font-black uppercase">캠페인 담당자 연락처</p>
+        {badge && <span className={`text-[11px] font-black ${badge.tone}`}>{badge.label}</span>}
       </div>
 
       {loading ? (
@@ -111,7 +111,7 @@ const BrandContactCard: React.FC<BrandContactCardProps> = ({
         <div className="space-y-1.5">
           <p className="text-sm font-black text-slate-900">
             {person || '담당자명 미등록'}
-            {company && <span className="text-[11px] text-slate-400 font-bold ml-1.5">{company}</span>}
+            {company && <span className="text-[12.5px] text-slate-400 font-bold ml-1.5">{company}</span>}
           </p>
 
           {phone && (
@@ -121,7 +121,7 @@ const BrandContactCard: React.FC<BrandContactCardProps> = ({
               </a>
               <button
                 onClick={() => copy('phone', phone)}
-                className="text-[10px] font-black text-slate-400 hover:text-slate-600 flex-shrink-0"
+                className="text-[12px] font-black text-slate-400 hover:text-slate-600 flex-shrink-0"
               >
                 {copied === 'phone' ? '복사됨' : '복사'}
               </button>
@@ -138,7 +138,7 @@ const BrandContactCard: React.FC<BrandContactCardProps> = ({
               </a>
               <button
                 onClick={() => copy('email', email)}
-                className="text-[10px] font-black text-slate-400 hover:text-slate-600 flex-shrink-0"
+                className="text-[12px] font-black text-slate-400 hover:text-slate-600 flex-shrink-0"
               >
                 {copied === 'email' ? '복사됨' : '복사'}
               </button>
@@ -146,7 +146,7 @@ const BrandContactCard: React.FC<BrandContactCardProps> = ({
           )}
 
           {contact?.businessUsername && (
-            <p className="text-[10px] text-slate-400 font-bold">계정 @{contact.businessUsername}</p>
+            <p className="text-[12px] text-slate-400 font-bold">계정 @{contact.businessUsername}</p>
           )}
         </div>
       )}

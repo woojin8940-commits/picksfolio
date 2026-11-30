@@ -57,27 +57,27 @@ const MetaAdDeleteDialog: React.FC<MetaAdDeleteDialogProps> = ({ record, busy, o
             </span>
             <span>
               <span className="block text-[12px] font-black text-slate-800">Meta 광고 관리자에서도 삭제</span>
-              <span className="block text-[10px] text-slate-400 font-medium mt-0.5 leading-relaxed">
+              <span className="block text-[12px] text-slate-400 font-medium mt-0.5 leading-relaxed">
                 캠페인 ID {record.campaignId}와 그 아래 광고 세트·광고가 함께 삭제되어 노출·과금이 멈춥니다.
                 체크를 풀면 픽스폴리오 목록에서만 사라지고 Meta의 광고는 그대로 집행됩니다.
               </span>
             </span>
           </button>
         ) : (
-          <p className="mt-3 text-[11px] text-slate-400 font-medium leading-relaxed">
+          <p className="mt-3 text-[12.5px] text-slate-400 font-medium leading-relaxed">
             Meta에는 아직 만들어진 것이 없어 픽스폴리오 목록에서만 지웁니다.
           </p>
         )}
 
         {error && (
           <div className="mt-3 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5">
-            <p className="text-[11px] font-black text-rose-700">Meta에서 삭제하지 못했습니다</p>
-            <p className="text-[11px] text-rose-600 font-medium mt-0.5 leading-relaxed break-words">{error}</p>
+            <p className="text-[12.5px] font-black text-rose-700">Meta에서 삭제하지 못했습니다</p>
+            <p className="text-[12.5px] text-rose-600 font-medium mt-0.5 leading-relaxed break-words">{error}</p>
             <button
               type="button"
               disabled={busy}
               onClick={() => void run(false)}
-              className="mt-2 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 text-[10px] font-black text-rose-600 disabled:opacity-60"
+              className="mt-2 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 text-[12px] font-black text-rose-600 disabled:opacity-60"
             >
               픽스폴리오 목록에서만 지우기
             </button>

@@ -429,24 +429,24 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
               <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
                 <div className="flex items-center gap-2 bg-white px-3 py-1.5 md:px-4 md:py-2 rounded-xl border border-slate-100 shadow-sm">
-                  <span className="hidden md:inline text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('dash.period', '기간', 'Period')}</span>
+                  <span className="hidden md:inline text-[12px] font-black text-slate-400 uppercase tracking-widest">{t('dash.period', '기간', 'Period')}</span>
                   <input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="bg-transparent border-none font-bold text-[10px] md:text-sm focus:outline-none text-slate-700 w-[100px] md:w-auto"
+                    className="bg-transparent border-none font-bold text-[12px] md:text-sm focus:outline-none text-slate-700 w-[100px] md:w-auto"
                   />
                   <span className="text-slate-300 font-bold text-xs">~</span>
                   <input
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="bg-transparent border-none font-bold text-[10px] md:text-sm focus:outline-none text-slate-700 w-[100px] md:w-auto"
+                    className="bg-transparent border-none font-bold text-[12px] md:text-sm focus:outline-none text-slate-700 w-[100px] md:w-auto"
                   />
                 </div>
                 <button
                   onClick={onViewMyPage}
-                  className="bg-slate-900 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-xl font-black text-[10px] md:text-sm hover:bg-slate-800 transition-all shadow-lg flex items-center gap-2"
+                  className="bg-slate-900 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-xl font-black text-[12px] md:text-sm hover:bg-slate-800 transition-all shadow-lg flex items-center gap-2"
                 >
                   <span className="hidden md:inline">{t('nav.myPage', '내 페이지 보기', 'View My Page')}</span>
                   <span className="md:hidden">{t('nav.myLink', '내 링크', 'My Link')}</span>
@@ -474,7 +474,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               />
 
               <div className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm col-span-2 lg:col-span-1">
-                <p className="text-slate-400 text-[9px] md:text-xs font-black uppercase tracking-widest mb-3">{t('dash.top3', '클릭 TOP 3', 'Top 3 Clicks')}</p>
+                <p className="text-slate-400 text-[11px] md:text-xs font-black uppercase tracking-widest mb-3">{t('dash.top3', '클릭 TOP 3', 'Top 3 Clicks')}</p>
                 {displayTopItems.length === 0 ? (
                   <p className="text-xs text-slate-300 font-bold">{t('dash.collecting', '데이터 수집 중', 'Collecting data...')}</p>
                 ) : (
@@ -483,7 +483,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div key={item.rank} className="flex items-center gap-2.5">
                         <span className={`text-xs font-black w-4 ${item.rank === 1 ? 'text-blue-600' : 'text-slate-300'}`}>{item.rank}</span>
                         <p className="text-xs font-bold text-slate-900 truncate flex-1">{item.name}</p>
-                        <span className="text-[10px] font-bold text-slate-400">{item.clicks}</span>
+                        <span className="text-[12px] font-bold text-slate-400">{item.clicks}</span>
                       </div>
                     ))}
                   </div>
@@ -552,10 +552,10 @@ const MobileNavItem: React.FC<{ icon: string; label: string; active?: boolean; o
     <span className="text-lg leading-none mb-0.5 relative">
       {icon}
       {badge != null && badge > 0 && (
-        <span className="absolute -top-1.5 -right-2.5 bg-red-500 text-white text-[8px] font-bold min-w-[14px] h-[14px] flex items-center justify-center px-0.5 rounded-full">{badge > 99 ? '99+' : badge}</span>
+        <span className="absolute -top-1.5 -right-2.5 bg-red-500 text-white text-[10px] font-bold min-w-[14px] h-[14px] flex items-center justify-center px-0.5 rounded-full">{badge > 99 ? '99+' : badge}</span>
       )}
     </span>
-    <span className="text-[11px] font-black tracking-tighter leading-tight text-center whitespace-nowrap">{label}</span>
+    <span className="text-[12.5px] font-black tracking-tighter leading-tight text-center whitespace-nowrap">{label}</span>
   </button>
 );
 
@@ -575,17 +575,17 @@ const NavItem: React.FC<{ icon: string; label: string; active?: boolean; onClick
     <span className="text-base">{icon}</span>
     <span className="flex-1">{label}</span>
     {badge != null && badge > 0 && (
-      <span className="bg-red-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full">{badge > 99 ? '99+' : badge}</span>
+      <span className="bg-red-500 text-white text-[12px] font-bold min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full">{badge > 99 ? '99+' : badge}</span>
     )}
   </button>
 );
 
 const StatCard: React.FC<{ id?: string; label: string; value: string; trend?: string }> = ({ id, label, value, trend }) => (
   <div id={id} className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm">
-    <p className="text-slate-400 text-[9px] md:text-xs font-black uppercase tracking-widest mb-2 md:mb-3">{label}</p>
+    <p className="text-slate-400 text-[11px] md:text-xs font-black uppercase tracking-widest mb-2 md:mb-3">{label}</p>
     <div className="flex items-end gap-2">
       <span className="text-xl md:text-3xl font-black text-slate-900">{value}</span>
-      {trend && <span className="text-[10px] md:text-sm font-black text-blue-600 mb-0.5">{trend}</span>}
+      {trend && <span className="text-[12px] md:text-sm font-black text-blue-600 mb-0.5">{trend}</span>}
     </div>
   </div>
 );
@@ -598,7 +598,7 @@ const QuickCard: React.FC<{ icon: string; label: string; onClick?: () => void; b
     {/* 홈에서도 같은 표시를 붙인다. 메뉴에만 있으면 홈에 머무는 사람은 새 피드백이
         온 것을 모른다. */}
     {badge != null && badge > 0 && (
-      <span className="absolute top-2 right-2 bg-red-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full">{badge > 99 ? '99+' : badge}</span>
+      <span className="absolute top-2 right-2 bg-red-500 text-white text-[12px] font-bold min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full">{badge > 99 ? '99+' : badge}</span>
     )}
     <span className="text-xl md:text-2xl block mb-2 group-hover:scale-110 transition-transform">{icon}</span>
     <p className="text-xs md:text-sm font-black text-slate-900">{label}</p>
@@ -610,7 +610,7 @@ const DataCard: React.FC<{ icon: string; label: string; count: number; onClick?:
   return (
     <div onClick={onClick} className="bg-white p-3 md:p-5 rounded-xl md:rounded-2xl border border-slate-100 shadow-sm cursor-pointer hover:border-blue-300 transition-all">
       <span className="text-base md:text-xl block mb-1">{icon}</span>
-      <p className="text-slate-400 text-[9px] md:text-[10px] font-black uppercase tracking-widest mb-0.5">{label}</p>
+      <p className="text-slate-400 text-[11px] md:text-[12px] font-black uppercase tracking-widest mb-0.5">{label}</p>
       <p className="text-lg md:text-xl font-black text-slate-900">{count}<span className="text-xs text-slate-400 ml-1">{t('common.items', '개', 'items')}</span></p>
     </div>
   );

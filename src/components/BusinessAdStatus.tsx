@@ -169,12 +169,12 @@ const Kpi: React.FC<{ label: string; value: string; unit?: string; hint?: string
   label, value, unit, hint, pending,
 }) => (
   <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-    <p className="text-[10px] font-black text-slate-400">{label}</p>
+    <p className="text-[12px] font-black text-slate-400">{label}</p>
     <p className={`text-lg font-black mt-1.5 ${pending ? 'text-slate-300' : 'text-slate-900'}`}>
       {value}
-      {unit && <span className="text-[11px] font-bold ml-0.5">{unit}</span>}
+      {unit && <span className="text-[12.5px] font-bold ml-0.5">{unit}</span>}
     </p>
-    {hint && <p className="text-[10px] text-slate-400 font-medium mt-2 leading-tight">{hint}</p>}
+    {hint && <p className="text-[12px] text-slate-400 font-medium mt-2 leading-tight">{hint}</p>}
   </div>
 );
 
@@ -185,10 +185,10 @@ const SpendBar: React.FC<{ budget: number; spend: number }> = ({ budget, spend }
   return (
     <div className="mt-2.5">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-black text-slate-500">
+        <span className="text-[12px] font-black text-slate-500">
           예산 {formatKoreanWon(budget)} 중 {formatKoreanWon(spend)} 지출
         </span>
-        <span className={`text-[10px] font-black ${nearlyDone ? 'text-rose-500' : 'text-slate-400'}`}>{pct}%</span>
+        <span className={`text-[12px] font-black ${nearlyDone ? 'text-rose-500' : 'text-slate-400'}`}>{pct}%</span>
       </div>
       <div className="mt-1 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
         <div
@@ -197,7 +197,7 @@ const SpendBar: React.FC<{ budget: number; spend: number }> = ({ budget, spend }
         />
       </div>
       {budget > spend && (
-        <p className="text-[10px] text-slate-400 font-medium mt-1">
+        <p className="text-[12px] text-slate-400 font-medium mt-1">
           남은 예산 {formatKoreanWon(budget - spend)}
         </p>
       )}
@@ -209,12 +209,12 @@ const Metric: React.FC<{ label: string; value: string; unit?: string; hint?: str
   label, value, unit, hint, pending,
 }) => (
   <div className="bg-slate-50 rounded-xl px-3 py-2">
-    <p className="text-[10px] font-black text-slate-400">{label}</p>
+    <p className="text-[12px] font-black text-slate-400">{label}</p>
     <p className={`text-[13px] font-black mt-0.5 ${pending ? 'text-slate-300' : 'text-slate-900'}`}>
       {value}
-      {unit && <span className="text-[10px] font-bold ml-0.5">{unit}</span>}
+      {unit && <span className="text-[12px] font-bold ml-0.5">{unit}</span>}
     </p>
-    {hint && <p className="text-[9px] text-slate-400 font-medium mt-0.5 leading-tight">{hint}</p>}
+    {hint && <p className="text-[11px] text-slate-400 font-medium mt-0.5 leading-tight">{hint}</p>}
   </div>
 );
 
@@ -226,7 +226,7 @@ const MoreToggle: React.FC<{ open: boolean; onClick: () => void; openLabel: stri
     type="button"
     onClick={onClick}
     aria-expanded={open}
-    className="mt-2.5 w-full flex items-center justify-center gap-1 py-1.5 rounded-xl border border-slate-100 text-[11px] font-black text-slate-500 hover:bg-slate-50 transition-colors"
+    className="mt-2.5 w-full flex items-center justify-center gap-1 py-1.5 rounded-xl border border-slate-100 text-[12.5px] font-black text-slate-500 hover:bg-slate-50 transition-colors"
   >
     {open ? closeLabel : openLabel}
     <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
@@ -267,47 +267,47 @@ const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelet
           />
         ) : (
           <div className="w-14 h-14 rounded-xl bg-slate-100 flex-shrink-0 flex items-center justify-center">
-            <span className="text-[9px] text-slate-400 font-black">소재</span>
+            <span className="text-[11px] text-slate-400 font-black">소재</span>
           </div>
         )}
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-sm font-black text-slate-900 truncate">{ad.campaignTitle}</span>
-            <span className={`px-1.5 py-0.5 rounded text-[10px] font-black ${badge.cls}`}>{badge.label}</span>
+            <span className={`px-1.5 py-0.5 rounded text-[12px] font-black ${badge.cls}`}>{badge.label}</span>
             {/* 소재가 어디서 왔는지. 한 목록에 섞여 있으니 카드에서 바로 구분되어야 한다. */}
             {ad.own && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-violet-50 text-violet-600">
+              <span className="px-1.5 py-0.5 rounded text-[12px] font-black bg-violet-50 text-violet-600">
                 자체 소재
               </span>
             )}
             {ad.objectiveLabel && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-slate-100 text-slate-500">
+              <span className="px-1.5 py-0.5 rounded text-[12px] font-black bg-slate-100 text-slate-500">
                 {ad.objectiveLabel}
               </span>
             )}
           </div>
           {/* 메타 원문 상태와 ID — 광고 관리자에서 같은 광고를 찾을 수 있게. */}
-          <p className="text-[10px] text-slate-400 font-medium mt-0.5 break-all">
+          <p className="text-[12px] text-slate-400 font-medium mt-0.5 break-all">
             Meta 상태 {ad.effectiveStatus || '—'}
             {record.campaignId ? ` · 캠페인 ID ${record.campaignId}` : ''}
             {record.adId ? ` · 광고 ID ${record.adId}` : ''}
             {record.step === 'done' ? (record.pixelId ? ` · 픽셀 ${record.pixelId}` : ' · 픽셀 추적 없음') : ''}
           </p>
-          <p className="text-[11px] text-slate-400 font-bold mt-0.5">
+          <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">
             {ad.creatorHandle ? `@${ad.creatorHandle}` : ad.pageName || '자체 소재'}
             {` · ${ad.startDate} ~ ${ad.endDate}`}
           </p>
           {ad.partnershipCode && (
-            <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+            <p className="text-[12px] text-slate-400 font-medium mt-0.5">
               파트너십 코드 {ad.partnershipCode}
             </p>
           )}
           {ad.ctaLine && (
-            <p className="text-[10px] text-slate-400 font-medium mt-0.5 break-all">{ad.ctaLine}</p>
+            <p className="text-[12px] text-slate-400 font-medium mt-0.5 break-all">{ad.ctaLine}</p>
           )}
           {(ad.targetLine || ad.placementLine) && (
-            <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+            <p className="text-[12px] text-slate-400 font-medium mt-0.5">
               {[ad.targetLine, ad.placementLine].filter(Boolean).join(' · ')}
             </p>
           )}
@@ -435,27 +435,27 @@ const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelet
       {rangeAll ? (
         <SpendBar budget={ad.budgetKrw} spend={ad.spendKrw} />
       ) : (
-        <p className="mt-2.5 text-[10px] font-black text-slate-500">
+        <p className="mt-2.5 text-[12px] font-black text-slate-500">
           선택 기간 지출 {formatKoreanWon(ad.spendKrw)} · 예산 {formatKoreanWon(ad.budgetKrw)}
         </p>
       )}
 
       {waiting && (
-        <p className="text-[10px] text-amber-600 font-black mt-2">
+        <p className="text-[12px] text-amber-600 font-black mt-2">
           Meta가 광고를 검토하고 있습니다. 검토가 끝나면 노출이 시작되고 지표가 쌓입니다.
         </p>
       )}
 
       {ad.status === 'draft' && (
         <div className="mt-2 rounded-xl bg-rose-50 border border-rose-100 px-3 py-2">
-          <p className="text-[10px] text-rose-700 font-black">
+          <p className="text-[12px] text-rose-700 font-black">
             {(() => {
               const next = STEP_LABELS.find((s) => s.step === record.step);
               return next ? `'${next.label}' 단계에서 멈췄습니다.` : '광고를 다 만들지 못했습니다.';
             })()}
           </p>
           {record.error && (
-            <p className="text-[10px] text-rose-600 font-medium mt-0.5 leading-relaxed break-words">{record.error}</p>
+            <p className="text-[12px] text-rose-600 font-medium mt-0.5 leading-relaxed break-words">{record.error}</p>
           )}
         </div>
       )}
@@ -463,7 +463,7 @@ const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelet
       {ad.notes.length > 0 && (
         <div className="mt-2 space-y-0.5">
           {ad.notes.map((note) => (
-            <p key={note} className="text-[10px] text-orange-600 font-bold leading-relaxed break-words">
+            <p key={note} className="text-[12px] text-orange-600 font-bold leading-relaxed break-words">
               {note}
             </p>
           ))}
@@ -476,7 +476,7 @@ const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelet
             type="button"
             disabled={busy}
             onClick={() => onContinue(ad)}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-black hover:bg-blue-700 disabled:opacity-60 transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-[12.5px] font-black hover:bg-blue-700 disabled:opacity-60 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             설정 확인하고 이어서 만들기
@@ -487,7 +487,7 @@ const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelet
             type="button"
             disabled={busy}
             onClick={() => onToggle(ad, 'PAUSED')}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-600 hover:bg-slate-50 disabled:opacity-60 transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-600 hover:bg-slate-50 disabled:opacity-60 transition-colors"
           >
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Pause className="w-3.5 h-3.5" />}
             일시중지
@@ -498,7 +498,7 @@ const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelet
             type="button"
             disabled={busy}
             onClick={() => onToggle(ad, 'ACTIVE')}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black hover:bg-emerald-700 disabled:opacity-60 transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[12.5px] font-black hover:bg-emerald-700 disabled:opacity-60 transition-colors"
           >
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
             광고 진행
@@ -509,7 +509,7 @@ const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelet
             href={adsManagerUrl(record)}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-black text-blue-600 hover:bg-blue-50 transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12.5px] font-black text-blue-600 hover:bg-blue-50 transition-colors"
           >
             광고 관리자에서 보기
             <ExternalLink className="w-3 h-3" />
@@ -519,7 +519,7 @@ const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelet
           type="button"
           disabled={busy}
           onClick={() => onDelete(ad)}
-          className="ml-auto flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-black text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-60 transition-colors"
+          className="ml-auto flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12.5px] font-black text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-60 transition-colors"
         >
           <Trash2 className="w-3.5 h-3.5" />
           삭제
@@ -598,7 +598,7 @@ const LiveNotice: React.FC<{ fetchedAt: string; loading: boolean; onRefresh: () 
     onClick={onRefresh}
     disabled={loading}
     title="광고 상태와 지표는 Meta 광고 계정에서 바로 읽은 값이며, 메타 광고 관리자와 같은 이름·계산식을 씁니다"
-    className="flex-shrink-0 self-start md:self-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-black text-emerald-700 hover:bg-emerald-50 disabled:opacity-60 transition-colors"
+    className="flex-shrink-0 self-start md:self-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12.5px] font-black text-emerald-700 hover:bg-emerald-50 disabled:opacity-60 transition-colors"
   >
     <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
     {fetchedAt
@@ -902,7 +902,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
             <h2 className="text-xl md:text-3xl font-black text-slate-900">광고 현황</h2>
             {/* 숫자가 어디서 오는지. 연동하고 계정을 골랐을 때만 붙는다. */}
             {connected && account && !adsNeedReconnect && !adsError && (
-              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-black">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[12px] font-black">
                 Meta 실시간
               </span>
             )}
@@ -918,7 +918,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-500 hover:bg-slate-50 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-500 hover:bg-slate-50 transition-colors"
             >
               <Settings2 className="w-3.5 h-3.5" />
               연동 설정
@@ -932,7 +932,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-black hover:bg-blue-700 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-[12.5px] font-black hover:bg-blue-700 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={3} />
             새 광고 만들기
@@ -985,16 +985,16 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
           {(!connected || !account) && accountAds.length > 0 && (
             <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4">
               <h3 className="text-sm font-black text-slate-900">저장된 광고 기록</h3>
-              <p className="mt-1 text-[11px] text-slate-500">연동 상태와 광고 계정 권한을 확인해 주세요. 기존 광고 기록은 유지됩니다.</p>
+              <p className="mt-1 text-[12.5px] text-slate-500">연동 상태와 광고 계정 권한을 확인해 주세요. 기존 광고 기록은 유지됩니다.</p>
               <div className="mt-3 divide-y divide-slate-100">
                 {accountAds.map(ad => (
                   <div key={ad.id} className="flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
                       <p className="truncate text-[12px] font-bold text-slate-800">{ad.campaignTitle}</p>
-                      <p className="text-[10px] text-slate-400">{ad.adAccountId} · {ad.source.campaignId || ad.id}</p>
+                      <p className="text-[12px] text-slate-400">{ad.adAccountId} · {ad.source.campaignId || ad.id}</p>
                     </div>
                     {ad.source.campaignId && (
-                      <a href={adsManagerUrl(ad.source)} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-blue-600">Meta에서 확인</a>
+                      <a href={adsManagerUrl(ad.source)} target="_blank" rel="noreferrer" className="text-[12.5px] font-bold text-blue-600">Meta에서 확인</a>
                     )}
                   </div>
                 ))}
@@ -1032,7 +1032,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
                   key={r.value}
                   type="button"
                   onClick={() => setRange(r.value)}
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black whitespace-nowrap transition-colors ${
+                  className={`px-2.5 py-1.5 rounded-lg text-[12.5px] font-black whitespace-nowrap transition-colors ${
                     range === r.value ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
                   }`}
                 >
@@ -1046,13 +1046,13 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
           {adsError && (
             <div className="mb-3 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3">
               <p className="text-[12px] font-black text-rose-700">Meta에서 광고를 불러오지 못했습니다</p>
-              <p className="text-[11px] text-rose-600 font-medium mt-1 leading-relaxed break-words">{adsError}</p>
+              <p className="text-[12.5px] text-rose-600 font-medium mt-1 leading-relaxed break-words">{adsError}</p>
               {adsNeedReconnect && (
                 <button
                   type="button"
                   onClick={() => void connect()}
                   disabled={connecting}
-                  className="mt-2 px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-black hover:bg-rose-700 disabled:opacity-60"
+                  className="mt-2 px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[12.5px] font-black hover:bg-rose-700 disabled:opacity-60"
                 >
                   Meta 계정 다시 연동하기
                 </button>
@@ -1063,7 +1063,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
           {actionError && (
             <div className="mb-3 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3">
               <p className="text-[12px] font-black text-rose-700">Meta 응답</p>
-              <p className="text-[11px] text-rose-600 font-medium mt-1 leading-relaxed break-words">{actionError}</p>
+              <p className="text-[12.5px] text-rose-600 font-medium mt-1 leading-relaxed break-words">{actionError}</p>
             </div>
           )}
 
@@ -1159,7 +1159,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
               <h3 className="text-[15px] font-black text-slate-900">
                 광고 {formatNumberWithCommas(totals.ads)}개
               </h3>
-              <span className="text-[11px] font-bold text-slate-400">
+              <span className="text-[12.5px] font-bold text-slate-400">
                 게재 중 {totals.live}개{reviewCount > 0 ? ` · Meta 검토 중 ${reviewCount}개` : ''}
               </span>
             </div>
@@ -1169,7 +1169,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
                   <button
                     key={key || 'all'}
                     onClick={() => setFilter(key)}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition-colors ${
+                    className={`px-3 py-1.5 rounded-lg text-[12.5px] font-black transition-colors ${
                       filter === key
                         ? 'bg-slate-900 text-white'
                         : 'bg-white border border-slate-200 text-slate-500 hover:bg-slate-50'
@@ -1186,14 +1186,14 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="광고 · 캠페인 · ID 검색"
                   aria-label="광고 검색"
-                  className="pl-7 pr-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-bold text-slate-700 w-44 focus:outline-none focus:border-blue-500"
+                  className="pl-7 pr-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-bold text-slate-700 w-44 focus:outline-none focus:border-blue-500"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setFiltersOpen((v) => !v)}
                 aria-expanded={filtersOpen}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-black transition-colors ${
+                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12.5px] font-black transition-colors ${
                   filtersOpen || extraFilterCount > 0
                     ? 'bg-blue-50 text-blue-600'
                     : 'bg-white border border-slate-200 text-slate-500 hover:bg-slate-50'
@@ -1207,7 +1207,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
 
           {filtersOpen && (
             <div className="mt-2 bg-slate-50 rounded-xl p-2.5 flex flex-wrap items-center gap-1.5 animate-in fade-in duration-200">
-              <span className="text-[11px] font-black text-slate-500 mr-0.5">묶어 보기</span>
+              <span className="text-[12.5px] font-black text-slate-500 mr-0.5">묶어 보기</span>
               <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 mr-2" role="tablist" aria-label="묶어 보기">
                 {([['ads', '광고별'], ['campaign', '캠페인별'], ['creator', '인플루언서별'], ['objective', '목적별']] as [OverviewView, string][]).map(
                   ([key, label]) => (
@@ -1217,7 +1217,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
                       role="tab"
                       aria-selected={view === key}
                       onClick={() => setView(key)}
-                      className={`px-2.5 py-1 rounded-md text-[11px] font-black transition-colors ${
+                      className={`px-2.5 py-1 rounded-md text-[12.5px] font-black transition-colors ${
                         view === key ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-700'
                       }`}
                     >
@@ -1230,7 +1230,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
                 value={objectiveFilter}
                 onChange={(e) => setObjectiveFilter(e.target.value)}
                 aria-label="광고 목적"
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-600"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-600"
               >
                 <option value="">모든 목적</option>
                 {objectiveOptions.map((o) => (
@@ -1241,7 +1241,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
                 value={creatorFilter}
                 onChange={(e) => setCreatorFilter(e.target.value)}
                 aria-label="인플루언서"
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-600 max-w-[160px]"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-600 max-w-[160px]"
               >
                 <option value="">모든 인플루언서</option>
                 {creatorOptions.map((o) => (
@@ -1261,7 +1261,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
               {accountAds.length === 0 ? (
                 <>
                   <p className="text-sm text-slate-400 font-bold">이 광고 계정으로 집행한 광고가 아직 없습니다.</p>
-                  <p className="text-[11px] text-slate-400 font-medium mt-1">
+                  <p className="text-[12.5px] text-slate-400 font-medium mt-1">
                     어필리에이트 이력에서 성과가 좋았던 인플루언서 콘텐츠를 골라 2차 광고로 돌리거나, '새 광고 만들기'로 직접
                     올린 소재를 집행하면 여기에 올라옵니다.
                   </p>
@@ -1269,7 +1269,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
               ) : (
                 <>
                   <p className="text-sm text-slate-400 font-bold">이 조건에 맞는 광고가 없습니다.</p>
-                  <p className="text-[11px] text-slate-400 font-medium mt-1">필터를 풀고 다시 확인해 보세요.</p>
+                  <p className="text-[12.5px] text-slate-400 font-medium mt-1">필터를 풀고 다시 확인해 보세요.</p>
                 </>
               )}
             </div>

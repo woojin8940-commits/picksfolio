@@ -136,7 +136,7 @@ const DateRangeCalendar: React.FC<DateRangeCalendarProps> = ({ from, to, onChang
             from ? 'border-slate-300 text-slate-900' : 'border-slate-200 text-slate-400'
           } ${open && !pendingEnd ? 'ring-2 ring-blue-500/20 border-blue-500' : ''}`}
         >
-          <span className="block text-[10px] font-black text-slate-400 mb-0.5">시작일</span>
+          <span className="block text-[12px] font-black text-slate-400 mb-0.5">시작일</span>
           {from ? humanize(from) : '날짜 선택'}
         </button>
         <span className="text-xs font-black text-slate-300 flex-shrink-0">~</span>
@@ -147,13 +147,13 @@ const DateRangeCalendar: React.FC<DateRangeCalendarProps> = ({ from, to, onChang
             to ? 'border-slate-300 text-slate-900' : 'border-slate-200 text-slate-400'
           } ${pendingEnd ? 'ring-2 ring-blue-500/20 border-blue-500 text-slate-900' : ''}`}
         >
-          <span className="block text-[10px] font-black text-slate-400 mb-0.5">마감일</span>
+          <span className="block text-[12px] font-black text-slate-400 mb-0.5">마감일</span>
           {to ? humanize(to) : needsEnd ? '이어서 선택' : '날짜 선택'}
         </button>
       </div>
 
       {from && to && (
-        <p className="text-[11px] font-bold text-slate-500 mt-1.5">
+        <p className="text-[12.5px] font-bold text-slate-500 mt-1.5">
           업로드 기간 {daysBetween(from, to)}일 · {from} ~ {to}
         </p>
       )}
@@ -195,7 +195,7 @@ const DateRangeCalendar: React.FC<DateRangeCalendarProps> = ({ from, to, onChang
             </div>
 
             <p
-              className={`text-[11px] font-black rounded-lg px-2.5 py-1.5 mb-3 ${
+              className={`text-[12.5px] font-black rounded-lg px-2.5 py-1.5 mb-3 ${
                 pendingEnd ? 'text-white bg-slate-900' : 'text-blue-600 bg-blue-50'
               }`}
             >
@@ -206,7 +206,7 @@ const DateRangeCalendar: React.FC<DateRangeCalendarProps> = ({ from, to, onChang
 
             <div className="grid grid-cols-7 gap-0.5 mb-1">
               {WEEKDAYS.map(w => (
-                <span key={w} className="text-center text-[10px] font-black text-slate-400 py-1">
+                <span key={w} className="text-center text-[12px] font-black text-slate-400 py-1">
                   {w}
                 </span>
               ))}
@@ -257,7 +257,7 @@ const DateRangeCalendar: React.FC<DateRangeCalendarProps> = ({ from, to, onChang
                   setPicking('from');
                   setHovered('');
                 }}
-                className="text-[11px] font-black text-slate-400 hover:text-slate-600"
+                className="text-[12.5px] font-black text-slate-400 hover:text-slate-600"
               >
                 초기화
               </button>
@@ -267,7 +267,7 @@ const DateRangeCalendar: React.FC<DateRangeCalendarProps> = ({ from, to, onChang
                   setOpen(false);
                   setHovered('');
                 }}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-black hover:bg-slate-200"
+                className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[12.5px] font-black hover:bg-slate-200"
               >
                 닫기
               </button>

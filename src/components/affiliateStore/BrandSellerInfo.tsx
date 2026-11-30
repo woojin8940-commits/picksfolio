@@ -41,14 +41,14 @@ const BrandSellerInfo: React.FC<{ businessUsername: string; application: StoreAp
         <p className="text-xs text-slate-500 mt-0.5">전자상거래법에 따라 상품 페이지에 표시됩니다. 비어 있으면 구매자에게 "-"로 보여요.</p>
       </div>
       <div className="grid md:grid-cols-2 gap-3 text-sm">
-        <div><p className="text-[11px] font-bold text-slate-400 mb-1">상호</p><p className="font-bold text-slate-800">{application.businessName}</p></div>
-        <div><p className="text-[11px] font-bold text-slate-400 mb-1">사업자등록번호</p><p className="font-bold text-slate-800">{bizNo}</p></div>
+        <div><p className="text-[12.5px] font-bold text-slate-400 mb-1">상호</p><p className="font-bold text-slate-800">{application.businessName}</p></div>
+        <div><p className="text-[12.5px] font-bold text-slate-400 mb-1">사업자등록번호</p><p className="font-bold text-slate-800">{bizNo}</p></div>
       </div>
       <label className="block">
         <span className="text-xs font-bold text-slate-700">고객 문의 링크(자사몰 주소) *</span>
         <input className={`${inputCls} mt-1 ${inquiryUrl && !urlOk ? 'border-red-300' : ''}`} value={inquiryUrl} onChange={e => setInquiryUrl(e.target.value.trim())} maxLength={500} inputMode="url" placeholder="pf.kakao.com/... 또는 www.example.com" />
-        <span className="block text-[11px] text-slate-500 mt-1">구매자가 문의하기를 누르면 이 주소로 이동해요. 자사몰 고객센터나 카카오톡 채널 주소를 넣어도 돼요.</span>
-        {inquiryUrl && !urlOk && <span className="block text-[11px] font-bold text-red-500 mt-0.5">주소 형식을 확인해 주세요. (예: pf.kakao.com/_abc)</span>}
+        <span className="block text-[12.5px] text-slate-500 mt-1">구매자가 문의하기를 누르면 이 주소로 이동해요. 자사몰 고객센터나 카카오톡 채널 주소를 넣어도 돼요.</span>
+        {inquiryUrl && !urlOk && <span className="block text-[12.5px] font-bold text-red-500 mt-0.5">주소 형식을 확인해 주세요. (예: pf.kakao.com/_abc)</span>}
       </label>
       <label className="block"><span className="text-xs font-bold text-slate-700">대표자 *</span><input className={`${inputCls} mt-1`} value={ceoName} onChange={e => setCeoName(e.target.value)} maxLength={50} /></label>
       <label className="block"><span className="text-xs font-bold text-slate-700">고객센터 연락처 *</span><input className={`${inputCls} mt-1`} value={csPhone} onChange={e => setCsPhone(e.target.value)} maxLength={20} inputMode="tel" /></label>

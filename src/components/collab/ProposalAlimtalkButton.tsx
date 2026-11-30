@@ -60,7 +60,7 @@ const ProposalAlimtalkButton: React.FC<ProposalAlimtalkButtonProps> = ({
             setOpen(true);
           }
         }}
-        className="inline-flex items-center rounded-lg bg-blue-600 text-white px-2.5 py-1 text-[10px] font-black hover:bg-blue-700 cursor-pointer select-none flex-shrink-0"
+        className="inline-flex items-center rounded-lg bg-blue-600 text-white px-2.5 py-1 text-[12px] font-black hover:bg-blue-700 cursor-pointer select-none flex-shrink-0"
         title="광고 협업 제안 알림톡 보내기"
       >
         제안하기
@@ -127,7 +127,7 @@ const ProposalDialog: React.FC<{
 
   const input = (key: keyof ProposalDefaults, name: string, placeholder: string) => (
     <div>
-      <label className="block text-[10px] text-slate-400 font-black mb-1">{name}</label>
+      <label className="block text-[12px] text-slate-400 font-black mb-1">{name}</label>
       <input
         type="text"
         value={form[key]}
@@ -158,7 +158,7 @@ const ProposalDialog: React.FC<{
         <div className="px-5 py-4 bg-blue-600 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-black text-white truncate">{title}</p>
-            <p className="text-[10px] font-bold text-white/70">
+            <p className="text-[12px] font-bold text-white/70">
               광고 협업 제안 알림톡을 보냅니다
             </p>
           </div>
@@ -184,28 +184,28 @@ const ProposalDialog: React.FC<{
 
           {/* 인플루언서가 받는 문구. 템플릿 문구 그대로 값만 바꿔 보여 준다. */}
           <div className="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5">
-            <p className="text-[10px] font-black text-slate-400 mb-1">미리보기</p>
+            <p className="text-[12px] font-black text-slate-400 mb-1">미리보기</p>
             <p className="text-[12px] font-black text-slate-900">협업 제안이 도착했어요!</p>
-            <p className="text-[11px] font-medium text-slate-700 leading-relaxed whitespace-pre-line mt-1">
+            <p className="text-[12.5px] font-medium text-slate-700 leading-relaxed whitespace-pre-line mt-1">
               {`픽스폴리오를 통해 ${show(form.brand)}에서 협업을 제안드렸습니다.\n\n` +
                 `▪ 제안 내용 : ${show(form.campaignTitle)}\n` +
                 `▪ 업로드 일정 : ${show(form.uploadSchedule)}\n` +
                 `▪ 콘텐츠 유형 : ${show(form.contentType)}`}
             </p>
-            <p className="text-[10px] font-bold text-slate-400 mt-1.5">
+            <p className="text-[12px] font-bold text-slate-400 mt-1.5">
               버튼: 제안 확인하기 · 담당자와 대화하기
             </p>
           </div>
 
           {sent && (
-            <div className="rounded-xl bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-700">
+            <div className="rounded-xl bg-emerald-50 px-3 py-2 text-[12.5px] font-bold text-emerald-700">
               {sent.type === 'sms'
                 ? '알림톡 발송이 안 돼 같은 내용을 문자로 보냈습니다.'
                 : '협업 제안을 보냈습니다. 인플루언서가 "담당자와 대화하기"를 누르면 채널 관리자센터 1:1 채팅에서 이어서 안내하세요.'}
             </div>
           )}
 
-          {error && <p className="text-[11px] font-bold text-red-500">{error}</p>}
+          {error && <p className="text-[12.5px] font-bold text-red-500">{error}</p>}
 
           <div className="flex justify-end gap-2">
             <button

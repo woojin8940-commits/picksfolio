@@ -629,7 +629,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
 
     return (
       <div
-        className={`mb-1.5 inline-flex flex-wrap items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold ${
+        className={`mb-1.5 inline-flex flex-wrap items-center gap-1 rounded-lg border px-2 py-1 text-[12px] font-bold ${
           read.length > 0
             ? 'border-emerald-100 bg-emerald-50 text-emerald-700'
             : 'border-amber-200 bg-amber-50 text-amber-700'
@@ -690,7 +690,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
      * 넘기는 일이 흔해서, 같은 크기로 두면 한 장면이 화면을 다 덮는다.
      */
     const fieldCls =
-      'w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] md:text-[12px] text-slate-800 leading-relaxed placeholder-slate-300 focus:outline-none focus:border-violet-400 disabled:bg-slate-50 disabled:text-slate-500 transition-colors';
+      'w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[12.5px] md:text-[12px] text-slate-800 leading-relaxed placeholder-slate-300 focus:outline-none focus:border-violet-400 disabled:bg-slate-50 disabled:text-slate-500 transition-colors';
 
     /*
      * 초안 카드는 말풍선 밖에 둔다(호출부 참고). 그래서 여기서는 테두리로 감싸지
@@ -704,17 +704,17 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
         <div className="px-0.5 pb-2 mb-2 border-b border-slate-100 flex items-center gap-2">
           <span className="text-sm leading-none">{isPlan ? '📄' : '📝'}</span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] md:text-[12px] font-black text-slate-900">
+            <p className="text-[12.5px] md:text-[12px] font-black text-slate-900">
               {isPlan
                 ? `AI 기획안 초안 · 장면 ${draft.scenes.length}개`
                 : `AI 본문 초안 · ${draft.text.length}자`}
               {edited && !message.applied && (
-                <span className="ml-1.5 align-middle px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-700 text-[9px] font-black">
+                <span className="ml-1.5 align-middle px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-700 text-[11px] font-black">
                   직접 수정함
                 </span>
               )}
             </p>
-            <p className="text-[10px] font-bold text-slate-500">
+            <p className="text-[12px] font-bold text-slate-500">
               {message.applied
                 ? isPlan
                   ? '기획안에 반영했습니다.'
@@ -727,7 +727,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
               type="button"
               onClick={() => resetDraft(index)}
               disabled={busy}
-              className="shrink-0 text-[10px] font-black text-slate-400 hover:text-violet-700 disabled:opacity-40 transition-colors"
+              className="shrink-0 text-[12px] font-black text-slate-400 hover:text-violet-700 disabled:opacity-40 transition-colors"
             >
               원안으로
             </button>
@@ -743,19 +743,19 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
         */}
         {Array.isArray(draft.changes) && draft.changes.length > 0 && (
           <div className="mb-2 rounded-xl border border-violet-100 bg-violet-50/60 px-2.5 py-2">
-            <p className="text-[10px] font-black text-violet-700 mb-1">
+            <p className="text-[12px] font-black text-violet-700 mb-1">
               이번에 고친 것 {draft.changes.length}가지
             </p>
             <ul className="space-y-1">
               {draft.changes.map((line, i) => (
-                <li key={i} className="flex gap-1.5 text-[10px] md:text-[11px] font-bold text-slate-600 leading-relaxed">
+                <li key={i} className="flex gap-1.5 text-[12px] md:text-[12.5px] font-bold text-slate-600 leading-relaxed">
                   <span className="text-violet-400">·</span>
                   <span className="min-w-0">{line}</span>
                 </li>
               ))}
             </ul>
             {/* 목록은 AI 가 적은 말이다. 카드에서 직접 고친 값과는 별개라는 것을 밝힌다. */}
-            <p className="mt-1 text-[9px] font-bold text-violet-400">
+            <p className="mt-1 text-[11px] font-bold text-violet-400">
               AI 가 적은 수정 내역입니다. 아래 칸에서 직접 고친 내용은 포함되지 않습니다.
             </p>
           </div>
@@ -767,12 +767,12 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
               {draft.scenes.map((s, i) => (
                 <div key={i} className="rounded-xl bg-slate-50/70 px-2 py-2 md:px-2.5 md:py-2.5">
                   <div className="flex items-center justify-between mb-1.5">
-                    <p className="text-[10px] font-black text-violet-700">장면 {i + 1}</p>
+                    <p className="text-[12px] font-black text-violet-700">장면 {i + 1}</p>
                     {!locked && draft.scenes.length > 1 && (
                       <button
                         type="button"
                         onClick={() => removeScene(index, i)}
-                        className="text-[10px] font-black text-slate-300 hover:text-red-500 transition-colors"
+                        className="text-[12px] font-black text-slate-300 hover:text-red-500 transition-colors"
                       >
                         삭제
                       </button>
@@ -780,7 +780,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
                   </div>
                   <div className="space-y-1.5">
                     <div>
-                      <p className="text-[9px] font-black text-slate-400 mb-1">설명</p>
+                      <p className="text-[11px] font-black text-slate-400 mb-1">설명</p>
                       <SceneTextarea
                         value={s.visual}
                         onChange={e => patchScene(index, i, 'visual', e.target.value)}
@@ -792,7 +792,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
                       />
                     </div>
                     <div>
-                      <p className="text-[9px] font-black text-slate-400 mb-1">자막</p>
+                      <p className="text-[11px] font-black text-slate-400 mb-1">자막</p>
                       {/* 설명 · 나레이션과 같은 글상자. 한 줄 <input> 이면 긴 자막의
                           뒷글자가 칸 밖으로 밀려 휴대폰에서 확인할 수 없었다. */}
                       <SceneTextarea
@@ -806,7 +806,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
                       />
                     </div>
                     <div>
-                      <p className="text-[9px] font-black text-slate-400 mb-1">나레이션</p>
+                      <p className="text-[11px] font-black text-slate-400 mb-1">나레이션</p>
                       <SceneTextarea
                         value={s.narration}
                         onChange={e => patchScene(index, i, 'narration', e.target.value)}
@@ -824,7 +824,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
                 <button
                   type="button"
                   onClick={() => addScene(index)}
-                  className="w-full py-2 rounded-xl border border-dashed border-violet-200 text-[11px] font-black text-violet-500 hover:border-violet-400 hover:text-violet-700 transition-colors"
+                  className="w-full py-2 rounded-xl border border-dashed border-violet-200 text-[12.5px] font-black text-violet-500 hover:border-violet-400 hover:text-violet-700 transition-colors"
                 >
                   + 장면 추가
                 </button>
@@ -839,9 +839,9 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
                 rows={10}
                 maxLength={CAPTION_MAX_LENGTH}
                 placeholder="인스타그램 본문"
-                className="w-full bg-transparent text-[11px] md:text-[12px] text-slate-800 leading-relaxed placeholder-slate-300 resize-none focus:outline-none disabled:text-slate-500"
+                className="w-full bg-transparent text-[12.5px] md:text-[12px] text-slate-800 leading-relaxed placeholder-slate-300 resize-none focus:outline-none disabled:text-slate-500"
               />
-              <p className="text-right text-[9px] font-black text-slate-300">
+              <p className="text-right text-[11px] font-black text-slate-300">
                 {draft.text.length} / {CAPTION_MAX_LENGTH}
               </p>
             </div>
@@ -849,14 +849,14 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
         </div>
 
         {captionFirst && !message.applied && (
-          <p className="px-0.5 pt-1.5 text-[10px] font-bold text-slate-500 leading-relaxed">
+          <p className="px-0.5 pt-1.5 text-[12px] font-bold text-slate-500 leading-relaxed">
             초안 영상이 아직 없어도 본문은 먼저 저장됩니다. 영상을 올리면 브랜드가 영상과 본문을
             함께 검토해요.
           </p>
         )}
 
         {emptyDraft && !message.applied && (
-          <p className="px-0.5 pt-1.5 text-[10px] font-bold text-amber-700 leading-relaxed">
+          <p className="px-0.5 pt-1.5 text-[12px] font-bold text-amber-700 leading-relaxed">
             {isPlan
               ? '장면 내용을 한 개 이상 채워야 반영할 수 있어요.'
               : '본문 내용을 채워야 반영할 수 있어요.'}
@@ -869,7 +869,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
               type="button"
               onClick={() => applyDraft(index, draft)}
               disabled={busy || emptyDraft || applying >= 0}
-              className="flex-1 px-3 py-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
+              className="flex-1 px-3 py-2.5 rounded-lg bg-slate-900 text-white text-[12.5px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
             >
               {busy
                 ? '반영 중…'
@@ -881,7 +881,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
               type="button"
               onClick={() => dismissDraft(index)}
               disabled={busy}
-              className="px-3 py-2.5 rounded-lg bg-white border border-slate-200 text-[11px] font-black text-slate-500 hover:text-slate-800 disabled:opacity-40 transition-colors"
+              className="px-3 py-2.5 rounded-lg bg-white border border-slate-200 text-[12.5px] font-black text-slate-500 hover:text-slate-800 disabled:opacity-40 transition-colors"
             >
               닫기
             </button>
@@ -918,13 +918,13 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
         <button
           type="button"
           onClick={() => send(RESCUE_PROMPT[kind])}
-          className="px-3 py-2 rounded-lg bg-white border border-violet-200 text-[11px] font-black text-violet-700 hover:bg-violet-50 transition-colors"
+          className="px-3 py-2 rounded-lg bg-white border border-violet-200 text-[12.5px] font-black text-violet-700 hover:bg-violet-50 transition-colors"
         >
           {isEn
             ? `Load this answer as an editable ${labelEn} draft`
             : `이 답변을 ${label} 초안 카드로 불러오기`}
         </button>
-        <p className="mt-1 text-[10px] font-bold text-slate-400">
+        <p className="mt-1 text-[12px] font-bold text-slate-400">
           {isEn
             ? 'The card lets you edit it and apply it with one button.'
             : `카드로 불러오면 내용을 고친 뒤 버튼 한 번으로 ${label}에 반영할 수 있어요.`}
@@ -946,7 +946,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
             <p className="text-sm font-black text-slate-900">
               {isEn ? 'Campaign content AI' : '캠페인 기획 AI'}
             </p>
-            <p className="text-[11px] text-slate-500 font-bold truncate">
+            <p className="text-[12.5px] text-slate-500 font-bold truncate">
               {isEn
                 ? 'Writes and revises the content plan and caption for this campaign'
                 : `브랜드 가이드 파일을 읽고 이 캠페인의 기획안 · 본문을 씁니다${
@@ -963,7 +963,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
               type="button"
               onClick={clearChat}
               disabled={loading || applying >= 0}
-              className="ml-auto shrink-0 px-2.5 py-1.5 rounded-lg bg-white/80 border border-slate-200 text-[10px] font-black text-slate-500 hover:border-slate-900 hover:text-slate-900 disabled:opacity-40 transition-colors"
+              className="ml-auto shrink-0 px-2.5 py-1.5 rounded-lg bg-white/80 border border-slate-200 text-[12px] font-black text-slate-500 hover:border-slate-900 hover:text-slate-900 disabled:opacity-40 transition-colors"
             >
               {isEn ? 'New chat' : '새 대화'}
             </button>
@@ -999,7 +999,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
                 <h3 className="text-sm font-extrabold text-slate-900 mb-1.5">
                   {isEn ? 'Plan or revise this campaign' : '기획안을 쓰거나 고쳐 드릴까요?'}
                 </h3>
-                <p className="text-[11px] md:text-xs text-slate-500 leading-relaxed">
+                <p className="text-[12.5px] md:text-xs text-slate-500 leading-relaxed">
                   {isEn ? (
                     'Ask for a content plan or an Instagram caption and it will be written from the guide files the brand uploaded to the progress tab — not from the campaign listing text. Ask for a revision and it will read the brand feedback and rewrite it. You can edit the draft right in the card, then apply it with one button.'
                   ) : (
@@ -1024,7 +1024,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
 
                 {/* 지금 무엇이 있는지 짧게 — 고칠 것이 있는지 보고 부탁하게 한다. */}
                 {!isEn && (
-                  <p className="mt-2 text-[10px] font-bold text-slate-400">
+                  <p className="mt-2 text-[12px] font-bold text-slate-400">
                     {guideFileCount > 0 ? `가이드 파일 ${guideFileCount}개 · ` : ''}
                     {hasPlan
                       ? `현재 기획안 ${planVersion > 0 ? `${planVersion}번째 안 · ` : ''}장면 ${planScenes.length}개`
@@ -1037,7 +1037,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
                 {/* 가이드 파일이 기획의 근거다. 없으면 AI 는 기획안을 지어내지 않고
                     파일을 요청하므로, 부탁하기 전에 이유를 먼저 밝힌다. */}
                 {guideFileCount === 0 && (
-                  <p className="mt-2 mx-auto max-w-md rounded-xl bg-amber-50 border border-amber-100 px-3 py-2 text-[10px] font-bold text-amber-700 leading-relaxed">
+                  <p className="mt-2 mx-auto max-w-md rounded-xl bg-amber-50 border border-amber-100 px-3 py-2 text-[12px] font-bold text-amber-700 leading-relaxed">
                     {isEn
                       ? 'The brand has not uploaded a guide file to the progress tab yet. Ask your manager for it, or attach the guide below — the plan is written from that file.'
                       : '브랜드가 진행사항에 올린 가이드 파일이 아직 없어요. 기획안은 그 파일을 근거로 쓰기 때문에, 담당자에게 가이드 파일을 요청하시거나 아래 📎 로 직접 첨부해 주세요.'}
@@ -1051,7 +1051,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
                       type="button"
                       disabled={loading}
                       onClick={() => send(q.prompt)}
-                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] md:text-xs font-bold text-slate-600 hover:border-violet-300 hover:text-violet-700 hover:bg-violet-50/60 active:scale-95 transition-all shadow-[0_4px_12px_-8px_rgba(15,23,42,0.5)] disabled:opacity-50"
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-[12.5px] md:text-xs font-bold text-slate-600 hover:border-violet-300 hover:text-violet-700 hover:bg-violet-50/60 active:scale-95 transition-all shadow-[0_4px_12px_-8px_rgba(15,23,42,0.5)] disabled:opacity-50"
                     >
                       <span className="leading-none">{q.icon}</span>
                       {q.label}
@@ -1120,8 +1120,8 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
                     <div key={idx} className="relative group flex items-center gap-1.5 bg-violet-50 border border-violet-100 rounded-lg px-2 py-1 max-w-[170px]">
                       <span className="text-sm leading-none shrink-0">{file.type === 'application/pdf' ? '📄' : '🖼️'}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[11px] text-slate-700 font-semibold truncate">{file.name}</p>
-                        <p className="text-[9px] text-slate-400">{formatFileSize(file.size)}</p>
+                        <p className="text-[12.5px] text-slate-700 font-semibold truncate">{file.name}</p>
+                        <p className="text-[11px] text-slate-400">{formatFileSize(file.size)}</p>
                       </div>
                       <button
                         onClick={() => setFiles(prev => prev.filter((_, i) => i !== idx))}
@@ -1195,7 +1195,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
                 </button>
               </div>
             </div>
-            <p className="max-w-3xl mx-auto text-[10px] text-slate-400 font-bold mt-1.5 px-1">
+            <p className="max-w-3xl mx-auto text-[12px] text-slate-400 font-bold mt-1.5 px-1">
               {isEn
                 ? 'Edit the draft in the card if you want; nothing is saved until you press the apply button. Campaign terms and settlement questions go to your manager.'
                 : '초안은 카드에서 직접 고칠 수 있고, 반영 버튼을 누르기 전에는 저장되지 않아요. 조건 · 일정 · 정산 문의는 담당자에게 확인해 주세요.'}

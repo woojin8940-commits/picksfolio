@@ -78,7 +78,7 @@ const BusinessLoginPage: React.FC<BusinessLoginPageProps> = ({ onNavigateHome, o
     <div className="min-h-[100dvh] flex items-start justify-center px-4 sm:px-6 py-10 sm:py-20 paper-page overflow-y-auto">
       <div className="w-full max-w-[440px] bg-white border border-[#0B0F1A]/[0.08] rounded-[1.5rem] sm:rounded-[1.75rem] p-6 sm:p-9 md:p-10 shadow-[0_40px_80px_-40px_rgba(11,15,26,0.4)] animate-in fade-in slide-in-from-bottom-2 duration-500">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 bg-white border border-[#0B0F1A]/10 text-[#2563EB] px-3.5 py-1.5 rounded-full text-[11px] font-black mb-4 shadow-sm">
+          <div className="inline-flex items-center gap-2 bg-white border border-[#0B0F1A]/10 text-[#2563EB] px-3.5 py-1.5 rounded-full text-[12.5px] font-black mb-4 shadow-sm">
             BUSINESS
           </div>
           <h1 className="text-[1.75rem] sm:text-3xl font-black tracking-tighter text-[#0B0F1A] mb-2 font-display">{isEn ? 'Business Log In' : '비즈니스 로그인'}</h1>

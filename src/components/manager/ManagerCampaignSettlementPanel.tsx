@@ -295,14 +295,14 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm font-black text-slate-900">브랜드 일괄 정산금</p>
             <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+              className={`px-2 py-0.5 rounded-full text-[12px] font-black ${
                 brandReceived ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-700'
               }`}
             >
               {brandLoading ? '확인 중...' : brandReceived ? '정산완료' : '입금 대기'}
             </span>
           </div>
-          <p className="text-[11px] font-bold text-slate-500 mt-1 leading-relaxed">
+          <p className="text-[12.5px] font-bold text-slate-500 mt-1 leading-relaxed">
             {brandReceived ? (
               /* 확인이 끝난 뒤 담당자가 다시 볼 것은 얼마가 들어왔는지다. 날짜는 남기지
                  않으므로, 금액과 확인한 사람만 적는다. */
@@ -316,18 +316,18 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
               <>브랜드 입금이 확인되기 전에는 인플루언서 지급을 닫을 수 없습니다.</>
             )}
           </p>
-          {brand?.memo && <p className="text-[11px] font-medium text-slate-400 mt-1">{brand.memo}</p>}
+          {brand?.memo && <p className="text-[12.5px] font-medium text-slate-400 mt-1">{brand.memo}</p>}
         </div>
         <div className="text-right flex-shrink-0">
-          <p className="text-[10px] font-black text-slate-400">청구 금액</p>
+          <p className="text-[12px] font-black text-slate-400">청구 금액</p>
           <p className="text-lg font-black text-slate-900">{formatKoreanWon(invoiceAmount) || '0원'}</p>
-          <p className="text-[10px] font-bold text-slate-400">
+          <p className="text-[12px] font-bold text-slate-400">
             인플루언서 {billing?.headcount ?? totals.headcount}명 광고비 합계
           </p>
           {/* 지급 합계와 마진. 청구 금액이 보수와 같아지면(마진 0원) 여기서 바로 보인다 —
               광고비를 적지 않은 후보가 섞여 있을 때 그렇다. */}
           {payoutTotal > 0 && (
-            <p className="text-[10px] font-bold text-slate-400 mt-0.5">
+            <p className="text-[12px] font-bold text-slate-400 mt-0.5">
               지급 {formatKoreanWon(payoutTotal)} · 마진{' '}
               <span className={marginAmount > 0 ? 'text-emerald-600' : 'text-rose-500'}>
                 {marginAmount > 0 ? formatKoreanWon(marginAmount) : '없음'}
@@ -338,7 +338,7 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
       </div>
 
       {Number(billing?.pendingCount || 0) > 0 && !brandReceived && (
-        <p className="text-[11px] font-bold text-amber-600 mt-2">
+        <p className="text-[12.5px] font-bold text-amber-600 mt-2">
           광고비가 아직 적히지 않은 협업 {billing?.pendingCount}건이 청구 금액에 빠져 있습니다. 인플루언서
           명단에서 광고비를 먼저 적어 주세요.
         </p>
@@ -348,7 +348,7 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
         confirming ? (
           <div className="mt-4 space-y-2.5">
             <label className="block sm:max-w-[220px]">
-              <span className="block text-[10px] font-black text-slate-400 mb-1">입금액</span>
+              <span className="block text-[12px] font-black text-slate-400 mb-1">입금액</span>
               <input
                 value={amountInput}
                 onChange={e => setAmountInput(e.target.value)}
@@ -357,7 +357,7 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
                 className={inputCls}
               />
             </label>
-            <p className="text-[10px] font-bold text-slate-400 leading-relaxed">
+            <p className="text-[12px] font-bold text-slate-400 leading-relaxed">
               통장에 찍힌 금액을 그대로 적어 주세요. 청구액과 같으면 비워 두어도 됩니다.
             </p>
             <div className="flex items-center gap-2">
@@ -392,11 +392,11 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
           <button
             onClick={reopenBrand}
             disabled={brandBusy}
-            className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-white text-[11px] font-black text-slate-500 hover:text-slate-900 disabled:opacity-40"
+            className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-white text-[12.5px] font-black text-slate-500 hover:text-slate-900 disabled:opacity-40"
           >
             {brandBusy ? '처리 중...' : '확인 되돌리기'}
           </button>
-          <span className="text-[10px] font-bold text-slate-400">
+          <span className="text-[12px] font-bold text-slate-400">
             잘못 확인한 경우에만 사용하세요. 되돌리면 인플루언서 지급이 다시 잠깁니다.
           </span>
         </div>
@@ -410,7 +410,7 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
         {brandCard}
         <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center">
           <p className="text-sm text-slate-500 font-black">정산할 협업이 없습니다.</p>
-          <p className="mt-1 text-[11px] font-medium text-slate-400">
+          <p className="mt-1 text-[12.5px] font-medium text-slate-400">
             인플루언서가 제안을 수락해 협업이 시작되면 이 자리에 사람별 지급 줄이 생깁니다.
           </p>
         </div>
@@ -424,33 +424,33 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-white rounded-2xl border border-slate-100 p-4">
-          <p className="text-[10px] font-black text-slate-400">정산 대상</p>
+          <p className="text-[12px] font-black text-slate-400">정산 대상</p>
           <p className="text-lg font-black text-slate-900 mt-1">{totals.headcount}명</p>
-          <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+          <p className="text-[12px] text-slate-400 font-bold mt-0.5">
             확정 보수 합계 {formatKoreanWon(totals.total) || '0원'}
           </p>
         </div>
         <div className="bg-white rounded-2xl border border-slate-100 p-4">
-          <p className="text-[10px] font-black text-slate-400">지급 남음</p>
+          <p className="text-[12px] font-black text-slate-400">지급 남음</p>
           <p className="text-lg font-black text-blue-600 mt-1">{formatKoreanWon(totals.openSum) || '0원'}</p>
-          <p className="text-[10px] text-slate-400 font-bold mt-0.5">{totals.openCount}명</p>
+          <p className="text-[12px] text-slate-400 font-bold mt-0.5">{totals.openCount}명</p>
         </div>
         <div className="bg-white rounded-2xl border border-slate-100 p-4">
-          <p className="text-[10px] font-black text-slate-400">정산 완료</p>
+          <p className="text-[12px] font-black text-slate-400">정산 완료</p>
           <p className="text-lg font-black text-emerald-600 mt-1">{formatKoreanWon(totals.paidSum) || '0원'}</p>
-          <p className="text-[10px] text-slate-400 font-bold mt-0.5">{totals.paidCount}명</p>
+          <p className="text-[12px] text-slate-400 font-bold mt-0.5">{totals.paidCount}명</p>
         </div>
         <div className="bg-white rounded-2xl border border-slate-100 p-4">
-          <p className="text-[10px] font-black text-slate-400">서류 대기</p>
+          <p className="text-[12px] font-black text-slate-400">서류 대기</p>
           <p className="text-lg font-black text-amber-600 mt-1">{totals.waitingDocs}명</p>
-          <p className="text-[10px] text-slate-400 font-bold mt-0.5">신분증 · 계좌 미제출</p>
+          <p className="text-[12px] text-slate-400 font-bold mt-0.5">신분증 · 계좌 미제출</p>
         </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
         <div className="px-4 py-3.5 border-b border-slate-100">
           <h4 className="text-sm font-black text-slate-900">사람별 지급 ({rows.length})</h4>
-          <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+          <p className="text-[12px] text-slate-400 font-medium mt-0.5">
             {brandReceived
               ? "입금을 보낸 뒤 '정산완료'를 눌러 주세요. 인플루언서 정산금 화면과 브랜드 정산 회차가 함께 '지급 완료'로 바뀝니다. 신분증 사본과 계좌는 진행사항 탭의 정산 칸에서 열립니다."
               : '브랜드 입금 확인 전입니다. 위 칸에서 브랜드 입금을 확인하면 사람별 지급이 열립니다.'}
@@ -480,11 +480,11 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-black text-slate-900 truncate">{r.handle}</span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${badge.cls}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[12px] font-black ${badge.cls}`}>
                         {badge.label}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 font-bold mt-0.5">
+                    <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">
                       {r.fee > 0 ? (
                         <>정산 금액 {formatKoreanWon(r.fee)}</>
                       ) : (
@@ -492,7 +492,7 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
                       )}
                     </p>
                     {!paid && !r.uploadConfirmed && (
-                      <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+                      <p className="text-[12px] text-slate-400 font-bold mt-0.5">
                         게시물 업로드 확인 전입니다. 확인하면 정산 서류 칸이 열립니다.
                       </p>
                     )}
@@ -500,7 +500,7 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
                 </div>
 
                 {paid ? (
-                  <span className="text-[11px] font-black text-emerald-600 flex-shrink-0">
+                  <span className="text-[12.5px] font-black text-emerald-600 flex-shrink-0">
                     {String(r.paidAt).slice(0, 10)} 지급
                   </span>
                 ) : (
@@ -525,7 +525,7 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
               <div className="mt-2">
                 <button
                   onClick={() => toggleDocs(r.id)}
-                  className="text-[11px] font-black text-slate-500 hover:text-slate-800"
+                  className="text-[12.5px] font-black text-slate-500 hover:text-slate-800"
                 >
                   {docsOpenId === r.id ? '정산 정보 접기' : '정산 정보 보기'}
                   {!r.submitted && <span className="text-slate-300 font-bold"> · 미제출</span>}
@@ -534,7 +534,7 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
                 {docsOpenId === r.id && (
                   <div className="mt-2 rounded-xl bg-slate-50 border border-slate-100 p-3 space-y-1.5">
                     {docsLoadingId === r.id ? (
-                      <p className="text-[11px] font-bold text-slate-400">불러오는 중...</p>
+                      <p className="text-[12.5px] font-bold text-slate-400">불러오는 중...</p>
                     ) : (() => {
                       const info = docsById[r.id] || {};
                       const holder = String(info.accountHolder || '');
@@ -542,7 +542,7 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
                       const account = String(info.accountNumber || '');
                       if (!holder && !bank && !account && !info.idCardUrl) {
                         return (
-                          <p className="text-[11px] font-bold text-slate-400">
+                          <p className="text-[12.5px] font-bold text-slate-400">
                             인플루언서가 아직 신분증 사본과 계좌를 제출하지 않았습니다.
                           </p>
                         );
@@ -550,20 +550,20 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
                       return (
                         <>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[10px] font-black text-slate-400">예금주</span>
+                            <span className="text-[12px] font-black text-slate-400">예금주</span>
                             <span className="text-xs font-black text-slate-800">{holder || '-'}</span>
-                            <span className="text-[10px] font-black text-slate-400 ml-2">은행</span>
+                            <span className="text-[12px] font-black text-slate-400 ml-2">은행</span>
                             <span className="text-xs font-black text-slate-800">{bank || '-'}</span>
                           </div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[10px] font-black text-slate-400">계좌번호</span>
+                            <span className="text-[12px] font-black text-slate-400">계좌번호</span>
                             <span className="text-xs font-black text-slate-800 break-all">
                               {account || '-'}
                             </span>
                             {account && (
                               <button
                                 onClick={() => copyText(account)}
-                                className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10px] font-black text-slate-500 hover:text-slate-800"
+                                className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[12px] font-black text-slate-500 hover:text-slate-800"
                               >
                                 복사
                               </button>
@@ -574,12 +574,12 @@ const ManagerCampaignSettlementPanel: React.FC<ManagerCampaignSettlementPanelPro
                               href={info.idCardUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="block text-[11px] font-black text-blue-600 hover:underline break-all"
+                              className="block text-[12.5px] font-black text-blue-600 hover:underline break-all"
                             >
                               신분증 사본 열기 · {info.idCardName || '파일'}
                             </a>
                           )}
-                          <p className="text-[10px] font-bold text-slate-400">
+                          <p className="text-[12px] font-bold text-slate-400">
                             {info.submittedAt
                               ? `제출 ${String(info.submittedAt).slice(0, 10)}`
                               : '제출일 기록 없음'}

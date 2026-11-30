@@ -509,11 +509,11 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
             </button>
             <h3 className="text-sm font-black text-slate-900 truncate flex-1">{selectedCampaign.title}</h3>
             {isClosed ? (
-              <span className="bg-slate-400 text-white px-2.5 py-1 rounded-full text-[10px] font-black flex-shrink-0">
+              <span className="bg-slate-400 text-white px-2.5 py-1 rounded-full text-[12px] font-black flex-shrink-0">
                 {isEn ? 'Closed' : '마감'}
               </span>
             ) : deadline ? (
-              <span className={`${deadline.urgent ? 'bg-rose-500' : 'bg-slate-900'} text-white px-2.5 py-1 rounded-full text-[10px] font-black flex-shrink-0`}>
+              <span className={`${deadline.urgent ? 'bg-rose-500' : 'bg-slate-900'} text-white px-2.5 py-1 rounded-full text-[12px] font-black flex-shrink-0`}>
                 {deadline.label}
               </span>
             ) : null}
@@ -533,18 +533,18 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
             )}
             <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-black/40 to-transparent" />
             <div className="absolute top-4 left-4 flex items-center gap-2 flex-wrap">
-              <span className="bg-blue-600 text-white px-3 py-1 rounded-full text-[11px] font-black shadow-lg">
+              <span className="bg-blue-600 text-white px-3 py-1 rounded-full text-[12.5px] font-black shadow-lg">
                 {modeBadge(selectedCampaign, isEn)}
               </span>
               {selectedCampaign.category && (
-                <span className="bg-white/90 backdrop-blur-sm text-slate-700 px-3 py-1 rounded-full text-[11px] font-bold shadow-sm">
+                <span className="bg-white/90 backdrop-blur-sm text-slate-700 px-3 py-1 rounded-full text-[12.5px] font-bold shadow-sm">
                   {categoriesMap[selectedCampaign.category] || selectedCampaign.category}
                 </span>
               )}
             </div>
             {isApplied && (
               <div className="absolute top-4 right-4">
-                <span className={`${acceptedCampaigns.has(selectedCampaign.id) ? 'bg-blue-600' : 'bg-emerald-500'} text-white px-3 py-1 rounded-full text-[11px] font-black shadow-lg`}>
+                <span className={`${acceptedCampaigns.has(selectedCampaign.id) ? 'bg-blue-600' : 'bg-emerald-500'} text-white px-3 py-1 rounded-full text-[12.5px] font-black shadow-lg`}>
                   {acceptedCampaigns.has(selectedCampaign.id)
                     ? (isEn ? 'Accepted' : '수락됨')
                     : (isEn ? 'Applied' : '지원완료')}
@@ -558,7 +558,7 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
               {selectedCampaign.brand_name && (
                 <div className="flex items-center gap-2 mb-2">
                   <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-pink-500 flex items-center justify-center flex-shrink-0">
-                    <span className="text-[9px] font-black text-white">{selectedCampaign.brand_name.charAt(0)}</span>
+                    <span className="text-[11px] font-black text-white">{selectedCampaign.brand_name.charAt(0)}</span>
                   </div>
                   <span className="text-sm text-slate-500 font-bold">{selectedCampaign.brand_name}</span>
                 </div>
@@ -595,7 +595,7 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
                     <div className="w-7 h-7 bg-blue-50 rounded-lg flex items-center justify-center shadow-[0_2px_6px_-2px_rgba(37,99,235,0.45)]">
                       <svg className="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                     </div>
-                    <span className="text-[10px] text-slate-400 font-black uppercase">{headcountLabel}</span>
+                    <span className="text-[12px] text-slate-400 font-black uppercase">{headcountLabel}</span>
                   </div>
                   <p className="text-lg font-black text-slate-900">
                     {headcount > 0
@@ -611,7 +611,7 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
                         />
                       </div>
                       {quotaReached && (
-                        <p className="text-[10px] text-emerald-600 font-bold mt-1">
+                        <p className="text-[12px] text-emerald-600 font-bold mt-1">
                           {isEn ? 'Quota reached, but applications are still open' : '모집 인원을 채웠지만 계속 지원할 수 있어요'}
                         </p>
                       )}
@@ -624,7 +624,7 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
                     <div className="w-7 h-7 bg-emerald-50 rounded-lg flex items-center justify-center shadow-[0_2px_6px_-2px_rgba(16,185,129,0.45)]">
                       <svg className="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                     </div>
-                    <span className="text-[10px] text-slate-400 font-black uppercase">{isEn ? 'Recruitment Period' : '모집기간'}</span>
+                    <span className="text-[12px] text-slate-400 font-black uppercase">{isEn ? 'Recruitment Period' : '모집기간'}</span>
                   </div>
                   {selectedCampaign.start_date ? (
                     <div>
@@ -633,7 +633,7 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
                     </div>
                   ) : selectedCampaign.end_date ? (
                     <div>
-                      <p className="text-[10px] text-slate-400 font-bold">{isEn ? 'Deadline' : '마감일'}</p>
+                      <p className="text-[12px] text-slate-400 font-bold">{isEn ? 'Deadline' : '마감일'}</p>
                       <p className="text-sm font-black text-slate-900">{formatDate(selectedCampaign.end_date)}</p>
                     </div>
                   ) : (
@@ -875,7 +875,7 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
                   <p className="text-lg font-black text-blue-700 truncate">{reward.headline}</p>
                 )}
                 {headcount > 0 && (
-                  <p className="text-[11px] text-slate-400 font-bold">
+                  <p className="text-[12.5px] text-slate-400 font-bold">
                     {selectedCampaign.application_count}/{headcount}{isEn ? ' applied' : '명 지원중'}
                     {quotaReached && <span className="text-emerald-600 ml-1">{isEn ? 'Open past quota' : '정원 초과 지원 가능'}</span>}
                   </p>
@@ -1148,18 +1148,18 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
                     </div>
                   )}
                   <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                    <span className="bg-white/90 backdrop-blur-sm text-blue-700 px-2 py-0.5 rounded-lg text-[10px] font-black shadow-sm">
+                    <span className="bg-white/90 backdrop-blur-sm text-blue-700 px-2 py-0.5 rounded-lg text-[12px] font-black shadow-sm">
                       {modeBadge(campaign, isEn)}
                     </span>
                     {deadline && (
-                      <span className={`${deadline.urgent ? 'bg-rose-500' : 'bg-slate-900/85'} text-white px-2 py-0.5 rounded-lg text-[10px] font-black shadow-sm`}>
+                      <span className={`${deadline.urgent ? 'bg-rose-500' : 'bg-slate-900/85'} text-white px-2 py-0.5 rounded-lg text-[12px] font-black shadow-sm`}>
                         {deadline.label}
                       </span>
                     )}
                   </div>
                   {isApplied && (
                     <div className="absolute top-2.5 right-2.5">
-                      <span className={`${acceptedCampaigns.has(campaign.id) ? 'bg-blue-500' : 'bg-emerald-500'} text-white px-2 py-0.5 rounded-lg text-[10px] font-black shadow-sm`}>
+                      <span className={`${acceptedCampaigns.has(campaign.id) ? 'bg-blue-500' : 'bg-emerald-500'} text-white px-2 py-0.5 rounded-lg text-[12px] font-black shadow-sm`}>
                         {acceptedCampaigns.has(campaign.id) ? (isEn ? 'Accepted' : '수락됨') : (isEn ? 'Applied' : '지원완료')}
                       </span>
                     </div>
@@ -1169,12 +1169,12 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
                 <div className="p-2.5 md:p-3">
                   <div className="flex items-center gap-1.5 mb-1">
                     {campaign.brand_name && (
-                      <span className="text-[10px] text-slate-400 font-bold truncate">{campaign.brand_name}</span>
+                      <span className="text-[12px] text-slate-400 font-bold truncate">{campaign.brand_name}</span>
                     )}
                     {campaign.category && (
                       <>
                         <span className="text-slate-200">·</span>
-                        <span className="text-[10px] text-slate-400 font-medium truncate">{categoriesMap[campaign.category] || campaign.category}</span>
+                        <span className="text-[12px] text-slate-400 font-medium truncate">{categoriesMap[campaign.category] || campaign.category}</span>
                       </>
                     )}
                   </div>
@@ -1185,7 +1185,7 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
                     {reward ? (
                       <span className="text-xs font-black text-rose-500">{reward.short}</span>
                     ) : <span />}
-                    <span className="text-[10px] text-slate-400 font-bold">
+                    <span className="text-[12px] text-slate-400 font-bold">
                       {headcount > 0
                         ? `${campaign.application_count}/${headcount}${isEn ? ' people' : '명'}`
                         : `${campaign.application_count}${isEn ? ' applied' : '명 지원중'}`}

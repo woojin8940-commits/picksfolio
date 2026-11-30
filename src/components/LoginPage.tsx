@@ -78,7 +78,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onNavigateHome }) => {
       <div className="relative z-10 w-full max-w-sm sm:max-w-md">
         {/* 카드 밖의 인사말. 홈의 히어로와 같은 순서(알약 → 큰 제목 → 설명)다. */}
         <div className="text-center">
-          <span className="inline-flex items-center gap-2 bg-white border border-[#0B0F1A]/10 text-[#2563EB] text-[11px] font-black px-3.5 py-1.5 rounded-full shadow-sm">
+          <span className="inline-flex items-center gap-2 bg-white border border-[#0B0F1A]/10 text-[#2563EB] text-[12.5px] font-black px-3.5 py-1.5 rounded-full shadow-sm">
             <Sparkles size={12} strokeWidth={2.8} />
             {language === 'en' ? 'Creator login' : '크리에이터 로그인'}
           </span>

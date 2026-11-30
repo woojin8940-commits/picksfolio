@@ -760,7 +760,7 @@ const CreatorInsights: React.FC<{
                   ? (isEn ? 'Reconnect' : '다시 연동하기')
                   : (isEn ? 'Connect Instagram' : '인스타그램 연동하기')}
           </button>
-          {notice && <p className="text-[11px] font-bold text-rose-600 mt-3">{notice}</p>}
+          {notice && <p className="text-[12.5px] font-bold text-rose-600 mt-3">{notice}</p>}
         </div>
       </div>
     );
@@ -790,7 +790,7 @@ const CreatorInsights: React.FC<{
 
       {(notice || data?.error) && (
         <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-          <p className="text-[11px] md:text-xs font-bold text-amber-800 leading-relaxed">{notice || data?.error}</p>
+          <p className="text-[12.5px] md:text-xs font-bold text-amber-800 leading-relaxed">{notice || data?.error}</p>
         </div>
       )}
 
@@ -854,7 +854,7 @@ const CreatorInsights: React.FC<{
                 <h3 className="text-sm md:text-lg font-black text-slate-900">
                   {isEn ? 'Reel performance' : '릴스 성과'}
                 </h3>
-                <p className="text-[10px] md:text-xs text-slate-400 font-bold mt-0.5">
+                <p className="text-[12px] md:text-xs text-slate-400 font-bold mt-0.5">
                   {isEn
                     ? 'Views, reach, likes, comments, saves and shares per reel'
                     : '릴스별 조회수 · 도달 · 좋아요 · 댓글 · 저장 · 공유'}
@@ -866,7 +866,7 @@ const CreatorInsights: React.FC<{
                     key={d}
                     type="button"
                     onClick={() => setContentRange(d)}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] md:text-xs font-black transition-all ${
+                    className={`px-3 py-1.5 rounded-lg text-[12.5px] md:text-xs font-black transition-all ${
                       contentRange === d ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-400 hover:text-slate-600'
                     }`}
                   >
@@ -891,7 +891,7 @@ const CreatorInsights: React.FC<{
               ))}
               <span className="flex items-center gap-1.5 ml-1">
                 <span className="w-2.5 h-2.5 rounded-full" style={{ background: THIS_MONTH_COLOR }} />
-                <span className="text-[10px] md:text-[11px] font-black text-slate-500">
+                <span className="text-[12px] md:text-[12.5px] font-black text-slate-500">
                   {isEn ? 'This month' : '이번 달'}
                 </span>
               </span>
@@ -906,7 +906,7 @@ const CreatorInsights: React.FC<{
             />
 
             {/* 선이 끊겨 있는 이유를 그 자리에서 밝힌다 — 0 이 아니라 못 받은 값이다. */}
-            <p className="text-[10px] md:text-[11px] font-bold text-slate-400 mt-2">
+            <p className="text-[12px] md:text-[12.5px] font-bold text-slate-400 mt-2">
               {isEn
                 ? 'Reach, saves and shares come from Instagram insights — where a value has not been received the line breaks instead of dropping to zero. Tap a legend item to hide a series.'
                 : '도달 · 저장 · 공유는 인스타그램 인사이트에서 받는 값입니다. 받지 못한 구간은 0 이 아니라 선이 끊겨 표시됩니다. 범례를 누르면 지표를 잠시 숨길 수 있어요.'}
@@ -921,7 +921,7 @@ const CreatorInsights: React.FC<{
                 <h3 className="text-sm md:text-lg font-black text-slate-900">
                   {isEn ? 'Follower trend' : '팔로워 증감 추이'}
                 </h3>
-                <p className="text-[10px] md:text-xs text-slate-400 font-bold mt-0.5">
+                <p className="text-[12px] md:text-xs text-slate-400 font-bold mt-0.5">
                   {isEn ? 'One snapshot per day (KST)' : '하루 한 번 기록한 값 (한국 시간 기준)'}
                 </p>
               </div>
@@ -931,7 +931,7 @@ const CreatorInsights: React.FC<{
                     key={d}
                     type="button"
                     onClick={() => setRange(d)}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] md:text-xs font-black transition-all ${
+                    className={`px-3 py-1.5 rounded-lg text-[12.5px] md:text-xs font-black transition-all ${
                       range === d ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-400 hover:text-slate-600'
                     }`}
                   >
@@ -974,7 +974,7 @@ const CreatorInsights: React.FC<{
             <h3 className="text-sm md:text-lg font-black text-slate-900">
               {isEn ? 'Top 5 reels' : '가장 반응 좋은 릴스 TOP 5'}
             </h3>
-            <span className="text-[10px] md:text-xs font-bold text-slate-400 shrink-0">
+            <span className="text-[12px] md:text-xs font-bold text-slate-400 shrink-0">
               {savedUsable
                 ? (isEn ? 'by saves' : '저장수 기준')
                 : (isEn ? 'by views' : '조회수 기준')}
@@ -998,7 +998,7 @@ const CreatorInsights: React.FC<{
             <h3 className="text-sm md:text-lg font-black text-slate-900">
               {isEn ? 'Recent reels' : '최근 릴스'}
             </h3>
-            <p className="text-[10px] md:text-xs text-slate-400 font-bold mt-0.5">
+            <p className="text-[12px] md:text-xs text-slate-400 font-bold mt-0.5">
               {isEn ? `${reels.length} reels` : `총 ${reels.length}편`}
             </p>
           </div>
@@ -1020,7 +1020,7 @@ const CreatorInsights: React.FC<{
             권한 범위가 늘지 않아서, 사람이 동의 화면을 한 번 더 지나야 값이 온다. */}
         {reels.length > 0 && !savedUsable && (
           <div className="mb-4 rounded-2xl bg-slate-50 px-4 py-3">
-            <p className="text-[11px] md:text-xs font-bold text-slate-500 leading-relaxed">
+            <p className="text-[12.5px] md:text-xs font-bold text-slate-500 leading-relaxed">
               {data?.reconnectForInsights
                 ? (isEn
                     ? 'This account was connected before insights access was approved, so reach and saves are missing. Reconnect once and they will load from then on.'
@@ -1033,7 +1033,7 @@ const CreatorInsights: React.FC<{
               type="button"
               onClick={startConnect}
               disabled={connecting}
-              className="mt-2 rounded-xl bg-slate-900 text-white font-black text-[11px] md:text-xs px-4 py-2 hover:bg-slate-800 active:scale-[0.98] transition-all disabled:opacity-60"
+              className="mt-2 rounded-xl bg-slate-900 text-white font-black text-[12.5px] md:text-xs px-4 py-2 hover:bg-slate-800 active:scale-[0.98] transition-all disabled:opacity-60"
             >
               {connecting
                 ? (isEn ? 'Opening…' : '연동 창을 여는 중')
@@ -1062,7 +1062,7 @@ const CreatorInsights: React.FC<{
         )}
 
         {reels.length > 0 && reels.length < MIN_REELS && (
-          <p className="text-[10px] md:text-[11px] font-bold text-slate-400 mt-4">
+          <p className="text-[12px] md:text-[12.5px] font-bold text-slate-400 mt-4">
             {isEn
               ? `Content coaching appears once you have ${MIN_REELS} reels.`
               : `릴스가 ${MIN_REELS}편 이상 쌓이면 콘텐츠 코칭이 함께 표시됩니다.`}
@@ -1089,7 +1089,7 @@ const Header: React.FC<{
       <h2 className="text-base md:text-3xl font-black text-slate-900">
         {isEn ? 'Insights' : '인사이트'}
       </h2>
-      <p className="text-slate-500 font-bold text-[10px] md:text-base mt-0.5">
+      <p className="text-slate-500 font-bold text-[12px] md:text-base mt-0.5">
         {igUsername
           ? (isEn ? `@${igUsername} · reel performance` : `@${igUsername} 계정의 릴스 성과`)
           : (isEn ? 'Your account and reel performance' : '내 계정과 릴스 성과를 확인하세요')}
@@ -1098,7 +1098,7 @@ const Header: React.FC<{
     {onRefresh && (
       <div className="flex items-center gap-2 shrink-0">
         {fetchedAt && (
-          <span className="text-[10px] md:text-[11px] font-bold text-slate-400 whitespace-nowrap">
+          <span className="text-[12px] md:text-[12.5px] font-bold text-slate-400 whitespace-nowrap">
             {isEn ? `Updated ${agoText(fetchedAt, true)}` : `${agoText(fetchedAt, false)} 기준`}
           </span>
         )}
@@ -1106,7 +1106,7 @@ const Header: React.FC<{
           type="button"
           onClick={onRefresh}
           disabled={refreshing}
-          className="rounded-xl border border-slate-200 bg-white text-slate-600 font-black text-[11px] md:text-xs px-3 py-2 hover:bg-slate-50 active:scale-[0.98] transition-all disabled:opacity-60"
+          className="rounded-xl border border-slate-200 bg-white text-slate-600 font-black text-[12.5px] md:text-xs px-3 py-2 hover:bg-slate-50 active:scale-[0.98] transition-all disabled:opacity-60"
         >
           {refreshing ? (isEn ? 'Loading…' : '불러오는 중') : (isEn ? 'Refresh' : '새로 불러오기')}
         </button>
@@ -1122,7 +1122,7 @@ const StatTile: React.FC<{
   muted?: boolean;
 }> = ({ label, value, tone, muted }) => (
   <div className="bg-white border border-slate-100 rounded-2xl md:rounded-[1.5rem] px-3 py-3 md:px-6 md:py-5 shadow-sm">
-    <p className="text-[9px] md:text-[11px] font-black uppercase tracking-wider text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">
+    <p className="text-[11px] md:text-[12.5px] font-black uppercase tracking-wider text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">
       {label}
     </p>
     <p
@@ -1151,7 +1151,7 @@ const SortChip: React.FC<{
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className={`px-2.5 md:px-3 py-1.5 rounded-lg text-[11px] md:text-xs font-black transition-all ${
+    className={`px-2.5 md:px-3 py-1.5 rounded-lg text-[12.5px] md:text-xs font-black transition-all ${
       active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-400 hover:text-slate-600'
     } ${disabled ? 'opacity-40 cursor-not-allowed hover:text-slate-400' : ''}`}
   >
@@ -1182,7 +1182,7 @@ const SeriesChip: React.FC<{
       className="w-2.5 h-2.5 rounded-full"
       style={{ background: on ? color : '#cbd5e1' }}
     />
-    <span className="text-[10px] md:text-[11px] font-black text-slate-600 whitespace-nowrap">
+    <span className="text-[12px] md:text-[12.5px] font-black text-slate-600 whitespace-nowrap">
       {label}
     </span>
   </button>
@@ -1231,7 +1231,7 @@ const ContentChart: React.FC<{
         <p className="text-sm font-black text-slate-900 mb-1">
           {isEn ? 'No reels in this period' : '이 기간에 올린 릴스가 없습니다'}
         </p>
-        <p className="text-[11px] md:text-xs font-medium text-slate-500 leading-relaxed max-w-sm">
+        <p className="text-[12.5px] md:text-xs font-medium text-slate-500 leading-relaxed max-w-sm">
           {isEn
             ? `Nothing was posted in the last ${range} days. Pick a longer period, or post a reel and refresh.`
             : `최근 ${range}일 안에 올린 릴스가 없습니다. 기간을 늘려 보거나, 릴스를 올린 뒤 새로 불러오세요.`}
@@ -1426,7 +1426,7 @@ const MonthCompare: React.FC<{
 
   return (
     <div className="mt-4 md:mt-5">
-      <p className="text-[10px] md:text-[11px] font-black text-slate-500 mb-2">
+      <p className="text-[12px] md:text-[12.5px] font-black text-slate-500 mb-2">
         {isEn
           ? `${monthLabel(compare.nowKey, true)} vs ${monthLabel(compare.lastKey, true)}`
           : `이번 달(${monthLabel(compare.nowKey, false)}) vs 지난달(${monthLabel(compare.lastKey, false)})`}
@@ -1437,7 +1437,7 @@ const MonthCompare: React.FC<{
         ))}
       </div>
       {before.reels === 0 && (
-        <p className="text-[10px] md:text-[11px] font-bold text-slate-400 mt-2">
+        <p className="text-[12px] md:text-[12.5px] font-bold text-slate-400 mt-2">
           {isEn
             ? 'No reels were posted last month, so there is nothing to compare against yet.'
             : '지난달에 올린 릴스가 없어 아직 비교할 값이 없습니다.'}
@@ -1465,13 +1465,13 @@ const CompareTile: React.FC<{
 
   return (
     <div className="rounded-2xl bg-slate-50 px-2.5 py-2">
-      <p className="text-[9px] md:text-[10px] font-black text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">
+      <p className="text-[11px] md:text-[12px] font-black text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">
         {label}
       </p>
       <p className="text-sm md:text-base font-black text-slate-900 leading-tight mt-0.5">
         {typeof now === 'number' ? compact(now) : '—'}
       </p>
-      <p className={`text-[9px] md:text-[10px] font-black ${tone} mt-0.5 whitespace-nowrap`}>
+      <p className={`text-[11px] md:text-[12px] font-black ${tone} mt-0.5 whitespace-nowrap`}>
         {diff === null
           ? (isEn ? 'no comparison' : '비교 불가')
           : diff === 0
@@ -1517,7 +1517,7 @@ const FollowerChart: React.FC<{
         <p className="text-sm font-black text-slate-900 mb-1">
           {isEn ? 'Collecting data' : '데이터 수집 중'}
         </p>
-        <p className="text-[11px] md:text-xs font-medium text-slate-500 leading-relaxed max-w-sm">
+        <p className="text-[12.5px] md:text-xs font-medium text-slate-500 leading-relaxed max-w-sm">
           {isEn
             ? 'Follower counts are recorded once a day. The first point appears as soon as your account is read.'
             : '팔로워 수는 하루에 한 번 기록됩니다. 계정을 한 번 불러오면 첫 점이 생기고, 이틀치가 쌓이는 날부터 선으로 이어집니다.'}
@@ -1555,7 +1555,7 @@ const FollowerChart: React.FC<{
             {change > 0 ? '+' : change < 0 ? '−' : ''}{Math.abs(change).toLocaleString()}
           </span>
         )}
-        <span className="text-[10px] md:text-xs font-bold text-slate-400">
+        <span className="text-[12px] md:text-xs font-bold text-slate-400">
           {single
             ? (isEn ? `first record ${shortDate(points[0].date)}` : `첫 기록 ${shortDate(points[0].date)}`)
             : (isEn ? `over ${points.length} days` : `${points.length}일 동안`)}
@@ -1615,7 +1615,7 @@ const FollowerChart: React.FC<{
       </div>
 
       {partial && (
-        <p className="text-[10px] md:text-[11px] font-bold text-slate-400 mt-2">
+        <p className="text-[12px] md:text-[12.5px] font-bold text-slate-400 mt-2">
           {single
             ? (isEn
                 ? 'Only one day has been recorded so far — the line is drawn from the second day onward.'
@@ -1648,7 +1648,7 @@ const FollowerFlow: React.FC<{
     <div className="mt-4 md:mt-5">
       <div className="grid grid-cols-3 gap-2 md:gap-3">
         <div className="rounded-2xl bg-slate-50 px-3 py-2.5">
-          <p className="text-[9px] md:text-[10px] font-black text-slate-400">
+          <p className="text-[11px] md:text-[12px] font-black text-slate-400">
             {isEn ? `Net (${flow.days}d)` : `${flow.days}일 순증감`}
           </p>
           <p className={`text-base md:text-xl font-black leading-tight mt-0.5 ${netTone}`}>
@@ -1657,7 +1657,7 @@ const FollowerFlow: React.FC<{
           </p>
         </div>
         <div className="rounded-2xl bg-emerald-50 px-3 py-2.5">
-          <p className="text-[9px] md:text-[10px] font-black text-emerald-700/70">
+          <p className="text-[11px] md:text-[12px] font-black text-emerald-700/70">
             {isEn ? 'Gained (up days)' : '늘어난 날 합계'}
           </p>
           <p className="text-base md:text-xl font-black leading-tight mt-0.5 text-emerald-700">
@@ -1665,7 +1665,7 @@ const FollowerFlow: React.FC<{
           </p>
         </div>
         <div className="rounded-2xl bg-rose-50 px-3 py-2.5">
-          <p className="text-[9px] md:text-[10px] font-black text-rose-700/70">
+          <p className="text-[11px] md:text-[12px] font-black text-rose-700/70">
             {isEn ? 'Lost (down days)' : '줄어든 날 합계'}
           </p>
           <p className="text-base md:text-xl font-black leading-tight mt-0.5 text-rose-700">
@@ -1675,7 +1675,7 @@ const FollowerFlow: React.FC<{
       </div>
       {/* 이 숫자가 무엇이 아닌지를 적어 둔다. "신규 팔로워"로 읽으면 같은 날 들어오고
           나간 사람이 서로를 지운 만큼 실제보다 작은 값이 된다. */}
-      <p className="text-[10px] md:text-[11px] font-bold text-slate-400 mt-2">
+      <p className="text-[12px] md:text-[12.5px] font-bold text-slate-400 mt-2">
         {isEn
           ? `Daily snapshots over the last ${range} days. Each day contributes its net change, so follows and unfollows on the same day cancel out.`
           : `최근 ${range}일 동안 하루 한 번 기록한 값의 변화입니다. 하루 단위 순증감이라, 같은 날 팔로우와 언팔로우가 함께 있었다면 서로 상쇄된 뒤의 숫자입니다.`}
@@ -1744,7 +1744,7 @@ const DemographicsPanel: React.FC<{
       <h3 className="text-sm md:text-lg font-black text-slate-900">
         {isEn ? 'Follower makeup' : '팔로워 구성'}
       </h3>
-      <p className="text-[10px] md:text-xs text-slate-400 font-bold mt-0.5">
+      <p className="text-[12px] md:text-xs text-slate-400 font-bold mt-0.5">
         {isEn
           ? 'Gender, age and country as reported by Instagram'
           : '인스타그램이 알려주는 성별 · 연령대 · 국가 분포'}
@@ -1798,7 +1798,7 @@ const DemographicsPanel: React.FC<{
               ? (isEn ? 'Not enough followers yet' : '아직 받을 수 없는 값')
               : (isEn ? 'Collecting data' : '데이터 집계 중')}
           </p>
-          <p className="text-[11px] md:text-xs font-medium text-slate-500 leading-relaxed max-w-md mx-auto">
+          <p className="text-[12.5px] md:text-xs font-medium text-slate-500 leading-relaxed max-w-md mx-auto">
             {message}
           </p>
         </div>
@@ -1816,7 +1816,7 @@ const DemographicsPanel: React.FC<{
         {/* ------------------------------------------------------- 성별 */}
         {genderRows.length > 0 && (
           <div className="rounded-2xl border border-slate-100 p-4">
-            <p className="text-[11px] md:text-xs font-black text-slate-900">
+            <p className="text-[12.5px] md:text-xs font-black text-slate-900">
               {isEn ? 'Gender' : '성별 분포'}
             </p>
             <div className="flex items-center gap-3 mt-2">
@@ -1863,7 +1863,7 @@ const DemographicsPanel: React.FC<{
                     <span className="text-lg md:text-xl font-black text-slate-900 leading-none">
                       {share(topGender.value, genderTotal)}%
                     </span>
-                    <span className="text-[9px] md:text-[10px] font-black text-slate-400 mt-0.5">
+                    <span className="text-[11px] md:text-[12px] font-black text-slate-400 mt-0.5">
                       {topGender.label}
                     </span>
                   </div>
@@ -1877,11 +1877,11 @@ const DemographicsPanel: React.FC<{
                       className="w-2.5 h-2.5 rounded-full shrink-0"
                       style={{ background: r.color }}
                     />
-                    <span className="text-[11px] font-black text-slate-600 truncate">{r.label}</span>
-                    <span className="text-[11px] font-black text-slate-900 ml-auto">
+                    <span className="text-[12.5px] font-black text-slate-600 truncate">{r.label}</span>
+                    <span className="text-[12.5px] font-black text-slate-900 ml-auto">
                       {share(r.value, genderTotal)}%
                     </span>
-                    <span className="text-[10px] font-bold text-slate-400 w-12 text-right">
+                    <span className="text-[12px] font-bold text-slate-400 w-12 text-right">
                       {compact(r.value)}
                     </span>
                   </li>
@@ -1894,7 +1894,7 @@ const DemographicsPanel: React.FC<{
         {/* ----------------------------------------------------- 연령대 */}
         {ageRows.length > 0 && (
           <div className="rounded-2xl border border-slate-100 p-4">
-            <p className="text-[11px] md:text-xs font-black text-slate-900">
+            <p className="text-[12.5px] md:text-xs font-black text-slate-900">
               {isEn ? 'Age' : '연령대 분포'}
             </p>
             <div className="h-[140px] md:h-[156px] w-full mt-2">
@@ -1952,10 +1952,10 @@ const DemographicsPanel: React.FC<{
       {countryRows.length > 0 && (
         <div className="rounded-2xl border border-slate-100 p-4 mt-3 md:mt-4">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="text-[11px] md:text-xs font-black text-slate-900">
+            <p className="text-[12.5px] md:text-xs font-black text-slate-900">
               {isEn ? 'Top countries' : '국가 분포'}
             </p>
-            <p className="text-[10px] font-bold text-slate-400">
+            <p className="text-[12px] font-bold text-slate-400">
               {isEn ? `${countryRows.length} countries` : `${countryRows.length}개국`}
             </p>
           </div>
@@ -1964,7 +1964,7 @@ const DemographicsPanel: React.FC<{
               const pct = share(row.value, countryTotal);
               return (
                 <li key={row.key} className="flex items-center gap-2.5">
-                  <span className="text-[11px] font-black text-slate-600 w-24 md:w-32 shrink-0 truncate">
+                  <span className="text-[12.5px] font-black text-slate-600 w-24 md:w-32 shrink-0 truncate">
                     {countryLabel(row.key, isEn)}
                   </span>
                   {/* 막대는 가장 큰 나라를 100 으로 두지 않는다. 비율끼리 비교하는
@@ -1976,10 +1976,10 @@ const DemographicsPanel: React.FC<{
                       style={{ width: `${Math.max(pct, 1)}%`, background: DEMO_BAR_COLOR }}
                     />
                   </span>
-                  <span className="text-[11px] font-black text-slate-900 w-10 text-right">
+                  <span className="text-[12.5px] font-black text-slate-900 w-10 text-right">
                     {pct}%
                   </span>
-                  <span className="text-[10px] font-bold text-slate-400 w-12 text-right">
+                  <span className="text-[12px] font-bold text-slate-400 w-12 text-right">
                     {compact(row.value)}
                   </span>
                 </li>
@@ -1987,7 +1987,7 @@ const DemographicsPanel: React.FC<{
             })}
           </ul>
           {countryRows.length > 6 && (
-            <p className="text-[10px] md:text-[11px] font-bold text-slate-400 mt-2.5">
+            <p className="text-[12px] md:text-[12.5px] font-bold text-slate-400 mt-2.5">
               {isEn
                 ? `${countryRows.length - 6} more countries make up the remaining ${share(
                     countryRows.slice(6).reduce((sum, r) => sum + r.value, 0),
@@ -2004,7 +2004,7 @@ const DemographicsPanel: React.FC<{
 
       {/* 비율의 분모와 지연을 밝힌다. 이 문구가 없으면 합이 100%가 아닌 이유도,
           오늘 늘어난 팔로워가 안 보이는 이유도 화면 오류로 읽힌다. */}
-      <p className="text-[10px] md:text-[11px] font-bold text-slate-400 mt-2">
+      <p className="text-[12px] md:text-[12.5px] font-bold text-slate-400 mt-2">
         {isEn
           ? 'Percentages are of the followers Instagram reported for each breakdown, not of your total follower count — Instagram returns up to the top 45 values and can lag by up to 48 hours.'
           : '비율은 인스타그램이 알려준 값의 합을 기준으로 계산합니다. 국가는 상위 45개까지만 내려오고 값이 최대 48시간 늦게 반영되므로, 팔로워 수와 정확히 맞지 않을 수 있습니다.'}
@@ -2142,14 +2142,14 @@ const BenchmarkPanel: React.FC<{
         <h3 className="text-sm md:text-lg font-black text-slate-900">
           {isEn ? 'Benchmark' : '동급 계정과 비교'}
         </h3>
-        <p className="text-[10px] md:text-xs text-slate-400 font-bold mt-0.5">
+        <p className="text-[12px] md:text-xs text-slate-400 font-bold mt-0.5">
           {isEn
             ? 'Your channel numbers against accounts of a similar follower size'
             : '비슷한 팔로워 규모의 인플루언서들과 내 채널 지표를 견줍니다'}
         </p>
       </div>
       {data?.tier && (
-        <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-black">
+        <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[12.5px] font-black">
           {isEn
             ? `${TIER_LABEL[data.tier]?.en || data.tier} tier`
             : `${TIER_LABEL[data.tier]?.ko || data.tier}급 · 팔로워 ${TIER_LABEL[data.tier]?.range}`}
@@ -2176,7 +2176,7 @@ const BenchmarkPanel: React.FC<{
           <p className="text-sm font-black text-slate-900 mb-1">
             {isEn ? 'Nothing to compare yet' : '아직 견줄 값이 없습니다'}
           </p>
-          <p className="text-[11px] md:text-xs font-medium text-slate-500 leading-relaxed max-w-md mx-auto">
+          <p className="text-[12.5px] md:text-xs font-medium text-slate-500 leading-relaxed max-w-md mx-auto">
             {data?.reason === 'no_channel'
               ? (isEn
                   ? 'Your channel metrics are created when you register for brand matching. Once they exist, this tab compares them with accounts of a similar size.'
@@ -2204,7 +2204,7 @@ const BenchmarkPanel: React.FC<{
             <p className="text-[12px] md:text-sm font-black text-amber-900 mb-1">
               {isEn ? 'Collecting comparison data' : '비교 데이터 쌓이는 중'}
             </p>
-            <p className="text-[11px] md:text-xs font-medium text-amber-800/80 leading-relaxed">
+            <p className="text-[12.5px] md:text-xs font-medium text-amber-800/80 leading-relaxed">
               {isEn
                 ? `Only ${data.sample ?? 0} other account(s) of your size are registered so far — at least ${
                     data.minSample ?? 5
@@ -2214,7 +2214,7 @@ const BenchmarkPanel: React.FC<{
                   }명이 필요해서, 그 전에는 평균을 그리지 않습니다. 아래는 내 값이고, 등록이 쌓이면 이 자리에 비교 그래프가 저절로 켜집니다.`}
             </p>
             {typeof data.totalCreators === 'number' && (
-              <p className="text-[10px] font-bold text-amber-700/70 mt-1.5">
+              <p className="text-[12px] font-bold text-amber-700/70 mt-1.5">
                 {isEn
                   ? `${data.totalCreators} influencer(s) have channel metrics in total.`
                   : `전체 등록 인플루언서 ${data.totalCreators}명 기준입니다.`}
@@ -2225,16 +2225,16 @@ const BenchmarkPanel: React.FC<{
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
             {rows.map(r => (
               <div key={r.key} className="rounded-2xl border border-slate-100 px-3 py-3">
-                <p className="text-[10px] font-black text-slate-400">{r.axis}</p>
+                <p className="text-[12px] font-black text-slate-400">{r.axis}</p>
                 <p className="text-lg md:text-xl font-black text-slate-900 mt-0.5">
                   {r.mine === null ? '—' : `${r.mine.toLocaleString()}${r.unit === '%' ? '%' : ''}`}
                   {r.unit === '편/주' && r.mine !== null && (
-                    <span className="text-[10px] font-bold text-slate-400 ml-1">
+                    <span className="text-[12px] font-bold text-slate-400 ml-1">
                       {isEn ? '/wk' : '편/주'}
                     </span>
                   )}
                 </p>
-                <p className="text-[10px] font-bold text-slate-400 mt-0.5 leading-tight">
+                <p className="text-[12px] font-bold text-slate-400 mt-0.5 leading-tight">
                   {isEn ? r.meaningEn : r.meaningKo}
                 </p>
               </div>
@@ -2248,13 +2248,13 @@ const BenchmarkPanel: React.FC<{
           <div className="flex items-center gap-3 mb-2">
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: ME_COLOR }} />
-              <span className="text-[10px] md:text-[11px] font-black text-slate-600">
+              <span className="text-[12px] md:text-[12.5px] font-black text-slate-600">
                 {isEn ? 'You' : '내 계정'}
               </span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: PEER_COLOR }} />
-              <span className="text-[10px] md:text-[11px] font-black text-slate-600">
+              <span className="text-[12px] md:text-[12.5px] font-black text-slate-600">
                 {isEn
                   ? `Average of ${data.sample ?? 0} similar accounts`
                   : `동급 ${data.sample ?? 0}명 평균`}
@@ -2323,27 +2323,27 @@ const BenchmarkPanel: React.FC<{
               <li key={r.key} className="flex items-center gap-2 py-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="text-[12px] font-black text-slate-900 truncate">{r.axis}</p>
-                  <p className="text-[10px] font-bold text-slate-400 truncate">
+                  <p className="text-[12px] font-bold text-slate-400 truncate">
                     {isEn ? r.meaningEn : r.meaningKo}
                   </p>
                 </div>
                 <div className="text-right w-20 md:w-24">
-                  <p className="text-[10px] font-black text-slate-400">{isEn ? 'You' : '내 값'}</p>
+                  <p className="text-[12px] font-black text-slate-400">{isEn ? 'You' : '내 값'}</p>
                   <p className="text-[13px] font-black" style={{ color: ME_COLOR }}>
                     {benchmarkText(r.mine, r.unit)}
                     {r.unit === '편/주' && r.mine !== null && (
-                      <span className="text-[9px] ml-0.5">{isEn ? '/wk' : '편'}</span>
+                      <span className="text-[11px] ml-0.5">{isEn ? '/wk' : '편'}</span>
                     )}
                   </p>
                 </div>
                 <div className="text-right w-20 md:w-24">
-                  <p className="text-[10px] font-black text-slate-400">
+                  <p className="text-[12px] font-black text-slate-400">
                     {isEn ? 'Average' : '동급 평균'}
                   </p>
                   <p className="text-[13px] font-black text-slate-500">
                     {benchmarkText(r.peer, r.unit)}
                     {r.unit === '편/주' && r.peer !== null && (
-                      <span className="text-[9px] ml-0.5">{isEn ? '/wk' : '편'}</span>
+                      <span className="text-[11px] ml-0.5">{isEn ? '/wk' : '편'}</span>
                     )}
                   </p>
                 </div>
@@ -2351,7 +2351,7 @@ const BenchmarkPanel: React.FC<{
                 <div className="text-right w-16 md:w-20">
                   {typeof r.top === 'number' ? (
                     <span
-                      className={`inline-block px-1.5 py-0.5 rounded-md text-[11px] font-black ${
+                      className={`inline-block px-1.5 py-0.5 rounded-md text-[12.5px] font-black ${
                         r.top <= 30
                           ? 'bg-emerald-50 text-emerald-700'
                           : r.top <= 70
@@ -2362,7 +2362,7 @@ const BenchmarkPanel: React.FC<{
                       {isEn ? `Top ${r.top}%` : `상위 ${r.top}%`}
                     </span>
                   ) : (
-                    <span className="text-[11px] font-bold text-slate-300">—</span>
+                    <span className="text-[12.5px] font-bold text-slate-300">—</span>
                   )}
                 </div>
               </li>
@@ -2373,7 +2373,7 @@ const BenchmarkPanel: React.FC<{
 
       {/* 무엇을 기준으로 비교했고 무엇이 빠졌는지. 이 문구가 없으면 "왜 저장률은
           없나"와 "이 숫자는 언제 것인가"에 답할 곳이 없다. */}
-      <p className="text-[10px] md:text-[11px] font-bold text-slate-400 mt-3 leading-relaxed">
+      <p className="text-[12px] md:text-[12.5px] font-bold text-slate-400 mt-3 leading-relaxed">
         {isEn
           ? 'Compared using the channel metrics we hold for every registered influencer — the same numbers brands see. Saves and shares are not compared: those come from each account owner’s own Instagram insights, so no average exists for them.'
           : '비교는 등록된 인플루언서 모두에게 있는 채널 지표(브랜드에게 보이는 그 숫자)로 합니다. 저장률·공유율은 계정 주인 본인의 인사이트로만 받을 수 있는 값이라 평균이 존재하지 않아 비교 축에서 빼 뒀습니다 — 내 저장·공유는 콘텐츠 성과 탭에서 그대로 볼 수 있어요.'}
@@ -2642,7 +2642,7 @@ const StrategyPanel: React.FC<{
         <h3 className="text-sm md:text-lg font-black text-slate-900">
           {isEn ? 'Upload strategy' : '업로드 전략'}
         </h3>
-        <p className="text-[10px] md:text-xs text-slate-400 font-bold mt-0.5">
+        <p className="text-[12px] md:text-xs text-slate-400 font-bold mt-0.5">
           {isEn
             ? 'When your uploads actually performed, and what kind of reactions they earned'
             : '언제 올린 릴스가 실제로 잘됐는지, 어떤 반응을 받는 계정인지'}
@@ -2654,7 +2654,7 @@ const StrategyPanel: React.FC<{
           <p className="text-sm font-black text-slate-900 mb-1">
             {isEn ? 'No reels yet' : '아직 릴스가 없습니다'}
           </p>
-          <p className="text-[11px] md:text-xs font-medium text-slate-500 leading-relaxed max-w-md mx-auto">
+          <p className="text-[12.5px] md:text-xs font-medium text-slate-500 leading-relaxed max-w-md mx-auto">
             {isEn
               ? 'This tab reads your own uploads. Once a few reels are out, it shows which days and times actually worked.'
               : '이 탭은 내가 올린 릴스를 읽습니다. 몇 편 쌓이면 어느 요일 · 시간대가 실제로 잘됐는지 보여 줍니다.'}
@@ -2670,7 +2670,7 @@ const StrategyPanel: React.FC<{
                   ? `Reels posted ${bestSlot.kind === 'weekday' ? 'on' : 'in'} ${bestSlot.phrase} averaged ${bestSlot.ratio}× your overall views (${bestSlot.count} reels).`
                   : `${bestSlot.phrase}에 올린 릴스가 전체 평균의 ${bestSlot.ratio}배 (${bestSlot.count}편 기준)`}
               </p>
-              <p className="text-[10px] md:text-[11px] font-bold text-blue-800/70 mt-0.5">
+              <p className="text-[12px] md:text-[12.5px] font-bold text-blue-800/70 mt-0.5">
                 {isEn
                   ? 'Based on your own uploads, not on when followers are online.'
                   : '팔로워 활동 시간이 아니라 내가 실제로 올린 릴스의 성과로 계산했습니다.'}
@@ -2683,7 +2683,7 @@ const StrategyPanel: React.FC<{
                   ? 'No day or time stands out yet.'
                   : '아직 두드러지는 요일 · 시간대가 없습니다'}
               </p>
-              <p className="text-[10px] md:text-[11px] font-bold text-slate-500 mt-0.5">
+              <p className="text-[12px] md:text-[12.5px] font-bold text-slate-500 mt-0.5">
                 {isEn
                   ? `A slot needs at least ${MIN_SLOT_REELS} reels and a clearly higher average before it is called out.`
                   : `한 칸에 릴스 ${MIN_SLOT_REELS}편 이상이 쌓이고 평균이 뚜렷하게 높아야 결론으로 적습니다. 한 편으로 정한 "좋은 시간대"는 그 한 편의 이야기일 뿐이라서요.`}
@@ -2706,7 +2706,7 @@ const StrategyPanel: React.FC<{
               isEn={isEn}
             />
           </div>
-          <p className="text-[10px] md:text-[11px] font-bold text-slate-400 mt-2 leading-relaxed">
+          <p className="text-[12px] md:text-[12.5px] font-bold text-slate-400 mt-2 leading-relaxed">
             {isEn
               ? 'Bars are average views for reels posted in that slot; the number above each bar is how many reels it holds. Faded bars hold a single reel — not enough to conclude from. The dashed line is your overall average.'
               : '막대는 그 칸에 올린 릴스의 평균 조회수이고, 막대 위 숫자는 그 칸의 릴스 편수입니다. 흐린 막대는 한 편뿐인 칸이라 아직 근거로 쓰기 어렵습니다. 점선은 전체 평균 조회수입니다.'}
@@ -2717,7 +2717,7 @@ const StrategyPanel: React.FC<{
             <h4 className="text-sm md:text-base font-black text-slate-900">
               {isEn ? 'Content type mix' : '콘텐츠 유형'}
             </h4>
-            <p className="text-[10px] md:text-xs text-slate-400 font-bold mt-0.5">
+            <p className="text-[12px] md:text-xs text-slate-400 font-bold mt-0.5">
               {isEn
                 ? 'Each reel is typed by which reaction stood out most — saves, comments or shares'
                 : '릴스마다 어떤 반응이 가장 두드러졌는지로 나눕니다 — 저장 · 댓글 · 공유'}
@@ -2728,7 +2728,7 @@ const StrategyPanel: React.FC<{
                 <p className="text-[12px] font-black text-slate-700 mb-1">
                   {isEn ? 'Not enough data to type your reels' : '아직 유형을 나눌 수 없습니다'}
                 </p>
-                <p className="text-[11px] font-medium text-slate-500 leading-relaxed max-w-md mx-auto">
+                <p className="text-[12.5px] font-medium text-slate-500 leading-relaxed max-w-md mx-auto">
                   {insightsAvailable
                     ? (isEn
                         ? `Typing needs comments, saves and shares on the same reel — ${typeMix.counted} of ${typeMix.total} reels have all three so far (at least ${MIN_TYPED_REELS} needed).`
@@ -2751,7 +2751,7 @@ const StrategyPanel: React.FC<{
                         style={{ width: `${r.pct}%`, background: r.color }}
                         title={`${isEn ? r.en : r.ko} ${r.pct}%`}
                       >
-                        <span className="text-[10px] font-black text-white truncate px-1">
+                        <span className="text-[12px] font-black text-white truncate px-1">
                           {r.pct >= 18 ? `${isEn ? r.en : r.ko} ${r.pct}%` : `${r.pct}%`}
                         </span>
                       </div>
@@ -2768,16 +2768,16 @@ const StrategyPanel: React.FC<{
                       <div className="min-w-0 flex-1">
                         <p className="text-[12px] font-black text-slate-900">
                           {isEn ? r.en : r.ko}
-                          <span className="text-[11px] font-bold text-slate-400 ml-1.5">
+                          <span className="text-[12.5px] font-bold text-slate-400 ml-1.5">
                             {isEn ? `${r.count} reels` : `${r.count}편`}
                           </span>
                         </p>
-                        <p className="text-[10px] font-bold text-slate-400 leading-tight">
+                        <p className="text-[12px] font-bold text-slate-400 leading-tight">
                           {isEn ? r.hintEn : r.hintKo}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-[10px] font-black text-slate-400">
+                        <p className="text-[12px] font-black text-slate-400">
                           {isEn ? 'Avg views' : '평균 조회수'}
                         </p>
                         <p className="text-[13px] font-black text-slate-900">
@@ -2789,14 +2789,14 @@ const StrategyPanel: React.FC<{
                 </ul>
 
                 {dominant && dominant.count > 0 && (
-                  <p className="text-[11px] md:text-xs font-bold text-slate-600 mt-3 leading-relaxed">
+                  <p className="text-[12.5px] md:text-xs font-bold text-slate-600 mt-3 leading-relaxed">
                     {isEn
                       ? `Your account leans ${dominant.en.toLowerCase()} — ${dominant.count} of ${typeMix.counted} typed reels.`
                       : `내 계정은 ${dominant.ko}에 가깝습니다 — 분류된 ${typeMix.counted}편 중 ${dominant.count}편.${brand ? '' : ' 브랜드에게 제안할 때 이 강점을 그대로 말하면 됩니다.'}`}
                   </p>
                 )}
 
-                <p className="text-[10px] md:text-[11px] font-bold text-slate-400 mt-2 leading-relaxed">
+                <p className="text-[12px] md:text-[12.5px] font-bold text-slate-400 mt-2 leading-relaxed">
                   {isEn
                     ? `Typed ${typeMix.counted} of ${typeMix.total} reels — the rest are missing saves or shares. Each metric is compared against your own average for it, so "stood out" means unusual for this account, not a universal threshold.`
                     : `${typeMix.total}편 중 ${typeMix.counted}편을 분류했습니다(나머지는 저장 · 공유를 못 받은 편입니다). 각 지표는 내 계정의 그 지표 평균과 견줘서 판정하므로, "두드러졌다"는 절대 기준이 아니라 내 계정 안에서의 이야기입니다.`}
@@ -2809,7 +2809,7 @@ const StrategyPanel: React.FC<{
           <div className="mt-6 md:mt-8">
             {coaching.visible ? (
               <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-2xl md:rounded-[1.5rem] p-5 md:p-6 shadow-lg">
-                <p className="text-[10px] font-black uppercase tracking-widest opacity-70 mb-2">
+                <p className="text-[12px] font-black uppercase tracking-widest opacity-70 mb-2">
                   {isEn ? 'Content coaching' : 'AI 콘텐츠 코칭'}
                 </p>
                 <ul className="space-y-1.5">
@@ -2819,7 +2819,7 @@ const StrategyPanel: React.FC<{
                     </li>
                   ))}
                 </ul>
-                <p className="text-[10px] md:text-[11px] font-bold opacity-60 mt-3">
+                <p className="text-[12px] md:text-[12.5px] font-bold opacity-60 mt-3">
                   {isEn
                     ? `Based on your top ${coaching.sampled} reels by ${coaching.metric}.`
                     : `${
@@ -2832,7 +2832,7 @@ const StrategyPanel: React.FC<{
                 <p className="text-[12px] font-black text-slate-700 mb-1">
                   {isEn ? 'Coaching needs a few more reels' : 'AI 콘텐츠 코칭 준비 중'}
                 </p>
-                <p className="text-[11px] font-medium text-slate-500 leading-relaxed">
+                <p className="text-[12.5px] font-medium text-slate-500 leading-relaxed">
                   {isEn
                     ? `Common patterns are only worth stating from ${MIN_REELS} reels onward.`
                     : `릴스가 ${MIN_REELS}편 이상 쌓이면 잘된 편들의 공통점을 문장으로 정리해 드립니다.`}
@@ -2860,7 +2860,7 @@ const SlotChart: React.FC<{
   isEn: boolean;
 }> = ({ title, rows, overall, isEn }) => (
   <div className="rounded-2xl border border-slate-100 p-4">
-    <p className="text-[11px] md:text-xs font-black text-slate-900">{title}</p>
+    <p className="text-[12.5px] md:text-xs font-black text-slate-900">{title}</p>
     <div className="h-[160px] md:h-[180px] w-full mt-2">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={rows} margin={{ top: 18, right: 4, bottom: 0, left: 0 }}>
@@ -2962,12 +2962,12 @@ const TopReelCard: React.FC<{
     <>
       <div className="relative">
         <Thumb src={reel.thumbnailUrl} className="w-full aspect-[9/16] rounded-xl" />
-        <span className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-slate-900/85 text-white text-[10px] font-black flex items-center justify-center">
+        <span className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-slate-900/85 text-white text-[12px] font-black flex items-center justify-center">
           {rank}
         </span>
       </div>
-      <p className="text-[10px] font-bold text-slate-400 mt-1.5">{postedOn(reel.timestamp)}</p>
-      <p className="text-[11px] md:text-xs font-black text-slate-900 mt-0.5">
+      <p className="text-[12px] font-bold text-slate-400 mt-1.5">{postedOn(reel.timestamp)}</p>
+      <p className="text-[12.5px] md:text-xs font-black text-slate-900 mt-0.5">
         {savedUsable
           ? `${isEn ? 'Saves' : '저장'} ${metricText(reel.saved)}`
           : `${isEn ? 'Views' : '조회'} ${compact(reel.views)}`}
@@ -2991,13 +2991,13 @@ const ReelCard: React.FC<{ reel: InsightReel; isEn: boolean }> = ({ reel, isEn }
       <Thumb src={reel.thumbnailUrl} className="w-16 md:w-20 shrink-0 aspect-[9/16] rounded-xl" />
       <div className="min-w-0 flex-1 flex flex-col">
         <div className="flex items-center gap-2">
-          <p className="text-[10px] md:text-[11px] font-black text-slate-400">{postedOn(reel.timestamp)}</p>
+          <p className="text-[12px] md:text-[12.5px] font-black text-slate-400">{postedOn(reel.timestamp)}</p>
           {reel.durationSeconds ? (
-            <span className="text-[10px] font-bold text-slate-400">{reel.durationSeconds}s</span>
+            <span className="text-[12px] font-bold text-slate-400">{reel.durationSeconds}s</span>
           ) : null}
         </div>
         {reel.caption ? (
-          <p className="text-[11px] md:text-xs font-medium text-slate-500 mt-0.5 line-clamp-2 break-words">
+          <p className="text-[12.5px] md:text-xs font-medium text-slate-500 mt-0.5 line-clamp-2 break-words">
             {reel.caption}
           </p>
         ) : null}
@@ -3026,8 +3026,8 @@ const ReelCard: React.FC<{ reel: InsightReel; isEn: boolean }> = ({ reel, isEn }
 
 const MiniStat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div>
-    <p className="text-[9px] font-bold text-slate-400 whitespace-nowrap">{label}</p>
-    <p className="text-[11px] md:text-xs font-black text-slate-900">{value}</p>
+    <p className="text-[11px] font-bold text-slate-400 whitespace-nowrap">{label}</p>
+    <p className="text-[12.5px] md:text-xs font-black text-slate-900">{value}</p>
   </div>
 );
 

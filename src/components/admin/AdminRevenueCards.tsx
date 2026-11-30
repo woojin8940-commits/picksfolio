@@ -114,26 +114,26 @@ const AdminRevenueCards: React.FC<Props> = ({ token, settlementSummary, overview
       <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
         <div>
           <h3 className="font-black text-slate-900">순수익 집계</h3>
-          <p className="text-[10px] font-bold text-slate-400 mt-0.5">멤버십 · 캠페인 마진 · AI 사용 순수익</p>
+          <p className="text-[12px] font-bold text-slate-400 mt-0.5">멤버십 · 캠페인 마진 · AI 사용 순수익</p>
         </div>
-        <span className="text-[10px] font-bold text-slate-400">멤버십은 이번달 기준, 캠페인·AI는 누적</span>
+        <span className="text-[12px] font-bold text-slate-400">멤버십은 이번달 기준, 캠페인·AI는 누적</span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
         <div className="bg-gradient-to-br from-slate-900 to-slate-700 p-4 rounded-2xl text-white">
-          <p className="text-[9px] font-black text-white/60 uppercase tracking-widest mb-1">전체 순수익</p>
+          <p className="text-[11px] font-black text-white/60 uppercase tracking-widest mb-1">전체 순수익</p>
           <p className="text-2xl font-black">{loaded ? won(totalProfit) : '—'}</p>
-          <p className="text-[9px] font-bold text-white/50 mt-1">세 수익원 합계</p>
+          <p className="text-[11px] font-bold text-white/50 mt-1">세 수익원 합계</p>
         </div>
 
         <div className="bg-pink-50 p-4 rounded-2xl border border-pink-100">
           <div className="flex items-center justify-between mb-1">
-            <p className="text-[9px] font-black text-pink-500 uppercase tracking-widest">멤버십 순수익</p>
-            {loaded && <span className="text-[9px] font-black text-pink-400">{share(membership)}%</span>}
+            <p className="text-[11px] font-black text-pink-500 uppercase tracking-widest">멤버십 순수익</p>
+            {loaded && <span className="text-[11px] font-black text-pink-400">{share(membership)}%</span>}
           </div>
           <p className="text-2xl font-black text-pink-600">{loaded ? won(membership) : '—'}</p>
           {loaded && (
-            <p className="text-[9px] font-bold text-pink-400/80 mt-1">
+            <p className="text-[11px] font-bold text-pink-400/80 mt-1">
               스탠다드 {membershipBreakdown.standard} · AI 협업 {membershipBreakdown.standard_ai} · 프로 {membershipBreakdown.pro}
               {membershipBreakdown.commerce > 0 && ` · 커머스 ${membershipBreakdown.commerce}`}
             </p>
@@ -141,7 +141,7 @@ const AdminRevenueCards: React.FC<Props> = ({ token, settlementSummary, overview
           {/* 출시 혜택 무료 구독 — 합계에서 빠졌다는 사실과 나중에 들어올 금액을 함께 보여준다.
               빼기만 하면 "구독자는 늘었는데 순수익이 안 늘었다"로만 보인다. */}
           {loaded && promoFree.count > 0 && (
-            <p className="text-[9px] font-bold text-emerald-500 mt-1">
+            <p className="text-[11px] font-bold text-emerald-500 mt-1">
               + 출시 혜택 무료 {promoFree.count}명 (제외) · 무료 종료 후 월 {won(promoFree.upcomingKrw)}
             </p>
           )}
@@ -149,12 +149,12 @@ const AdminRevenueCards: React.FC<Props> = ({ token, settlementSummary, overview
 
         <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100">
           <div className="flex items-center justify-between mb-1">
-            <p className="text-[9px] font-black text-blue-500 uppercase tracking-widest">캠페인 순수익</p>
-            {overview && <span className="text-[9px] font-black text-blue-400">{share(campaignProfitKrw)}%</span>}
+            <p className="text-[11px] font-black text-blue-500 uppercase tracking-widest">캠페인 순수익</p>
+            {overview && <span className="text-[11px] font-black text-blue-400">{share(campaignProfitKrw)}%</span>}
           </div>
           <p className="text-2xl font-black text-blue-600">{overview ? won(campaignProfitKrw) : '—'}</p>
           {overview && (
-            <p className="text-[9px] font-bold text-blue-400/80 mt-1">
+            <p className="text-[11px] font-bold text-blue-400/80 mt-1">
               제시가 {won(confirmed.brandAmount || 0)} − 지급액 {won(confirmed.influencerCost || 0)}
             </p>
           )}
@@ -162,12 +162,12 @@ const AdminRevenueCards: React.FC<Props> = ({ token, settlementSummary, overview
 
         <div className="bg-violet-50 p-4 rounded-2xl border border-violet-100">
           <div className="flex items-center justify-between mb-1">
-            <p className="text-[9px] font-black text-violet-500 uppercase tracking-widest">AI 사용 순수익</p>
-            {overview && <span className="text-[9px] font-black text-violet-400">{share(aiProfitKrw)}%</span>}
+            <p className="text-[11px] font-black text-violet-500 uppercase tracking-widest">AI 사용 순수익</p>
+            {overview && <span className="text-[11px] font-black text-violet-400">{share(aiProfitKrw)}%</span>}
           </div>
           <p className="text-2xl font-black text-violet-600">{overview ? won(aiProfitKrw) : '—'}</p>
           {overview && (
-            <p className="text-[9px] font-bold text-violet-400/80 mt-1">
+            <p className="text-[11px] font-bold text-violet-400/80 mt-1">
               충전 {won(ai.netChargedKrw || 0)} − 추론 원가 {won(ai.rawCostKrw || 0)}
             </p>
           )}
@@ -177,33 +177,33 @@ const AdminRevenueCards: React.FC<Props> = ({ token, settlementSummary, overview
       {/* 각 수익원의 구성. 합계만 보면 어디를 손봐야 할지 알 수 없다. */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
         <div className="bg-slate-50 rounded-xl p-3">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5">멤버십</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1.5">멤버십</p>
           <div className="space-y-1">
             {visibleTiers.map(tier => (
               <div key={tier} className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-slate-500">
+                <span className="text-[12px] font-bold text-slate-500">
                   {tier === 'standard' ? '스탠다드' : tier === 'standard_ai' ? 'AI 협업' : tier === 'commerce' ? '커머스' : '프로'} × {membershipBreakdown[tier]}
                 </span>
-                <span className="text-[10px] font-black text-slate-700">{won(membershipBreakdown[tier] * PLAN_PRICE[tier])}</span>
+                <span className="text-[12px] font-black text-slate-700">{won(membershipBreakdown[tier] * PLAN_PRICE[tier])}</span>
               </div>
             ))}
           </div>
         </div>
 
         <div className="bg-slate-50 rounded-xl p-3">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5">캠페인 마진</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1.5">캠페인 마진</p>
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-500">수락 확정 {confirmed.count || 0}건</span>
-              <span className="text-[10px] font-black text-blue-600">{won(campaignProfitKrw)}</span>
+              <span className="text-[12px] font-bold text-slate-500">수락 확정 {confirmed.count || 0}건</span>
+              <span className="text-[12px] font-black text-blue-600">{won(campaignProfitKrw)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-500">응답 대기 {pipeline.count || 0}건</span>
-              <span className="text-[10px] font-black text-slate-500">{won(pipeline.margin || 0)}</span>
+              <span className="text-[12px] font-bold text-slate-500">응답 대기 {pipeline.count || 0}건</span>
+              <span className="text-[12px] font-black text-slate-500">{won(pipeline.margin || 0)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-500">평균 마진율</span>
-              <span className="text-[10px] font-black text-slate-700">
+              <span className="text-[12px] font-bold text-slate-500">평균 마진율</span>
+              <span className="text-[12px] font-black text-slate-700">
                 {confirmed.brandAmount > 0 ? `${Math.round((campaignProfitKrw / confirmed.brandAmount) * 100)}%` : '-'}
               </span>
             </div>
@@ -211,48 +211,48 @@ const AdminRevenueCards: React.FC<Props> = ({ token, settlementSummary, overview
         </div>
 
         <div className="bg-slate-50 rounded-xl p-3">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5">AI 사용</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1.5">AI 사용</p>
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-500">충전(환불 제외)</span>
-              <span className="text-[10px] font-black text-slate-700">{won(ai.netChargedKrw || 0)}</span>
+              <span className="text-[12px] font-bold text-slate-500">충전(환불 제외)</span>
+              <span className="text-[12px] font-black text-slate-700">{won(ai.netChargedKrw || 0)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-500">추론 원가 {ai.requests || 0}회</span>
-              <span className="text-[10px] font-black text-slate-500">-{won(ai.rawCostKrw || 0)}</span>
+              <span className="text-[12px] font-bold text-slate-500">추론 원가 {ai.requests || 0}회</span>
+              <span className="text-[12px] font-black text-slate-500">-{won(ai.rawCostKrw || 0)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-500">유료 지갑 / 정기권</span>
-              <span className="text-[10px] font-black text-slate-700">{ai.paidWallets || 0} / {ai.activePlans || 0}</span>
+              <span className="text-[12px] font-bold text-slate-500">유료 지갑 / 정기권</span>
+              <span className="text-[12px] font-black text-slate-700">{ai.paidWallets || 0} / {ai.activePlans || 0}</span>
             </div>
           </div>
         </div>
       </div>
 
       <div className="flex items-center justify-between mb-2">
-        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">정산·거래 현황</p>
-        <span className="text-[10px] font-bold text-slate-400">정산 예약 기준</span>
+        <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest">정산·거래 현황</p>
+        <span className="text-[12px] font-bold text-slate-400">정산 예약 기준</span>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-slate-50 p-3 rounded-xl">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">총 거래액</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">총 거래액</p>
           <p className="text-lg font-black text-slate-900">{won(settlementSummary?.totalAmount || 0)}</p>
         </div>
         <div className="bg-slate-50 p-3 rounded-xl">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">정산 완료</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">정산 완료</p>
           <p className="text-lg font-black text-blue-600">{won(settlementSummary?.paidAmount || 0)}</p>
         </div>
         <div className="bg-slate-50 p-3 rounded-xl">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">미지급 잔액</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">미지급 잔액</p>
           <p className="text-lg font-black text-amber-600">{won(settlementSummary?.pendingAmount || 0)}</p>
         </div>
         <div className="bg-slate-50 p-3 rounded-xl">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">미지급 건수</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">미지급 건수</p>
           <p className="text-lg font-black text-slate-900">{pendingCount}건</p>
         </div>
       </div>
 
-      <p className="text-[10px] font-bold text-slate-400 mt-3">
+      <p className="text-[12px] font-bold text-slate-400 mt-3">
         멤버십은 활성 구독자 × 월 구독료입니다. 캠페인 순수익은 브랜드 제시가와 인플루언서 단가가 모두 입력된 후보만 집계합니다
         {unpricedCount > 0 ? ` (단가 미입력 ${unpricedCount}건 제외)` : ''}. AI 순수익은 충전액에서 환불과 실제 추론 원가를 뺀 값입니다.
       </p>

@@ -286,7 +286,7 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
             }`}
           >
             {t.label}
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] ${
+            <span className={`px-1.5 py-0.5 rounded-md text-[12px] ${
               segment === t.key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
             }`}>
               {t.count}
@@ -296,7 +296,7 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
         {hiddenTestCount > 0 && (
           <button
             onClick={() => setShowTestData(v => !v)}
-            className={`ml-auto px-3 py-2 rounded-xl text-[11px] font-black transition-all ${
+            className={`ml-auto px-3 py-2 rounded-xl text-[12.5px] font-black transition-all ${
               showTestData ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
             }`}
             title="testuser, biz_tester123, picksfolio12 등 QA/시드 계정을 숨기거나 표시합니다."
@@ -372,7 +372,7 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
                     <button
                       key={value}
                       onClick={() => setPlanFilter(value)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black transition-colors ${
+                      className={`px-2.5 py-1.5 rounded-lg text-[12px] font-black transition-colors ${
                         planFilter === value
                           ? 'bg-slate-900 text-white'
                           : 'bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100'
@@ -382,7 +382,7 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
                     </button>
                   ))}
                 </div>
-                <div className="flex items-center gap-2 flex-wrap text-[10px] font-black text-slate-400 uppercase">
+                <div className="flex items-center gap-2 flex-wrap text-[12px] font-black text-slate-400 uppercase">
                   <span>정렬:</span>
                   {([
                     ['created_at', '가입일'],
@@ -395,7 +395,7 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
                     <button
                       key={k}
                       onClick={() => toggleSort(k)}
-                      className={`px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest ${
+                      className={`px-2 py-1 rounded-lg text-[12px] font-black uppercase tracking-widest ${
                         sortKey === k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                       }`}
                     >
@@ -405,7 +405,7 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
                 </div>
               </div>
 
-              <div className="hidden md:grid grid-cols-12 gap-2 px-5 py-3 border-b border-slate-100 bg-slate-50/50 text-[9px] font-black text-slate-400 uppercase tracking-widest">
+              <div className="hidden md:grid grid-cols-12 gap-2 px-5 py-3 border-b border-slate-100 bg-slate-50/50 text-[11px] font-black text-slate-400 uppercase tracking-widest">
                 <div className="col-span-3">유저</div>
                 <div className="col-span-2">가입 / 마지막 접속</div>
                 <div className="col-span-1">뷰 / 클릭</div>
@@ -434,50 +434,50 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
                         </div>
                         <div className="min-w-0">
                           <p className="font-black text-slate-900 text-sm truncate">{r.username ? `@${r.username}` : '유저네임 미설정'}</p>
-                          <p className="text-[10px] font-bold text-slate-400 truncate">{r.full_name || '-'} · {r.email || '-'}</p>
+                          <p className="text-[12px] font-bold text-slate-400 truncate">{r.full_name || '-'} · {r.email || '-'}</p>
                         </div>
                         {r.featured && (
-                          <span className="px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[9px] font-black rounded">주목</span>
+                          <span className="px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[11px] font-black rounded">주목</span>
                         )}
                       </div>
                       <div className="md:col-span-2 mt-2 md:mt-0">
-                        <p className="text-[11px] font-bold text-slate-600">{formatDate(r.created_at)}</p>
-                        <p className="text-[10px] font-bold text-slate-400">{formatTimeAgo(r.last_login_at)}</p>
+                        <p className="text-[12.5px] font-bold text-slate-600">{formatDate(r.created_at)}</p>
+                        <p className="text-[12px] font-bold text-slate-400">{formatTimeAgo(r.last_login_at)}</p>
                       </div>
                       <div className="md:col-span-1 mt-1 md:mt-0">
-                        <p className="text-[11px] font-bold text-blue-600">{r.views.toLocaleString()}</p>
-                        <p className="text-[10px] font-bold text-indigo-600">{r.clicks.toLocaleString()}</p>
+                        <p className="text-[12.5px] font-bold text-blue-600">{r.views.toLocaleString()}</p>
+                        <p className="text-[12px] font-bold text-indigo-600">{r.clicks.toLocaleString()}</p>
                       </div>
                       <div className="md:col-span-1 mt-1 md:mt-0">
-                        <p className="text-[11px] font-bold text-slate-700">{r.proposals_total}건</p>
-                        <p className="text-[10px] font-bold text-slate-400">{r.acceptance_rate}%</p>
+                        <p className="text-[12.5px] font-bold text-slate-700">{r.proposals_total}건</p>
+                        <p className="text-[12px] font-bold text-slate-400">{r.acceptance_rate}%</p>
                       </div>
                       <div className="md:col-span-2 mt-2 md:mt-0">
                         {activePlan === 'pro' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-[10px] font-black">
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-[12px] font-black">
                             프로
-                            <span className="text-[9px] font-bold text-emerald-500">{formatDate(r.membership_started_at)}~</span>
+                            <span className="text-[11px] font-bold text-emerald-500">{formatDate(r.membership_started_at)}~</span>
                           </span>
                         ) : activePlan === 'commerce' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-pink-100 text-pink-700 text-[10px] font-black">
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-pink-100 text-pink-700 text-[12px] font-black">
                             커머스
-                            <span className="text-[9px] font-bold text-pink-500">{formatDate(r.membership_started_at)}~</span>
+                            <span className="text-[11px] font-bold text-pink-500">{formatDate(r.membership_started_at)}~</span>
                           </span>
                         ) : activePlan === 'standard_ai' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-violet-100 text-violet-700 text-[10px] font-black">
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-violet-100 text-violet-700 text-[12px] font-black">
                             AI 협업
-                            <span className="text-[9px] font-bold text-violet-500">{formatDate(r.membership_started_at)}~</span>
+                            <span className="text-[11px] font-bold text-violet-500">{formatDate(r.membership_started_at)}~</span>
                           </span>
                         ) : activePlan === 'standard' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-100 text-blue-700 text-[10px] font-black">
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-100 text-blue-700 text-[12px] font-black">
                             스탠다드
-                            <span className="text-[9px] font-bold text-blue-500">{formatDate(r.membership_started_at)}~</span>
+                            <span className="text-[11px] font-bold text-blue-500">{formatDate(r.membership_started_at)}~</span>
                           </span>
                         ) : (
-                          <span className="inline-flex px-2 py-1 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-black">미가입</span>
+                          <span className="inline-flex px-2 py-1 rounded-lg bg-slate-100 text-slate-500 text-[12px] font-black">미가입</span>
                         )}
                         {sourceLabel && (
-                          <div className="mt-1 flex items-center gap-1.5 text-[9px] font-bold text-slate-400">
+                          <div className="mt-1 flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
                             <span>{sourceLabel}</span>
                             {r.membership_source === 'operator' && r.paid_membership_plan && (
                               <span>· 기존 구독 {TIER_LABEL[r.paid_membership_plan]}</span>
@@ -490,7 +490,7 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
                           onClick={() => toggleFeatured(r)}
                           disabled={busy === rowKey(r) || r.has_profile === false || !r.username}
                           title={r.has_profile === false ? '프로필이 만들어진 뒤에 주목으로 올릴 수 있습니다. 멤버십 부여는 지금도 됩니다.' : undefined}
-                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black transition-all ${
+                          className={`px-2.5 py-1.5 rounded-lg text-[12.5px] font-black transition-all ${
                             r.featured
                               ? 'bg-amber-500 text-white hover:bg-amber-600'
                               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -501,7 +501,7 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
                         <button
                           onClick={() => setMembership(r, 'standard')}
                           disabled={busy === rowKey(r) || r.operator_membership_plan === 'standard'}
-                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black transition-all disabled:opacity-40 ${
+                          className={`px-2.5 py-1.5 rounded-lg text-[12.5px] font-black transition-all disabled:opacity-40 ${
                             activePlan === 'standard'
                               ? 'bg-blue-500 text-white'
                               : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200'
@@ -512,7 +512,7 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
                         <button
                           onClick={() => setMembership(r, 'standard_ai')}
                           disabled={busy === rowKey(r) || r.operator_membership_plan === 'standard_ai'}
-                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black transition-all disabled:opacity-40 ${
+                          className={`px-2.5 py-1.5 rounded-lg text-[12.5px] font-black transition-all disabled:opacity-40 ${
                             activePlan === 'standard_ai'
                               ? 'bg-violet-500 text-white'
                               : 'bg-violet-50 text-violet-700 hover:bg-violet-100 border border-violet-200'
@@ -523,7 +523,7 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
                         <button
                           onClick={() => setMembership(r, 'pro')}
                           disabled={busy === rowKey(r) || r.operator_membership_plan === 'pro'}
-                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black transition-all disabled:opacity-40 ${
+                          className={`px-2.5 py-1.5 rounded-lg text-[12.5px] font-black transition-all disabled:opacity-40 ${
                             activePlan === 'pro'
                               ? 'bg-slate-900 text-white'
                               : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-300'
@@ -535,13 +535,13 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
                           <button
                             onClick={() => setMembership(r, null)}
                             disabled={busy === rowKey(r)}
-                            className="px-2.5 py-1.5 rounded-lg text-[11px] font-black bg-white text-slate-500 hover:bg-slate-50 border border-slate-200 disabled:opacity-50"
+                            className="px-2.5 py-1.5 rounded-lg text-[12.5px] font-black bg-white text-slate-500 hover:bg-slate-50 border border-slate-200 disabled:opacity-50"
                           >
                             부여 해제
                           </button>
                         )}
                         {busy === rowKey(r) && (
-                          <span className="px-2 py-1.5 text-[10px] font-bold text-slate-400">처리중...</span>
+                          <span className="px-2 py-1.5 text-[12px] font-bold text-slate-400">처리중...</span>
                         )}
                       </div>
                     </div>
@@ -593,13 +593,13 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
                 </div>
                 <button
                   onClick={() => setSortDir(sortDir === 'asc' ? 'desc' : 'asc')}
-                  className="px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest bg-slate-900 text-white"
+                  className="px-2 py-1 rounded-lg text-[12px] font-black uppercase tracking-widest bg-slate-900 text-white"
                 >
                   가입일 {sortDir === 'asc' ? '↑' : '↓'}
                 </button>
               </div>
 
-              <div className="hidden md:grid grid-cols-12 gap-2 px-5 py-3 border-b border-slate-100 bg-slate-50/50 text-[9px] font-black text-slate-400 uppercase tracking-widest">
+              <div className="hidden md:grid grid-cols-12 gap-2 px-5 py-3 border-b border-slate-100 bg-slate-50/50 text-[11px] font-black text-slate-400 uppercase tracking-widest">
                 <div className="col-span-3">비즈니스 ID</div>
                 <div className="col-span-3">담당자 / 이메일</div>
                 <div className="col-span-2">연락처</div>
@@ -618,21 +618,21 @@ const AdminInfluencersPanel: React.FC<Props> = ({ token }) => {
                       </div>
                       <div className="min-w-0">
                         <p className="font-black text-slate-900 text-sm truncate">biz/{b.username}</p>
-                        <p className="text-[10px] font-bold text-slate-400 truncate">비즈니스 계정</p>
+                        <p className="text-[12px] font-bold text-slate-400 truncate">비즈니스 계정</p>
                       </div>
                     </div>
                     <div className="md:col-span-3 mt-2 md:mt-0 min-w-0">
                       <p className="text-[12px] font-black text-slate-700 truncate">{b.full_name || '-'}</p>
-                      <p className="text-[10px] font-bold text-slate-400 truncate">{b.email || '-'}</p>
+                      <p className="text-[12px] font-bold text-slate-400 truncate">{b.email || '-'}</p>
                     </div>
                     <div className="md:col-span-2 mt-1 md:mt-0">
-                      <p className="text-[11px] font-bold text-slate-700">{formatPhone(b.phone) || '-'}</p>
+                      <p className="text-[12.5px] font-bold text-slate-700">{formatPhone(b.phone) || '-'}</p>
                     </div>
                     <div className="md:col-span-2 mt-1 md:mt-0">
-                      <p className="text-[11px] font-bold text-slate-600">{formatDate(b.created_at)}</p>
+                      <p className="text-[12.5px] font-bold text-slate-600">{formatDate(b.created_at)}</p>
                     </div>
                     <div className="md:col-span-2 mt-1 md:mt-0">
-                      <p className="text-[11px] font-bold text-slate-400">{formatTimeAgo(b.last_login_at)}</p>
+                      <p className="text-[12.5px] font-bold text-slate-400">{formatTimeAgo(b.last_login_at)}</p>
                     </div>
                   </div>
                 ))}
@@ -688,19 +688,19 @@ const MembershipStatusPanel: React.FC<{
       <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
         <div>
           <h3 className="font-black text-slate-900 text-sm">멤버십 이용 현황</h3>
-          <p className="text-[10px] font-bold text-slate-400 mt-0.5">
+          <p className="text-[12px] font-bold text-slate-400 mt-0.5">
             활성 멤버십 {totalMemberCount}명 · 운영자 부여 {grantsError ? '—' : grants.length}건
           </p>
         </div>
         <button
           onClick={onReload}
-          className="px-3 py-1.5 bg-slate-100 rounded-lg text-[10px] font-black text-slate-600 hover:bg-slate-200"
+          className="px-3 py-1.5 bg-slate-100 rounded-lg text-[12px] font-black text-slate-600 hover:bg-slate-200"
         >현황 새로고침</button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div className="bg-slate-50 rounded-xl p-3">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">플랜별 인원</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">플랜별 인원</p>
           <div className="space-y-1.5">
             {planKeys.map(plan => (
               <button
@@ -709,7 +709,7 @@ const MembershipStatusPanel: React.FC<{
                 className="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-white transition-colors text-left"
                 title={`${PLAN_STYLE[plan].label} 회원만 목록에서 보기`}
               >
-                <span className={`px-1.5 py-0.5 rounded text-[10px] font-black ${PLAN_STYLE[plan].chip}`}>
+                <span className={`px-1.5 py-0.5 rounded text-[12px] font-black ${PLAN_STYLE[plan].chip}`}>
                   {PLAN_STYLE[plan].label}
                   {plan === 'commerce' && <span className="ml-1 font-bold opacity-70">판매 종료</span>}
                 </span>
@@ -717,57 +717,57 @@ const MembershipStatusPanel: React.FC<{
               </button>
             ))}
           </div>
-          <p className="text-[9px] font-bold text-slate-400 mt-2">
+          <p className="text-[11px] font-bold text-slate-400 mt-2">
             플랜을 누르면 아래 목록이 해당 플랜 회원만 보여 줍니다.
           </p>
         </div>
 
         <div className="bg-slate-50 rounded-xl p-3">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">운영자가 부여한 멤버십</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">운영자가 부여한 멤버십</p>
 
           {grantsError ? (
             <div className="bg-rose-50 border border-rose-100 rounded-lg p-3">
-              <p className="text-[11px] font-black text-rose-700">부여 목록을 불러오지 못했습니다.</p>
-              <p className="text-[10px] font-bold text-rose-400 mt-0.5 break-all">{grantsError}</p>
-              <p className="text-[10px] font-bold text-slate-400 mt-1">
+              <p className="text-[12.5px] font-black text-rose-700">부여 목록을 불러오지 못했습니다.</p>
+              <p className="text-[12px] font-bold text-rose-400 mt-0.5 break-all">{grantsError}</p>
+              <p className="text-[12px] font-bold text-slate-400 mt-1">
                 이미 부여한 권한은 그대로 유지됩니다. 새로고침 후에도 같으면 잠시 뒤 다시 확인해 주세요.
               </p>
             </div>
           ) : grants.length === 0 ? (
-            <p className="text-[11px] font-bold text-slate-400 py-2">
+            <p className="text-[12.5px] font-bold text-slate-400 py-2">
               아직 운영자가 직접 부여한 멤버십이 없습니다. 아래 목록에서 플랜 버튼을 누르면 여기에 기록됩니다.
             </p>
           ) : (
             <>
               {unmatchedGrants.length > 0 && (
-                <p className="text-[10px] font-black text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2 py-1.5 mb-2">
+                <p className="text-[12px] font-black text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2 py-1.5 mb-2">
                   {unmatchedGrants.length}건은 회원 목록에서 계정을 찾지 못했습니다(탈퇴·아이디 변경 가능). 권한은 살아 있으니 필요 없으면 해제해 주세요.
                 </p>
               )}
               <div className="divide-y divide-slate-200/70 max-h-48 overflow-y-auto">
                 {grants.map(g => (
                   <div key={g.auth_user_id} className="flex items-center gap-2 py-1.5">
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${PLAN_STYLE[g.plan]?.chip || 'bg-slate-200 text-slate-600'}`}>
+                    <span className={`px-1.5 py-0.5 rounded text-[12px] font-black shrink-0 ${PLAN_STYLE[g.plan]?.chip || 'bg-slate-200 text-slate-600'}`}>
                       {PLAN_STYLE[g.plan]?.label || g.plan}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-black text-slate-800 truncate">
+                      <p className="text-[12.5px] font-black text-slate-800 truncate">
                         @{g.username || g.auth_user_id.slice(0, 8)}
                         {!g.matched && (
-                          <span className="ml-1 px-1 py-0.5 rounded bg-amber-100 text-amber-700 text-[9px] font-black">계정 미확인</span>
+                          <span className="ml-1 px-1 py-0.5 rounded bg-amber-100 text-amber-700 text-[11px] font-black">계정 미확인</span>
                         )}
                         {g.scope === 'business' && (
-                          <span className="ml-1 px-1 py-0.5 rounded bg-slate-200 text-slate-600 text-[9px] font-black">비즈니스</span>
+                          <span className="ml-1 px-1 py-0.5 rounded bg-slate-200 text-slate-600 text-[11px] font-black">비즈니스</span>
                         )}
                       </p>
-                      <p className="text-[9px] font-bold text-slate-400 truncate">
+                      <p className="text-[11px] font-bold text-slate-400 truncate">
                         {formatDate(g.granted_at)} 부여{g.granted_by ? ` · ${g.granted_by}` : ''}
                       </p>
                     </div>
                     <button
                       onClick={() => onRevoke(g)}
                       disabled={busy === `grant-${g.auth_user_id}`}
-                      className="px-2 py-1 rounded-lg text-[10px] font-black bg-white text-slate-500 border border-slate-200 hover:bg-slate-100 disabled:opacity-50 shrink-0"
+                      className="px-2 py-1 rounded-lg text-[12px] font-black bg-white text-slate-500 border border-slate-200 hover:bg-slate-100 disabled:opacity-50 shrink-0"
                     >{busy === `grant-${g.auth_user_id}` ? '처리중' : '해제'}</button>
                   </div>
                 ))}
@@ -782,9 +782,9 @@ const MembershipStatusPanel: React.FC<{
 
 const StatCard: React.FC<{ label: string; value: number; valueClass: string; sub?: string }> = ({ label, value, valueClass, sub }) => (
   <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">{label}</p>
+    <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">{label}</p>
     <p className={`text-2xl font-black ${valueClass}`}>{value.toLocaleString()}</p>
-    {sub && <p className="text-[10px] font-bold text-slate-400 mt-0.5">{sub}</p>}
+    {sub && <p className="text-[12px] font-bold text-slate-400 mt-0.5">{sub}</p>}
   </div>
 );
 

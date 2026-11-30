@@ -122,7 +122,7 @@ export function affiliateSteps(r: StoreRequest, role: Role): StepState[] {
 
 const Section: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-3">
-    <p className="text-[11px] font-black text-slate-400 mb-1.5">{label}</p>
+    <p className="text-[12.5px] font-black text-slate-400 mb-1.5">{label}</p>
     {children}
   </div>
 );
@@ -172,7 +172,7 @@ const AffiliateStepBoard: React.FC<{
   const waiting = !declined && !myAction ? steps.find(s => s.current) : undefined;
 
   const copyBtn = (k: string, text: string, label: string) => (
-    <button type="button" onClick={() => copy(k, text)} className="shrink-0 inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-black text-slate-600 hover:bg-slate-100" aria-label={label}>
+    <button type="button" onClick={() => copy(k, text)} className="shrink-0 inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-white border border-slate-200 text-[12.5px] font-black text-slate-600 hover:bg-slate-100" aria-label={label}>
       {copied === k ? <><Check className="w-3 h-3 text-emerald-500" /> 복사됨</> : <><Copy className="w-3 h-3" /> {label}</>}
     </button>
   );
@@ -185,7 +185,7 @@ const AffiliateStepBoard: React.FC<{
       <div className="rounded-lg bg-emerald-50/70 border border-emerald-100 px-3 py-2.5">
         <p className="text-xs font-black text-emerald-700 break-words">{a.recipientName} · {formatPhone(a.recipientPhone)}</p>
         <p className="text-xs font-bold text-slate-600 break-words mt-0.5">{line}</p>
-        {a.memo && <p className="text-[11px] font-bold text-slate-400 break-words mt-0.5">요청사항: {a.memo}</p>}
+        {a.memo && <p className="text-[12.5px] font-bold text-slate-400 break-words mt-0.5">요청사항: {a.memo}</p>}
         {role === 'brand' && (
           <div className="mt-2">{copyBtn('addr', `${a.recipientName} ${a.recipientPhone} ${line}${a.memo ? ` / ${a.memo}` : ''}`, '주소 복사')}</div>
         )}
@@ -197,11 +197,11 @@ const AffiliateStepBoard: React.FC<{
     <div className="flex flex-wrap items-center gap-2">
       <p className="text-xs font-black text-emerald-600">{r.trackingCompany} {r.trackingNumber}</p>
       {r.trackingUrl && (
-        <a href={r.trackingUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-[11px] font-black text-blue-600">
+        <a href={r.trackingUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-[12.5px] font-black text-blue-600">
           배송 조회 <ExternalLink className="w-3 h-3" />
         </a>
       )}
-      {r.shippedAt && <span className="text-[11px] font-bold text-slate-400">발송 {korDate(r.shippedAt)}</span>}
+      {r.shippedAt && <span className="text-[12.5px] font-bold text-slate-400">발송 {korDate(r.shippedAt)}</span>}
     </div>
   );
 
@@ -233,8 +233,8 @@ const AffiliateStepBoard: React.FC<{
           {addressBox()}
           {st === 'info_submitted' ? (
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-bold text-slate-500">브랜드가 송장번호를 입력하면 전용 판매 링크가 열려요.</p>
-              <button type="button" onClick={onEditShipping} className="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-black text-slate-700">배송정보 수정</button>
+              <p className="text-[12.5px] font-bold text-slate-500">브랜드가 송장번호를 입력하면 전용 판매 링크가 열려요.</p>
+              <button type="button" onClick={onEditShipping} className="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[12.5px] font-black text-slate-700">배송정보 수정</button>
             </div>
           ) : (
             <>
@@ -261,7 +261,7 @@ const AffiliateStepBoard: React.FC<{
             </div>
             <div className="flex gap-1.5 justify-end">
               {st === 'shipped' && (
-                <button type="button" onClick={() => { setShipEditing(false); setCompany(r.trackingCompany || SHIPPING_COURIERS[0]); setNumber(r.trackingNumber || ''); }} className="h-9 px-3 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-500">취소</button>
+                <button type="button" onClick={() => { setShipEditing(false); setCompany(r.trackingCompany || SHIPPING_COURIERS[0]); setNumber(r.trackingNumber || ''); }} className="h-9 px-3 rounded-lg bg-white border border-slate-200 text-[12.5px] font-bold text-slate-500">취소</button>
               )}
               <button
                 type="button"
@@ -281,7 +281,7 @@ const AffiliateStepBoard: React.FC<{
           <>
             <div className="flex items-center justify-between gap-2">
               {trackingLine()}
-              <button type="button" onClick={() => setShipEditing(true)} className="shrink-0 text-[11px] font-black text-slate-400 hover:text-slate-700">송장 수정</button>
+              <button type="button" onClick={() => setShipEditing(true)} className="shrink-0 text-[12.5px] font-black text-slate-400 hover:text-slate-700">송장 수정</button>
             </div>
             {receiptLine()}
           </>
@@ -293,8 +293,8 @@ const AffiliateStepBoard: React.FC<{
   /** 발송 뒤 수령 여부 한 줄. 인플루언서는 여기서 수령 확인을 누른다. */
   const receiptLine = () => {
     if (r.shippingStatus !== 'shipped') return null;
-    if (r.deliveredAt) return <p className="text-[11px] font-bold text-slate-500">상품 수령 {korDate(r.deliveredAt)}</p>;
-    if (role !== 'influencer') return <p className="text-[11px] font-bold text-slate-400">인플루언서 상품 수령 대기</p>;
+    if (r.deliveredAt) return <p className="text-[12.5px] font-bold text-slate-500">상품 수령 {korDate(r.deliveredAt)}</p>;
+    if (role !== 'influencer') return <p className="text-[12.5px] font-bold text-slate-400">인플루언서 상품 수령 대기</p>;
     return (
       <button
         type="button"
@@ -333,7 +333,7 @@ const AffiliateStepBoard: React.FC<{
       return (
         <div className="space-y-2">
           {view}
-          {r.contentUrl && <p className="text-[11px] font-bold text-slate-400">파트너십 코드가 있는 게시물은 캠페인 이력에서 2차 광고(메타 부스팅)로 돌릴 수 있어요.</p>}
+          {r.contentUrl && <p className="text-[12.5px] font-bold text-slate-400">파트너십 코드가 있는 게시물은 캠페인 이력에서 2차 광고(메타 부스팅)로 돌릴 수 있어요.</p>}
         </div>
       );
     }
@@ -343,7 +343,7 @@ const AffiliateStepBoard: React.FC<{
         <div className="space-y-2">
           {view}
           <div className="flex justify-end">
-            <button type="button" onClick={() => setContentEditing(true)} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-black text-slate-700">수정</button>
+            <button type="button" onClick={() => setContentEditing(true)} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[12.5px] font-black text-slate-700">수정</button>
           </div>
         </div>
       );
@@ -352,10 +352,10 @@ const AffiliateStepBoard: React.FC<{
       <div className="space-y-2">
         <input value={url} onChange={e => setUrl(e.target.value)} placeholder="업로드한 콘텐츠 링크 (https://www.instagram.com/reel/...)" maxLength={500} className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-blue-600" />
         <input value={code} onChange={e => setCode(e.target.value)} placeholder="브랜디드 콘텐츠 파트너십 코드 (광고 코드)" maxLength={300} className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs font-mono focus:outline-none focus:border-blue-600" />
-        <p className="text-[11px] text-slate-400">파트너십 코드를 올리면 브랜드가 이 콘텐츠를 2차 광고로 돌릴 수 있어요. 인스타그램 게시물 › 파트너십 광고 코드에서 복사해 주세요.</p>
+        <p className="text-[12.5px] text-slate-400">파트너십 코드를 올리면 브랜드가 이 콘텐츠를 2차 광고로 돌릴 수 있어요. 인스타그램 게시물 › 파트너십 광고 코드에서 복사해 주세요.</p>
         <div className="flex justify-end gap-1.5">
           {r.contentUrl && (
-            <button type="button" onClick={() => { setContentEditing(false); setUrl(r.contentUrl || ''); setCode(r.partnershipCode || ''); setError(''); }} className="h-9 px-3 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-500">취소</button>
+            <button type="button" onClick={() => { setContentEditing(false); setUrl(r.contentUrl || ''); setCode(r.partnershipCode || ''); setError(''); }} className="h-9 px-3 rounded-lg bg-white border border-slate-200 text-[12.5px] font-bold text-slate-500">취소</button>
           )}
           <button
             type="button"
@@ -380,8 +380,8 @@ const AffiliateStepBoard: React.FC<{
     if (declined) {
       return (
         <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/80">
-          <p className="text-[11px] font-black text-slate-500">반려된 협업 · 진행되지 않아요</p>
-          {r.declinedReason && <p className="text-[11px] font-bold text-slate-400 mt-0.5">사유: {r.declinedReason}</p>}
+          <p className="text-[12.5px] font-black text-slate-500">반려된 협업 · 진행되지 않아요</p>
+          {r.declinedReason && <p className="text-[12.5px] font-bold text-slate-400 mt-0.5">사유: {r.declinedReason}</p>}
         </div>
       );
     }
@@ -395,14 +395,14 @@ const AffiliateStepBoard: React.FC<{
               <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${amber ? 'bg-amber-500' : 'bg-blue-600'}`} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className={`text-[11px] font-black ${amber ? 'text-amber-700' : 'text-blue-700'}`}>{amber ? '수정 요청' : '진행 요청'} · {myAction.title}</p>
+              <p className={`text-[12.5px] font-black ${amber ? 'text-amber-700' : 'text-blue-700'}`}>{amber ? '수정 요청' : '진행 요청'} · {myAction.title}</p>
               <p className="text-xs font-bold text-slate-700 mt-0.5 leading-relaxed break-keep">{myAction.todo}</p>
             </div>
             {open !== myAction.key && (
               <button
                 type="button"
                 onClick={() => setOpen(myAction.key)}
-                className={`px-3 py-2 rounded-lg text-[11px] font-black text-white flex-shrink-0 transition-colors ${amber ? 'bg-amber-500 hover:bg-amber-400' : 'bg-blue-600 hover:bg-blue-500'}`}
+                className={`px-3 py-2 rounded-lg text-[12.5px] font-black text-white flex-shrink-0 transition-colors ${amber ? 'bg-amber-500 hover:bg-amber-400' : 'bg-blue-600 hover:bg-blue-500'}`}
               >
                 바로 가기
               </button>
@@ -414,14 +414,14 @@ const AffiliateStepBoard: React.FC<{
     if (waiting) {
       return (
         <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/80">
-          <p className="text-[11px] font-black text-slate-500">지금은 {waiting.owner === 'brand' ? '브랜드' : '인플루언서'}를 기다리는 중입니다 · {waiting.title}</p>
-          <p className="text-[11px] font-bold text-slate-400 mt-0.5 break-keep">{waiting.waitingNote}</p>
+          <p className="text-[12.5px] font-black text-slate-500">지금은 {waiting.owner === 'brand' ? '브랜드' : '인플루언서'}를 기다리는 중입니다 · {waiting.title}</p>
+          <p className="text-[12.5px] font-bold text-slate-400 mt-0.5 break-keep">{waiting.waitingNote}</p>
         </div>
       );
     }
     return (
       <div className="px-4 py-3 border-b border-emerald-100 bg-emerald-50/70">
-        <p className="text-[11px] font-black text-emerald-700">모든 단계가 끝났습니다 · 더 입력할 것이 없습니다</p>
+        <p className="text-[12.5px] font-black text-emerald-700">모든 단계가 끝났습니다 · 더 입력할 것이 없습니다</p>
       </div>
     );
   };
@@ -454,7 +454,7 @@ const AffiliateStepBoard: React.FC<{
             >
               <span className="relative flex-shrink-0">
                 <span
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black ${
+                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-black ${
                     s.action
                       ? s.revision ? 'bg-amber-500 text-white' : 'bg-blue-600 text-white'
                       : s.done
@@ -481,13 +481,13 @@ const AffiliateStepBoard: React.FC<{
                 <span className="flex items-center gap-1.5 min-w-0">
                   <span className={`text-sm font-black truncate ${active ? 'text-slate-900' : 'text-slate-400'}`}>{s.title}</span>
                   {s.action && (
-                    <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-black flex-shrink-0 ${s.revision ? 'bg-amber-500 text-white' : 'bg-blue-600 text-white'}`}>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[11px] font-black flex-shrink-0 ${s.revision ? 'bg-amber-500 text-white' : 'bg-blue-600 text-white'}`}>
                       {s.revision ? '수정 요청' : '진행 요청'}
                     </span>
                   )}
                 </span>
                 <span
-                  className={`block text-[11px] font-bold truncate ${
+                  className={`block text-[12.5px] font-bold truncate ${
                     s.action
                       ? s.revision ? 'text-amber-700' : 'text-blue-700'
                       : s.done || s.submitted
@@ -506,7 +506,7 @@ const AffiliateStepBoard: React.FC<{
           </div>
         );
       })}
-      {error && <p className="px-4 pb-3 text-[11px] font-bold text-red-500">{error}</p>}
+      {error && <p className="px-4 pb-3 text-[12.5px] font-bold text-red-500">{error}</p>}
     </div>
   );
 };

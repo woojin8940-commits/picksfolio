@@ -188,9 +188,9 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
               { label: '빈 좌석', value: `${seats.available}석`, sub: seats.available > 0 ? '바로 초대할 수 있어요' : '좌석을 추가해 주세요' },
             ].map((card) => (
               <div key={card.label} className="bg-white rounded-2xl border border-slate-100 p-4 md:p-5 shadow-sm">
-                <p className="text-[11px] md:text-xs font-black text-slate-400">{card.label}</p>
+                <p className="text-[12.5px] md:text-xs font-black text-slate-400">{card.label}</p>
                 <p className="text-xl md:text-2xl font-black text-slate-900 mt-1">{card.value}</p>
-                <p className="text-[11px] text-slate-500 font-medium mt-1">{card.sub}</p>
+                <p className="text-[12.5px] text-slate-500 font-medium mt-1">{card.sub}</p>
               </div>
             ))}
           </section>
@@ -255,11 +255,11 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
                       {seatCount}석 추가 결제
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-500 font-medium mt-2 leading-relaxed">
+                  <p className="text-[12.5px] text-slate-500 font-medium mt-2 leading-relaxed">
                     지금은 다음 결제일까지 남은 기간만큼 약 {won(estimateProrated(seatCount, plan.nextBillingDate))}이 결제되고, 다음 달부터 1석당 월 {won(BRAND_SEAT_PRICE)}이 함께 청구됩니다.
                   </p>
                   {plan.chargePending && (
-                    <p className="text-[11px] font-bold text-amber-600 mt-1">좌석 결제를 확인하는 중이에요. 잠시 후 새로고침해 주세요.</p>
+                    <p className="text-[12.5px] font-bold text-amber-600 mt-1">좌석 결제를 확인하는 중이에요. 잠시 후 새로고침해 주세요.</p>
                   )}
                 </div>
                 <div>
@@ -290,7 +290,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
                           적용
                         </button>
                       </div>
-                      <p className="text-[11px] text-slate-500 font-medium mt-2 leading-relaxed">
+                      <p className="text-[12.5px] text-slate-500 font-medium mt-2 leading-relaxed">
                         이미 결제한 기간이 있어 다음 결제일부터 반영돼요(환불 없음). 직원과 대기 중인 초대보다 적게는 줄일 수 없어요.
                       </p>
                     </>
@@ -342,7 +342,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
                       {copied ? '복사했어요' : '링크 복사'}
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-500 font-medium mt-2">보안을 위해 이 링크는 다시 보여 드리지 않아요. 잃어버렸다면 초대를 취소하고 새로 만들어 주세요.</p>
+                  <p className="text-[12.5px] text-slate-500 font-medium mt-2">보안을 위해 이 링크는 다시 보여 드리지 않아요. 잃어버렸다면 초대를 취소하고 새로 만들어 주세요.</p>
                 </div>
               )}
 
@@ -354,7 +354,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
                       <li key={inv.id} className="flex items-center justify-between gap-3 px-4 py-3">
                         <div className="min-w-0">
                           <p className="text-sm font-bold text-slate-800 truncate">{inv.label || '이름 없는 초대'}</p>
-                          <p className="text-[11px] text-slate-500 font-medium">{formatDate(inv.expiresAt, language)} 만료</p>
+                          <p className="text-[12.5px] text-slate-500 font-medium">{formatDate(inv.expiresAt, language)} 만료</p>
                         </div>
                         <button
                           type="button"
@@ -392,9 +392,9 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
                       {m.department
                         ? `${m.department} / ${m.displayName || m.memberUsername}`
                         : m.displayName || m.memberUsername}
-                      {isSelf && <span className="ml-1.5 text-[11px] font-black text-blue-500">나</span>}
+                      {isSelf && <span className="ml-1.5 text-[12.5px] font-black text-blue-500">나</span>}
                     </p>
-                    <p className="text-[11px] text-slate-500 font-medium">
+                    <p className="text-[12.5px] text-slate-500 font-medium">
                       {m.isAdmin ? <span className="font-black text-violet-600">관리자</span> : '직원'}
                       {!m.seated && <span className="ml-1.5 font-bold text-red-500">좌석 부족 — 로그인할 수 없어요</span>}
                     </p>

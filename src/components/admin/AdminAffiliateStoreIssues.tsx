@@ -38,15 +38,15 @@ const FeeRateSettings: React.FC<{ token: string; rates: FeeRates; history: Admin
     <div className="bg-white rounded-2xl border border-slate-100 p-5 space-y-3">
       <div>
         <p className="text-sm font-black text-slate-900">수수료율 설정</p>
-        <p className="text-[11px] text-slate-500 mt-0.5">브랜드 정산액 = 결제 금액(상품 + 배송비) − 인플루언서 수수료 − 플랫폼 수수료(상품 금액 기준) − PG 수수료(결제 금액 기준, 배송비 포함). 반품 환불(상품 금액만 환불)된 주문은 남은 배송비에서 PG 수수료만 빼고 브랜드에 정산됩니다. 주문 생성 시점 값이 주문에 고정됩니다.</p>
+        <p className="text-[12.5px] text-slate-500 mt-0.5">브랜드 정산액 = 결제 금액(상품 + 배송비) − 인플루언서 수수료 − 플랫폼 수수료(상품 금액 기준) − PG 수수료(결제 금액 기준, 배송비 포함). 반품 환불(상품 금액만 환불)된 주문은 남은 배송비에서 PG 수수료만 빼고 브랜드에 정산됩니다. 주문 생성 시점 값이 주문에 고정됩니다.</p>
       </div>
       <div className="grid grid-cols-3 gap-2">
-        <div className="text-[11px] font-bold text-slate-500">
+        <div className="text-[12.5px] font-bold text-slate-500">
           플랫폼(픽스폴리오) 수수료
           <div className="mt-1 h-10 px-3 rounded-lg bg-slate-50 border border-slate-100 text-sm font-black text-slate-500 flex items-center justify-end">{rates.platform}% 고정</div>
         </div>
         {([['pgCard', 'PG 수수료 · 카드'], ['pgKakaopay', 'PG 수수료 · 카카오페이']] as const).map(([k, label]) => (
-          <label key={k} className="text-[11px] font-bold text-slate-500">
+          <label key={k} className="text-[12.5px] font-bold text-slate-500">
             {label}
             <div className="relative mt-1">
               <input value={form[k]} onChange={e => setForm(f => ({ ...f, [k]: e.target.value.replace(/[^0-9.]/g, '') }))} inputMode="decimal" className="w-full h-10 px-3 pr-7 rounded-lg border border-slate-200 text-sm font-black text-slate-900 text-right" />
@@ -57,7 +57,7 @@ const FeeRateSettings: React.FC<{ token: string; rates: FeeRates; history: Admin
       </div>
       <button onClick={save} disabled={saving} className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-black disabled:opacity-50">저장</button>
       {history.length > 0 && (
-        <div className="text-[11px] text-slate-500 space-y-0.5 pt-2 border-t border-slate-100">
+        <div className="text-[12.5px] text-slate-500 space-y-0.5 pt-2 border-t border-slate-100">
           <p className="font-black text-slate-700">변경 이력</p>
           {history.map((h, i) => (
             <p key={i}>{dt(h.changedAt)} · {h.changedBy} · {FEE_KEY_LABEL[h.key] || h.key} {h.oldValue}% → {h.newValue}%</p>
@@ -107,21 +107,21 @@ const AdminAffiliateStoreIssues: React.FC<{ token: string }> = ({ token }) => {
               <p className="text-sm font-black text-slate-900">{r.brandName} · {r.productName}</p>
               <p className="text-slate-500 mt-0.5">{r.status === 'requested' ? '승인 대기' : '승인 후 환불 대기'} · {r.businessDays}영업일 경과 · 요청 {dt(r.requestedAt)}</p>
               <p className="text-slate-600 mt-0.5">구매자 {r.buyerName} · {won(r.totalAmount)} · 사유 {r.reason}{r.memo ? ` · ${r.memo}` : ''}</p>
-              <p className="text-[10px] text-slate-300 mt-0.5">{r.orderId}</p>
+              <p className="text-[12px] text-slate-300 mt-0.5">{r.orderId}</p>
             </div>
             <div className="flex gap-1.5">
-              <button disabled={!!busy} onClick={() => run(`rm-${r.orderId}`, 'admin_remind', { kind: 'return', id: r.orderId })} className="px-3 py-1.5 rounded-lg bg-slate-100 text-[11px] font-black text-slate-600">브랜드 재알림</button>
+              <button disabled={!!busy} onClick={() => run(`rm-${r.orderId}`, 'admin_remind', { kind: 'return', id: r.orderId })} className="px-3 py-1.5 rounded-lg bg-slate-100 text-[12.5px] font-black text-slate-600">브랜드 재알림</button>
               <button
                 disabled={!!busy}
                 onClick={() => {
                   const reason = window.prompt('반품 거절 사유(구매자에게 보입니다)', '');
                   if (reason && reason.trim()) run(`rj-${r.orderId}`, 'admin_return_reject', { orderId: r.orderId, reason: reason.trim() });
                 }}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-[11px] font-black text-slate-600"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600"
               >
                 반품 거절
               </button>
-              <button disabled={!!busy} onClick={() => run(`rf-${r.orderId}`, 'admin_refund', { orderId: r.orderId, reason: '운영자 환불(반품 미처리)' }, `${won(r.totalAmount)}을 전액 환불할까요? 되돌릴 수 없습니다.`)} className="px-3 py-1.5 rounded-lg bg-red-500 text-[11px] font-black text-white">전액 환불</button>
+              <button disabled={!!busy} onClick={() => run(`rf-${r.orderId}`, 'admin_refund', { orderId: r.orderId, reason: '운영자 환불(반품 미처리)' }, `${won(r.totalAmount)}을 전액 환불할까요? 되돌릴 수 없습니다.`)} className="px-3 py-1.5 rounded-lg bg-red-500 text-[12.5px] font-black text-white">전액 환불</button>
             </div>
           </div>
         ))}
@@ -130,7 +130,7 @@ const AdminAffiliateStoreIssues: React.FC<{ token: string }> = ({ token }) => {
       {/* 주문번호로 환불: 구매확정된 주문도 환불할 수 있다(이때 인플루언서 수수료는 취소된다). */}
       <section className="bg-white rounded-2xl border border-slate-100 p-5 space-y-2">
         <p className="text-sm font-black text-slate-900">주문번호로 전액 환불</p>
-        <p className="text-[11px] text-slate-500">분쟁 처리용. 결제 완료 ~ 구매확정 주문을 전액 환불합니다(포트원 취소 → 재고 복구 → 수수료 취소).</p>
+        <p className="text-[12.5px] text-slate-500">분쟁 처리용. 결제 완료 ~ 구매확정 주문을 전액 환불합니다(포트원 취소 → 재고 복구 → 수수료 취소).</p>
         <div className="flex gap-2 flex-wrap">
           <input value={refundId} onChange={e => setRefundId(e.target.value.trim())} placeholder="주문번호 (aff-...)" className="flex-1 min-w-[200px] h-10 px-3 rounded-lg border border-slate-200 text-xs font-mono" />
           <input value={refundReason} onChange={e => setRefundReason(e.target.value)} placeholder="환불 사유" className="flex-1 min-w-[160px] h-10 px-3 rounded-lg border border-slate-200 text-xs" maxLength={200} />

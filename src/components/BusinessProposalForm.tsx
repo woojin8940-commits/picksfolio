@@ -280,7 +280,7 @@ const BusinessProposalForm: React.FC<BusinessProposalFormProps> = ({ username, o
 
       <form onSubmit={handleSubmit} className="max-w-3xl mx-auto px-4 py-8 space-y-6">
         <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
-          <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">{isEn ? 'Select Category' : '카테고리 선택'}</label>
+          <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-4">{isEn ? 'Select Category' : '카테고리 선택'}</label>
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
@@ -310,7 +310,7 @@ const BusinessProposalForm: React.FC<BusinessProposalFormProps> = ({ username, o
         </div>
 
         <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm space-y-4">
-          <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{isEn ? 'Company & Contact Info' : '회사 / 담당자 정보'}</label>
+          <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">{isEn ? 'Company & Contact Info' : '회사 / 담당자 정보'}</label>
           <div>
             <label className="block text-xs font-bold text-slate-600 mb-1.5">{isEn ? 'Company Name' : '회사명'} <span className="text-red-500">*</span></label>
             <input
@@ -359,7 +359,7 @@ const BusinessProposalForm: React.FC<BusinessProposalFormProps> = ({ username, o
         </div>
 
         <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm space-y-4">
-          <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{isEn ? 'Proposal Details' : '제안 내용'}</label>
+          <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">{isEn ? 'Proposal Details' : '제안 내용'}</label>
           <div>
             <label className="block text-xs font-bold text-slate-600 mb-1.5">{isEn ? 'Title' : '제안 제목'} <span className="text-red-500">*</span></label>
             <input
@@ -415,7 +415,7 @@ const BusinessProposalForm: React.FC<BusinessProposalFormProps> = ({ username, o
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                   </svg>
                   <p className="text-sm font-bold text-slate-500">{isEn ? 'Click to upload files' : '클릭하여 파일 업로드'}</p>
-                  <p className="text-[10px] text-slate-400">Image, Video, PDF ({isEn ? 'Max 20MB' : '최대 20MB'})</p>
+                  <p className="text-[12px] text-slate-400">Image, Video, PDF ({isEn ? 'Max 20MB' : '최대 20MB'})</p>
                 </div>
               )}
             </label>
@@ -442,7 +442,7 @@ const BusinessProposalForm: React.FC<BusinessProposalFormProps> = ({ username, o
                           <span className="text-lg">
                             {ext === 'pdf' ? '📄' : ['doc', 'docx'].includes(ext) ? '📝' : ['xls', 'xlsx'].includes(ext) ? '📊' : ['ppt', 'pptx'].includes(ext) ? '📑' : ext === 'zip' ? '📦' : '📎'}
                           </span>
-                          <span className="text-[10px] font-black text-slate-500">{fileLabel[ext] || ext.toUpperCase()}</span>
+                          <span className="text-[12px] font-black text-slate-500">{fileLabel[ext] || ext.toUpperCase()}</span>
                         </div>
                       )}
                       <button
@@ -461,7 +461,7 @@ const BusinessProposalForm: React.FC<BusinessProposalFormProps> = ({ username, o
         </div>
 
         <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm space-y-4">
-          <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{isEn ? 'Schedule & Budget' : '일정 및 예산'}</label>
+          <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">{isEn ? 'Schedule & Budget' : '일정 및 예산'}</label>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="min-w-0">
               <label className="block text-xs font-bold text-slate-600 mb-1.5">{isEn ? 'Target Start Date' : '시작 희망일'} <span className="text-red-500">*</span></label>

@@ -232,7 +232,7 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
             브랜드가 선택한 인플루언서 ({totalRows}
             {totalRows !== picks.length ? ` / ${picks.length}` : ''})
           </h3>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+          <p className="text-[12.5px] text-slate-400 font-medium mt-0.5">
             브랜드가 진행을 요청한 사람들입니다. 금액은 이 자리에서 바로 고칠 수 있고, 여러 명을 골라
             한 번에 진행할 수 있습니다. 진행하기를 누르면 협업이 만들어지고 브랜드·인플루언서
             진행사항에 함께 표시됩니다.
@@ -247,7 +247,7 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
             <button
               key={sc.key}
               onClick={() => setScope(sc.key)}
-              className={`px-3 py-2 rounded-lg text-[10px] font-black ${
+              className={`px-3 py-2 rounded-lg text-[12px] font-black ${
                 scope === sc.key
                   ? 'bg-slate-900 text-white'
                   : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
@@ -259,7 +259,7 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
           <button
             onClick={load}
             disabled={loading}
-            className="px-3 py-2 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-black hover:bg-slate-200 disabled:opacity-40"
+            className="px-3 py-2 rounded-lg bg-slate-100 text-slate-500 text-[12px] font-black hover:bg-slate-200 disabled:opacity-40"
           >
             새로고침
           </button>
@@ -284,7 +284,7 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
       ) : groups.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center">
           <p className="text-sm text-slate-500 font-black">아직 브랜드가 고른 후보가 없습니다.</p>
-          <p className="mt-1 text-[11px] font-medium text-slate-400">
+          <p className="mt-1 text-[12.5px] font-medium text-slate-400">
             {query
               ? '검색어에 맞는 선택이 없습니다. 검색어를 지워 보세요.'
               : scope === 'mine'
@@ -306,14 +306,14 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
                 }
                 className="min-w-0 text-left flex items-center gap-2"
               >
-                <span className="text-[10px] font-black text-slate-300 flex-shrink-0">
+                <span className="text-[12px] font-black text-slate-300 flex-shrink-0">
                   {isOpen(group.campaignId) ? '▾' : '▸'}
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-black text-slate-900 truncate">
                     {group.title}
                   </span>
-                  <span className="block text-[11px] text-slate-400 font-bold truncate">
+                  <span className="block text-[12.5px] text-slate-400 font-bold truncate">
                     {group.brand} · 선택 {group.rows.length}명
                     {!isOpen(group.campaignId) ? ' · 눌러서 펼치기' : ''}
                   </span>
@@ -322,18 +322,18 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
               <div className="flex items-center gap-1.5 flex-wrap">
                 {/* 담당자가 없는 캠페인의 선택은 아무도 답하지 않는다. 눈에 띄게 둔다. */}
                 {group.unassigned ? (
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-50 text-amber-600">
+                  <span className="px-2 py-0.5 rounded-md text-[12px] font-black bg-amber-50 text-amber-600">
                     담당자 없음
                   </span>
                 ) : group.mine ? (
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-blue-50 text-blue-600">
+                  <span className="px-2 py-0.5 rounded-md text-[12px] font-black bg-blue-50 text-blue-600">
                     내 담당
                   </span>
                 ) : null}
                 {onOpenCampaign && (
                   <button
                     onClick={() => onOpenCampaign(group.campaignId)}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-black hover:bg-slate-200"
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[12px] font-black hover:bg-slate-200"
                   >
                     캠페인 열기
                   </button>
@@ -357,17 +357,17 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
                           : [...prev.filter(id => !startable.some(r => r.id === id)), ...startable.map(r => r.id)],
                       )
                     }
-                    className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 text-[10px] font-black hover:bg-slate-100"
+                    className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 text-[12px] font-black hover:bg-slate-100"
                   >
                     {picked.length === startable.length ? '전체 해제' : `전체 선택 (${startable.length})`}
                   </button>
-                  <span className="text-[11px] font-black text-slate-400">
+                  <span className="text-[12.5px] font-black text-slate-400">
                     {picked.length > 0 ? `${picked.length}명 선택` : '진행할 후보를 고르세요'}
                   </span>
                   <button
                     onClick={() => startCollabBatch(group.rows)}
                     disabled={picked.length === 0 || busyId === 'batch'}
-                    className="ml-auto px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-500 disabled:opacity-40"
+                    className="ml-auto px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-[12px] font-black hover:bg-blue-500 disabled:opacity-40"
                   >
                     {busyId === 'batch' ? '진행 중...' : `선택한 ${picked.length}명 진행하기`}
                   </button>
@@ -387,10 +387,10 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
                     contentFormat={pick.contentFormat}
                     badges={
                       <>
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-blue-50 text-blue-600">
+                        <span className="px-2 py-0.5 rounded-md text-[12px] font-black bg-blue-50 text-blue-600">
                           브랜드 선택
                         </span>
-                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${outreach.cls}`}>
+                        <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${outreach.cls}`}>
                           {outreach.label}
                         </span>
                       </>
@@ -404,7 +404,7 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
                       {feeFor === pick.id ? (
                         <div className="bg-white border border-blue-200 rounded-lg px-3 py-2.5 space-y-2">
                           <label className="block">
-                            <span className="block text-[10px] font-black text-slate-400 mb-1">
+                            <span className="block text-[12px] font-black text-slate-400 mb-1">
                               브랜드 제시가 (원)
                             </span>
                             <input
@@ -419,7 +419,7 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
                             />
                           </label>
                           <label className="block">
-                            <span className="block text-[10px] font-black text-slate-400 mb-1">
+                            <span className="block text-[12px] font-black text-slate-400 mb-1">
                               지급 단가 (원)
                             </span>
                             <input
@@ -438,7 +438,7 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
                               className="w-full text-[12px] font-bold text-slate-800 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400 disabled:bg-slate-50 disabled:text-slate-400"
                             />
                             {pick.outreachStatus !== 'not_sent' && (
-                              <span className="block text-[10px] font-bold text-slate-400 mt-1">
+                              <span className="block text-[12px] font-bold text-slate-400 mt-1">
                                 제안을 보낸 뒤에는 회수 후에 고칠 수 있습니다.
                               </span>
                             )}
@@ -447,13 +447,13 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
                             <button
                               onClick={() => saveFee(pick)}
                               disabled={busyId === pick.id}
-                              className="flex-1 px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700 disabled:opacity-40"
+                              className="flex-1 px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700 disabled:opacity-40"
                             >
                               {busyId === pick.id ? '저장 중...' : '금액 저장'}
                             </button>
                             <button
                               onClick={() => setFeeFor('')}
-                              className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-lg text-[10px] font-black hover:bg-slate-200"
+                              className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-lg text-[12px] font-black hover:bg-slate-200"
                             >
                               취소
                             </button>
@@ -461,17 +461,17 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
                         </div>
                       ) : (
                         <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-0.5">
-                          <span className="text-[11px] text-slate-700 font-bold">
+                          <span className="text-[12.5px] text-slate-700 font-bold">
                             브랜드 제시가{' '}
                             {pick.quotedFee ? `${formatNumberWithCommas(pick.quotedFee)}원` : '협의'}
                           </span>
-                          <span className="text-[11px] text-slate-500 font-bold">
+                          <span className="text-[12.5px] text-slate-500 font-bold">
                             지급 단가{' '}
                             {pick.payoutFee ? `${formatNumberWithCommas(pick.payoutFee)}원` : '미입력'}
                           </span>
                           <button
                             onClick={() => openFeeEditor(pick)}
-                            className="ml-auto px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-black hover:bg-slate-200"
+                            className="ml-auto px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[12px] font-black hover:bg-slate-200"
                           >
                             금액 수정
                           </button>
@@ -479,7 +479,7 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
                       )}
 
                       {pick.brandDecisionNote && (
-                        <p className="text-[11px] text-slate-500 font-medium">
+                        <p className="text-[12.5px] text-slate-500 font-medium">
                           브랜드 메모: {pick.brandDecisionNote}
                         </p>
                       )}
@@ -487,7 +487,7 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
                       {/* 지급 단가가 비어 있으면 캠페인 1인 단가가 그대로 계약 금액이
                           된다. 눌러도 되지만, 모르고 누르는 일은 없어야 한다. */}
                       {!pick.payoutFee && (
-                        <p className="text-[11px] text-amber-600 font-bold">
+                        <p className="text-[12.5px] text-amber-600 font-bold">
                           지급 단가가 비어 있습니다. 캠페인 단가로 협업이 만들어집니다.
                         </p>
                       )}
@@ -503,7 +503,7 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
                                   : [...prev, pick.id],
                               )
                             }
-                            className={`px-2.5 py-2 rounded-lg text-[11px] font-black flex-shrink-0 ${
+                            className={`px-2.5 py-2 rounded-lg text-[12.5px] font-black flex-shrink-0 ${
                               checked.includes(pick.id)
                                 ? 'bg-slate-900 text-white hover:bg-slate-700'
                                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -515,7 +515,7 @@ const ManagerBrandPicksPanel: React.FC<ManagerBrandPicksPanelProps> = ({
                         <button
                           onClick={() => startCollab(pick)}
                           disabled={busyId === pick.id || busyId === 'batch'}
-                          className="flex-1 px-3.5 py-2 bg-blue-600 text-white rounded-lg text-[11px] font-black hover:bg-blue-500 disabled:opacity-40"
+                          className="flex-1 px-3.5 py-2 bg-blue-600 text-white rounded-lg text-[12.5px] font-black hover:bg-blue-500 disabled:opacity-40"
                         >
                           {busyId === pick.id ? '진행 중...' : '진행하기'}
                         </button>

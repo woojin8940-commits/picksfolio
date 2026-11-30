@@ -104,7 +104,7 @@ const attentionScore = (c: any) => {
 const Step: React.FC<{ label: string; value: number; tone?: string }> = ({ label, value, tone = 'text-slate-900' }) => (
   <div className="text-center min-w-[38px]">
     <p className={`text-[12px] font-black ${value > 0 ? tone : 'text-slate-200'}`}>{value}</p>
-    <p className="text-[8px] font-bold text-slate-300 whitespace-nowrap">{label}</p>
+    <p className="text-[10px] font-bold text-slate-300 whitespace-nowrap">{label}</p>
   </div>
 );
 
@@ -238,9 +238,9 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
       {/* 요약 — 네 장으로 줄였다. 자세한 단계별 숫자는 각 줄을 펼쳐서 본다. */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-gradient-to-br from-slate-900 to-slate-700 rounded-2xl p-3.5 text-white">
-          <p className="text-[9px] font-black text-white/60 uppercase tracking-widest mb-1">전체 캠페인</p>
+          <p className="text-[11px] font-black text-white/60 uppercase tracking-widest mb-1">전체 캠페인</p>
           <p className="text-xl font-black">{summary.total}건</p>
-          <p className="text-[9px] font-bold text-white/50 mt-1">모집중 {summary.active} · 승인대기 {summary.pending}</p>
+          <p className="text-[11px] font-bold text-white/50 mt-1">모집중 {summary.active} · 승인대기 {summary.pending}</p>
         </div>
 
         <button
@@ -250,24 +250,24 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
             needsAttention > 0 ? 'bg-amber-50 border-amber-100 hover:bg-amber-100/70' : 'bg-white border-slate-100 hover:bg-slate-50'
           }`}
         >
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">확인 필요</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">확인 필요</p>
           <p className={`text-xl font-black ${needsAttention > 0 ? 'text-amber-600' : 'text-slate-900'}`}>{needsAttention}건</p>
-          <p className="text-[9px] font-bold text-slate-400 mt-1">
+          <p className="text-[11px] font-bold text-slate-400 mt-1">
             승인대기 {summary.pending} · 미배정 {summary.unassigned} · 명단0 {summary.stalled}
           </p>
         </button>
 
         <div className="bg-white rounded-2xl border border-slate-100 p-3.5">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">협업 진행</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">협업 진행</p>
           <p className="text-xl font-black text-amber-600">{summary.running}건</p>
-          <p className="text-[9px] font-bold text-slate-400 mt-1">명단 {summary.listed} · 수락 {summary.accepted}</p>
+          <p className="text-[11px] font-bold text-slate-400 mt-1">명단 {summary.listed} · 수락 {summary.accepted}</p>
         </div>
 
         {/* 픽스폴리오는 인플루언서마다 마진을 남기지 않는다 — 마진 대신 수락된 광고비 합계를 본다. */}
         <div className="bg-white rounded-2xl border border-slate-100 p-3.5">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">확정 광고비</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">확정 광고비</p>
           <p className="text-xl font-black text-slate-900">{formatKRW(summary.brandAmount)}</p>
-          <p className="text-[9px] font-bold text-slate-400 mt-1">
+          <p className="text-[11px] font-bold text-slate-400 mt-1">
             {summary.unpriced > 0 ? `단가 미입력 ${summary.unpriced}건 제외` : '수락된 인플루언서 기준'}
           </p>
         </div>
@@ -275,7 +275,7 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
 
       {notice && (
         <div className="bg-blue-50 border border-blue-100 rounded-xl px-3 py-2">
-          <p className="text-[11px] font-bold text-blue-700">{notice}</p>
+          <p className="text-[12.5px] font-bold text-blue-700">{notice}</p>
         </div>
       )}
 
@@ -286,13 +286,13 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
             <button
               key={f.key}
               onClick={() => setFilter(f.key)}
-              className={`px-3 py-1.5 rounded-lg font-black text-[11px] flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg font-black text-[12.5px] flex items-center gap-1.5 ${
                 filter === f.key ? 'bg-slate-900 text-white' : 'bg-white text-slate-400 border border-slate-200 hover:border-slate-300'
               }`}
             >
               {f.label}
               {f.count !== undefined && f.count > 0 && (
-                <span className={`px-1.5 py-0.5 rounded text-[9px] ${filter === f.key ? 'bg-white/20' : 'bg-slate-100 text-slate-500'}`}>
+                <span className={`px-1.5 py-0.5 rounded text-[11px] ${filter === f.key ? 'bg-white/20' : 'bg-slate-100 text-slate-500'}`}>
                   {f.count}
                 </span>
               )}
@@ -302,11 +302,11 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
 
         <div className="flex items-center gap-2 flex-wrap">
           <label className="flex items-center gap-1.5">
-            <span className="text-[10px] font-black text-slate-400">진행 방식</span>
+            <span className="text-[12px] font-black text-slate-400">진행 방식</span>
             <select
               value={mode}
               onChange={(e) => setMode(e.target.value as '' | RewardMode)}
-              className="text-[11px] font-black text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-blue-400"
+              className="text-[12.5px] font-black text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-blue-400"
             >
               <option value="">전체</option>
               {REWARD_MODES.map(m => (
@@ -316,11 +316,11 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
           </label>
 
           <label className="flex items-center gap-1.5">
-            <span className="text-[10px] font-black text-slate-400">정렬</span>
+            <span className="text-[12px] font-black text-slate-400">정렬</span>
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
-              className="text-[11px] font-black text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-blue-400"
+              className="text-[12.5px] font-black text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-blue-400"
             >
               {SORTS.map(s => (
                 <option key={s.key} value={s.key}>{s.label}</option>
@@ -332,10 +332,10 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="캠페인 · 브랜드 · 담당자 검색"
-            className="text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 w-52 focus:outline-none focus:border-blue-400"
+            className="text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 w-52 focus:outline-none focus:border-blue-400"
           />
-          <span className="text-[11px] font-bold text-slate-400">{visible.length}건</span>
-          <button onClick={load} className="ml-auto px-2.5 py-1.5 bg-slate-100 rounded-lg text-[10px] font-black text-slate-500 hover:bg-slate-200">
+          <span className="text-[12.5px] font-bold text-slate-400">{visible.length}건</span>
+          <button onClick={load} className="ml-auto px-2.5 py-1.5 bg-slate-100 rounded-lg text-[12px] font-black text-slate-500 hover:bg-slate-200">
             새로고침
           </button>
         </div>
@@ -353,11 +353,11 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
       ) : (
         <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
           <div className="hidden xl:grid grid-cols-[minmax(0,2.6fr)_92px_minmax(0,1.5fr)_140px_104px] gap-2 px-3 py-2 bg-slate-50 border-b border-slate-100">
-            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest">캠페인 / 브랜드</div>
-            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest">상태</div>
-            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest text-center">진행</div>
-            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest">담당자</div>
-            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest text-right">기간 · 광고비</div>
+            <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest">캠페인 / 브랜드</div>
+            <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest">상태</div>
+            <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest text-center">진행</div>
+            <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest">담당자</div>
+            <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest text-right">기간 · 광고비</div>
           </div>
 
           <div className="divide-y divide-slate-50">
@@ -388,7 +388,7 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
                       </button>
                       <div className="min-w-0">
                         <p className="text-[12px] font-black text-slate-900 truncate" title={c.title}>{c.title}</p>
-                        <p className="text-[10px] font-bold text-slate-400 truncate">
+                        <p className="text-[12px] font-bold text-slate-400 truncate">
                           {c.brand_name ? `${c.brand_name} · ` : ''}@{c.business_username}
                           {` · ${rm.label}`}
                           {c.budget_krw ? ` · 예산 ${formatKRW(c.budget_krw)}` : ''}
@@ -397,9 +397,9 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
                     </div>
 
                     <div className="mt-1 xl:mt-0 flex items-center gap-1 flex-wrap">
-                      <span className={`${status.cls} px-1.5 py-0.5 rounded text-[9px] font-black whitespace-nowrap`}>{status.label}</span>
+                      <span className={`${status.cls} px-1.5 py-0.5 rounded text-[11px] font-black whitespace-nowrap`}>{status.label}</span>
                       {stalled && (
-                        <span className="bg-red-50 text-red-500 px-1.5 py-0.5 rounded text-[9px] font-black whitespace-nowrap" title="승인됐지만 후보 명단이 비어 있습니다.">
+                        <span className="bg-red-50 text-red-500 px-1.5 py-0.5 rounded text-[11px] font-black whitespace-nowrap" title="승인됐지만 후보 명단이 비어 있습니다.">
                           명단 0
                         </span>
                       )}
@@ -408,11 +408,11 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
                     {/* 접힌 줄에는 큰 흐름 네 칸만. 브랜드픽·제안은 펼쳤을 때 나온다. */}
                     <div className="mt-1.5 xl:mt-0 flex items-center justify-between xl:justify-center gap-1 bg-slate-50 xl:bg-transparent rounded-lg px-2 py-1 xl:p-0">
                       <Step label="지원" value={num(c.application_count)} />
-                      <span className="text-slate-200 text-[10px]">›</span>
+                      <span className="text-slate-200 text-[12px]">›</span>
                       <Step label="명단" value={num(c.listed_count)} />
-                      <span className="text-slate-200 text-[10px]">›</span>
+                      <span className="text-slate-200 text-[12px]">›</span>
                       <Step label="수락" value={num(c.accepted_count)} tone="text-green-600" />
-                      <span className="text-slate-200 text-[10px]">›</span>
+                      <span className="text-slate-200 text-[12px]">›</span>
                       <Step label="협업" value={num(c.collab_running)} tone="text-amber-600" />
                     </div>
 
@@ -421,7 +421,7 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
                         value={c.manager_username || ''}
                         disabled={busyId === c.id}
                         onChange={(e) => { if (e.target.value) assign(c.id, e.target.value); }}
-                        className={`w-full text-[10px] font-black rounded-lg px-2 py-1.5 border focus:outline-none ${
+                        className={`w-full text-[12px] font-black rounded-lg px-2 py-1.5 border focus:outline-none ${
                           c.manager_username
                             ? 'bg-white border-slate-200 text-slate-700'
                             : 'bg-amber-50 border-amber-200 text-amber-700'
@@ -444,13 +444,13 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
                     </div>
 
                     <div className="mt-1.5 xl:mt-0 xl:text-right">
-                      <p className="text-[10px] font-bold text-slate-600 whitespace-nowrap">
+                      <p className="text-[12px] font-bold text-slate-600 whitespace-nowrap">
                         {formatDate(c.start_date)}~{formatDate(c.end_date)}
                         {c.status === 'active' && left !== null && left >= 0 && left <= 7 && (
                           <span className="ml-1 text-red-500">D-{left}</span>
                         )}
                       </p>
-                      <p className={`text-[10px] font-black ${brandAmount > 0 ? 'text-slate-700' : 'text-slate-300'}`}>
+                      <p className={`text-[12px] font-black ${brandAmount > 0 ? 'text-slate-700' : 'text-slate-300'}`}>
                         {brandAmount > 0 ? formatKRW(brandAmount) : '단가 미확정'}
                       </p>
                     </div>
@@ -460,44 +460,44 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
                   {isOpen && (
                     <div className="px-3 pb-3 pt-1 grid grid-cols-1 lg:grid-cols-3 gap-2">
                       <div className="rounded-xl border border-slate-100 bg-white p-2.5">
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5">진행 단계 전체</p>
+                        <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1.5">진행 단계 전체</p>
                         <div className="flex items-center justify-between gap-1">
                           <Step label="지원" value={num(c.application_count)} />
-                          <span className="text-slate-200 text-[10px]">›</span>
+                          <span className="text-slate-200 text-[12px]">›</span>
                           <Step label="명단" value={num(c.listed_count)} />
-                          <span className="text-slate-200 text-[10px]">›</span>
+                          <span className="text-slate-200 text-[12px]">›</span>
                           <Step label="브랜드픽" value={num(c.picked_count)} tone="text-blue-600" />
-                          <span className="text-slate-200 text-[10px]">›</span>
+                          <span className="text-slate-200 text-[12px]">›</span>
                           <Step label="제안" value={num(c.sent_count)} tone="text-indigo-600" />
-                          <span className="text-slate-200 text-[10px]">›</span>
+                          <span className="text-slate-200 text-[12px]">›</span>
                           <Step label="수락" value={num(c.accepted_count)} tone="text-green-600" />
-                          <span className="text-slate-200 text-[10px]">›</span>
+                          <span className="text-slate-200 text-[12px]">›</span>
                           <Step label="협업" value={num(c.collab_running)} tone="text-amber-600" />
                         </div>
                         {num(c.collab_count) > 0 && (
-                          <p className="text-[9px] font-bold text-slate-400 mt-1.5">협업 {c.collab_count}건 · 완료 {num(c.collab_done)}</p>
+                          <p className="text-[11px] font-bold text-slate-400 mt-1.5">협업 {c.collab_count}건 · 완료 {num(c.collab_done)}</p>
                         )}
                       </div>
 
                       <div className="rounded-xl border border-slate-100 bg-white p-2.5">
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5">확정 광고비</p>
+                        <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1.5">확정 광고비</p>
                         <p className={`text-[13px] font-black ${brandAmount > 0 ? 'text-slate-900' : 'text-slate-300'}`}>
                           {brandAmount > 0 ? formatKRW(brandAmount) : '단가 미확정'}
                         </p>
-                        <p className="text-[9px] font-bold text-slate-400 mt-0.5">
+                        <p className="text-[11px] font-bold text-slate-400 mt-0.5">
                           수락된 인플루언서 단가 합계 · 브랜드와 인플루언서가 직접 정산
                           {unpriced > 0 ? ` · 단가 미입력 ${unpriced}건` : ''}
                         </p>
                       </div>
 
                       <div className="rounded-xl border border-slate-100 bg-white p-2.5">
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5">캠페인 정보</p>
-                        <p className="text-[10px] font-bold text-slate-600">진행 방식 {rm.label}</p>
-                        <p className="text-[10px] font-bold text-slate-600">카테고리 {c.category || '-'}</p>
-                        <p className="text-[10px] font-bold text-slate-600">
+                        <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1.5">캠페인 정보</p>
+                        <p className="text-[12px] font-bold text-slate-600">진행 방식 {rm.label}</p>
+                        <p className="text-[12px] font-bold text-slate-600">카테고리 {c.category || '-'}</p>
+                        <p className="text-[12px] font-bold text-slate-600">
                           모집 {formatDate(c.start_date)} ~ {formatDate(c.end_date)}
                         </p>
-                        <p className="text-[9px] font-bold text-slate-300 mt-0.5">등록 {formatDate(c.created_at)}</p>
+                        <p className="text-[11px] font-bold text-slate-300 mt-0.5">등록 {formatDate(c.created_at)}</p>
                       </div>
                     </div>
                   )}
@@ -508,7 +508,7 @@ const AdminCampaignBoard: React.FC<Props> = ({ token }) => {
         </div>
       )}
 
-      <p className="text-[10px] font-bold text-slate-400">
+      <p className="text-[12px] font-bold text-slate-400">
         줄 왼쪽 화살표를 누르면 브랜드 픽 · 제안 단계와 광고비 합계를 볼 수 있습니다.
         진행 단계는 지원자 수 → 리스트업 후보 → 브랜드가 진행 요청한 후보 → 담당자가 조건을 보낸 후보 → 수락한 후보 → 진행 중 협업 순입니다.
         광고비는 단가가 입력된 수락 후보만 집계합니다.

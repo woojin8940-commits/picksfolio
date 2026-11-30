@@ -146,7 +146,7 @@ const CampaignGuidelineEditor: React.FC<CampaignGuidelineEditorProps> = ({
                       href={file.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-[11px] font-black text-slate-700 max-w-full transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-[12.5px] font-black text-slate-700 max-w-full transition-colors"
                     >
                       <svg className="w-3 h-3 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                       <span className="truncate">{file.name}</span>
@@ -164,7 +164,7 @@ const CampaignGuidelineEditor: React.FC<CampaignGuidelineEditorProps> = ({
                   href={guidelineUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block text-[11px] text-blue-600 font-black hover:underline mt-2"
+                  className="inline-block text-[12.5px] text-blue-600 font-black hover:underline mt-2"
                 >
                   가이드라인 문서 보기 →
                 </a>
@@ -185,9 +185,9 @@ const CampaignGuidelineEditor: React.FC<CampaignGuidelineEditorProps> = ({
           <div>
             <p className="text-sm font-black text-blue-900">
               콘텐츠 가이드라인 올리기
-              <span className="ml-1.5 px-1.5 py-0.5 rounded-md bg-blue-600 text-white text-[10px] align-middle">필수</span>
+              <span className="ml-1.5 px-1.5 py-0.5 rounded-md bg-blue-600 text-white text-[12px] align-middle">필수</span>
             </p>
-            <p className="text-[11px] text-blue-600 font-medium mt-1 leading-relaxed">
+            <p className="text-[12.5px] text-blue-600 font-medium mt-1 leading-relaxed">
               가이드라인 파일(PDF·이미지)을 올려 주세요. 진행 중인 인플루언서가 진행사항 화면에서 바로 열어 봅니다.
               올리기 전에는 촬영이 시작되지 않습니다.
             </p>
@@ -210,7 +210,7 @@ const CampaignGuidelineEditor: React.FC<CampaignGuidelineEditorProps> = ({
           <div className="bg-white w-full md:max-w-xl rounded-t-3xl md:rounded-3xl max-h-[90vh] modal-maxh-90 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)] md:pb-0">
             <div className="px-6 pt-6 pb-4 border-b border-slate-100">
               <h3 className="text-lg font-black text-slate-900">콘텐츠 가이드라인</h3>
-              <p className="text-[11px] text-slate-400 font-medium mt-1">
+              <p className="text-[12.5px] text-slate-400 font-medium mt-1">
                 가지고 계신 가이드 파일을 그대로 올려 주세요. 파일이 여러 개여도 됩니다.
               </p>
             </div>
@@ -233,7 +233,7 @@ const CampaignGuidelineEditor: React.FC<CampaignGuidelineEditorProps> = ({
                         </a>
                         <button
                           onClick={() => setFiles(prev => prev.filter(f => f.url !== file.url))}
-                          className="text-[11px] font-black text-slate-400 hover:text-red-500 flex-shrink-0 transition-colors"
+                          className="text-[12.5px] font-black text-slate-400 hover:text-red-500 flex-shrink-0 transition-colors"
                         >
                           삭제
                         </button>
@@ -247,9 +247,9 @@ const CampaignGuidelineEditor: React.FC<CampaignGuidelineEditorProps> = ({
                   accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx"
                   onChange={e => { addFiles(e.target.files); e.target.value = ''; }}
                   disabled={uploading}
-                  className="w-full text-[11px] text-slate-500 file:mr-2 file:border-0 file:rounded-lg file:bg-slate-100 file:px-3 file:py-2 file:text-[11px] file:font-black file:text-slate-700 disabled:opacity-50"
+                  className="w-full text-[12.5px] text-slate-500 file:mr-2 file:border-0 file:rounded-lg file:bg-slate-100 file:px-3 file:py-2 file:text-[12.5px] file:font-black file:text-slate-700 disabled:opacity-50"
                 />
-                <p className="text-[11px] text-slate-400 font-medium mt-1">
+                <p className="text-[12.5px] text-slate-400 font-medium mt-1">
                   {uploading ? '업로드 중...' : 'PDF·이미지·문서, 파일당 10MB 이하'}
                 </p>
               </div>
@@ -266,7 +266,7 @@ const CampaignGuidelineEditor: React.FC<CampaignGuidelineEditorProps> = ({
                     '예)\n· 제품명은 영상 시작 5초 안에 언급해 주세요.\n· 사용 전/후를 같은 조명에서 촬영해 주세요.\n· "치료", "완치" 등 의학적 표현은 사용할 수 없습니다.\n· 유료 광고 표기(#광고)를 본문 첫 줄에 넣어 주세요.'
                   }
                 />
-                <p className="text-[11px] text-slate-400 font-medium mt-1 text-right">{note.length}/2,000</p>
+                <p className="text-[12.5px] text-slate-400 font-medium mt-1 text-right">{note.length}/2,000</p>
               </div>
 
               <div>
@@ -278,7 +278,7 @@ const CampaignGuidelineEditor: React.FC<CampaignGuidelineEditorProps> = ({
                   className={INPUT}
                   placeholder="https://"
                 />
-                <p className="text-[11px] text-slate-400 font-medium mt-1">
+                <p className="text-[12.5px] text-slate-400 font-medium mt-1">
                   노션·구글 드라이브처럼 링크로 공유하는 자료가 있으면 넣어 주세요.
                 </p>
               </div>

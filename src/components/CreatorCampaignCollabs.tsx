@@ -555,7 +555,7 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
               ? isEn ? 'Opening…' : '연동 창을 여는 중'
               : isEn ? 'Connect Instagram' : '인스타그램 연동하기'}
           </button>
-          {connectNotice && <p className="text-[11px] font-bold text-rose-600 mt-3">{connectNotice}</p>}
+          {connectNotice && <p className="text-[12.5px] font-bold text-rose-600 mt-3">{connectNotice}</p>}
         </div>
         {toastEl}
       </main>
@@ -635,7 +635,7 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
             type="button"
             disabled={hidingId === selected.id}
             onClick={() => hideCollab(selected.id, selected.campaignTitle)}
-            className="px-3 py-1.5 rounded-lg border border-red-200 text-[11px] font-black text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors"
+            className="px-3 py-1.5 rounded-lg border border-red-200 text-[12.5px] font-black text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors"
           >
             {hidingId === selected.id ? (isEn ? 'Deleting…' : '삭제 중…') : isEn ? 'Delete campaign' : '캠페인 삭제'}
           </button>
@@ -648,19 +648,19 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
             {thumbOf(selected.campaignThumbnail, selected.campaignTitle, 'w-20 h-20 md:w-24 md:h-24 rounded-2xl flex-shrink-0')}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-2 flex-wrap">
-                <span className={`px-2.5 py-1 rounded-full text-[11px] font-black ${badge.cls}`}>{badge.label}</span>
+                <span className={`px-2.5 py-1 rounded-full text-[12.5px] font-black ${badge.cls}`}>{badge.label}</span>
                 {action && (
                   <span
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-black text-white ${
+                    className={`px-2.5 py-1 rounded-full text-[12.5px] font-black text-white ${
                       action.revision ? 'bg-amber-500' : 'bg-blue-600'
                     }`}
                   >
                     {isEn ? 'Your turn' : action.revision ? '수정 요청' : '진행 요청'}
                   </span>
                 )}
-                <span className="text-[11px] text-slate-400 font-bold">{mode.label}</span>
+                <span className="text-[12.5px] text-slate-400 font-bold">{mode.label}</span>
                 {selected.campaignCategory && (
-                  <span className="text-[11px] text-slate-400 font-bold">
+                  <span className="text-[12.5px] text-slate-400 font-bold">
                     · {CATEGORY_LABELS[selected.campaignCategory] || selected.campaignCategory}
                   </span>
                 )}
@@ -674,7 +674,7 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
             {/* 지금 할 일이 있으면 '현재 단계' 자리에 그것을 적는다. 단계 이름만 있는
                 칸은 "그래서 내가 무엇을 해야 하는가"를 말해 주지 않았다. */}
             <div className={`rounded-xl px-4 py-3 ${action ? (action.revision ? 'bg-amber-50' : 'bg-blue-50') : 'bg-slate-50'}`}>
-              <p className={`text-[10px] font-black ${action ? (action.revision ? 'text-amber-600' : 'text-blue-600') : 'text-slate-400'}`}>
+              <p className={`text-[12px] font-black ${action ? (action.revision ? 'text-amber-600' : 'text-blue-600') : 'text-slate-400'}`}>
                 {action ? (isEn ? 'Your next step' : '지금 할 일') : isEn ? 'Current step' : '현재 단계'}
               </p>
               <p className="text-sm font-black text-slate-900 mt-0.5 truncate">
@@ -687,7 +687,7 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
             {/* 업로드 일정 한 칸. 단계마다의 마감은 담당자가 잡는 값이라 여기 적지 않는다 —
                 인플루언서가 이 화면에서 세는 날은 콘텐츠가 올라가야 하는 날 하나다. */}
             <div className="bg-slate-50 rounded-xl px-4 py-3">
-              <p className="text-[10px] font-black text-slate-400">{isEn ? 'Upload by' : '업로드 일정'}</p>
+              <p className="text-[12px] font-black text-slate-400">{isEn ? 'Upload by' : '업로드 일정'}</p>
               <p
                 className={`text-sm font-black mt-0.5 ${
                   selectedUploaded
@@ -704,7 +704,7 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
               {/* 브랜드가 기간으로 등록했으면 그 기간을 그대로 적는다. 남은 날만 있으면
                   "며칠 사이에 올려도 되는 일정"인지 그날 하루인지 구별되지 않는다. */}
               {selectedUpload.deadline && !selectedUploaded && (
-                <p className="text-[10px] font-bold text-slate-400 mt-0.5">
+                <p className="text-[12px] font-bold text-slate-400 mt-0.5">
                   {selectedUpload.to && selectedUpload.to !== selectedUpload.from
                     ? `${monthDay(selectedUpload.from)} ~ ${monthDay(selectedUpload.to)}`
                     : `${monthDay(selectedUpload.deadline)}${isEn ? '' : '까지'}`}
@@ -712,14 +712,14 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
               )}
             </div>
             <div className="bg-slate-50 rounded-xl px-4 py-3 col-span-2 md:col-span-1">
-              <p className="text-[10px] font-black text-slate-400">{isEn ? 'Payout' : '보수'}</p>
+              <p className="text-[12px] font-black text-slate-400">{isEn ? 'Payout' : '보수'}</p>
               {/* 확정된 보수 한 값만 적는다. 세금을 뗀 금액을 함께 적던 때에는
                   같은 칸에 두 금액이 서서, 어느 쪽이 내 보수인지 되묻게 만들었다. */}
               <p className="text-sm font-black text-slate-900 mt-0.5 truncate">
                 {fee > 0 ? formatKoreanWon(fee) : isEn ? 'In negotiation' : '협의 중'}
               </p>
               {terms && (
-                <p className={`text-[10px] font-black mt-0.5 ${terms.lockedAt ? 'text-emerald-600' : 'text-amber-600'}`}>
+                <p className={`text-[12px] font-black mt-0.5 ${terms.lockedAt ? 'text-emerald-600' : 'text-amber-600'}`}>
                   {terms.lockedAt ? (isEn ? 'Confirmed' : '조건 확정') : isEn ? 'Awaiting' : '확정 대기'}
                 </p>
               )}
@@ -788,12 +788,12 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
                   onNotify={notify}
                 />
                 <div className="flex items-center justify-between gap-3 pt-0.5">
-                  <p className="text-[11px] text-slate-400 font-bold">
+                  <p className="text-[12.5px] text-slate-400 font-bold">
                     {isEn ? 'Questions on terms or schedule?' : '조건 · 일정 문의는 담당자에게 보내 주세요.'}
                   </p>
                   <button
                     onClick={openManagerChat}
-                    className="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 text-[11px] font-black hover:border-slate-900 hover:text-slate-900 transition-colors flex-shrink-0"
+                    className="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 text-[12.5px] font-black hover:border-slate-900 hover:text-slate-900 transition-colors flex-shrink-0"
                   >
                     {isEn ? 'Chat with manager' : '담당자와 대화'}
                   </button>
@@ -935,12 +935,12 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
                     <div className="w-full aspect-square bg-slate-50 overflow-hidden relative">
                       {thumbOf(c.campaignThumbnail, c.campaignTitle, 'w-full h-full group-hover:scale-105 transition-transform duration-300')}
                       <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-wrap">
-                        <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black shadow-sm ${badge.cls}`}>
+                        <span className={`px-2 py-0.5 rounded-lg text-[12px] font-black shadow-sm ${badge.cls}`}>
                           {badge.label}
                         </span>
                         {cardAction && (
                           <span
-                            className={`px-2 py-0.5 rounded-lg text-[10px] font-black text-white shadow-sm ${
+                            className={`px-2 py-0.5 rounded-lg text-[12px] font-black text-white shadow-sm ${
                               cardAction.revision ? 'bg-amber-500' : 'bg-blue-600'
                             }`}
                           >
@@ -950,7 +950,7 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
                       </div>
                       {c.status !== 'completed' && c.status !== 'cancelled' && cardUpload.deadline && (
                         <span
-                          className={`absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-lg text-[10px] font-black shadow-sm text-white ${
+                          className={`absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-lg text-[12px] font-black shadow-sm text-white ${
                             uploadedAlready(c) ? 'bg-emerald-500' : overdue ? 'bg-rose-500' : 'bg-slate-900/85'
                           }`}
                         >
@@ -963,7 +963,7 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
                           메뉴의 빨간 배지와 같은 모양으로, 어느 협업을 열어야 하는지
                           목록에서 바로 보이게 한다. */}
                       {(c.unreadEvents || 0) > 0 && (
-                        <span className="absolute bottom-2.5 right-2.5 bg-red-500 text-white text-[11px] font-black min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full shadow-md">
+                        <span className="absolute bottom-2.5 right-2.5 bg-red-500 text-white text-[12.5px] font-black min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full shadow-md">
                           {c.unreadEvents > 99 ? '99+' : c.unreadEvents}
                         </span>
                       )}
@@ -972,12 +972,12 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
                     <div className="p-2.5 md:p-3">
                       <div className="flex items-center gap-1.5 mb-1">
                         {c.companyName && (
-                          <span className="text-[10px] text-slate-400 font-bold truncate">{c.companyName}</span>
+                          <span className="text-[12px] text-slate-400 font-bold truncate">{c.companyName}</span>
                         )}
                         {c.campaignCategory && (
                           <>
                             <span className="text-slate-200">·</span>
-                            <span className="text-[10px] text-slate-400 font-medium truncate">
+                            <span className="text-[12px] text-slate-400 font-medium truncate">
                               {CATEGORY_LABELS[c.campaignCategory] || c.campaignCategory}
                             </span>
                           </>
@@ -987,7 +987,7 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
                         {c.campaignTitle}
                       </h3>
                       <p
-                        className={`text-[10px] font-bold truncate mb-1.5 ${
+                        className={`text-[12px] font-bold truncate mb-1.5 ${
                           cardAction ? (cardAction.revision ? 'text-amber-600' : 'text-blue-600') : 'text-slate-500'
                         }`}
                       >
@@ -1016,7 +1016,7 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
               <h3 className="text-sm font-black text-slate-900 mb-1">
                 {isEn ? 'Selected · getting ready' : '선정 · 진행 준비'}
               </h3>
-              <p className="text-[11px] text-slate-400 font-medium mb-3">
+              <p className="text-[12.5px] text-slate-400 font-medium mb-3">
                 {isEn
                   ? 'Once the manager confirms the terms, the campaign moves up and its steps open.'
                   : '담당자가 조건을 확정하면 위 목록으로 옮겨지고 진행 단계가 열립니다.'}
@@ -1028,19 +1028,19 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
                     <div key={a.id} className="bg-white rounded-xl border border-slate-100 overflow-hidden opacity-90">
                       <div className="w-full aspect-square bg-slate-50 overflow-hidden relative">
                         {thumbOf(a.thumbnail_url, a.campaign_title, 'w-full h-full')}
-                        <span className={`absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg text-[10px] font-black shadow-sm ${status.cls}`}>
+                        <span className={`absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg text-[12px] font-black shadow-sm ${status.cls}`}>
                           {status.label}
                         </span>
                       </div>
                       <div className="p-2.5 md:p-3">
                         <div className="flex items-center gap-1.5 mb-1">
                           {a.brand_name && (
-                            <span className="text-[10px] text-slate-400 font-bold truncate">{a.brand_name}</span>
+                            <span className="text-[12px] text-slate-400 font-bold truncate">{a.brand_name}</span>
                           )}
                           {a.category && (
                             <>
                               <span className="text-slate-200">·</span>
-                              <span className="text-[10px] text-slate-400 font-medium truncate">
+                              <span className="text-[12px] text-slate-400 font-medium truncate">
                                 {CATEGORY_LABELS[a.category] || a.category}
                               </span>
                             </>
@@ -1049,7 +1049,7 @@ const CreatorCampaignCollabs: React.FC<CreatorCampaignCollabsProps> = ({ userNam
                         <h3 className="font-black text-xs md:text-sm text-slate-900 line-clamp-1 mb-1">
                           {a.campaign_title}
                         </h3>
-                        <p className="text-[10px] text-slate-400 font-medium line-clamp-2">{status.note}</p>
+                        <p className="text-[12px] text-slate-400 font-medium line-clamp-2">{status.note}</p>
                       </div>
                     </div>
                   );

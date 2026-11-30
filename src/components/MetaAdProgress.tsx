@@ -41,7 +41,7 @@ const Row: React.FC<{ state: 'idle' | 'running' | 'done' | 'error'; label: strin
     </span>
     <div className="min-w-0">
       <p className={`text-[12px] font-black ${state === 'idle' ? 'text-slate-400' : 'text-slate-800'}`}>{label}</p>
-      {detail && <p className="text-[10px] text-slate-500 font-bold break-all mt-0.5">{detail}</p>}
+      {detail && <p className="text-[12px] text-slate-500 font-bold break-all mt-0.5">{detail}</p>}
     </div>
   </li>
 );
@@ -53,7 +53,7 @@ const MetaAdProgress: React.FC<MetaAdProgressProps> = ({ upload, record, running
 
   return (
     <div className="rounded-2xl border border-slate-100 bg-white px-4 py-3">
-      <p className="text-[11px] font-black text-slate-500">Meta Marketing API 진행 상황</p>
+      <p className="text-[12.5px] font-black text-slate-500">Meta Marketing API 진행 상황</p>
       <ol className="mt-1">
         {upload && <Row {...upload} />}
         {STEP_LABELS.map((s, i) => {
@@ -72,12 +72,12 @@ const MetaAdProgress: React.FC<MetaAdProgressProps> = ({ upload, record, running
         })}
       </ol>
       {error && (uploading ? upload?.state === 'error' : false) && (
-        <p className="text-[10px] text-rose-600 font-bold mt-1 break-words">{error}</p>
+        <p className="text-[12px] text-rose-600 font-bold mt-1 break-words">{error}</p>
       )}
       {record?.warnings?.length ? (
         <div className="mt-2 space-y-1">
           {[...new Set(record.warnings)].map((w) => (
-            <p key={w} className="text-[10px] text-amber-700 font-bold leading-relaxed">
+            <p key={w} className="text-[12px] text-amber-700 font-bold leading-relaxed">
               {w}
             </p>
           ))}
@@ -88,7 +88,7 @@ const MetaAdProgress: React.FC<MetaAdProgressProps> = ({ upload, record, running
           href={adsManagerUrl(record)}
           target="_blank"
           rel="noreferrer"
-          className="mt-2 inline-flex items-center gap-1 text-[11px] font-black text-blue-600 hover:underline"
+          className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-black text-blue-600 hover:underline"
         >
           Meta 광고 관리자에서 보기
           <ExternalLink className="w-3 h-3" />

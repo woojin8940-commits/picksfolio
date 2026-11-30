@@ -362,7 +362,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       <span className="text-base">{icon}</span>
       <span className="flex-1">{label}</span>
       {badge != null && badge > 0 && (
-        <span className="bg-red-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full">{badge > 99 ? '99+' : badge}</span>
+        <span className="bg-red-500 text-white text-[12px] font-bold min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full">{badge > 99 ? '99+' : badge}</span>
       )}
     </button>
   );
@@ -377,10 +377,10 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       <span className="text-base mb-0.5 relative">
         {icon}
         {badge != null && badge > 0 && (
-          <span className="absolute -top-1.5 -right-2.5 bg-red-500 text-white text-[8px] font-bold min-w-[14px] h-[14px] flex items-center justify-center px-0.5 rounded-full">{badge > 99 ? '99+' : badge}</span>
+          <span className="absolute -top-1.5 -right-2.5 bg-red-500 text-white text-[10px] font-bold min-w-[14px] h-[14px] flex items-center justify-center px-0.5 rounded-full">{badge > 99 ? '99+' : badge}</span>
         )}
       </span>
-      <span className="text-[8px] font-black tracking-tighter whitespace-nowrap">{label}</span>
+      <span className="text-[10px] font-black tracking-tighter whitespace-nowrap">{label}</span>
     </button>
   );
 
@@ -494,26 +494,26 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
           {/* 기간 선택도 일반 계정 대시보드와 같은 자리 · 같은 모양이다. 아래 숫자
               세 칸이 모두 이 기간의 값이다. */}
           <div className="flex items-center gap-2 bg-white px-3 py-1.5 md:px-4 md:py-2 rounded-xl border border-slate-100 shadow-sm">
-            <span className="hidden md:inline text-[10px] font-black text-slate-400 uppercase tracking-widest">기간</span>
+            <span className="hidden md:inline text-[12px] font-black text-slate-400 uppercase tracking-widest">기간</span>
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="bg-transparent border-none font-bold text-[10px] md:text-sm focus:outline-none text-slate-700 w-[100px] md:w-auto"
+              className="bg-transparent border-none font-bold text-[12px] md:text-sm focus:outline-none text-slate-700 w-[100px] md:w-auto"
             />
             <span className="text-slate-300 font-bold text-xs">~</span>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="bg-transparent border-none font-bold text-[10px] md:text-sm focus:outline-none text-slate-700 w-[100px] md:w-auto"
+              className="bg-transparent border-none font-bold text-[12px] md:text-sm focus:outline-none text-slate-700 w-[100px] md:w-auto"
             />
           </div>
           <button
             onClick={() => {
               openExternalUrl(`/${businessUsername}`);
             }}
-            className="bg-slate-900 text-white px-4 py-2 rounded-xl font-black text-[10px] md:text-sm hover:bg-slate-800 transition-all shadow-xl flex items-center gap-2 border border-white/10"
+            className="bg-slate-900 text-white px-4 py-2 rounded-xl font-black text-[12px] md:text-sm hover:bg-slate-800 transition-all shadow-xl flex items-center gap-2 border border-white/10"
           >
             <span className="hidden md:inline">내 페이지 실시간 보기</span>
             <span className="md:hidden">내 링크</span>
@@ -526,21 +526,21 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
           {/* Stats Row — 일반 계정 대시보드와 같은 세 칸(방문자 · 참여율 · 클릭 TOP 3). */}
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5 mb-6 md:mb-8">
             <div className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm">
-              <p className="text-slate-400 text-[9px] md:text-xs font-black uppercase tracking-widest mb-2 md:mb-3">방문자 수</p>
+              <p className="text-slate-400 text-[11px] md:text-xs font-black uppercase tracking-widest mb-2 md:mb-3">방문자 수</p>
               <div className="flex items-end gap-2">
                 <span className="text-xl md:text-3xl font-black text-slate-900">{stats.visitors.toLocaleString()}</span>
-                {isRealtimeRange && <span className="text-[10px] md:text-sm font-black text-blue-600 mb-0.5">실시간</span>}
+                {isRealtimeRange && <span className="text-[12px] md:text-sm font-black text-blue-600 mb-0.5">실시간</span>}
               </div>
             </div>
             <div className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm">
-              <p className="text-slate-400 text-[9px] md:text-xs font-black uppercase tracking-widest mb-2 md:mb-3">참여율</p>
+              <p className="text-slate-400 text-[11px] md:text-xs font-black uppercase tracking-widest mb-2 md:mb-3">참여율</p>
               <div className="flex items-end gap-2">
                 <span className="text-xl md:text-3xl font-black text-slate-900">{stats.engagementRate}%</span>
-                {isRealtimeRange && <span className="text-[10px] md:text-sm font-black text-blue-600 mb-0.5">실시간</span>}
+                {isRealtimeRange && <span className="text-[12px] md:text-sm font-black text-blue-600 mb-0.5">실시간</span>}
               </div>
             </div>
             <div className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm col-span-2 lg:col-span-1">
-              <p className="text-slate-400 text-[9px] md:text-xs font-black uppercase tracking-widest mb-3">클릭 TOP 3</p>
+              <p className="text-slate-400 text-[11px] md:text-xs font-black uppercase tracking-widest mb-3">클릭 TOP 3</p>
               {displayTopItems.length === 0 ? (
                 <p className="text-xs text-slate-300 font-bold">데이터 수집 중</p>
               ) : (
@@ -549,7 +549,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
                     <div key={item.rank} className="flex items-center gap-2.5">
                       <span className={`text-xs font-black w-4 ${item.rank === 1 ? 'text-blue-600' : 'text-slate-300'}`}>{item.rank}</span>
                       <p className="text-xs font-bold text-slate-900 truncate flex-1">{item.name}</p>
-                      <span className="text-[10px] font-bold text-slate-400">{item.clicks}</span>
+                      <span className="text-[12px] font-bold text-slate-400">{item.clicks}</span>
                     </div>
                   ))}
                 </div>
@@ -577,16 +577,16 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
             <div className="bg-gradient-to-br from-indigo-600 to-blue-700 rounded-[1rem] md:rounded-[2.5rem] p-4 md:p-10 text-white flex flex-col justify-between min-h-[210px] md:min-h-[360px] shadow-xl">
               <div>
                 <h3 className="text-sm md:text-2xl font-black mb-1">AI 트렌드 요약</h3>
-                <p className="opacity-80 font-bold text-[9px] md:text-base whitespace-nowrap">지금 "{topTrend}" 룩이 다시 부상하고 있어요.</p>
+                <p className="opacity-80 font-bold text-[11px] md:text-base whitespace-nowrap">지금 "{topTrend}" 룩이 다시 부상하고 있어요.</p>
               </div>
-              <button onClick={() => setCurrentSubView('trend')} className="bg-white text-blue-700 px-4 py-1.5 rounded-lg font-black text-[9px] md:text-sm w-fit mt-2">분석 리포트 보기</button>
+              <button onClick={() => setCurrentSubView('trend')} className="bg-white text-blue-700 px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">분석 리포트 보기</button>
             </div>
             <div className="bg-slate-900 rounded-[1rem] md:rounded-[2.5rem] p-4 md:p-10 text-white flex flex-col justify-between min-h-[210px] md:min-h-[360px] shadow-xl">
               <div>
                 <h3 className="text-sm md:text-2xl font-black mb-1">제안함</h3>
-                <p className="opacity-80 font-bold text-[9px] md:text-base whitespace-nowrap">수락한 인플루언서의 카카오톡 연락처를 확인하세요.</p>
+                <p className="opacity-80 font-bold text-[11px] md:text-base whitespace-nowrap">수락한 인플루언서의 카카오톡 연락처를 확인하세요.</p>
               </div>
-              <button onClick={() => setCurrentSubView('inbox')} className="bg-blue-600 text-white px-4 py-1.5 rounded-lg font-black text-[9px] md:text-sm w-fit mt-2">제안함 열기</button>
+              <button onClick={() => setCurrentSubView('inbox')} className="bg-blue-600 text-white px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">제안함 열기</button>
             </div>
           </div>
 
@@ -598,29 +598,29 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
                 <h3 className="text-sm md:text-2xl font-black mb-1 flex items-center gap-2">
                   📢 캠페인
                   {collabUnread > 0 && (
-                    <span className="bg-red-500 text-white text-[10px] font-black min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full">{collabUnread > 99 ? '99+' : collabUnread}</span>
+                    <span className="bg-red-500 text-white text-[12px] font-black min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full">{collabUnread > 99 ? '99+' : collabUnread}</span>
                   )}
                 </h3>
-                <p className="opacity-80 font-bold text-[9px] md:text-base">광고비 지급 캠페인을 등록하고, 담당자가 추천한 인플루언서를 선정해 기획안 · 초안 영상 · 업로드까지 진행하세요.</p>
+                <p className="opacity-80 font-bold text-[11px] md:text-base">광고비 지급 캠페인을 등록하고, 담당자가 추천한 인플루언서를 선정해 기획안 · 초안 영상 · 업로드까지 진행하세요.</p>
               </div>
-              <button onClick={() => setCurrentSubView('campaign-collab')} className="bg-white text-violet-700 px-4 py-1.5 rounded-lg font-black text-[9px] md:text-sm w-fit mt-2">캠페인 관리</button>
+              <button onClick={() => setCurrentSubView('campaign-collab')} className="bg-white text-violet-700 px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">캠페인 관리</button>
             </div>
             )}
             {showAffiliateStore && (
             <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-[1rem] md:rounded-[2.5rem] p-4 md:p-10 text-white flex flex-col justify-between min-h-[210px] md:min-h-[300px] shadow-xl">
               <div>
                 <h3 className="text-sm md:text-2xl font-black mb-1 flex items-center gap-2">🏬 어필리에이트</h3>
-                <p className="opacity-80 font-bold text-[9px] md:text-base">상품을 등록하고 인플루언서의 판매 신청 · 진행 · 판매 현황을 관리하세요.</p>
+                <p className="opacity-80 font-bold text-[11px] md:text-base">상품을 등록하고 인플루언서의 판매 신청 · 진행 · 판매 현황을 관리하세요.</p>
               </div>
-              <button onClick={() => setCurrentSubView('affiliate-store')} className="bg-white text-blue-700 px-4 py-1.5 rounded-lg font-black text-[9px] md:text-sm w-fit mt-2">어필리에이트 관리</button>
+              <button onClick={() => setCurrentSubView('affiliate-store')} className="bg-white text-blue-700 px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">어필리에이트 관리</button>
             </div>
             )}
             <div className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-[1rem] md:rounded-[2.5rem] p-4 md:p-10 text-white flex flex-col justify-between min-h-[210px] md:min-h-[300px] shadow-xl">
               <div>
                 <h3 className="text-sm md:text-2xl font-black mb-1">📨 비즈니스 제안 현황</h3>
-                <p className="opacity-80 font-bold text-[9px] md:text-base">인플루언서에게 보낸 제안 현황을 확인하세요.</p>
+                <p className="opacity-80 font-bold text-[11px] md:text-base">인플루언서에게 보낸 제안 현황을 확인하세요.</p>
               </div>
-              <button onClick={() => setCurrentSubView('inbox')} className="bg-white text-emerald-700 px-4 py-1.5 rounded-lg font-black text-[9px] md:text-sm w-fit mt-2">현황 보기</button>
+              <button onClick={() => setCurrentSubView('inbox')} className="bg-white text-emerald-700 px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">현황 보기</button>
             </div>
           </div>
 

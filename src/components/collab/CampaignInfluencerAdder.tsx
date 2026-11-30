@@ -270,7 +270,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
         </div>
         {totalFee > 0 && (
           <div className="text-right shrink-0">
-            <p className="text-[10px] font-black text-slate-400">단가 합계</p>
+            <p className="text-[12px] font-black text-slate-400">단가 합계</p>
             <p className="text-sm font-black text-slate-900">{formatKoreanWon(totalFee)}</p>
           </div>
         )}
@@ -319,7 +319,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                 ×
               </button>
             </div>
-            {entry.error && <p className="text-[11px] font-bold text-red-600 mt-1 pl-1">{entry.error}</p>}
+            {entry.error && <p className="text-[12.5px] font-bold text-red-600 mt-1 pl-1">{entry.error}</p>}
           </div>
         ))}
         <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
@@ -391,11 +391,11 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                   {hasStats ? (
                     <div className="mt-4 grid grid-cols-2 gap-2">
                       <div className="rounded-xl bg-slate-50 px-3 py-2.5">
-                        <p className="text-[11px] font-bold text-slate-400">팔로워</p>
+                        <p className="text-[12.5px] font-bold text-slate-400">팔로워</p>
                         <p className="text-lg font-black text-slate-900 leading-tight mt-0.5">{formatCountKo(row.followers as number)}</p>
                       </div>
                       <div className="rounded-xl bg-slate-50 px-3 py-2.5">
-                        <p className="text-[11px] font-bold text-slate-400">팔로잉</p>
+                        <p className="text-[12.5px] font-bold text-slate-400">팔로잉</p>
                         <p className="text-lg font-black text-slate-900 leading-tight mt-0.5">
                           {typeof row.follows === 'number' ? formatCountKo(row.follows) : '-'}
                         </p>
@@ -459,7 +459,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                           <button
                             type="button"
                             onClick={() => void copyLink(row, st)}
-                            className="px-2 py-1 rounded-md bg-slate-900 text-white text-[11px] font-black"
+                            className="px-2 py-1 rounded-md bg-slate-900 text-white text-[12.5px] font-black"
                           >
                             복사
                           </button>
@@ -468,13 +468,13 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                             onClick={() => void rotateLink(row, st)}
                             disabled={rotating === `${row.collabId}:${st.key}`}
                             title="예전 링크를 막고 새 링크를 만들어요"
-                            className="px-1.5 py-1 rounded-md text-[11px] font-black text-slate-400 hover:text-slate-700 disabled:opacity-50"
+                            className="px-1.5 py-1 rounded-md text-[12.5px] font-black text-slate-400 hover:text-slate-700 disabled:opacity-50"
                           >
                             새로 만들기
                           </button>
                         </div>
                       ))}
-                      <p className="text-[11px] text-slate-400 font-medium leading-relaxed">
+                      <p className="text-[12.5px] text-slate-400 font-medium leading-relaxed">
                         링크를 받은 사람은 가입 없이 이름만 적고 입력 · 피드백 · 승인을 할 수 있어요. 잘못 보냈다면 새로 만들기를 눌러 예전 링크를 막아 주세요.
                       </p>
                     </div>

@@ -541,7 +541,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
         </button>
       </div>
       {cancelPending && (
-        <p className="text-[11px] font-bold text-amber-700 leading-relaxed">
+        <p className="text-[12.5px] font-bold text-amber-700 leading-relaxed">
           {endsAtLabel
             ? language === 'en'
               ? `Available until ${endsAtLabel}. No further payments will be charged.`
@@ -618,7 +618,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
             <div className="sm:flex sm:items-center sm:justify-between gap-4">
               <div>
                 <p
-                  className={`text-[11px] font-black uppercase tracking-widest ${
+                  className={`text-[12.5px] font-black uppercase tracking-widest ${
                     cancelPending ? 'text-amber-600' : promoActive ? 'text-emerald-600' : 'text-blue-500'
                   }`}
                 >
@@ -794,7 +794,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
               {endsAtLabel ? (
                 <>
                   <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-                    <p className="text-[11px] font-black text-amber-600 uppercase tracking-widest mb-1">
+                    <p className="text-[12.5px] font-black text-amber-600 uppercase tracking-widest mb-1">
                       {language === 'en' ? 'Available until' : '이용 가능 기간'}
                     </p>
                     <p className="text-2xl font-black text-amber-700">{endsAtLabel}</p>
@@ -918,7 +918,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
               )}
 
               <div>
-                <p className="text-[11px] font-black text-slate-500 uppercase tracking-widest mb-2">결제 수단</p>
+                <p className="text-[12.5px] font-black text-slate-500 uppercase tracking-widest mb-2">결제 수단</p>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -999,7 +999,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
                       placeholder="카드 비밀번호 앞 2자리"
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:border-blue-400"
                     />
-                    <p className="text-[11px] text-slate-400 font-medium leading-relaxed">
+                    <p className="text-[12.5px] text-slate-400 font-medium leading-relaxed">
                       {promo
                         ? <>입력한 카드는 <strong className="text-slate-600">무료 기간이 끝난 뒤 자동결제</strong>에 사용됩니다(오늘은 결제되지 않습니다).</>
                         : <>입력한 카드로 <strong className="text-slate-600">매월 같은 날 자동으로 결제</strong>됩니다(첫 달은 지금 결제).</>}
@@ -1009,7 +1009,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
                   </div>
                 )}
                 {payMethod === 'KAKAOPAY' && (
-                  <p className="text-[11px] text-slate-400 font-medium mt-2 leading-relaxed">
+                  <p className="text-[12.5px] text-slate-400 font-medium mt-2 leading-relaxed">
                     카카오톡 앱에서 카카오페이로 간편하게 결제됩니다.
                     {promo
                       ? ' 등록한 카카오페이는 무료 기간이 끝난 뒤 자동결제에 사용됩니다(오늘은 결제되지 않습니다).'
@@ -1029,7 +1029,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
                   <p>✓ 가입일 기준 매월 자동결제되며, 해지하면 결제한 기간이 끝나는 날 종료됩니다.</p>
                 )}
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
+              <p className="text-[12.5px] text-slate-400 leading-relaxed">
                 구독을 시작하면 인스타그램 디엠 자동화(댓글 → 자동 DM · 키워드별 응답 · 발송 이력)가 즉시 활성화됩니다.
               </p>
             </div>

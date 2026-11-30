@@ -21,7 +21,7 @@ interface MetaPageEngagementProps {
 
 const Stat: React.FC<{ icon: React.ReactNode; label: string; value: number }> = ({ icon, label, value }) => (
   <div className="rounded-2xl bg-slate-50 px-3 py-2.5">
-    <p className="text-[10px] text-slate-400 font-black flex items-center gap-1">
+    <p className="text-[12px] text-slate-400 font-black flex items-center gap-1">
       {icon}
       {label}
     </p>
@@ -71,7 +71,7 @@ const MetaPageEngagementPanel: React.FC<MetaPageEngagementProps> = ({ username, 
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-black text-slate-900">{title || '페이지 게시물 참여'}</p>
-          <p className="text-[11px] text-slate-400 font-bold mt-0.5">
+          <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">
             Meta 그래프 API에서 실시간으로 읽은 최근 게시물 반응입니다
             {data?.fetchedAt ? ` · ${new Date(data.fetchedAt).toLocaleString()} 조회` : ''}
           </p>
@@ -102,12 +102,12 @@ const MetaPageEngagementPanel: React.FC<MetaPageEngagementProps> = ({ username, 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
             {['반응(좋아요 등)', '댓글', '공유', '팔로워'].map((label) => (
               <div key={label} className="rounded-2xl bg-slate-50 px-3 py-2.5">
-                <p className="text-[10px] text-slate-400 font-black">{label}</p>
+                <p className="text-[12px] text-slate-400 font-black">{label}</p>
                 <p className="text-[15px] font-black text-slate-300 mt-0.5">—</p>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-slate-400 font-bold py-3">
+          <p className="text-[12.5px] text-slate-400 font-bold py-3">
             페이지를 선택하면 반응·댓글·공유·팔로워와 최근 게시물이 표시됩니다.
           </p>
         </div>
@@ -116,12 +116,12 @@ const MetaPageEngagementPanel: React.FC<MetaPageEngagementProps> = ({ username, 
       {page && (
         <div className="mt-3">
           {loading && !data ? (
-            <div className="flex items-center gap-2 text-[11px] font-bold text-slate-400 py-4">
+            <div className="flex items-center gap-2 text-[12.5px] font-bold text-slate-400 py-4">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
               {page.name} 게시물 반응을 불러오는 중
             </div>
           ) : error ? (
-            <p className="text-[11px] text-rose-600 font-bold py-2 break-words">{error}</p>
+            <p className="text-[12.5px] text-rose-600 font-bold py-2 break-words">{error}</p>
           ) : data ? (
             <>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -130,10 +130,10 @@ const MetaPageEngagementPanel: React.FC<MetaPageEngagementProps> = ({ username, 
                 <Stat icon={<Share2 className="w-3 h-3" />} label="공유" value={data.totals.shares} />
                 <Stat icon={<ThumbsUp className="w-3 h-3" />} label="팔로워" value={data.page.followers} />
               </div>
-              <p className="text-[10px] text-slate-400 font-bold mt-2">최근 게시물 {data.totals.posts}개 합계</p>
+              <p className="text-[12px] text-slate-400 font-bold mt-2">최근 게시물 {data.totals.posts}개 합계</p>
 
               {data.posts.length === 0 ? (
-                <p className="text-[11px] text-slate-400 font-bold py-3">이 페이지에 게시물이 없습니다.</p>
+                <p className="text-[12.5px] text-slate-400 font-bold py-3">이 페이지에 게시물이 없습니다.</p>
               ) : (
                 <div className="mt-2 divide-y divide-slate-100">
                   {data.posts.map((post) => (
@@ -147,7 +147,7 @@ const MetaPageEngagementPanel: React.FC<MetaPageEngagementProps> = ({ username, 
                         <p className="text-[12px] font-bold text-slate-700 truncate">
                           {post.message || '(텍스트 없는 게시물)'}
                         </p>
-                        <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+                        <p className="text-[12px] text-slate-400 font-bold mt-0.5">
                           {post.createdTime ? new Date(post.createdTime).toLocaleDateString() : ''} · 반응{' '}
                           {post.reactions.toLocaleString()} · 댓글 {post.comments.toLocaleString()} · 공유{' '}
                           {post.shares.toLocaleString()}

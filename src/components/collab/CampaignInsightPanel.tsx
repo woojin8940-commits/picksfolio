@@ -198,13 +198,13 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
     emptyNote: string,
   ) => (
     <div key={label} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-      <p className="text-[10px] font-black text-slate-400">{label}</p>
+      <p className="text-[12px] font-black text-slate-400">{label}</p>
       {value === null ? (
         <>
           <p className="text-lg font-black text-slate-300 mt-1.5">
-            —<span className="text-[11px] font-bold ml-0.5">{unit}</span>
+            —<span className="text-[12.5px] font-bold ml-0.5">{unit}</span>
           </p>
-          <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 text-[10px] font-black">
+          <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 text-[12px] font-black">
             {emptyNote}
           </span>
         </>
@@ -212,14 +212,14 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
         <>
           <p className="text-lg font-black text-slate-900 mt-1.5" title={formatNumberWithCommas(value)}>
             {formatCountKo(value)}
-            <span className="text-[11px] font-bold text-slate-400 ml-0.5">{unit}</span>
+            <span className="text-[12.5px] font-bold text-slate-400 ml-0.5">{unit}</span>
           </p>
-          <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[10px] font-black">
+          <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[12px] font-black">
             게시물 {measured}건 집계
           </span>
         </>
       )}
-      <p className="text-[10px] text-slate-400 font-medium mt-2 leading-tight">{hint}</p>
+      <p className="text-[12px] text-slate-400 font-medium mt-2 leading-tight">{hint}</p>
     </div>
   );
 
@@ -258,14 +258,14 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
             {measured > 0 ? '게시물 성과' : '업로드 이후에 성과가 집계됩니다'}
           </p>
           <p
-            className={`text-[11px] font-medium mt-1 leading-relaxed ${
+            className={`text-[12.5px] font-medium mt-1 leading-relaxed ${
               allMeasured ? 'text-slate-500' : 'text-blue-600'
             }`}
           >
             {headline}
           </p>
           {totals?.collectedAt && (
-            <p className="text-[10px] font-bold text-slate-400 mt-1.5">
+            <p className="text-[12px] font-bold text-slate-400 mt-1.5">
               마지막 수집 {relTime(totals.collectedAt)}
             </p>
           )}
@@ -274,7 +274,7 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
           <button
             onClick={refresh}
             disabled={refreshing || loading}
-            className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-[11px] font-black text-slate-600 hover:border-slate-300 disabled:opacity-50 flex-shrink-0"
+            className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-[12.5px] font-black text-slate-600 hover:border-slate-300 disabled:opacity-50 flex-shrink-0"
           >
             {refreshing ? '수집 중…' : '지금 수집'}
           </button>
@@ -282,7 +282,7 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
       </div>
 
       {error && (
-        <p className="text-[11px] font-bold text-red-500 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
+        <p className="text-[12.5px] font-bold text-red-500 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
           {error}
         </p>
       )}
@@ -311,29 +311,29 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
         )}
         {isCreator ? (
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-            <p className="text-[10px] font-black text-slate-400">반응율</p>
+            <p className="text-[12px] font-black text-slate-400">반응율</p>
             <p className={`text-lg font-black mt-1.5 ${engagementRate === null ? 'text-slate-300' : 'text-slate-900'}`}>
               {engagementRate === null ? '—' : engagementRate}
-              <span className="text-[11px] font-bold text-slate-400 ml-0.5">%</span>
+              <span className="text-[12.5px] font-bold text-slate-400 ml-0.5">%</span>
             </p>
-            <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 text-[10px] font-black">
+            <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 text-[12px] font-black">
               {engagementRate === null ? '조회수 필요' : '조회수 대비 반응'}
             </span>
-            <p className="text-[10px] text-slate-400 font-medium mt-2 leading-tight">
+            <p className="text-[12px] text-slate-400 font-medium mt-2 leading-tight">
               (좋아요 + 댓글) ÷ 조회수
             </p>
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-            <p className="text-[10px] font-black text-slate-400">
+            <p className="text-[12px] font-black text-slate-400">
               {costKind ? COST_LABEL[costKind].label : '단가'}
             </p>
             <p className={`text-lg font-black mt-1.5 ${costValue === null ? 'text-slate-300' : 'text-slate-900'}`}>
               {costValue === null ? '—' : formatNumberWithCommas(costValue)}
-              <span className="text-[11px] font-bold text-slate-400 ml-0.5">원</span>
+              <span className="text-[12.5px] font-bold text-slate-400 ml-0.5">원</span>
             </p>
             <span
-              className={`inline-block mt-2 px-2 py-0.5 rounded-full text-[10px] font-black ${
+              className={`inline-block mt-2 px-2 py-0.5 rounded-full text-[12px] font-black ${
                 costKind === 'cpv'
                   ? 'bg-blue-50 text-blue-600'
                   : costKind
@@ -343,7 +343,7 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
             >
               {costKind === 'cpv' ? '조회수 기준' : costKind ? '대체 지표' : emptyNote}
             </span>
-            <p className="text-[10px] text-slate-400 font-medium mt-2 leading-tight">
+            <p className="text-[12px] text-slate-400 font-medium mt-2 leading-tight">
               {costKind
                 ? COST_LABEL[costKind].hint
                 : '지급액과 성과가 모두 들어오면 계산됩니다'}
@@ -356,7 +356,7 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
         <div className="flex items-center justify-between">
           <p className="text-xs font-black text-slate-900">일자별 조회수 추이</p>
-          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 text-[10px] font-black">
+          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 text-[12px] font-black">
             {(data?.series?.length || 0) >= 2 ? `최근 ${data!.series.length}일` : '집계 중'}
           </span>
         </div>
@@ -423,7 +423,7 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
               ))}
             </div>
             <div className="absolute inset-0 flex items-center justify-center px-6">
-              <p className="text-[11px] text-slate-300 font-black text-center leading-relaxed">
+              <p className="text-[12.5px] text-slate-300 font-black text-center leading-relaxed">
                 하루 한 번 저장한 값으로 그립니다. 이틀치가 모이면 추이가 나타납니다.
               </p>
             </div>
@@ -436,7 +436,7 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs font-black text-slate-900">게시물별 성과</p>
-            <span className="text-[10px] font-bold text-slate-400">{posts.length}건</span>
+            <span className="text-[12px] font-bold text-slate-400">{posts.length}건</span>
           </div>
           <div className="space-y-2">
             {posts.map((p) => {
@@ -453,10 +453,10 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <p className="text-[11px] font-black text-slate-900 truncate">@{p.creatorUsername}</p>
+                      <p className="text-[12.5px] font-black text-slate-900 truncate">@{p.creatorUsername}</p>
                       {(dead || p.source === 'channel_cache') && (
                         <span
-                          className={`px-1.5 py-0.5 rounded-md text-[9px] font-black flex-shrink-0 ${
+                          className={`px-1.5 py-0.5 rounded-md text-[11px] font-black flex-shrink-0 ${
                             dead ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-500'
                           }`}
                         >
@@ -464,7 +464,7 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-[10px] font-medium text-slate-400 truncate mt-0.5">
+                    <p className="text-[12px] font-medium text-slate-400 truncate mt-0.5">
                       {dead ? p.note : p.postedAt ? `${String(p.postedAt).slice(0, 10)} 업로드` : '업로드일 미확인'}
                     </p>
                   </div>
@@ -476,12 +476,12 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
                     ].map((m) => (
                       <div key={m.label} className="w-12">
                         <p
-                          className={`text-[11px] font-black ${m.value === null ? 'text-slate-300' : 'text-slate-900'}`}
+                          className={`text-[12.5px] font-black ${m.value === null ? 'text-slate-300' : 'text-slate-900'}`}
                           title={m.value === null ? '' : formatNumberWithCommas(m.value)}
                         >
                           {m.value === null ? '—' : formatCountKo(m.value)}
                         </p>
-                        <p className="text-[9px] font-bold text-slate-400">{m.label}</p>
+                        <p className="text-[11px] font-bold text-slate-400">{m.label}</p>
                       </div>
                     ))}
                     {p.permalink && (
@@ -489,7 +489,7 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
                         href={instagramPostUrl(p.permalink)}
                         target="_blank"
                         rel="noreferrer"
-                        className="px-2 py-1.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-black hover:bg-slate-200"
+                        className="px-2 py-1.5 rounded-lg bg-slate-100 text-slate-500 text-[12px] font-black hover:bg-slate-200"
                       >
                         보기
                       </a>
@@ -502,7 +502,7 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
         </div>
       )}
 
-      <p className="text-[11px] text-slate-400 font-medium leading-relaxed">
+      <p className="text-[12.5px] text-slate-400 font-medium leading-relaxed">
         성과는 {isCreator ? '내' : '인플루언서'} 인스타그램 계정 연동으로 받아옵니다. 직접 적어 낸 수치는
         정산 근거로 쓰지 않기 때문에, 연동 전에는 위 칸이 비어 있습니다.
         {totals && totals.unlinkedCount > 0 &&

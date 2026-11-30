@@ -44,13 +44,13 @@ function CodeBlock({ code, label }: { code: string; label: string }) {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-black text-slate-500">{label}</span>
-        <button type="button" onClick={copy} className="inline-flex items-center gap-1 text-[10px] font-black text-blue-600">
+        <span className="text-[12px] font-black text-slate-500">{label}</span>
+        <button type="button" onClick={copy} className="inline-flex items-center gap-1 text-[12px] font-black text-blue-600">
           {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
           {copied ? '복사됨' : '코드 복사'}
         </button>
       </div>
-      <pre className="mt-1 max-h-40 overflow-auto rounded-xl bg-slate-900 text-slate-100 text-[10px] leading-relaxed p-3 whitespace-pre-wrap break-all">
+      <pre className="mt-1 max-h-40 overflow-auto rounded-xl bg-slate-900 text-slate-100 text-[12px] leading-relaxed p-3 whitespace-pre-wrap break-all">
         {code}
       </pre>
     </div>
@@ -164,18 +164,18 @@ export default function MetaPixelField({
         <button
           type="button"
           onClick={() => setReload((n) => n + 1)}
-          className="inline-flex items-center gap-1 text-[10px] font-black text-slate-400 hover:text-slate-600"
+          className="inline-flex items-center gap-1 text-[12px] font-black text-slate-400 hover:text-slate-600"
         >
           <RotateCcw className="w-3 h-3" /> 새로고침
         </button>
       </div>
 
       {loading ? (
-        <p className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+        <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-slate-400">
           <Loader2 className="w-3.5 h-3.5 animate-spin" /> 픽셀을 불러오는 중…
         </p>
       ) : loadError ? (
-        <p className="text-[10px] font-bold text-rose-500">{loadError}</p>
+        <p className="text-[12px] font-bold text-rose-500">{loadError}</p>
       ) : pixels.length > 0 ? (
         <div className="relative">
           <select id={inputId} value={pixelId} onChange={(e) => onChange(e.target.value)} className={selectCls}>
@@ -189,7 +189,7 @@ export default function MetaPixelField({
           <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
       ) : (
-        <p className="text-[10px] font-bold text-slate-500 leading-relaxed">
+        <p className="text-[12px] font-bold text-slate-500 leading-relaxed">
           {mode === 'optimize'
             ? '이 광고 계정에는 아직 픽셀이 없습니다. 만들어서 웹사이트에 설치하면 구매 · 방문을 재고 전환에 맞춰 집행할 수 있어요. 만들지 않아도 광고는 링크 클릭 최적화로 집행됩니다.'
             : '이 광고 계정에는 아직 픽셀이 없습니다. 만들어서 웹사이트에 설치하면 광고를 보고 들어온 사람의 구매 · 장바구니 · 가입을 광고 현황에서 볼 수 있어요.'}
@@ -197,14 +197,14 @@ export default function MetaPixelField({
       )}
 
       {mode === 'track' && pixels.length > 0 && (
-        <p className="text-[10px] font-bold text-slate-400 leading-relaxed">
+        <p className="text-[12px] font-bold text-slate-400 leading-relaxed">
           최적화는 고른 성과 목표로 하고, 이 픽셀은 측정에만 씁니다. 광고를 보고 사이트에 들어온 사람의 구매 ·
           장바구니가 광고 현황의 이 광고 성과로 잡힙니다.
         </p>
       )}
 
       {selected && (
-        <p className={`text-[10px] font-bold ${fired ? 'text-emerald-600' : 'text-amber-600'}`}>
+        <p className={`text-[12px] font-bold ${fired ? 'text-emerald-600' : 'text-amber-600'}`}>
           {fired
             ? `이벤트 수신 중 · 마지막 이벤트 ${fired}`
             : '아직 이벤트가 들어오지 않았어요. 아래 설치 코드를 웹사이트에 넣어 주세요.'}
@@ -217,13 +217,13 @@ export default function MetaPixelField({
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-1 text-[11px] font-black text-blue-600"
+              className="inline-flex items-center gap-1 text-[12.5px] font-black text-blue-600"
             >
               <Plus className="w-3.5 h-3.5" /> 새 데이터 세트 만들기
             </button>
           )}
           {selected && (
-            <button type="button" onClick={() => setShowCode((v) => !v)} className="text-[11px] font-black text-slate-600">
+            <button type="button" onClick={() => setShowCode((v) => !v)} className="text-[12.5px] font-black text-slate-600">
               {showCode ? '설치 코드 닫기' : '설치 코드 보기'}
             </button>
           )}
@@ -240,13 +240,13 @@ export default function MetaPixelField({
             aria-label="새 데이터 세트 이름"
             className={inputCls}
           />
-          {createError && <p className="text-[10px] font-bold text-rose-500">{createError}</p>}
+          {createError && <p className="text-[12px] font-bold text-rose-500">{createError}</p>}
           <div className="flex gap-2">
             <button
               type="button"
               onClick={create}
               disabled={creating}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-blue-600 text-white text-[11px] font-black disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-blue-600 text-white text-[12.5px] font-black disabled:opacity-50"
             >
               {creating && <Loader2 className="w-3.5 h-3.5 animate-spin" />} 만들기
             </button>
@@ -256,7 +256,7 @@ export default function MetaPixelField({
                 setCreateOpen(false);
                 setCreateError('');
               }}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-[11px] font-black text-slate-500"
+              className="px-3 py-2 rounded-xl border border-slate-200 text-[12.5px] font-black text-slate-500"
             >
               취소
             </button>
@@ -266,16 +266,16 @@ export default function MetaPixelField({
 
       {selected && showCode && (
         <div className="rounded-xl bg-slate-50 p-3 space-y-3">
-          <p className="text-[10px] font-bold text-slate-500 leading-relaxed">
+          <p className="text-[12px] font-bold text-slate-500 leading-relaxed">
             1. 아래 기본 코드를 웹사이트 모든 페이지의 &lt;head&gt; 안에 붙여 넣습니다. 카페24 · 아임웹 · 스마트스토어처럼
             쇼핑몰 빌더를 쓰면 관리자 화면의 '메타 픽셀 ID' 칸에 <b>{selected.id}</b> 만 넣어도 됩니다.
           </p>
           <CodeBlock code={pixelBaseCode(selected.id)} label="기본 코드" />
-          <p className="text-[10px] font-bold text-slate-500 leading-relaxed">
+          <p className="text-[12px] font-bold text-slate-500 leading-relaxed">
             2. 구매 완료 페이지에는 구매 이벤트를 더 넣습니다. 결제금액 자리에 실제 금액을 넣어 주세요.
           </p>
           <CodeBlock code={purchaseCode} label="구매 이벤트" />
-          <p className="text-[10px] font-bold text-slate-500 leading-relaxed">
+          <p className="text-[12px] font-bold text-slate-500 leading-relaxed">
             3. 설치 후 사이트를 한 번 열고 '새로고침'을 누르면 이벤트 수신 여부가 바뀝니다.
           </p>
         </div>

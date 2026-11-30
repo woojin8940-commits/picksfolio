@@ -133,14 +133,14 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
         }`}
       >
         {isCurrent && (
-          <span className="absolute -top-3 left-5 bg-blue-600 text-white text-[11px] font-black px-2.5 py-1 rounded-full">이용 중</span>
+          <span className="absolute -top-3 left-5 bg-blue-600 text-white text-[12.5px] font-black px-2.5 py-1 rounded-full">이용 중</span>
         )}
         <p className="text-lg font-black text-slate-900">{TIER_NAME[tier]}</p>
         <div className="flex items-end gap-1 mt-2">
           <span className="text-3xl font-black text-slate-900">{price.toLocaleString()}</span>
           <span className="text-slate-500 text-sm mb-1">원 / 월</span>
         </div>
-        <p className="text-[11px] text-slate-400 font-bold">부가세 포함</p>
+        <p className="text-[12.5px] text-slate-400 font-bold">부가세 포함</p>
         <ul className="mt-4 space-y-2 text-sm text-slate-600 flex-1">
           <li className="flex justify-between"><span>캠페인</span><strong className="text-slate-900">제한 없음</strong></li>
           <li className="flex justify-between"><span>월 선정 인플루언서</span><strong className="text-slate-900">{`${limits.selected}명`}</strong></li>
@@ -203,14 +203,14 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
         <div className="rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
             <p className="text-base font-black text-slate-900">{`이번 달 사용량 · ${TIER_NAME[current]}`}</p>
-            <p className="text-[11px] font-bold text-slate-400">
+            <p className="text-[12.5px] font-bold text-slate-400">
               {plan?.granted ? `${formatDate(quota.cycle.start)} ~ ${formatDate(quota.cycle.end)}` : `${formatDate(quota.cycle.start)} ~ ${formatDate(quota.cycle.end)} · 다음 결제 ${won(plan?.nextMonthlyKrw || 0)}`}
             </p>
           </div>
           <div className="grid gap-5">
             <Meter label="선정 인플루언서" used={quota.used.selected} total={quota.limits.selected + quota.addons.selected} unit="명" />
           </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-3 leading-relaxed">
+          <p className="text-[12.5px] text-slate-400 font-medium mt-3 leading-relaxed">
             캠페인은 제한 없이 등록할 수 있고, 선정 인플루언서는 진행이 확정될 때 1명씩 차감돼요. 남은 인원은 다음 달로 넘어가지 않아요. 더 필요하면 등급을 올려 주세요.
           </p>
           {quota.pastDue && (

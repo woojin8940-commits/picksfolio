@@ -355,7 +355,7 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
           ref={triggerRef}
           type="button"
           onClick={toggle}
-          className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white text-[11px] font-black text-slate-600 hover:border-blue-400 hover:text-blue-600 transition-colors shrink-0"
+          className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white text-[12.5px] font-black text-slate-600 hover:border-blue-400 hover:text-blue-600 transition-colors shrink-0"
           aria-label={ariaLabel}
         >
           <span

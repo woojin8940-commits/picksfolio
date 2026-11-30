@@ -330,7 +330,7 @@ export const ManualDmModal: React.FC<ManualDmModalProps> = ({
               <h3 className="font-black text-base md:text-lg">
                 {t('dm.manualModalTitleBatch', '댓글 단 사람 모두에게 보내기', 'Send to All Commenters')}
               </h3>
-              <p className="text-[11px] text-slate-300 font-medium">
+              <p className="text-[12.5px] text-slate-300 font-medium">
                 @{igUsername || userName} {t('dm.accountLabel', '계정으로 발송', 'Account')}
               </p>
             </div>
@@ -367,7 +367,7 @@ export const ManualDmModal: React.FC<ManualDmModalProps> = ({
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <span className="inline-block px-2 py-0.5 rounded-md bg-pink-100 text-pink-700 text-[10px] font-black mb-0.5">
+                <span className="inline-block px-2 py-0.5 rounded-md bg-pink-100 text-pink-700 text-[12px] font-black mb-0.5">
                   발송 대상 게시물
                 </span>
                 <p className="text-xs font-bold text-slate-800 truncate">
@@ -377,14 +377,14 @@ export const ManualDmModal: React.FC<ManualDmModalProps> = ({
             </div>
           ) : effectiveMediaIds && effectiveMediaIds.length > 1 ? (
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-2.5 text-xs font-bold text-slate-700">
-              <span className="px-2 py-0.5 rounded-md bg-pink-100 text-pink-700 text-[10px] font-black">
+              <span className="px-2 py-0.5 rounded-md bg-pink-100 text-pink-700 text-[12px] font-black">
                 발송 대상
               </span>
               <span>선택된 게시물 {effectiveMediaIds.length}개 댓글 작성자</span>
             </div>
           ) : (
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-2.5 text-xs font-bold text-slate-700">
-              <span className="px-2 py-0.5 rounded-md bg-pink-100 text-pink-700 text-[10px] font-black">
+              <span className="px-2 py-0.5 rounded-md bg-pink-100 text-pink-700 text-[12px] font-black">
                 발송 대상
               </span>
               <span>모든 최근 게시물 댓글 작성자</span>
@@ -420,7 +420,7 @@ export const ManualDmModal: React.FC<ManualDmModalProps> = ({
                   <GalleryHorizontalEnd size={13} className="text-pink-500" />
                   발송할 캐러셀 카드 {sendableCards.length}장
                 </label>
-                <span className="flex items-center gap-1 text-[10px] font-bold text-slate-400">
+                <span className="flex items-center gap-1 text-[12px] font-bold text-slate-400">
                   <Pencil size={10} /> 카드 수정은 자동화 편집에서
                 </span>
               </div>
@@ -441,11 +441,11 @@ export const ManualDmModal: React.FC<ManualDmModalProps> = ({
                           : <ImageIcon size={18} className="text-slate-300" />}
                       </div>
                       <div className="p-2">
-                        <p data-user-content className="text-[11px] font-black text-slate-800 truncate">
+                        <p data-user-content className="text-[12.5px] font-black text-slate-800 truncate">
                           {c.title || '제목 없음'}
                         </p>
                         {c.buttonLabel && (
-                          <p data-user-content className="text-[10px] font-bold text-pink-600 truncate mt-0.5">{c.buttonLabel}</p>
+                          <p data-user-content className="text-[12px] font-bold text-pink-600 truncate mt-0.5">{c.buttonLabel}</p>
                         )}
                       </div>
                     </div>
@@ -463,7 +463,7 @@ export const ManualDmModal: React.FC<ManualDmModalProps> = ({
             답장 1통이 전부라서, 문구를 따로 받아도 확실히 도착하지 않는다.
           */}
           {messageType === 'carousel' ? (
-            <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
+            <p className="text-[12.5px] text-slate-500 font-medium leading-relaxed">
               캐러셀은 카드 한 통으로 발송됩니다. 전하고 싶은 문구는 자동화 편집에서 카드의
               제목·설명에 적어 주세요.
             </p>
@@ -499,7 +499,7 @@ export const ManualDmModal: React.FC<ManualDmModalProps> = ({
                 <Plus size={13} /> {t('dm.addReply', '답글 추가', 'Add Reply')}
               </button>
             </div>
-            <p className="text-[11px] text-slate-500 font-medium mb-2">
+            <p className="text-[12.5px] text-slate-500 font-medium mb-2">
               {t(
                 'dm.commentReplyHint',
                 '입력해 두면 DM과 함께 각 댓글에 공개 답글이 달려요. 여러 개면 무작위로 하나가 달립니다.',

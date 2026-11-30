@@ -111,7 +111,7 @@ const CollabSharedWorkspace: React.FC<Props> = ({ collabId, role, detail, onRefr
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
       <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70">
         <p className="text-sm font-black text-slate-900">{isEn ? 'Shared campaign files' : '협업 자료함'}</p>
-        <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+        <p className="text-[12px] text-slate-400 font-medium mt-0.5">
           {role === 'brand'
             ? '가이드를 올리고, 인플루언서가 공유한 기획안과 영상 초안을 확인해 주세요.'
             : role === 'manager'
@@ -155,21 +155,21 @@ const CollabSharedWorkspace: React.FC<Props> = ({ collabId, role, detail, onRefr
               type="file"
               accept="image/*,video/*,application/pdf"
               onChange={event => setFile(event.target.files?.[0] || null)}
-              className="text-[11px] text-slate-500 file:mr-2 file:border-0 file:rounded-md file:bg-slate-100 file:px-2.5 file:py-1.5 file:text-[10px] file:font-black"
+              className="text-[12.5px] text-slate-500 file:mr-2 file:border-0 file:rounded-md file:bg-slate-100 file:px-2.5 file:py-1.5 file:text-[12px] file:font-black"
             />
           </div>
           <button
             onClick={upload}
             disabled={busy || !file}
-            className="px-4 py-2 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 disabled:opacity-40"
+            className="px-4 py-2 rounded-lg bg-slate-900 text-white text-[12.5px] font-black hover:bg-slate-700 disabled:opacity-40"
           >
             {busy ? '처리 중...' : '공유하기'}
           </button>
         </div>
-        <p className="text-[10px] text-slate-400">이미지·영상·PDF, 파일당 10MB 이하</p>
+        <p className="text-[12px] text-slate-400">이미지·영상·PDF, 파일당 10MB 이하</p>
 
         {assets.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center text-[11px] text-slate-400 font-bold">
+          <div className="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center text-[12.5px] text-slate-400 font-bold">
             아직 공유된 자료가 없습니다.
           </div>
         ) : (
@@ -184,21 +184,21 @@ const CollabSharedWorkspace: React.FC<Props> = ({ collabId, role, detail, onRefr
                 <div key={asset.id} className="rounded-lg border border-slate-100 p-3 flex flex-col md:flex-row md:items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[10px] font-black text-blue-600">{KIND_LABEL[asset.kind] || KIND_LABEL.other}</span>
-                      <span className={`px-1.5 py-0.5 rounded text-[9px] font-black ${status.cls}`}>{status.label}</span>
-                      <span className="text-[9px] text-slate-300 font-bold">
+                      <span className="text-[12px] font-black text-blue-600">{KIND_LABEL[asset.kind] || KIND_LABEL.other}</span>
+                      <span className={`px-1.5 py-0.5 rounded text-[11px] font-black ${status.cls}`}>{status.label}</span>
+                      <span className="text-[11px] text-slate-300 font-bold">
                         {asset.uploadedByRole === 'brand' ? '브랜드 공유' : asset.uploadedByRole === 'influencer' ? '인플루언서 공유' : '담당자 공유'}
                       </span>
                     </div>
                     <a href={asset.fileUrl} target="_blank" rel="noopener noreferrer" className="block text-xs text-slate-800 font-black hover:text-blue-600 truncate mt-1">
                       {asset.title || asset.fileName || '파일 열기'}
                     </a>
-                    {asset.reviewNote && <p className="text-[10px] text-indigo-600 font-medium mt-1">수정 요청: {asset.reviewNote}</p>}
+                    {asset.reviewNote && <p className="text-[12px] text-indigo-600 font-medium mt-1">수정 요청: {asset.reviewNote}</p>}
                   </div>
                   {canReview && asset.status !== 'confirmed' && (
                     <div className="flex gap-1.5 shrink-0">
-                      <button onClick={() => review(asset.id, 'confirmed')} disabled={busy} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[10px] font-black disabled:opacity-40">확인 완료</button>
-                      <button onClick={() => review(asset.id, 'revision')} disabled={busy} className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-600 text-[10px] font-black disabled:opacity-40">수정 요청</button>
+                      <button onClick={() => review(asset.id, 'confirmed')} disabled={busy} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[12px] font-black disabled:opacity-40">확인 완료</button>
+                      <button onClick={() => review(asset.id, 'revision')} disabled={busy} className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-600 text-[12px] font-black disabled:opacity-40">수정 요청</button>
                     </div>
                   )}
                 </div>
@@ -208,7 +208,7 @@ const CollabSharedWorkspace: React.FC<Props> = ({ collabId, role, detail, onRefr
         )}
 
         <div className="pt-3 border-t border-slate-100">
-          <p className="text-[10px] text-slate-400 font-black mb-1.5">광고코드</p>
+          <p className="text-[12px] text-slate-400 font-black mb-1.5">광고코드</p>
           {role === 'influencer' ? (
             <div className="flex gap-2">
               <input
@@ -217,15 +217,15 @@ const CollabSharedWorkspace: React.FC<Props> = ({ collabId, role, detail, onRefr
                 placeholder="브랜드가 사용할 광고코드를 입력해 주세요."
                 className="min-w-0 flex-1 text-xs border border-slate-200 rounded-lg px-3 py-2"
               />
-              <button onClick={saveAdCode} disabled={busy} className="px-4 py-2 rounded-lg bg-blue-600 text-white text-[11px] font-black disabled:opacity-40">공유</button>
+              <button onClick={saveAdCode} disabled={busy} className="px-4 py-2 rounded-lg bg-blue-600 text-white text-[12.5px] font-black disabled:opacity-40">공유</button>
             </div>
           ) : detail?.collab?.adCode ? (
             <div className="rounded-lg bg-slate-50 px-3 py-2 flex items-center justify-between gap-3">
               <code className="text-xs text-slate-700 font-bold break-all">{detail.collab.adCode}</code>
-              <button onClick={() => void copyText(detail.collab.adCode)} className="text-[10px] text-blue-600 font-black shrink-0">복사</button>
+              <button onClick={() => void copyText(detail.collab.adCode)} className="text-[12px] text-blue-600 font-black shrink-0">복사</button>
             </div>
           ) : (
-            <p className="text-[11px] text-slate-400 font-medium">인플루언서가 광고코드를 공유하면 이곳에 표시됩니다.</p>
+            <p className="text-[12.5px] text-slate-400 font-medium">인플루언서가 광고코드를 공유하면 이곳에 표시됩니다.</p>
           )}
         </div>
       </div>

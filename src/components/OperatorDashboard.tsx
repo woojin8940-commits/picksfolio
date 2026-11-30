@@ -319,13 +319,13 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
-        return <span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-black rounded-lg">대기중</span>;
+        return <span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-[12px] font-black rounded-lg">대기중</span>;
       case 'accepted':
-        return <span className="px-2 py-0.5 bg-green-100 text-green-700 text-[10px] font-black rounded-lg">수락됨</span>;
+        return <span className="px-2 py-0.5 bg-green-100 text-green-700 text-[12px] font-black rounded-lg">수락됨</span>;
       case 'rejected':
-        return <span className="px-2 py-0.5 bg-red-100 text-red-700 text-[10px] font-black rounded-lg">거절됨</span>;
+        return <span className="px-2 py-0.5 bg-red-100 text-red-700 text-[12px] font-black rounded-lg">거절됨</span>;
       case 'completed':
-        return <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-black rounded-lg">완료</span>;
+        return <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[12px] font-black rounded-lg">완료</span>;
       default:
         return null;
     }
@@ -334,10 +334,10 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
   const getDaysLeft = (endDate: string) => {
     if (!endDate) return null;
     const diff = Math.ceil((new Date(endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-    if (diff < 0) return <span className="text-red-500 font-black text-[10px]">마감됨</span>;
-    if (diff === 0) return <span className="text-red-500 font-black text-[10px]">D-Day</span>;
-    if (diff <= 3) return <span className="text-orange-500 font-black text-[10px]">D-{diff}</span>;
-    return <span className="text-slate-400 font-bold text-[10px]">D-{diff}</span>;
+    if (diff < 0) return <span className="text-red-500 font-black text-[12px]">마감됨</span>;
+    if (diff === 0) return <span className="text-red-500 font-black text-[12px]">D-Day</span>;
+    if (diff <= 3) return <span className="text-orange-500 font-black text-[12px]">D-{diff}</span>;
+    return <span className="text-slate-400 font-bold text-[12px]">D-{diff}</span>;
   };
 
   const formatTimeAgo = (dateStr: string) => {
@@ -448,7 +448,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
             </div>
             <div>
               <h1 className="text-lg font-black text-slate-900">PICKS Control Tower</h1>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Business Command Center</p>
+              <p className="text-[12px] font-bold text-slate-400 uppercase tracking-widest">Business Command Center</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -462,7 +462,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                 </svg>
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[12px] font-black rounded-full flex items-center justify-center">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -474,7 +474,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                   <div className="p-4 border-b border-slate-100 flex items-center justify-between">
                     <h4 className="font-black text-slate-900 text-sm">알림</h4>
                     {unreadCount > 0 && (
-                      <button onClick={handleMarkAllRead} className="text-[10px] font-bold text-blue-600 hover:underline">
+                      <button onClick={handleMarkAllRead} className="text-[12px] font-bold text-blue-600 hover:underline">
                         모두 읽음
                       </button>
                     )}
@@ -494,15 +494,15 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                                 <span className="font-black text-slate-900">@{notif.influencer_username}</span>
                                 {notif.type === 'proposal_accepted' ? '님이 제안을 수락했습니다' : '님이 제안을 거절했습니다'}
                               </p>
-                              <p className="text-[10px] font-bold text-slate-400 truncate mt-0.5">
+                              <p className="text-[12px] font-bold text-slate-400 truncate mt-0.5">
                                 {notif.company_name} - {notif.proposal_title}
                               </p>
                               {notif.type === 'proposal_rejected' && notif.rejection_reason && (
-                                <p className="text-[10px] font-bold text-red-500 mt-1 bg-red-50 px-2 py-1 rounded-lg">
+                                <p className="text-[12px] font-bold text-red-500 mt-1 bg-red-50 px-2 py-1 rounded-lg">
                                   사유: {notif.rejection_reason}
                                 </p>
                               )}
-                              <p className="text-[9px] text-slate-300 font-bold mt-1">{formatTimeAgo(notif.created_at)}</p>
+                              <p className="text-[11px] text-slate-300 font-bold mt-1">{formatTimeAgo(notif.created_at)}</p>
                             </div>
                           </div>
                         </div>
@@ -535,7 +535,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
             <React.Fragment key={group.group}>
               {gi > 0 && <div className="hidden md:block w-px h-8 bg-slate-200" />}
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest mr-0.5">{group.group}</span>
+                <span className="text-[11px] font-black text-slate-300 uppercase tracking-widest mr-0.5">{group.group}</span>
                 {group.tabs.map(tab => (
                   <button
                     key={tab.key}
@@ -548,7 +548,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                   >
                     {tab.label}
                     {!!tab.badge && tab.badge > 0 && (
-                      <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-black ${
+                      <span className={`px-1.5 py-0.5 rounded-md text-[11px] font-black ${
                         activeTab === tab.key ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-600'
                       }`}>
                         {tab.badge}
@@ -596,14 +596,14 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
               <div className="flex items-end justify-between gap-2 flex-wrap">
                 <div>
                   <h3 className="text-sm font-black text-slate-900">1:1 다이렉트 제안</h3>
-                  <p className="text-[10px] font-bold text-slate-400 mt-0.5">
+                  <p className="text-[12px] font-bold text-slate-400 mt-0.5">
                     광고주가 특정 인플루언서에게 직접 보낸 제안입니다.
                   </p>
                 </div>
                 {hiddenTestCount > 0 && (
                   <button
                     onClick={() => setShowTestData(v => !v)}
-                    className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black transition-all ${
+                    className={`px-2.5 py-1.5 rounded-lg text-[12px] font-black transition-all ${
                       showTestData ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                     }`}
                     title="testuser, 더미 제안 등 운영과 무관한 데이터를 숨기거나 표시합니다."
@@ -625,14 +625,14 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                     <button
                       key={f.key}
                       onClick={() => setStatusFilter(f.key)}
-                      className={`px-3 py-1.5 rounded-lg font-black text-[11px] transition-all flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-lg font-black text-[12.5px] transition-all flex items-center gap-1.5 ${
                         statusFilter === f.key
                           ? 'bg-slate-900 text-white'
                           : 'bg-white text-slate-400 border border-slate-200 hover:border-slate-300'
                       }`}
                     >
                       {f.label}
-                      <span className={`px-1.5 py-0.5 rounded text-[9px] ${
+                      <span className={`px-1.5 py-0.5 rounded text-[11px] ${
                         statusFilter === f.key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
                       }`}>
                         {f.count}
@@ -644,11 +644,11 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
 
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
                 <div className="hidden md:grid grid-cols-12 gap-2 px-4 py-2.5 border-b border-slate-100 bg-slate-50/50">
-                  <div className="col-span-2 text-[9px] font-black text-slate-400 uppercase tracking-widest">광고주</div>
-                  <div className="col-span-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">제안 내용</div>
-                  <div className="col-span-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">대상 인플루언서</div>
-                  <div className="col-span-2 text-[9px] font-black text-slate-400 uppercase tracking-widest">금액 / 기간</div>
-                  <div className="col-span-2 text-[9px] font-black text-slate-400 uppercase tracking-widest">상태</div>
+                  <div className="col-span-2 text-[11px] font-black text-slate-400 uppercase tracking-widest">광고주</div>
+                  <div className="col-span-3 text-[11px] font-black text-slate-400 uppercase tracking-widest">제안 내용</div>
+                  <div className="col-span-3 text-[11px] font-black text-slate-400 uppercase tracking-widest">대상 인플루언서</div>
+                  <div className="col-span-2 text-[11px] font-black text-slate-400 uppercase tracking-widest">금액 / 기간</div>
+                  <div className="col-span-2 text-[11px] font-black text-slate-400 uppercase tracking-widest">상태</div>
                 </div>
 
                 <div className="divide-y divide-slate-50">
@@ -666,23 +666,23 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                         >
                           <div className="col-span-2 min-w-0">
                             <p className="font-black text-slate-900 text-[12px] truncate">{proposal.company_name}</p>
-                            <p className="text-[10px] font-bold text-slate-400 truncate">{proposal.contact_person}</p>
+                            <p className="text-[12px] font-bold text-slate-400 truncate">{proposal.contact_person}</p>
                           </div>
                           <div className="col-span-3 min-w-0">
                             <p className="font-bold text-slate-700 text-[12px] truncate">{proposal.title}</p>
-                            <p className="text-[10px] font-bold text-slate-300 truncate">
+                            <p className="text-[12px] font-bold text-slate-300 truncate">
                               {proposal.category} · {proposal.content?.slice(0, 40)}{(proposal.content?.length || 0) > 40 ? '...' : ''}
                             </p>
                           </div>
                           <div className="col-span-3 min-w-0">
-                            <p className="font-black text-blue-600 text-[11px] truncate">@{proposal._username}</p>
-                            <p className="text-[10px] font-bold text-slate-400 truncate">
+                            <p className="font-black text-blue-600 text-[12.5px] truncate">@{proposal._username}</p>
+                            <p className="text-[12px] font-bold text-slate-400 truncate">
                               {proposal.contact_email}{proposal.contact_phone ? ` · ${formatPhone(proposal.contact_phone)}` : ''}
                             </p>
                           </div>
                           <div className="col-span-2">
                             <p className="font-black text-blue-600 text-[12px]">{formatFee(proposal.fee)}</p>
-                            <p className="text-[9px] font-bold text-slate-300">
+                            <p className="text-[11px] font-bold text-slate-300">
                               {formatDate(proposal.start_date)} ~ {formatDate(proposal.end_date)}
                             </p>
                           </div>
@@ -701,11 +701,11 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 mb-0.5">
                                 {getStatusBadge(proposal.status)}
-                                <span className="text-[10px] font-bold text-slate-300">@{proposal._username}</span>
+                                <span className="text-[12px] font-bold text-slate-300">@{proposal._username}</span>
                                 {getDaysLeft(proposal.end_date)}
                               </div>
                               <p className="font-bold text-slate-900 text-sm truncate">{proposal.title}</p>
-                              <p className="text-[10px] font-bold text-slate-400">{proposal.company_name} · {proposal.contact_person}</p>
+                              <p className="text-[12px] font-bold text-slate-400">{proposal.company_name} · {proposal.contact_person}</p>
                             </div>
                             <div className="text-right shrink-0">
                               <p className="font-black text-blue-600 text-sm">{formatFee(proposal.fee)}</p>
@@ -728,8 +728,8 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                                 { k: '접수일', v: formatDate(proposal.created_at) },
                               ].map(item => (
                                 <div key={item.k} className="bg-slate-50 rounded-lg p-2.5">
-                                  <p className="text-[9px] font-black text-slate-400">{item.k}</p>
-                                  <p className="text-[11px] font-bold text-slate-900 truncate">{item.v}</p>
+                                  <p className="text-[11px] font-black text-slate-400">{item.k}</p>
+                                  <p className="text-[12.5px] font-bold text-slate-900 truncate">{item.v}</p>
                                 </div>
                               ))}
                             </div>
@@ -738,7 +738,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                             )}
                             {proposal.reference_links && proposal.reference_links.length > 0 && (
                               <div>
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">레퍼런스 링크</p>
+                                <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest mb-1.5">레퍼런스 링크</p>
                                 <div className="space-y-1">
                                   {proposal.reference_links.map((link, idx) => (
                                     <a
@@ -756,7 +756,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                             )}
                             {proposal.attachments && proposal.attachments.length > 0 && (
                               <div>
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">첨부 파일</p>
+                                <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest mb-1.5">첨부 파일</p>
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                                   {proposal.attachments.map((url, idx) => {
                                     const ext = url.split('.').pop()?.toLowerCase() || '';
@@ -778,7 +778,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                                             <span className="text-lg">
                                               {ext === 'pdf' ? '📄' : ['doc', 'docx'].includes(ext) ? '📝' : ['xls', 'xlsx'].includes(ext) ? '📊' : ['ppt', 'pptx'].includes(ext) ? '📑' : ext === 'zip' ? '📦' : '📎'}
                                             </span>
-                                            <span className="text-[10px] font-black text-slate-500">{fileLabel[ext] || ext.toUpperCase()}</span>
+                                            <span className="text-[12px] font-black text-slate-500">{fileLabel[ext] || ext.toUpperCase()}</span>
                                           </div>
                                         )}
                                       </a>
@@ -789,7 +789,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                             )}
                             {proposal.status === 'rejected' && proposal.rejection_reason && (
                               <div className="bg-red-50 border border-red-100 rounded-xl p-3">
-                                <p className="text-[10px] font-black text-red-400 uppercase tracking-widest mb-1">거절 사유</p>
+                                <p className="text-[12px] font-black text-red-400 uppercase tracking-widest mb-1">거절 사유</p>
                                 <p className="text-[13px] text-red-700 font-medium">{proposal.rejection_reason}</p>
                               </div>
                             )}
@@ -1024,7 +1024,7 @@ const TabIntro: React.FC<{ title: string; body: string; tone?: 'blue' | 'amber' 
   return (
     <div className={`${palette} border rounded-2xl px-4 py-3`}>
       <p className="text-xs font-black text-slate-800">{title}</p>
-      <p className="text-[11px] font-bold text-slate-500 leading-relaxed mt-0.5">{body}</p>
+      <p className="text-[12.5px] font-bold text-slate-500 leading-relaxed mt-0.5">{body}</p>
     </div>
   );
 };

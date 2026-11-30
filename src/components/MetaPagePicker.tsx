@@ -32,7 +32,7 @@ const MetaPagePicker: React.FC<MetaPagePickerProps> = ({
 }) => {
   if (loading && pages.length === 0) {
     return (
-      <div className="mt-1.5 flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-[11px] font-bold text-slate-400">
+      <div className="mt-1.5 flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-[12.5px] font-bold text-slate-400">
         <Loader2 className="w-3.5 h-3.5 animate-spin" />
         Meta에서 페이지 목록을 불러오는 중
       </div>
@@ -42,16 +42,16 @@ const MetaPagePicker: React.FC<MetaPagePickerProps> = ({
   if (error && pages.length === 0) {
     return (
       <div className="mt-1.5 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3">
-        <p className="text-[11px] font-black text-rose-700 flex items-center gap-1.5">
+        <p className="text-[12.5px] font-black text-rose-700 flex items-center gap-1.5">
           <AlertTriangle className="w-3.5 h-3.5" />
           페이지 목록을 불러오지 못했습니다
         </p>
-        <p className="text-[10px] text-rose-600 font-medium mt-1 leading-relaxed break-words">{error}</p>
+        <p className="text-[12px] text-rose-600 font-medium mt-1 leading-relaxed break-words">{error}</p>
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
-            className="mt-2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 text-[10px] font-black text-rose-600"
+            className="mt-2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 text-[12px] font-black text-rose-600"
           >
             <RefreshCw className="w-3 h-3" />
             다시 불러오기
@@ -64,8 +64,8 @@ const MetaPagePicker: React.FC<MetaPagePickerProps> = ({
   if (pages.length === 0) {
     return (
       <div className="mt-1.5 rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3">
-        <p className="text-[11px] font-black text-amber-800">연동한 Meta 계정에 관리 중인 페이지가 없습니다</p>
-        <p className="text-[10px] text-amber-700 font-medium mt-1 leading-relaxed">
+        <p className="text-[12.5px] font-black text-amber-800">연동한 Meta 계정에 관리 중인 페이지가 없습니다</p>
+        <p className="text-[12px] text-amber-700 font-medium mt-1 leading-relaxed">
           광고는 페이스북 페이지 이름으로 나갑니다. 페이지를 만들거나 관리자 권한을 받은 뒤, 연동할 때 그
           페이지를 허용해 주세요.
         </p>
@@ -78,7 +78,7 @@ const MetaPagePicker: React.FC<MetaPagePickerProps> = ({
   return (
     <>
     {!hasSelection && (
-      <p className="mt-1.5 text-[11px] font-black text-blue-600">
+      <p className="mt-1.5 text-[12.5px] font-black text-blue-600">
         광고를 집행할 페이지를 선택해 주세요 · 불러온 페이지 {pages.length}개
       </p>
     )}
@@ -112,12 +112,12 @@ const MetaPagePicker: React.FC<MetaPagePickerProps> = ({
             )}
             <div className="min-w-0 flex-1">
               <p className="text-[12px] font-black text-slate-900 truncate">{p.name}</p>
-              <p className="text-[10px] text-slate-400 font-bold truncate">
+              <p className="text-[12px] text-slate-400 font-bold truncate">
                 {p.category || '페이지'} · 팔로워 {p.followers.toLocaleString()}
                 {p.instagramUsername ? ` · @${p.instagramUsername}` : ''}
               </p>
               {!p.canAdvertise && (
-                <p className="text-[10px] text-amber-600 font-bold mt-0.5">이 페이지의 광고 권한이 없습니다</p>
+                <p className="text-[12px] text-amber-600 font-bold mt-0.5">이 페이지의 광고 권한이 없습니다</p>
               )}
             </div>
             <span

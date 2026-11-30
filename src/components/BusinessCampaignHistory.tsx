@@ -227,9 +227,9 @@ const AudienceSummary: React.FC<{ audience?: CreatorAudience }> = ({ audience })
   const hasAny = genderTotal + ageTotal + countryTotal > 0;
   return (
     <div className="mt-2 rounded-lg bg-slate-50 px-2.5 py-2">
-      <p className="text-[10px] font-black text-slate-500">팔로워 분포</p>
+      <p className="text-[12px] font-black text-slate-500">팔로워 분포</p>
       {hasAny ? (
-        <div className="mt-1 space-y-0.5 text-[10px] font-bold text-slate-600 leading-snug">
+        <div className="mt-1 space-y-0.5 text-[12px] font-bold text-slate-600 leading-snug">
           {genderTotal > 0 && (
             <p>
               <span className="text-slate-400">성별 </span>
@@ -261,7 +261,7 @@ const AudienceSummary: React.FC<{ audience?: CreatorAudience }> = ({ audience })
           )}
         </div>
       ) : (
-        <p className="mt-0.5 text-[10px] text-slate-400 font-medium leading-snug">
+        <p className="mt-0.5 text-[12px] text-slate-400 font-medium leading-snug">
           {audience.reason === 'few_followers'
             ? '팔로워 100명 이상인 계정부터 인스타그램이 분포를 제공합니다.'
             : '인스타그램이 아직 분포를 집계하지 않았습니다.'}
@@ -401,17 +401,17 @@ const Kpi: React.FC<{ label: string; value: string; unit?: string; hint?: string
   label, value, unit, hint, pending,
 }) => (
   <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-    <p className="text-[10px] font-black text-slate-400">{label}</p>
+    <p className="text-[12px] font-black text-slate-400">{label}</p>
     <p className={`text-lg font-black mt-1.5 ${pending ? 'text-slate-300' : 'text-slate-900'}`}>
       {value}
-      {unit && <span className="text-[11px] font-bold ml-0.5">{unit}</span>}
+      {unit && <span className="text-[12.5px] font-bold ml-0.5">{unit}</span>}
     </p>
     {pending && (
-      <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 text-[10px] font-black">
+      <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 text-[12px] font-black">
         집계 전
       </span>
     )}
-    {hint && <p className="text-[10px] text-slate-400 font-medium mt-2 leading-tight">{hint}</p>}
+    {hint && <p className="text-[12px] text-slate-400 font-medium mt-2 leading-tight">{hint}</p>}
   </div>
 );
 
@@ -707,7 +707,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
           <p className="text-[12px] text-rose-600 font-bold">{error}</p>
           <button
             onClick={() => { setLoading(true); fetchHistory(); }}
-            className="mt-1.5 text-[11px] text-rose-500 font-black underline"
+            className="mt-1.5 text-[12.5px] text-rose-500 font-black underline"
           >
             다시 시도
           </button>
@@ -786,7 +786,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
       {/* 필터를 걸면 위 숫자가 그 조건만의 합계로 바뀐다. 전체 기준을 잃어버리지
           않도록 계정 전체 합계를 한 줄로 남겨 둔다. */}
       {filtered && (
-        <p className="text-[10px] text-slate-400 font-bold mt-2">
+        <p className="text-[12px] text-slate-400 font-bold mt-2">
           계정 전체 기준: 캠페인 {formatNumberWithCommas(accountTotals.campaigns)}건 · 조회수{' '}
           {accountTotals.views > 0 ? `${formatNumberWithCommas(accountTotals.views)}회` : '집계 전'}
         </p>
@@ -794,7 +794,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
 
       <div className="mt-5 bg-blue-50 border border-blue-100 rounded-2xl p-4">
         <p className="text-[12px] font-black text-blue-800">게시물 지표는 인플루언서 채널 연동에서 받아옵니다</p>
-        <p className="text-[11px] text-blue-600 font-medium mt-1 leading-relaxed">
+        <p className="text-[12.5px] text-blue-600 font-medium mt-1 leading-relaxed">
           업로드된 게시물 주소를 인플루언서의 메타 계정 최근 게시물과 맞춰 조회수·댓글·공유를 가져옵니다.
           도달·저장수와 팔로워 분포는 인플루언서가 인스타그램 인사이트를 연동한 경우에만 보입니다.
           공유 수는 인스타그램 인사이트 값이라, 인플루언서가 채널을 다시 동기화한 뒤부터 채워집니다.
@@ -813,7 +813,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                 key={key}
                 type="button"
                 onClick={() => { setScope(key); setCampaignId(''); setOpenId(null); }}
-                className={`px-3.5 py-1.5 rounded-lg text-[11px] font-black transition-all ${scope === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+                className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-black transition-all ${scope === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
               >
                 {label}
               </button>
@@ -823,7 +823,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
             type="button"
             onClick={() => void exportXlsx()}
             disabled={exporting}
-            className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-[11px] font-black text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+            className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-[12.5px] font-black text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
           >
             {exporting ? '만드는 중...' : '엑셀 다운로드'}
           </button>
@@ -832,12 +832,12 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
         {/* 캠페인별 보기 — 하나를 고르면 위 합계와 목록이 그 캠페인만 따른다. */}
         {campaignOptions.length > 0 && (
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-black text-slate-500 flex-shrink-0">{affiliate ? '상품별 보기' : '캠페인별 보기'}</span>
+            <span className="text-[12.5px] font-black text-slate-500 flex-shrink-0">{affiliate ? '상품별 보기' : '캠페인별 보기'}</span>
             <select
               value={campaignId}
               onChange={(e) => { setCampaignId(e.target.value); setOpenId(null); }}
               aria-label={affiliate ? '상품별 보기' : '캠페인별 보기'}
-              className="flex-1 min-w-0 md:flex-none md:w-80 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-700 truncate"
+              className="flex-1 min-w-0 md:flex-none md:w-80 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-700 truncate"
             >
               <option value="">{affiliate ? '모든 상품' : '모든 캠페인'}</option>
               {campaignOptions.map((o) => (
@@ -850,7 +850,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
               <button
                 type="button"
                 onClick={() => { setCampaignId(''); setOpenId(null); }}
-                className="px-2.5 py-1.5 rounded-lg text-[11px] font-black text-slate-500 border border-slate-200 hover:bg-slate-50 flex-shrink-0"
+                className="px-2.5 py-1.5 rounded-lg text-[12.5px] font-black text-slate-500 border border-slate-200 hover:bg-slate-50 flex-shrink-0"
               >
                 전체 보기
               </button>
@@ -862,7 +862,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
             <button
               key={key}
               onClick={() => setPeriod(key)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-black whitespace-nowrap transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-[12.5px] font-black whitespace-nowrap transition-colors ${
                 period === key ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
               }`}
             >
@@ -877,16 +877,16 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                 max={customTo || undefined}
                 onChange={(e) => setCustomFrom(e.target.value)}
                 aria-label="시작일"
-                className="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-700"
+                className="px-2 py-1 rounded-lg border border-slate-200 text-[12.5px] font-bold text-slate-700"
               />
-              <span className="text-[11px] text-slate-400 font-bold">~</span>
+              <span className="text-[12.5px] text-slate-400 font-bold">~</span>
               <input
                 type="date"
                 value={customTo}
                 min={customFrom || undefined}
                 onChange={(e) => setCustomTo(e.target.value)}
                 aria-label="종료일"
-                className="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-700"
+                className="px-2 py-1 rounded-lg border border-slate-200 text-[12.5px] font-bold text-slate-700"
               />
             </div>
           )}
@@ -899,14 +899,14 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
             onChange={(e) => setTitleQuery(e.target.value)}
             placeholder={affiliate ? '상품명 검색' : '캠페인명 검색'}
             aria-label={affiliate ? '상품명 검색' : '캠페인명 검색'}
-            className="md:w-52 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-bold text-slate-700 focus:outline-none focus:border-blue-500"
+            className="md:w-52 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-bold text-slate-700 focus:outline-none focus:border-blue-500"
           />
           <input
             value={creatorQuery}
             onChange={(e) => setCreatorQuery(e.target.value)}
             placeholder="인플루언서 검색 (@아이디)"
             aria-label="인플루언서 검색"
-            className="md:w-52 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-bold text-slate-700 focus:outline-none focus:border-blue-500"
+            className="md:w-52 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-bold text-slate-700 focus:outline-none focus:border-blue-500"
           />
           <div className="flex flex-wrap items-center gap-1.5">
             {([['', '전체 상태'], ['open', affiliate ? '판매중' : '모집중'], ['closed', affiliate ? '판매 종료' : '마감']] as [StatusFilter, string][]).map(
@@ -914,7 +914,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                 <button
                   key={key || 'any'}
                   onClick={() => setStatus(key)}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-[12.5px] font-black transition-colors ${
                     status === key
                       ? 'bg-slate-900 text-white'
                       : 'bg-white border border-slate-200 text-slate-500 hover:bg-slate-50'
@@ -929,7 +929,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 aria-label="카테고리"
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-600 max-w-[160px]"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-600 max-w-[160px]"
               >
                 <option value="">모든 카테고리</option>
                 {categories.map((c) => (
@@ -946,7 +946,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
         <section className="mt-4 bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
           <div className="flex items-baseline justify-between gap-2 mb-2">
             <h3 className="text-[13px] font-black text-slate-900">인플루언서 종합 순위</h3>
-            <span className="text-[10px] font-bold text-slate-400">{`지금 조건 기준 · 상위 ${creatorRanking.length}명`}</span>
+            <span className="text-[12px] font-bold text-slate-400">{`지금 조건 기준 · 상위 ${creatorRanking.length}명`}</span>
           </div>
           <ol className="divide-y divide-slate-100">
             {creatorRanking.map((r, i) => (
@@ -956,7 +956,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                   <p className="text-[12px] font-black text-slate-900 truncate">
                     @{r.instagramHandle || r.creatorUsername}
                   </p>
-                  <p className="text-[10px] font-bold text-slate-400 truncate">
+                  <p className="text-[12px] font-bold text-slate-400 truncate">
                     {`게시물 ${r.posts}건 · 캠페인 ${r.campaigns}개`}
                     {r.avgViews > 0 ? ` · 평균 조회 ${formatNumberWithCommas(r.avgViews)}` : ''}
                     {!affiliate && r.avgReach > 0 ? ` · 평균 도달 ${formatNumberWithCommas(r.avgReach)}` : ''}
@@ -970,7 +970,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
               </li>
             ))}
           </ol>
-          <p className="text-[10px] text-slate-400 font-medium mt-2 leading-relaxed">
+          <p className="text-[12px] text-slate-400 font-medium mt-2 leading-relaxed">
             {affiliate
               ? '종합 점수는 조회 · 댓글 · 공유 · 판매액을 같은 조건의 다른 게시물과 비교한 순위를 평균 낸 100점 만점 점수예요. 집계된 지표만 반영합니다.'
               : '종합 점수는 조회 · 도달 · 저장 · 댓글 · 공유 · CPV(낮을수록 좋음)를 같은 조건의 다른 게시물과 비교한 순위를 평균 낸 100점 만점 점수예요. 집계된 지표만 반영합니다.'}
@@ -983,18 +983,18 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
         <p className="text-[12px] font-black text-slate-700">
           {affiliate ? '어필리에이트' : '캠페인'} {formatNumberWithCommas(pagination.totalCount)}건
           {pagination.totalCount > 0 && (
-            <span className="text-[11px] font-bold text-slate-400 ml-1.5">
+            <span className="text-[12.5px] font-bold text-slate-400 ml-1.5">
               {`${(pagination.page - 1) * pagination.pageSize + 1}–${Math.min(pagination.page * pagination.pageSize, pagination.totalCount)}`}
             </span>
           )}
-          {refreshing && <span className="text-[11px] font-bold text-slate-400 ml-1.5">불러오는 중…</span>}
+          {refreshing && <span className="text-[12.5px] font-bold text-slate-400 ml-1.5">불러오는 중…</span>}
         </p>
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {(affiliate ? AFFILIATE_SORT_TABS : SORT_TABS).map(([key, label]) => (
             <button
               key={key}
               onClick={() => setSort(key)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-black whitespace-nowrap transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-[12.5px] font-black whitespace-nowrap transition-colors ${
                 sort === key
                   ? 'bg-slate-900 text-white'
                   : 'bg-white border border-slate-200 text-slate-500 hover:bg-slate-50'
@@ -1013,7 +1013,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
               ? (affiliate ? '아직 진행한 어필리에이트가 없습니다.' : '아직 진행한 캠페인이 없습니다.')
               : (affiliate ? '이 조건에 맞는 어필리에이트가 없습니다.' : '이 조건에 맞는 캠페인이 없습니다.')}
           </p>
-          <p className="text-[11px] text-slate-400 font-medium mt-1">
+          <p className="text-[12.5px] text-slate-400 font-medium mt-1">
             {!filtered && accountTotals.campaigns === 0
               ? (affiliate
                 ? '어필리에이트 › 진행관리에서 인플루언서를 선정하면 진행 이력이 이 화면에 쌓입니다.'
@@ -1053,19 +1053,19 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-sm font-black text-slate-900 truncate">{c.title || '제목 없음'}</span>
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-black ${badge.cls}`}>{badge.label}</span>
+                        <span className={`px-1.5 py-0.5 rounded text-[12px] font-black ${badge.cls}`}>{badge.label}</span>
                         {!affiliate && scope === 'company' && c.ownerName && (
-                          <span className="px-1.5 py-0.5 rounded bg-violet-50 text-violet-600 text-[10px] font-black">{`담당자: ${c.ownerName}`}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-violet-50 text-violet-600 text-[12px] font-black">{`담당자: ${c.ownerName}`}</span>
                         )}
                         {/* 협업 메뉴에서 내린 캠페인. 이력은 기록이라 남겨 두지만,
                             "협업 메뉴에 없는데 여기 있다"가 화면에서 설명되어야 한다. */}
                         {c.removed && (
-                          <span className="px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-400 text-[10px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-400 text-[12px] font-bold">
                             삭제된 상품
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 font-bold mt-0.5">
+                      <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">
                         {c.startDate || '기간 미정'}
                         {c.endDate ? ` ~ ${c.endDate}` : ''}
                         {affiliate
@@ -1076,13 +1076,13 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                       {/* 좁은 화면: 숫자를 한 줄로. */}
                       <div className="md:hidden flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
                         {metricCells(c).map((m) => (
-                          <span key={m.key} className={`text-[11px] ${m.key === sort ? 'font-black text-blue-600' : 'font-bold text-slate-500'}`}>
+                          <span key={m.key} className={`text-[12.5px] ${m.key === sort ? 'font-black text-blue-600' : 'font-bold text-slate-500'}`}>
                             {m.label} {m.value}
                           </span>
                         ))}
                       </div>
                       {c.uploaded > 0 && c.matched < c.uploaded && (
-                        <p className="text-[10px] font-black text-amber-600 mt-1">{c.uploaded - c.matched}건 집계 전</p>
+                        <p className="text-[12px] font-black text-amber-600 mt-1">{c.uploaded - c.matched}건 집계 전</p>
                       )}
                     </div>
 
@@ -1090,13 +1090,13 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                     <div className={`hidden md:grid ${affiliate ? 'grid-cols-6 w-[460px]' : 'grid-cols-7 w-[540px]'} gap-2 flex-shrink-0`}>
                       {metricCells(c).map((m) => (
                         <div key={m.key} className="text-right">
-                          <p className={`text-[9px] font-black ${m.key === sort ? 'text-blue-500' : 'text-slate-400'}`}>{m.label}</p>
+                          <p className={`text-[11px] font-black ${m.key === sort ? 'text-blue-500' : 'text-slate-400'}`}>{m.label}</p>
                           <p className={`text-[12px] font-black truncate ${m.key === sort ? 'text-blue-600' : 'text-slate-900'}`}>{m.value}</p>
                         </div>
                       ))}
                     </div>
 
-                    <span className="text-slate-300 text-[11px] font-black flex-shrink-0 w-8 text-right">
+                    <span className="text-slate-300 text-[12.5px] font-black flex-shrink-0 w-8 text-right">
                       {open ? '접기' : '보기'}
                     </span>
                   </div>
@@ -1106,14 +1106,14 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                   <div className="border-t border-slate-100 p-4 md:p-5 bg-slate-50/50">
                     {affiliate && c.status !== 'active' && (
                       <div className="flex items-center justify-between gap-3 mb-3 bg-white border border-slate-100 rounded-xl px-3 py-2.5">
-                        <p className="text-[11px] text-slate-500 font-bold leading-snug">
+                        <p className="text-[12.5px] text-slate-500 font-bold leading-snug">
                           판매가 끝난 상품이에요. 이력에서 삭제해도 주문 · 정산 기록은 그대로 남아요.
                         </p>
                         <button
                           type="button"
                           disabled={removingId === c.id}
                           onClick={() => removeFromHistory(c)}
-                          className="h-8 px-3 rounded-lg border border-red-200 text-[11px] font-black text-red-500 hover:bg-red-50 disabled:opacity-50 flex-shrink-0"
+                          className="h-8 px-3 rounded-lg border border-red-200 text-[12.5px] font-black text-red-500 hover:bg-red-50 disabled:opacity-50 flex-shrink-0"
                         >
                           {removingId === c.id ? '삭제 중…' : '이력에서 삭제'}
                         </button>
@@ -1125,14 +1125,14 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                           type="button"
                           disabled={removingId === c.id}
                           onClick={() => removeFromHistory(c)}
-                          className="h-7 px-2.5 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-400 hover:border-red-200 hover:text-red-500 disabled:opacity-50"
+                          className="h-7 px-2.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-400 hover:border-red-200 hover:text-red-500 disabled:opacity-50"
                         >
                           {removingId === c.id ? '삭제 중…' : '이력에서 삭제'}
                         </button>
                       </div>
                     )}
                     {c.posts.length === 0 ? (
-                      <p className="text-[11px] text-slate-400 font-bold text-center py-4">
+                      <p className="text-[12.5px] text-slate-400 font-bold text-center py-4">
                         {affiliate ? '아직 선정된 인플루언서가 없습니다.' : '아직 확정된 협업이 없습니다.'}
                       </p>
                     ) : (
@@ -1178,7 +1178,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                                 </a>
                               ) : (
                                 <div className="w-28 aspect-[9/16] rounded-lg bg-slate-100 flex items-center justify-center">
-                                  <span className="text-[9px] text-slate-400 font-black text-center px-1">
+                                  <span className="text-[11px] text-slate-400 font-black text-center px-1">
                                     {p.metrics ? '사진 준비 중' : p.reason === 'not_uploaded' ? '업로드 전' : REASON_LABEL[p.reason] || '집계 전'}
                                   </span>
                                 </div>
@@ -1194,7 +1194,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                                           ? '인플루언서가 MY 어필리에이트에 파트너십 코드를 올리면 2차 광고로 돌릴 수 있습니다.'
                                           : '인플루언서가 업로드 단계에 파트너십 코드를 남기면 광고로 돌릴 수 있습니다.'
                                     }
-                                    className={`mt-1.5 w-full py-1.5 rounded-md text-[10px] font-black transition-colors ${
+                                    className={`mt-1.5 w-full py-1.5 rounded-md text-[12px] font-black transition-colors ${
                                       canBoost ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                                     }`}
                                   >
@@ -1210,12 +1210,12 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                                   <p className="text-[12px] font-black text-slate-900 truncate flex items-center gap-1">
                                     <span className="truncate">{p.instagramHandle ? `@${p.instagramHandle}` : `@${p.creatorUsername}`}</span>
                                     {typeof p.score === 'number' && (
-                                      <span className="px-1 rounded bg-blue-50 text-blue-600 text-[9px] font-black flex-shrink-0">{`${p.score}점`}</span>
+                                      <span className="px-1 rounded bg-blue-50 text-blue-600 text-[11px] font-black flex-shrink-0">{`${p.score}점`}</span>
                                     )}
                                   </p>
                                 </div>
                               </div>
-                              <p className="text-[10px] text-slate-400 font-bold truncate">
+                              <p className="text-[12px] text-slate-400 font-bold truncate">
                                 {p.followers > 0 ? `팔로워 ${formatNumberWithCommas(p.followers)}` : '팔로워 미등록'}
                                 {p.fee > 0 ? ` · ${formatKoreanWon(p.fee)}` : ''}
                                 {!affiliate && p.metrics && p.metrics.views > 0 && p.fee > 0
@@ -1227,13 +1227,13 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                                 <div className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1.5 max-w-[260px]">
                                   {stats.map(([label, value]) => (
                                     <div key={label} className="min-w-0">
-                                      <p className="text-[9px] font-bold text-slate-400 leading-none">{label}</p>
+                                      <p className="text-[11px] font-bold text-slate-400 leading-none">{label}</p>
                                       <p className="text-[14px] font-black text-slate-900 truncate leading-tight mt-0.5">{value}</p>
                                     </div>
                                   ))}
                                 </div>
                               ) : (
-                                <p className="mt-2 rounded-lg bg-slate-50 px-2 py-2 text-[10px] text-slate-400 font-bold text-center">
+                                <p className="mt-2 rounded-lg bg-slate-50 px-2 py-2 text-[12px] text-slate-400 font-bold text-center">
                                   {p.reason === 'not_uploaded'
                                     ? '업로드 전'
                                     : p.reason === 'cancelled'
@@ -1250,7 +1250,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                                     href={instagramPostUrl(postUrl)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="px-2 py-1 rounded-md border border-slate-200 text-[10px] font-black text-slate-600 hover:border-slate-900 hover:text-slate-900"
+                                    className="px-2 py-1 rounded-md border border-slate-200 text-[12px] font-black text-slate-600 hover:border-slate-900 hover:text-slate-900"
                                   >
                                     게시물
                                   </a>
@@ -1260,7 +1260,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                                     href={downloadHref(p.cleanFileUrl, p.cleanFileName || '클린본 영상')}
                                     download={p.cleanFileName || '클린본 영상'}
                                     title={p.cleanFileName || '클린본 영상'}
-                                    className="px-2 py-1 rounded-md border border-slate-200 text-[10px] font-black text-slate-600 hover:border-slate-900 hover:text-slate-900"
+                                    className="px-2 py-1 rounded-md border border-slate-200 text-[12px] font-black text-slate-600 hover:border-slate-900 hover:text-slate-900"
                                   >
                                     클린본
                                   </a>
@@ -1275,7 +1275,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                     )}
 
                     {!affiliate && c.budgetKrw > 0 && (
-                      <p className="text-[10px] text-slate-400 font-medium mt-3">
+                      <p className="text-[12px] text-slate-400 font-medium mt-3">
                         등록 예산 {formatKoreanWon(c.budgetKrw)}
                         {c.spend > 0 ? ` · 광고비 합계 ${formatKoreanWon(c.spend)}` : ' · 광고비는 담당자가 조건을 확정하면 채워집니다'}
                       </p>
@@ -1294,13 +1294,13 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
             type="button"
             disabled={pagination.page <= 1 || refreshing}
             onClick={() => { setPage(pagination.page - 1); setOpenId(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-            className="px-3 py-1.5 rounded-lg text-[11px] font-black text-slate-500 border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40"
+            className="px-3 py-1.5 rounded-lg text-[12.5px] font-black text-slate-500 border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40"
           >
             이전
           </button>
           {pageNumbers(pagination.page, pagination.pageCount).map((n, i) =>
             n === '…' ? (
-              <span key={`gap-${i}`} className="px-1 text-[11px] font-bold text-slate-400">…</span>
+              <span key={`gap-${i}`} className="px-1 text-[12.5px] font-bold text-slate-400">…</span>
             ) : (
               <button
                 key={n}
@@ -1308,7 +1308,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                 disabled={refreshing}
                 onClick={() => { setPage(n); setOpenId(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                 aria-current={n === pagination.page ? 'page' : undefined}
-                className={`min-w-[32px] px-2 py-1.5 rounded-lg text-[11px] font-black transition-colors ${
+                className={`min-w-[32px] px-2 py-1.5 rounded-lg text-[12.5px] font-black transition-colors ${
                   n === pagination.page ? 'bg-slate-900 text-white' : 'text-slate-500 border border-slate-200 bg-white hover:bg-slate-50'
                 }`}
               >
@@ -1320,7 +1320,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
             type="button"
             disabled={pagination.page >= pagination.pageCount || refreshing}
             onClick={() => { setPage(pagination.page + 1); setOpenId(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-            className="px-3 py-1.5 rounded-lg text-[11px] font-black text-slate-500 border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40"
+            className="px-3 py-1.5 rounded-lg text-[12.5px] font-black text-slate-500 border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40"
           >
             다음
           </button>

@@ -67,7 +67,7 @@ const BrandQuotaBanner: React.FC<{ quota?: BrandQuota | null; viewer: 'manager' 
     text = `${TIER_NAME[quota.tier]} · 이번 달 남은 선정 인플루언서 ${quota.remaining.selected}/${quota.total.selected}명`;
   }
   return (
-    <div className={`rounded-xl border px-3.5 py-2.5 text-[11px] font-bold flex items-center justify-between gap-2 flex-wrap ${tone}`}>
+    <div className={`rounded-xl border px-3.5 py-2.5 text-[12.5px] font-bold flex items-center justify-between gap-2 flex-wrap ${tone}`}>
       <span>
         <span>{text}</span>
         {quota.tier && !quota.pastDue && typeof quota.freeBrandRemaining === 'number' && (
@@ -75,7 +75,7 @@ const BrandQuotaBanner: React.FC<{ quota?: BrandQuota | null; viewer: 'manager' 
         )}
       </span>
       {viewer === 'brand' && onOpenMembership && blocked && (
-        <button type="button" onClick={onOpenMembership} className="px-2.5 py-1 rounded-lg bg-white border border-current text-[11px] font-black">
+        <button type="button" onClick={onOpenMembership} className="px-2.5 py-1 rounded-lg bg-white border border-current text-[12.5px] font-black">
           멤버십 보기
         </button>
       )}

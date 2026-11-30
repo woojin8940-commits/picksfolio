@@ -71,7 +71,7 @@ const AdminManagerWorkspace: React.FC = () => {
     return (
       <div className="bg-white rounded-2xl border border-red-100 p-8 text-center">
         <p className="text-sm font-black text-red-500">{authError}</p>
-        <p className="mt-1 text-[11px] font-medium text-slate-400">
+        <p className="mt-1 text-[12.5px] font-medium text-slate-400">
           운영자 계정으로 다시 로그인한 뒤 열어 주세요.
         </p>
       </div>
@@ -94,7 +94,7 @@ const AdminManagerWorkspace: React.FC = () => {
             {t.label}
             {(t.key === 'picks' || t.key === 'campaigns') && badges[t.key] > 0 && (
               <span
-                className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
+                className={`px-1.5 py-0.5 rounded-md text-[12px] font-black ${
                   tab === t.key ? 'bg-white/20 text-white' : 'bg-red-50 text-red-500'
                 }`}
               >
@@ -104,7 +104,7 @@ const AdminManagerWorkspace: React.FC = () => {
           </button>
         ))}
       </div>
-      <p className="text-[11px] font-bold text-slate-400 mb-5">
+      <p className="text-[12.5px] font-bold text-slate-400 mb-5">
         {active?.hint}
         {managerUsername ? ` · 담당자 아이디 @${managerUsername}` : ''}
       </p>

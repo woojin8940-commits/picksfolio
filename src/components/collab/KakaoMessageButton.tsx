@@ -87,7 +87,7 @@ const KakaoMessageButton: React.FC<KakaoMessageButtonProps> = ({
           }
         }}
         className={`inline-flex items-center gap-1 rounded-lg bg-[#FEE500] text-[#191919] font-black hover:brightness-95 cursor-pointer select-none flex-shrink-0 ${
-          size === 'md' ? 'px-3 py-1.5 text-[11px]' : 'px-2 py-0.5 text-[10px]'
+          size === 'md' ? 'px-3 py-1.5 text-[12.5px]' : 'px-2 py-0.5 text-[12px]'
         }`}
         title="픽스폴리오 카카오톡 채널로 연락 요청 보내기"
       >
@@ -188,7 +188,7 @@ const KakaoMessageDialog: React.FC<{
             <KakaoIcon className="w-5 h-5 text-[#191919] flex-shrink-0" />
             <div className="min-w-0">
               <p className="text-sm font-black text-[#191919] truncate">{title}</p>
-              <p className="text-[10px] font-bold text-[#191919]/60">
+              <p className="text-[12px] font-bold text-[#191919]/60">
                 픽스폴리오 카카오톡 채널로 연락 요청을 보냅니다
               </p>
             </div>
@@ -211,22 +211,22 @@ const KakaoMessageDialog: React.FC<{
           </p>
 
           {checking ? (
-            <p className="text-[11px] font-bold text-slate-400">확인 중...</p>
+            <p className="text-[12.5px] font-bold text-slate-400">확인 중...</p>
           ) : recipient && !recipient.available ? (
-            <p className="text-[11px] font-bold text-red-500">
+            <p className="text-[12.5px] font-bold text-red-500">
               이 인플루언서는 카카오 계정 연락처가 없어 연락 요청을 보낼 수 없습니다.
             </p>
           ) : null}
 
           {sent && (
-            <div className="rounded-xl bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-700">
+            <div className="rounded-xl bg-emerald-50 px-3 py-2 text-[12.5px] font-bold text-emerald-700">
               {sent.type === 'sms'
                 ? '알림톡 발송이 안 돼 채널 채팅 링크를 문자로 보냈습니다.'
                 : '연락 요청을 보냈습니다.'}
             </div>
           )}
 
-          {error && <p className="text-[11px] font-bold text-red-500">{error}</p>}
+          {error && <p className="text-[12.5px] font-bold text-red-500">{error}</p>}
 
           <div className="flex justify-end gap-2">
             <button

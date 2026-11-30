@@ -135,9 +135,9 @@ const SelectionShippingSheet: React.FC<Props> = ({ request, onClose, onDone }) =
             maxLength={200}
           />
           <input id="selection-address-detail" className={inputCls} placeholder="상세 주소 (동·호수)" value={form.address2} onChange={e => set('address2', e.target.value)} maxLength={200} />
-          {postcodeFailed && <p className="text-[11px] font-bold text-amber-600">주소 검색을 열지 못했어요. 우편번호와 주소를 직접 입력해 주세요.</p>}
+          {postcodeFailed && <p className="text-[12.5px] font-bold text-amber-600">주소 검색을 열지 못했어요. 우편번호와 주소를 직접 입력해 주세요.</p>}
           <input className={inputCls} placeholder="배송 메모 (선택)" value={form.memo} onChange={e => set('memo', e.target.value)} maxLength={200} />
-          <p className="text-[11px] text-slate-400">배송정보는 이 협업의 브랜드와 픽스폴리오 담당자에게만 보여요.</p>
+          <p className="text-[12.5px] text-slate-400">배송정보는 이 협업의 브랜드와 픽스폴리오 담당자에게만 보여요.</p>
           {error && <p className="text-xs font-bold text-red-500">{error}</p>}
         </div>
 

@@ -266,10 +266,10 @@ const UserSettlement: React.FC<UserSettlementProps> = ({ userName, embedded = fa
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
     const diff = Math.round((target.getTime() - startOfToday.getTime()) / 86400000);
-    if (diff < 0) return <span className="text-red-500 font-black text-[10px]">{language === 'en' ? 'Overdue' : '기한 지남'}</span>;
-    if (diff === 0) return <span className="text-amber-500 font-black text-[10px]">{language === 'en' ? 'Today' : '오늘'}</span>;
-    if (diff <= 7) return <span className="text-amber-500 font-black text-[10px]">D-{diff}</span>;
-    return <span className="text-slate-400 font-bold text-[10px]">D-{diff}</span>;
+    if (diff < 0) return <span className="text-red-500 font-black text-[12px]">{language === 'en' ? 'Overdue' : '기한 지남'}</span>;
+    if (diff === 0) return <span className="text-amber-500 font-black text-[12px]">{language === 'en' ? 'Today' : '오늘'}</span>;
+    if (diff <= 7) return <span className="text-amber-500 font-black text-[12px]">D-{diff}</span>;
+    return <span className="text-slate-400 font-bold text-[12px]">D-{diff}</span>;
   };
 
   /**
@@ -286,7 +286,7 @@ const UserSettlement: React.FC<UserSettlementProps> = ({ userName, embedded = fa
           <p className={`font-black text-base ${tone === 'completed' ? 'text-green-600' : 'text-purple-600'}`}>
             {rate > 0 ? `${rate}%` : '수수료 협의중'}
           </p>
-          <p className="text-[10px] font-bold text-slate-400 mt-0.5">
+          <p className="text-[12px] font-bold text-slate-400 mt-0.5">
             {settled ? `커머스 판매 수수료 · 확정 ${formatFee(s.amount)}` : '커머스 판매 수수료'}
           </p>
         </>
@@ -321,7 +321,7 @@ const UserSettlement: React.FC<UserSettlementProps> = ({ userName, embedded = fa
             </div>
             <div className="min-w-0">
               <p className="font-black text-slate-900 text-sm truncate">{s.title}</p>
-              <p className="text-slate-400 text-[10px] font-bold mt-0.5 truncate">
+              <p className="text-slate-400 text-[12px] font-bold mt-0.5 truncate">
                 {s.company_name}{a?.period ? ` · ${a.period}` : ''}
                 {done && ` · 완료일: ${formatDate(s.completed_at || s.updated_at || '')}`}
                 {!done && a?.period && ` · 지급 예정 ${creatorPayoutLabel(a.period)}`}
@@ -330,28 +330,28 @@ const UserSettlement: React.FC<UserSettlementProps> = ({ userName, embedded = fa
           </div>
           <div className="text-right flex-shrink-0">
             <p className={`font-black text-base ${done ? 'text-green-600' : 'text-violet-600'}`}>{formatFee(gross)}</p>
-            <p className="text-[10px] font-bold text-slate-400 mt-0.5">판매 수수료</p>
+            <p className="text-[12px] font-bold text-slate-400 mt-0.5">판매 수수료</p>
           </div>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 bg-slate-50 rounded-xl p-3 mt-2">
           <div>
-            <p className="text-[9px] font-black text-slate-400">판매액</p>
+            <p className="text-[11px] font-black text-slate-400">판매액</p>
             <p className="text-xs font-bold text-slate-700">{formatFee(Number(a?.salesAmount || 0))}</p>
           </div>
           <div>
-            <p className="text-[9px] font-black text-slate-400">수수료(세전)</p>
+            <p className="text-[11px] font-black text-slate-400">수수료(세전)</p>
             <p className="text-xs font-bold text-slate-700">{formatFee(gross)}</p>
           </div>
           <div>
-            <p className="text-[9px] font-black text-slate-400">원천징수 3.3%</p>
+            <p className="text-[11px] font-black text-slate-400">원천징수 3.3%</p>
             <p className="text-xs font-bold text-rose-500">-{formatFee(withholding)}</p>
           </div>
           <div>
-            <p className="text-[9px] font-black text-slate-400">실지급</p>
+            <p className="text-[11px] font-black text-slate-400">실지급</p>
             <p className="text-xs font-black text-slate-900">{formatFee(net)}</p>
           </div>
         </div>
-        <p className={`w-full mt-3 py-2.5 rounded-xl font-black text-[11px] text-center ${
+        <p className={`w-full mt-3 py-2.5 rounded-xl font-black text-[12.5px] text-center ${
           done ? 'bg-green-50 text-green-700' : 'bg-violet-50 text-violet-700'
         }`}>
           {done ? '지급 완료' : '픽스폴리오가 지급을 마치면 정산완료로 표시됩니다'}
@@ -373,7 +373,7 @@ const UserSettlement: React.FC<UserSettlementProps> = ({ userName, embedded = fa
             </div>
             <div>
               <p className="font-black text-slate-900 text-sm">{s.title}</p>
-              <p className="text-slate-400 text-[10px] font-bold mt-0.5">{s.company_name}</p>
+              <p className="text-slate-400 text-[12px] font-bold mt-0.5">{s.company_name}</p>
             </div>
           </div>
           <div className="text-right">
@@ -381,7 +381,7 @@ const UserSettlement: React.FC<UserSettlementProps> = ({ userName, embedded = fa
               /* 담당자가 금액을 확정하기 전. 0원으로 그리면 무보수 협업으로 읽힌다. */
               <>
                 <p className="font-black text-amber-600 text-base">협의중</p>
-                <p className="text-[10px] font-bold text-slate-400 mt-0.5">담당자 확정 후 표시</p>
+                <p className="text-[12px] font-bold text-slate-400 mt-0.5">담당자 확정 후 표시</p>
               </>
             ) : (
               <>
@@ -398,23 +398,23 @@ const UserSettlement: React.FC<UserSettlementProps> = ({ userName, embedded = fa
         </div>
         <div className="flex items-center justify-between bg-slate-50 rounded-xl p-3 mt-2">
           <div>
-            <p className="text-[9px] font-black text-slate-400 uppercase">정산 예정일</p>
+            <p className="text-[11px] font-black text-slate-400 uppercase">정산 예정일</p>
             <p className="text-xs font-bold text-slate-700">{formatDate(s.scheduled_date)}</p>
           </div>
-          <span className={`px-2.5 py-1 text-[10px] font-black rounded-lg ${
+          <span className={`px-2.5 py-1 text-[12px] font-black rounded-lg ${
             s.status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'
           }`}>
             {s.status === 'pending' ? '대기중' : '예정'}
           </span>
         </div>
         {s.memo && (
-          <p className="text-[11px] text-slate-500 font-medium mt-2 pl-1">{s.memo}</p>
+          <p className="text-[12.5px] text-slate-500 font-medium mt-2 pl-1">{s.memo}</p>
         )}
         {managerManaged ? (
           /* 담당자가 관리하는 캠페인은 담당자가 실제로 이체를 마쳤을 때만 완료다.
              여기서 인플루언서가 먼저 닫아 버리면 아직 못 받은 돈이 받은 것으로
              남는다 — 그래서 버튼 대신 어떻게 완료되는지만 알려 준다. */
-          <p className="w-full mt-3 bg-indigo-50 text-indigo-700 py-2.5 rounded-xl font-black text-[11px] text-center">
+          <p className="w-full mt-3 bg-indigo-50 text-indigo-700 py-2.5 rounded-xl font-black text-[12.5px] text-center">
             담당자가 지급을 완료하면 정산완료로 표시됩니다
           </p>
         ) : isAmountPending(s) ? (
@@ -447,14 +447,14 @@ const UserSettlement: React.FC<UserSettlementProps> = ({ userName, embedded = fa
         </div>
         <div>
           <p className="font-bold text-slate-800 text-sm">{s.title}</p>
-          <p className="text-slate-400 text-[10px] font-bold mt-0.5">
+          <p className="text-slate-400 text-[12px] font-bold mt-0.5">
             {s.company_name} · 완료일: {formatDate(s.completed_at || s.updated_at || '')}
           </p>
         </div>
       </div>
       <div className="text-right">
         {renderAmount(s, 'completed')}
-        <span className="px-2 py-0.5 bg-green-100 text-green-700 text-[9px] font-black rounded-md">완료</span>
+        <span className="px-2 py-0.5 bg-green-100 text-green-700 text-[11px] font-black rounded-md">완료</span>
       </div>
     </div>
   );
@@ -473,26 +473,26 @@ const UserSettlement: React.FC<UserSettlementProps> = ({ userName, embedded = fa
       {/* Stats Summary */}
       <div className="grid grid-cols-3 gap-2 md:gap-4 mb-8">
         <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl border border-blue-100 p-4 md:p-5">
-          <p className="text-[9px] font-black text-blue-400 uppercase tracking-widest mb-1">{language === 'en' ? 'TOTAL SETTLEMENT' : '총 정산 금액'}</p>
+          <p className="text-[11px] font-black text-blue-400 uppercase tracking-widest mb-1">{language === 'en' ? 'TOTAL SETTLEMENT' : '총 정산 금액'}</p>
           <p className="text-base md:text-2xl font-black text-blue-700">{formatFee(totalAmount)}</p>
-          <p className="text-[10px] font-bold text-blue-400 mt-1">
+          <p className="text-[12px] font-bold text-blue-400 mt-1">
             {settlements.length}{language === 'en' ? ' items' : '건'}{negotiatingCount > 0 && (language === 'en' ? ` · In negotiation ${negotiatingCount}` : ` · 협의중 ${negotiatingCount}건`)}
           </p>
           {affiliateAmount > 0 && (
-            <p className="text-[10px] font-bold text-blue-400 mt-0.5">
+            <p className="text-[12px] font-bold text-blue-400 mt-0.5">
               {language === 'en' ? `Incl. sales commission ${formatFee(affiliateAmount)}` : `판매 수수료 ${formatFee(affiliateAmount)} 포함`}
             </p>
           )}
         </div>
         <div className="bg-white rounded-2xl border border-slate-100 p-4 md:p-5 shadow-sm">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">{language === 'en' ? 'COMPLETED' : '정산 완료'}</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">{language === 'en' ? 'COMPLETED' : '정산 완료'}</p>
           <p className="text-base md:text-2xl font-black text-green-600">{formatFee(completedAmount)}</p>
-          <p className="text-[10px] font-bold text-slate-400 mt-1">{completedSettlements.length}{language === 'en' ? ' items' : '건'}</p>
+          <p className="text-[12px] font-bold text-slate-400 mt-1">{completedSettlements.length}{language === 'en' ? ' items' : '건'}</p>
         </div>
         <div className="bg-white rounded-2xl border border-slate-100 p-4 md:p-5 shadow-sm">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">{language === 'en' ? 'PENDING' : '미정산'}</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">{language === 'en' ? 'PENDING' : '미정산'}</p>
           <p className="text-base md:text-2xl font-black text-amber-600">{formatFee(pendingAmount)}</p>
-          <p className="text-[10px] font-bold text-slate-400 mt-1">{scheduledSettlements.length}{language === 'en' ? ' items' : '건'}</p>
+          <p className="text-[12px] font-bold text-slate-400 mt-1">{scheduledSettlements.length}{language === 'en' ? ' items' : '건'}</p>
         </div>
       </div>
 
@@ -516,11 +516,11 @@ const UserSettlement: React.FC<UserSettlementProps> = ({ userName, embedded = fa
                   <span className={`w-2 h-2 rounded-full ${group.key === 'campaign' ? 'bg-indigo-500' : group.key === 'affiliate' ? 'bg-violet-500' : 'bg-sky-500'}`}></span>
                   {group.title} ({group.scheduled.length + group.completed.length}건)
                 </h3>
-                <p className="text-[11px] font-bold text-slate-400 mt-1.5 pl-4 leading-relaxed">{group.hint}</p>
+                <p className="text-[12.5px] font-bold text-slate-400 mt-1.5 pl-4 leading-relaxed">{group.hint}</p>
               </div>
 
               <div className="mb-6">
-                <p className="text-[10px] font-black text-amber-500 uppercase tracking-widest mb-2">
+                <p className="text-[12px] font-black text-amber-500 uppercase tracking-widest mb-2">
                   예정 {group.scheduled.length}건
                 </p>
                 {group.scheduled.length === 0 ? (
@@ -533,7 +533,7 @@ const UserSettlement: React.FC<UserSettlementProps> = ({ userName, embedded = fa
               </div>
 
               <div>
-                <p className="text-[10px] font-black text-green-600 uppercase tracking-widest mb-2">
+                <p className="text-[12px] font-black text-green-600 uppercase tracking-widest mb-2">
                   정산 완료 {group.completed.length}건
                 </p>
                 {group.completed.length === 0 ? (

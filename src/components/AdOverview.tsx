@@ -168,10 +168,10 @@ const NumberCells: React.FC<{ v: Totals | OverviewAd; result: AdResult | null; s
         {result ? (
           <>
             {dash(result.value, count)}
-            <span className="block text-[9px] font-bold text-slate-400">{result.label}</span>
+            <span className="block text-[11px] font-bold text-slate-400">{result.label}</span>
           </>
         ) : (
-          <span className="text-[10px] text-slate-400 font-bold">목적별 상이</span>
+          <span className="text-[12px] text-slate-400 font-bold">목적별 상이</span>
         )}
       </td>
       <td className={cls}>{result ? dash(result.costPer, won) : '—'}</td>
@@ -196,7 +196,7 @@ const AdCell: React.FC<{ ad: OverviewAd; open: boolean }> = ({ ad, open }) => (
     )}
     <div className="min-w-0">
       <p className="text-[12px] font-black text-slate-900 truncate max-w-[220px]">{ad.campaignTitle}</p>
-      <p className="text-[10px] font-bold text-slate-400 truncate max-w-[220px]">
+      <p className="text-[12px] font-bold text-slate-400 truncate max-w-[220px]">
         {ad.creatorHandle ? `@${ad.creatorHandle}` : `자체 소재${ad.pageName ? ` · ${ad.pageName}` : ''}`}
       </p>
     </div>
@@ -207,8 +207,8 @@ const StatusCell: React.FC<{ ad: OverviewAd }> = ({ ad }) => {
   const badge = AD_STATUS_LABEL[ad.status];
   return (
     <div className="flex flex-col items-start gap-1">
-      <span className={`px-1.5 py-0.5 rounded text-[10px] font-black whitespace-nowrap ${badge.cls}`}>{badge.label}</span>
-      <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-slate-100 text-slate-500 whitespace-nowrap">
+      <span className={`px-1.5 py-0.5 rounded text-[12px] font-black whitespace-nowrap ${badge.cls}`}>{badge.label}</span>
+      <span className="px-1.5 py-0.5 rounded text-[12px] font-black bg-slate-100 text-slate-500 whitespace-nowrap">
         {ad.objectiveLabel}
       </span>
     </div>
@@ -339,7 +339,7 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
                   key={c.label}
                   title={c.hint}
                   onClick={c.key ? () => clickSort(c.key!) : undefined}
-                  className={`px-3 py-2 text-[10px] font-black text-slate-500 whitespace-nowrap ${
+                  className={`px-3 py-2 text-[12px] font-black text-slate-500 whitespace-nowrap ${
                     c.align === 'left' ? 'text-left' : 'text-right'
                   } ${c.key ? 'cursor-pointer select-none hover:text-slate-900' : ''}`}
                 >
@@ -364,7 +364,7 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
                           className={`w-4 h-4 text-slate-400 transition-transform ${collapsed.has(g.key) ? '' : 'rotate-90'}`}
                         />
                         <span className="text-[13px] font-black text-slate-900">{g.label}</span>
-                        <span className="text-[10px] font-bold text-slate-400">
+                        <span className="text-[12px] font-bold text-slate-400">
                           광고 {g.totals.ads}개 · 게재 중 {g.totals.live}개
                         </span>
                       </div>
@@ -405,7 +405,7 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
               key={key}
               type="button"
               onClick={() => clickSort(key)}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-black whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded-lg text-[12px] font-black whitespace-nowrap ${
                 sort.key === key ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500'
               }`}
             >
@@ -422,9 +422,9 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
                 className="w-full flex items-center justify-between bg-slate-100 rounded-xl px-3 py-2"
               >
                 <span className="text-[12px] font-black text-slate-900">
-                  {g.label} <span className="text-[10px] text-slate-400">· {g.totals.ads}개</span>
+                  {g.label} <span className="text-[12px] text-slate-400">· {g.totals.ads}개</span>
                 </span>
-                <span className="text-[11px] font-black text-slate-700">
+                <span className="text-[12.5px] font-black text-slate-700">
                   {dash(g.totals.spendKrw, won)}
                   {roasOf(g.totals) > 0 ? ` · ROAS ${roasOf(g.totals).toFixed(2)}` : ''}
                 </span>
@@ -442,15 +442,15 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
                       </div>
                       <div className="grid grid-cols-3 gap-1.5 mt-2">
                         <div className="bg-slate-50 rounded-lg px-2 py-1.5">
-                          <p className="text-[9px] font-black text-slate-400">{ad.result.label}</p>
+                          <p className="text-[11px] font-black text-slate-400">{ad.result.label}</p>
                           <p className="text-[12px] font-black text-slate-900">{dash(ad.result.value, count)}</p>
                         </div>
                         <div className="bg-slate-50 rounded-lg px-2 py-1.5">
-                          <p className="text-[9px] font-black text-slate-400">결과당 비용</p>
+                          <p className="text-[11px] font-black text-slate-400">결과당 비용</p>
                           <p className="text-[12px] font-black text-slate-900">{dash(ad.result.costPer, won)}</p>
                         </div>
                         <div className="bg-slate-50 rounded-lg px-2 py-1.5">
-                          <p className="text-[9px] font-black text-slate-400">지출</p>
+                          <p className="text-[11px] font-black text-slate-400">지출</p>
                           <p className="text-[12px] font-black text-slate-900">{dash(ad.spendKrw, won)}</p>
                         </div>
                       </div>
@@ -462,7 +462,7 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
           </div>
         ))}
         {ads.length > 1 && (
-          <p className="text-[11px] font-black text-slate-500 text-right">
+          <p className="text-[12.5px] font-black text-slate-500 text-right">
             합계 {formatKoreanWon(allTotals.spendKrw)} 지출 · 링크 클릭 {count(allTotals.linkClicks)}
           </p>
         )}
@@ -474,11 +474,11 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
             type="button"
             disabled={currentPage <= 1}
             onClick={() => setPage(currentPage - 1)}
-            className="px-3 py-1.5 rounded-lg text-[11px] font-black text-slate-500 border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40"
+            className="px-3 py-1.5 rounded-lg text-[12.5px] font-black text-slate-500 border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40"
           >
             이전
           </button>
-          <span className="text-[11px] font-black text-slate-600">
+          <span className="text-[12.5px] font-black text-slate-600">
             {currentPage} / {pageCount}
             <span className="text-slate-400 font-bold ml-1.5">
               · {view === 'ads' ? `광고 ${unitCount}개` : `${unitCount}묶음`}
@@ -488,7 +488,7 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
             type="button"
             disabled={currentPage >= pageCount}
             onClick={() => setPage(currentPage + 1)}
-            className="px-3 py-1.5 rounded-lg text-[11px] font-black text-slate-500 border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40"
+            className="px-3 py-1.5 rounded-lg text-[12.5px] font-black text-slate-500 border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40"
           >
             다음
           </button>

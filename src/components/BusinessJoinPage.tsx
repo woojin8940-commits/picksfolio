@@ -99,7 +99,7 @@ const BusinessJoinPage: React.FC<BusinessJoinPageProps> = ({ onNavigateHome, onN
     <div className="min-h-[100dvh] flex items-start justify-center px-4 sm:px-6 py-10 sm:py-20 paper-page overflow-y-auto">
       <div className="w-full max-w-[440px] bg-white border border-[#0B0F1A]/[0.08] rounded-[1.5rem] sm:rounded-[1.75rem] p-6 sm:p-9 md:p-10 shadow-[0_40px_80px_-40px_rgba(11,15,26,0.4)] animate-in fade-in slide-in-from-bottom-2 duration-500">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 bg-white border border-[#0B0F1A]/10 text-[#2563EB] px-3.5 py-1.5 rounded-full text-[11px] font-black mb-4 shadow-sm">
+          <div className="inline-flex items-center gap-2 bg-white border border-[#0B0F1A]/10 text-[#2563EB] px-3.5 py-1.5 rounded-full text-[12.5px] font-black mb-4 shadow-sm">
             BUSINESS · TEAM
           </div>
           <h1 className="text-[1.6rem] sm:text-3xl font-black tracking-tighter text-[#0B0F1A] mb-2 font-display">직원 계정 만들기</h1>
@@ -129,7 +129,7 @@ const BusinessJoinPage: React.FC<BusinessJoinPageProps> = ({ onNavigateHome, onN
             {field('password', '비밀번호', { type: 'password', placeholder: '영문 + 숫자 8자 이상', autoComplete: 'new-password', required: true })}
             {field('confirm', '비밀번호 확인', { type: 'password', placeholder: '비밀번호를 한 번 더 입력해 주세요', autoComplete: 'new-password', required: true })}
             {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm font-bold rounded-xl px-4 py-3">{error}</div>}
-            <p className="text-[11px] text-[#8B93AE] font-medium leading-relaxed">
+            <p className="text-[12.5px] text-[#8B93AE] font-medium leading-relaxed">
               이 아이디와 비밀번호로 비즈니스 로그인을 하면 회사 워크스페이스로 들어갑니다. 결제와 좌석 관리는 회사 관리자 계정이 합니다.
             </p>
             <button

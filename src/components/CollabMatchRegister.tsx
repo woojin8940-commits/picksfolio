@@ -997,7 +997,7 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
               <div className="min-w-0 flex-1 flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
                 {isInfluencer && channel.connected && !channel.needsReauth ? (
                   <>
-                    <span className="text-[11px] font-black text-slate-900 whitespace-nowrap">
+                    <span className="text-[12.5px] font-black text-slate-900 whitespace-nowrap">
                       {channel.handle ? `@${channel.handle}` : '연동 완료'}
                     </span>
                     <SlimStat label="팔로워" value={compact(channel.followers)} />
@@ -1006,21 +1006,21 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
                     <SlimStat label="릴스" value={channel.avgViews ? compact(channel.avgViews) : '집계 전'} />
                   </>
                 ) : isInfluencer && channel.needsReauth ? (
-                  <span className="text-[11px] font-black text-amber-600 whitespace-nowrap">
+                  <span className="text-[12.5px] font-black text-amber-600 whitespace-nowrap">
                     인스타그램 다시 연동이 필요해요
                   </span>
                 ) : isInfluencer && channelLoading ? (
                   // 아직 서버 답을 못 받았을 때 "연동 안 됨"으로 적으면, 연동해 둔
                   // 사람은 화면을 열 때마다 연동이 풀린 순간을 먼저 본다.
-                  <span className="text-[11px] font-bold text-slate-400 whitespace-nowrap">
+                  <span className="text-[12.5px] font-bold text-slate-400 whitespace-nowrap">
                     연동 상태 확인 중...
                   </span>
                 ) : isInfluencer ? (
-                  <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">
+                  <span className="text-[12.5px] font-bold text-slate-500 whitespace-nowrap">
                     인스타그램을 연동하면 확인된 지표로 매칭돼요
                   </span>
                 ) : (
-                  <span className="text-[11px] font-black text-slate-900 whitespace-nowrap">
+                  <span className="text-[12.5px] font-black text-slate-900 whitespace-nowrap">
                     {copy.title} 접수 완료
                   </span>
                 )}
@@ -1032,7 +1032,7 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
                   type="button"
                   onClick={linkInstagram}
                   disabled={linking || !applicantUsername}
-                  className="shrink-0 rounded-lg bg-slate-900 text-white text-[10px] font-black px-2.5 py-1 hover:bg-slate-700 transition-colors disabled:opacity-50"
+                  className="shrink-0 rounded-lg bg-slate-900 text-white text-[12px] font-black px-2.5 py-1 hover:bg-slate-700 transition-colors disabled:opacity-50"
                 >
                   {linking ? '이동 중' : '연동하기'}
                 </button>
@@ -1042,7 +1042,7 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
                 type="button"
                 onClick={() => setSlimOpen(v => !v)}
                 aria-expanded={slimOpen}
-                className="shrink-0 flex items-center gap-0.5 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 hover:border-slate-300 text-[10px] font-black px-2 py-1 transition-colors"
+                className="shrink-0 flex items-center gap-0.5 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 hover:border-slate-300 text-[12px] font-black px-2 py-1 transition-colors"
               >
                 관리
                 <svg className={`w-3 h-3 transition-transform ${slimOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1056,7 +1056,7 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-black text-blue-700">{copy.title} 접수 완료</p>
-                    <p className="mt-0.5 text-[11px] font-bold text-blue-500">{SUBMITTED_NOTE[submittedStatus] || SUBMITTED_NOTE.pending}</p>
+                    <p className="mt-0.5 text-[12.5px] font-bold text-blue-500">{SUBMITTED_NOTE[submittedStatus] || SUBMITTED_NOTE.pending}</p>
                   </div>
                   {manageButtons}
                 </div>
@@ -1066,7 +1066,7 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
 
             {notice && (
               <div
-                className={`mt-2 rounded-xl px-3.5 py-2 text-[11px] font-bold ${
+                className={`mt-2 rounded-xl px-3.5 py-2 text-[12.5px] font-bold ${
                   notice.type === 'ok'
                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
                     : 'bg-rose-50 text-rose-700 border border-rose-100'
@@ -1081,7 +1081,7 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-black text-blue-700">{copy.title} 접수 완료</p>
-                <p className="mt-0.5 text-[11px] font-bold text-blue-500">{SUBMITTED_NOTE[submittedStatus] || SUBMITTED_NOTE.pending}</p>
+                <p className="mt-0.5 text-[12.5px] font-bold text-blue-500">{SUBMITTED_NOTE[submittedStatus] || SUBMITTED_NOTE.pending}</p>
               </div>
               {manageButtons}
             </div>
@@ -1115,7 +1115,7 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
             <div className="sticky top-0 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between z-10">
               <div>
                 <h3 className="text-base font-black text-slate-900">{editing ? '등록 정보 수정' : copy.title}</h3>
-                <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                <p className="text-[12.5px] text-slate-400 font-medium mt-0.5">
                   {editing ? '광고 단가 등 바뀐 내용을 고치고 저장하면 접수 순서는 그대로 유지됩니다.' : copy.subtitle}
                 </p>
               </div>
@@ -1168,7 +1168,7 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
                         <div className="rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-bold text-slate-500">인스타그램</span>
-                            <span className="text-[11px] font-bold text-emerald-600">연동 계정에서 자동 확인</span>
+                            <span className="text-[12.5px] font-bold text-emerald-600">연동 계정에서 자동 확인</span>
                           </div>
                           <p className="text-sm font-black text-slate-900 mt-1">
                             {channel.handle ? `@${channel.handle}` : '연동된 계정'}
@@ -1187,7 +1187,7 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
                       />
                       <Field label="네이버 블로그 (선택사항)" value={infForm.naver_blog_url} onChange={v => setInfForm(f => ({ ...f, naver_blog_url: v }))} placeholder="https://blog.naver.com/..." />
                     </div>
-                    <p className="text-[11px] text-slate-400 font-medium leading-relaxed mt-2">
+                    <p className="text-[12.5px] text-slate-400 font-medium leading-relaxed mt-2">
                       {channel.connected
                         ? '인스타그램은 연동된 계정에서 정보를 확인합니다. 유튜브나 틱톡 등 추가 채널이 있다면 선택사항으로 입력하세요.'
                         : '인스타그램 연동으로 채널 정보가 연동됩니다. 유튜브나 틱톡은 필요 시 선택사항으로 추가 입력해 주세요.'}
@@ -1215,7 +1215,7 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
                     <p className="text-xs font-black text-slate-500 mb-1">
                       내 카테고리<span className="text-rose-500 ml-0.5">*</span>
                     </p>
-                    <p className="text-[11px] text-slate-400 font-medium mb-2">
+                    <p className="text-[12.5px] text-slate-400 font-medium mb-2">
                       최소 1개는 골라 주세요. 여러 개 고를 수 있고, 목록에 없는 분야는 아래에서 직접 추가하세요.
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -1266,7 +1266,7 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
                     {/* 접수 버튼을 눌러 봐야 알게 되면 이미 한 번 막힌 것이다.
                         비어 있는 동안 미리 말해 둔다. */}
                     {selectedCategories.length === 0 && (
-                      <p className="text-[11px] text-rose-500 font-bold mt-2">
+                      <p className="text-[12.5px] text-rose-500 font-bold mt-2">
                         카테고리를 최소 1개 골라 주세요.
                       </p>
                     )}
@@ -1359,7 +1359,7 @@ const InstagramLinkCard: React.FC<{
     return (
       <div className="rounded-xl border border-slate-200 bg-gradient-to-br from-fuchsia-50/60 to-indigo-50/60 px-4 py-4">
         <p className="text-sm font-black text-slate-900">본인 인스타그램으로 로그인해 연동</p>
-        <p className="text-[11px] text-slate-500 font-medium leading-relaxed mt-1.5">
+        <p className="text-[12.5px] text-slate-500 font-medium leading-relaxed mt-1.5">
           연동하면 팔로워·팔로잉 수와 최근 릴스 평균 조회수를 픽스폴리오가 직접 확인해
           보관합니다. 브랜드는 직접 적은 숫자보다 확인된 숫자를 신뢰하기 때문에 매칭
           확률이 올라갑니다. 게시물 작성이나 DM 발송 권한은 사용하지 않습니다.
@@ -1376,7 +1376,7 @@ const InstagramLinkCard: React.FC<{
           {linking ? '연동 창으로 이동 중...' : '인스타그램 계정 연동하기'}
         </button>
         {!canLink && (
-          <p className="text-[11px] text-rose-500 font-bold mt-2">
+          <p className="text-[12.5px] text-rose-500 font-bold mt-2">
             계정 연동은 로그인 후에 할 수 있어요.
           </p>
         )}
@@ -1393,7 +1393,7 @@ const InstagramLinkCard: React.FC<{
         <p className="text-sm font-black text-slate-900">
           {channel.handle ? `@${channel.handle}` : '연동한 계정'} · 다시 연동이 필요해요
         </p>
-        <p className="text-[11px] text-amber-700 font-bold leading-relaxed mt-1.5">
+        <p className="text-[12.5px] text-amber-700 font-bold leading-relaxed mt-1.5">
           인스타그램 동의 기간이 끝났습니다. 계정과 등록 정보는 그대로 있으니 다시 연동만
           해 주시면 팔로워·릴스 조회수가 최신으로 채워집니다.
         </p>
@@ -1411,7 +1411,7 @@ const InstagramLinkCard: React.FC<{
           type="button"
           onClick={onUnlink}
           disabled={unlinking}
-          className="mt-2 w-full text-[11px] font-bold text-slate-500 hover:text-rose-600 py-1.5 transition-colors disabled:opacity-60"
+          className="mt-2 w-full text-[12.5px] font-bold text-slate-500 hover:text-rose-600 py-1.5 transition-colors disabled:opacity-60"
         >
           {unlinking ? '해제하는 중...' : '연동 해제하기'}
         </button>
@@ -1431,7 +1431,7 @@ const InstagramLinkCard: React.FC<{
               {channel.handle ? `@${channel.handle}` : '인스타그램 연동 완료'}
             </p>
           </div>
-          <p className="text-[11px] text-emerald-700 font-bold mt-0.5">
+          <p className="text-[12.5px] text-emerald-700 font-bold mt-0.5">
             {verified ? '메타에서 확인된 지표를 보관 중입니다.' : '연동됨 · 지표를 아직 받지 못했습니다.'}
           </p>
         </div>
@@ -1439,7 +1439,7 @@ const InstagramLinkCard: React.FC<{
           type="button"
           onClick={onResync}
           disabled={syncing}
-          className="shrink-0 rounded-lg border border-emerald-300 bg-white text-emerald-700 font-black text-[11px] px-2.5 py-1.5 hover:bg-emerald-50 active:scale-[0.98] transition-all disabled:opacity-60"
+          className="shrink-0 rounded-lg border border-emerald-300 bg-white text-emerald-700 font-black text-[12.5px] px-2.5 py-1.5 hover:bg-emerald-50 active:scale-[0.98] transition-all disabled:opacity-60"
         >
           {syncing ? '불러오는 중' : '새로 불러오기'}
         </button>
@@ -1452,7 +1452,7 @@ const InstagramLinkCard: React.FC<{
         <Metric label="릴스 평균 조회" value={channel.avgViews ? compact(channel.avgViews) : '집계 전'} />
       </div>
       {verified && channel.avgViews === 0 && (
-        <p className="text-[11px] text-slate-500 font-medium mt-2 leading-relaxed">
+        <p className="text-[12.5px] text-slate-500 font-medium mt-2 leading-relaxed">
           릴스 조회수를 아직 받지 못했습니다. "새로 불러오기"를 눌러도 비어 있으면 계정을
           다시 연동해 조회수(인사이트) 권한을 허용해 주세요. 팔로워 수는 정상적으로
           확인되었습니다.
@@ -1462,12 +1462,12 @@ const InstagramLinkCard: React.FC<{
       {/* 계정을 잘못 연동했거나 다른 계정으로 바꾸고 싶을 때의 출구. 눈에 띄는 자리에
           두되 크게 만들지는 않는다 — 여기서 자주 할 일은 해제가 아니라 확인이다. */}
       <div className="mt-3 pt-2.5 border-t border-emerald-100 flex items-center justify-between gap-2">
-        <p className="text-[11px] text-slate-400 font-medium">다른 계정으로 바꾸려면 해제 후 다시 연동해 주세요.</p>
+        <p className="text-[12.5px] text-slate-400 font-medium">다른 계정으로 바꾸려면 해제 후 다시 연동해 주세요.</p>
         <button
           type="button"
           onClick={onUnlink}
           disabled={unlinking}
-          className="shrink-0 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 font-black text-[11px] px-2.5 py-1.5 active:scale-[0.98] transition-all disabled:opacity-60"
+          className="shrink-0 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-rose-600 hover:border-rose-200 font-black text-[12.5px] px-2.5 py-1.5 active:scale-[0.98] transition-all disabled:opacity-60"
         >
           {unlinking ? '해제 중' : '연동 해제'}
         </button>
@@ -1478,7 +1478,7 @@ const InstagramLinkCard: React.FC<{
 
 const Metric: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="rounded-lg bg-white border border-emerald-100 px-2 py-2 text-center">
-    <p className="text-[10px] font-bold text-slate-400 whitespace-nowrap">{label}</p>
+    <p className="text-[12px] font-bold text-slate-400 whitespace-nowrap">{label}</p>
     <p className="text-sm font-black text-slate-900 mt-0.5">{value}</p>
   </div>
 );
@@ -1491,8 +1491,8 @@ const Metric: React.FC<{ label: string; value: string }> = ({ label, value }) =>
  */
 const SlimStat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <span className="flex items-baseline gap-1 whitespace-nowrap rounded-md bg-slate-50 px-1.5 py-0.5">
-    <span className="text-[10px] font-bold text-slate-400">{label}</span>
-    <span className="text-[11px] font-black text-slate-900">{value}</span>
+    <span className="text-[12px] font-bold text-slate-400">{label}</span>
+    <span className="text-[12.5px] font-black text-slate-900">{value}</span>
   </span>
 );
 

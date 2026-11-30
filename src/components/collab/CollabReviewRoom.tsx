@@ -286,12 +286,12 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
     return (
       <div className="bg-white rounded-lg border border-slate-100 p-3">
         <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
-          <span className="text-[10px] font-black text-slate-600">{authorLabel}</span>
+          <span className="text-[12px] font-black text-slate-600">{authorLabel}</span>
           {parsed.kind !== 'whole' && (
             <button
               type="button"
               onClick={() => parsed.kind === 'time' && seekTo(parsed.seconds)}
-              className={`px-1.5 py-0.5 rounded text-[10px] font-black ${
+              className={`px-1.5 py-0.5 rounded text-[12px] font-black ${
                 parsed.kind === 'time'
                   ? 'bg-blue-50 text-blue-600 hover:bg-blue-100'
                   : 'bg-slate-100 text-slate-500'
@@ -300,35 +300,35 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
               {parsed.label}
             </button>
           )}
-          <span className={`px-1.5 py-0.5 rounded text-[10px] font-black ${st.cls}`}>{st.label}</span>
-          <span className="text-[10px] text-slate-300 font-bold ml-auto">
+          <span className={`px-1.5 py-0.5 rounded text-[12px] font-black ${st.cls}`}>{st.label}</span>
+          <span className="text-[12px] text-slate-300 font-bold ml-auto">
             {f.createdAt ? new Date(f.createdAt).toLocaleDateString('ko-KR') : ''}
           </span>
         </div>
         <p className="text-xs text-slate-700 font-medium whitespace-pre-wrap">{f.body}</p>
 
         {f.resolutionNote && ['applied', 'wont_apply'].includes(f.status) && (
-          <p className="text-[11px] text-slate-500 font-medium mt-1.5">
+          <p className="text-[12.5px] text-slate-500 font-medium mt-1.5">
             {f.status === 'wont_apply' ? '사유' : '메모'}: {f.resolutionNote}
           </p>
         )}
 
         {needsRelay && (
           <div className="mt-2 border-t border-slate-100 pt-2">
-            <p className="text-[10px] text-slate-400 font-bold mb-1.5">
+            <p className="text-[12px] text-slate-400 font-bold mb-1.5">
               다듬어 전달하기 — 이대로 보내면 인플루언서가 그대로 읽습니다.
             </p>
             <textarea
               value={relayDraft[f.id] ?? f.body}
               onChange={e => setRelayDraft(p => ({ ...p, [f.id]: e.target.value }))}
               rows={3}
-              className="w-full text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
+              className="w-full text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
             />
             <div className="flex justify-end mt-1.5">
               <button
                 onClick={() => relay(f.id, f.body)}
                 disabled={busy}
-                className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700 disabled:opacity-40"
+                className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700 disabled:opacity-40"
               >
                 다듬어 전달
               </button>
@@ -343,20 +343,20 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
               value={resolveNote[f.id] || ''}
               onChange={e => setResolveNote(p => ({ ...p, [f.id]: e.target.value }))}
               placeholder="처리 메모 (미반영은 사유 필수)"
-              className="w-full text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400"
+              className="w-full text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400"
             />
             <div className="flex gap-1.5 justify-end">
               <button
                 onClick={() => resolve(f.id, 'applied')}
                 disabled={busy}
-                className="px-3 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-black hover:bg-emerald-500 disabled:opacity-40"
+                className="px-3 py-1 bg-emerald-600 text-white rounded-lg text-[12px] font-black hover:bg-emerald-500 disabled:opacity-40"
               >
                 반영했어요
               </button>
               <button
                 onClick={() => resolve(f.id, 'wont_apply')}
                 disabled={busy}
-                className="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black hover:bg-slate-200 disabled:opacity-40"
+                className="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-[12px] font-black hover:bg-slate-200 disabled:opacity-40"
               >
                 어려워요
               </button>
@@ -378,23 +378,23 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
         onChange={e => setDraft(p => ({ ...p, [anchorKey]: e.target.value }))}
         rows={3}
         placeholder={placeholder}
-        className="w-full text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
+        className="w-full text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
       />
       <div className="flex items-center justify-between mt-1.5">
-        <span className="text-[10px] text-slate-400 font-medium">
+        <span className="text-[12px] text-slate-400 font-medium">
           {role === 'brand' ? '담당자에게 전달됩니다' : '인플루언서에게 바로 전달됩니다'}
         </span>
         <div className="flex gap-1.5">
           <button
             onClick={() => setOpenComposer('')}
-            className="px-3 py-1 bg-slate-100 text-slate-500 rounded-lg text-[10px] font-black hover:bg-slate-200"
+            className="px-3 py-1 bg-slate-100 text-slate-500 rounded-lg text-[12px] font-black hover:bg-slate-200"
           >
             취소
           </button>
           <button
             onClick={() => addFeedback(anchor, anchorKey)}
             disabled={busy || !(draft[anchorKey] || '').trim()}
-            className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-500 disabled:opacity-40"
+            className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[12px] font-black hover:bg-blue-500 disabled:opacity-40"
           >
             의견 남기기
           </button>
@@ -425,7 +425,7 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
               <h3 className="text-base font-black text-slate-900">{label.title}</h3>
               {current && (
                 <span
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+                  className={`px-2 py-0.5 rounded-md text-[12px] font-black ${
                     (DELIVERABLE_STATUS[current.status] || { cls: 'bg-slate-100 text-slate-500' }).cls
                   }`}
                 >
@@ -433,14 +433,14 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-400 font-bold truncate">
+            <p className="text-[12.5px] text-slate-400 font-bold truncate">
               {data?.collab?.campaignTitle} · @{data?.collab?.creatorUsername}
             </p>
           </div>
           {onClose && (
             <button
               onClick={onClose}
-              className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-lg text-[10px] font-black hover:bg-slate-200 flex-shrink-0"
+              className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-lg text-[12px] font-black hover:bg-slate-200 flex-shrink-0"
             >
               닫기
             </button>
@@ -449,12 +449,12 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
 
         {versions.length > 1 && (
           <div className="flex items-center gap-1.5 mt-3 flex-wrap">
-            <span className="text-[10px] text-slate-400 font-black">버전</span>
+            <span className="text-[12px] text-slate-400 font-black">버전</span>
             {versions.map(v => (
               <button
                 key={v.id}
                 onClick={() => setVersionId(v.id)}
-                className={`px-2.5 py-1 rounded-lg text-[10px] font-black transition-colors ${
+                className={`px-2.5 py-1 rounded-lg text-[12px] font-black transition-colors ${
                   current?.id === v.id
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
@@ -463,7 +463,7 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
                 v{v.version}
               </button>
             ))}
-            <span className="text-[10px] text-slate-300 font-medium ml-1">
+            <span className="text-[12px] text-slate-300 font-medium ml-1">
               지난 버전도 그대로 남습니다
             </span>
           </div>
@@ -472,7 +472,7 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
 
       {message && (
         <div
-          className={`mx-4 md:mx-5 mt-3 rounded-lg px-3 py-2 text-[11px] font-bold ${
+          className={`mx-4 md:mx-5 mt-3 rounded-lg px-3 py-2 text-[12.5px] font-bold ${
             message.type === 'error' ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'
           }`}
         >
@@ -483,7 +483,7 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
       {!current ? (
         <div className="p-8 text-center">
           <p className="text-sm text-slate-400 font-bold">{label.empty}</p>
-          <p className="text-[11px] text-slate-400 font-medium mt-1">
+          <p className="text-[12.5px] text-slate-400 font-medium mt-1">
             인플루언서가 제출하면 이 화면에서 장면·시점별로 의견을 남길 수 있습니다.
           </p>
         </div>
@@ -491,10 +491,10 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
         <div className="p-4 md:p-5 space-y-5 bg-slate-50/60">
           {role === 'brand' && (
             <div className="bg-blue-50/70 border border-blue-100 rounded-xl px-4 py-3">
-              <p className="text-[11px] text-blue-700 font-bold">
+              <p className="text-[12.5px] text-blue-700 font-bold">
                 남긴 의견은 픽스폴리오 담당자가 먼저 확인합니다.
               </p>
-              <p className="text-[11px] text-blue-500 font-medium mt-0.5">
+              <p className="text-[12.5px] text-blue-500 font-medium mt-0.5">
                 담당자가 정리해 인플루언서에게 전달하고, 반영 여부를 다시 알려드립니다.
               </p>
             </div>
@@ -504,8 +504,8 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
           {target === 'script' && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <p className="text-[9px] text-slate-400 font-black uppercase">장면 {scenes.length}개</p>
-                <p className="text-[10px] text-slate-400 font-medium">
+                <p className="text-[11px] text-slate-400 font-black uppercase">장면 {scenes.length}개</p>
+                <p className="text-[12px] text-slate-400 font-medium">
                   {new Date(current.createdAt).toLocaleDateString('ko-KR')} 제출 · v{current.version}
                 </p>
               </div>
@@ -519,12 +519,12 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
                         <span className="text-xs font-black text-slate-900"># {i + 1}</span>
                         <div className="flex items-center gap-2">
                           {mine.length > 0 && (
-                            <span className="text-[10px] text-blue-600 font-black">의견 {mine.length}</span>
+                            <span className="text-[12px] text-blue-600 font-black">의견 {mine.length}</span>
                           )}
                           {canComment && (
                             <button
                               onClick={() => setOpenComposer(openComposer === key ? '' : key)}
-                              className="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700"
+                              className="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700"
                             >
                               {openComposer === key ? '접기' : '이 장면에 의견'}
                             </button>
@@ -534,19 +534,19 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
 
                       <div className="space-y-1.5">
                         <div className="flex gap-2">
-                          <span className="text-[10px] font-black text-slate-400 w-11 flex-shrink-0 pt-0.5">[장면]</span>
+                          <span className="text-[12px] font-black text-slate-400 w-11 flex-shrink-0 pt-0.5">[장면]</span>
                           <p className="text-xs text-slate-700 font-medium whitespace-pre-wrap flex-1">
                             {scene.visual || <span className="text-slate-300">비어 있음</span>}
                           </p>
                         </div>
                         <div className="flex gap-2">
-                          <span className="text-[10px] font-black text-slate-400 w-11 flex-shrink-0 pt-0.5">[자막]</span>
+                          <span className="text-[12px] font-black text-slate-400 w-11 flex-shrink-0 pt-0.5">[자막]</span>
                           <p className="text-xs text-slate-700 font-medium whitespace-pre-wrap flex-1">
                             {scene.subtitle || <span className="text-slate-300">없음</span>}
                           </p>
                         </div>
                         <div className="flex gap-2">
-                          <span className="text-[10px] font-black text-slate-400 w-11 flex-shrink-0 pt-0.5">[나레이션]</span>
+                          <span className="text-[12px] font-black text-slate-400 w-11 flex-shrink-0 pt-0.5">[나레이션]</span>
                           <p className="text-xs text-slate-700 font-medium whitespace-pre-wrap flex-1">
                             {scene.narration || <span className="text-slate-300">없음</span>}
                           </p>
@@ -584,8 +584,8 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
           {target === 'content' && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <p className="text-[9px] text-slate-400 font-black uppercase">제출된 영상</p>
-                <p className="text-[10px] text-slate-400 font-medium">
+                <p className="text-[11px] text-slate-400 font-black uppercase">제출된 영상</p>
+                <p className="text-[12px] text-slate-400 font-medium">
                   {new Date(current.createdAt).toLocaleDateString('ko-KR')} 제출 · v{current.version}
                 </p>
               </div>
@@ -603,7 +603,7 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
                     <p className="text-xs text-slate-500 font-bold mb-1">
                       이 링크는 화면에서 바로 재생할 수 없습니다
                     </p>
-                    <p className="text-[11px] text-slate-400 font-medium">
+                    <p className="text-[12.5px] text-slate-400 font-medium">
                       새 창에서 영상을 열어 두고, 아래에 시점을 직접 적어 의견을 남겨 주세요.
                     </p>
                   </div>
@@ -614,7 +614,7 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
                     href={videoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block mt-2 text-[11px] text-blue-600 font-bold hover:underline break-all"
+                    className="inline-block mt-2 text-[12.5px] text-blue-600 font-bold hover:underline break-all"
                   >
                     {videoUrl}
                   </a>
@@ -634,17 +634,17 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
                         value={timecode}
                         onChange={e => setTimecode(e.target.value)}
                         placeholder="00:12"
-                        className="w-24 text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 text-center focus:outline-none focus:border-blue-400"
+                        className="w-24 text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 text-center focus:outline-none focus:border-blue-400"
                       />
                       {isPlayableVideo(videoUrl) && (
                         <button
                           onClick={captureCurrentTime}
-                          className="px-2.5 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black hover:bg-slate-200"
+                          className="px-2.5 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[12px] font-black hover:bg-slate-200"
                         >
                           현재 재생 시점
                         </button>
                       )}
-                      <span className="text-[10px] text-slate-400 font-medium">
+                      <span className="text-[12px] text-slate-400 font-medium">
                         비워 두면 영상 전체에 대한 의견이 됩니다
                       </span>
                     </div>
@@ -653,13 +653,13 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
                       onChange={e => setDraft(p => ({ ...p, video: e.target.value }))}
                       rows={3}
                       placeholder="이 시점에서 바꾸고 싶은 점을 적어 주세요."
-                      className="w-full text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
+                      className="w-full text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
                     />
                     <div className="flex justify-end mt-1.5">
                       <button
                         onClick={addTimeFeedback}
                         disabled={busy || !(draft.video || '').trim()}
-                        className="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-500 disabled:opacity-40"
+                        className="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-[12px] font-black hover:bg-blue-500 disabled:opacity-40"
                       >
                         {timecode.trim() ? `${timecode.trim()} 에 의견 남기기` : '의견 남기기'}
                       </button>
@@ -670,7 +670,7 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
 
               {feedbackFor(p => p.kind === 'time').length > 0 && (
                 <div className="mt-3">
-                  <p className="text-[9px] text-slate-400 font-black uppercase mb-2">시점별 의견</p>
+                  <p className="text-[11px] text-slate-400 font-black uppercase mb-2">시점별 의견</p>
                   <div className="space-y-2">
                     {feedbackFor(p => p.kind === 'time').map(f => (
                       <FeedbackCard key={f.id} f={f} />
@@ -682,11 +682,11 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
               {/* 인스타 본문 캡션 — 영상과 함께 검토받는 두 번째 항목 */}
               <div className="mt-4">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-[9px] text-slate-400 font-black uppercase">인스타 본문 캡션</p>
+                  <p className="text-[11px] text-slate-400 font-black uppercase">인스타 본문 캡션</p>
                   <div className="flex items-center gap-2">
                     {captionText && (
                       <span
-                        className={`text-[10px] font-bold ${
+                        className={`text-[12px] font-bold ${
                           captionText.length > CAPTION_MAX_LENGTH ? 'text-red-500' : 'text-slate-400'
                         }`}
                       >
@@ -696,7 +696,7 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
                     {canComment && captionText && (
                       <button
                         onClick={() => setOpenComposer(openComposer === 'caption' ? '' : 'caption')}
-                        className="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700"
+                        className="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700"
                       >
                         {openComposer === 'caption' ? '접기' : '본문에 의견'}
                       </button>
@@ -711,10 +711,10 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
                     </p>
                   ) : (
                     <div className="rounded-lg bg-amber-50 border border-amber-100 px-3 py-2.5">
-                      <p className="text-[11px] text-amber-700 font-bold mb-0.5">
+                      <p className="text-[12.5px] text-amber-700 font-bold mb-0.5">
                         본문 캡션이 비어 있습니다
                       </p>
-                      <p className="text-[11px] text-amber-600 font-medium">
+                      <p className="text-[12.5px] text-amber-600 font-medium">
                         영상 아래 들어갈 본문이 아직 안 올라왔습니다. 검토를 끝내기 전에 본문도 함께
                         올려 달라고 남겨 주세요.
                       </p>
@@ -722,7 +722,7 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
                   )}
 
                   {captionText.length > CAPTION_MAX_LENGTH && (
-                    <p className="text-[11px] text-red-500 font-bold mt-2">
+                    <p className="text-[12.5px] text-red-500 font-bold mt-2">
                       인스타그램 본문 한도({CAPTION_MAX_LENGTH.toLocaleString()}자)를 넘었습니다. 붙여
                       넣을 때 뒤가 잘립니다.
                     </p>
@@ -751,11 +751,11 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
           {/* 전체 의견 */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[9px] text-slate-400 font-black uppercase">전체 의견</p>
+              <p className="text-[11px] text-slate-400 font-black uppercase">전체 의견</p>
               {canComment && target === 'script' && (
                 <button
                   onClick={() => setOpenComposer(openComposer === 'whole' ? '' : 'whole')}
-                  className="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black hover:bg-slate-200"
+                  className="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg text-[12px] font-black hover:bg-slate-200"
                 >
                   {openComposer === 'whole' ? '접기' : '전체에 의견'}
                 </button>
@@ -771,7 +771,7 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
               </div>
             )}
             {feedbackFor(p => p.kind === 'whole').length === 0 ? (
-              <p className="text-[11px] text-slate-400 font-medium">아직 전체 의견이 없습니다.</p>
+              <p className="text-[12.5px] text-slate-400 font-medium">아직 전체 의견이 없습니다.</p>
             ) : (
               <div className="space-y-2">
                 {feedbackFor(p => p.kind === 'whole').map(f => (
@@ -784,9 +784,9 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
           {/* 담당자 결정 */}
           {role === 'manager' && (
             <div className="bg-white rounded-xl border border-slate-200 p-4">
-              <p className="text-[9px] text-slate-400 font-black uppercase mb-2">담당자 결정</p>
+              <p className="text-[11px] text-slate-400 font-black uppercase mb-2">담당자 결정</p>
               {!canDecide ? (
-                <p className="text-[11px] text-slate-400 font-medium">
+                <p className="text-[12.5px] text-slate-400 font-medium">
                   {stage
                     ? `${stage.title} 단계가 ${stage.status === 'done' ? '이미 완료됐습니다' : '검수 대기 상태가 아닙니다'}.`
                     : '이 제출물의 단계를 찾을 수 없습니다.'}
@@ -798,25 +798,25 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
                     onChange={e => setReviewNote(e.target.value)}
                     rows={2}
                     placeholder="검수 메모 (수정 요청은 사유 필수)"
-                    className="w-full text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
+                    className="w-full text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
                   />
                   <div className="flex gap-1.5 justify-end mt-2">
                     <button
                       onClick={requestRevision}
                       disabled={busy}
-                      className="px-3.5 py-1.5 bg-indigo-50 text-indigo-600 rounded-lg text-[11px] font-black hover:bg-indigo-100 disabled:opacity-40"
+                      className="px-3.5 py-1.5 bg-indigo-50 text-indigo-600 rounded-lg text-[12.5px] font-black hover:bg-indigo-100 disabled:opacity-40"
                     >
                       수정 요청
                     </button>
                     <button
                       onClick={approve}
                       disabled={busy}
-                      className="px-3.5 py-1.5 bg-slate-900 text-white rounded-lg text-[11px] font-black hover:bg-slate-700 disabled:opacity-40"
+                      className="px-3.5 py-1.5 bg-slate-900 text-white rounded-lg text-[12.5px] font-black hover:bg-slate-700 disabled:opacity-40"
                     >
                       이 버전 승인
                     </button>
                   </div>
-                  <p className="text-[10px] text-slate-400 font-medium mt-1.5">
+                  <p className="text-[12px] text-slate-400 font-medium mt-1.5">
                     승인하면 다음 단계가 열립니다. 전달하지 않은 브랜드 의견이 남아 있으면 먼저 정리해 주세요.
                   </p>
                 </>
@@ -825,7 +825,7 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
           )}
 
           {role === 'influencer' && (
-            <p className="text-[11px] text-slate-400 font-medium">
+            <p className="text-[12.5px] text-slate-400 font-medium">
               전달된 항목마다 반영 여부를 남겨 주세요. 어려운 항목은 사유를 적어 주시면 담당자가 브랜드에 설명합니다.
             </p>
           )}

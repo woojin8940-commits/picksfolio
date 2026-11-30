@@ -192,17 +192,17 @@ const BusinessInbox: React.FC<BusinessInboxProps> = ({ businessUsername, company
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'pending': return <span className="px-2.5 py-1 bg-amber-100 text-amber-700 text-[11px] font-bold rounded-lg">대기중</span>;
-      case 'accepted': return <span className="px-2.5 py-1 bg-green-100 text-green-700 text-[11px] font-bold rounded-lg">진행중</span>;
-      case 'rejected': return <span className="px-2.5 py-1 bg-red-100 text-red-700 text-[11px] font-bold rounded-lg">거절됨</span>;
-      case 'completed': return <span className="px-2.5 py-1 bg-blue-100 text-blue-700 text-[11px] font-bold rounded-lg">완료</span>;
+      case 'pending': return <span className="px-2.5 py-1 bg-amber-100 text-amber-700 text-[12.5px] font-bold rounded-lg">대기중</span>;
+      case 'accepted': return <span className="px-2.5 py-1 bg-green-100 text-green-700 text-[12.5px] font-bold rounded-lg">진행중</span>;
+      case 'rejected': return <span className="px-2.5 py-1 bg-red-100 text-red-700 text-[12.5px] font-bold rounded-lg">거절됨</span>;
+      case 'completed': return <span className="px-2.5 py-1 bg-blue-100 text-blue-700 text-[12.5px] font-bold rounded-lg">완료</span>;
       default: return null;
     }
   };
 
   /** 어느 갈래에서 온 줄인지. 통합 목록에서 이것만이 "담당자를 거치는 건"을 알려 준다. */
   const sourceBadge = (label: string, tone: string) => (
-    <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${tone}`}>{label}</span>
+    <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${tone}`}>{label}</span>
   );
 
   const renderProposal = (proposal: BusinessProposal & { _influencer?: string }) => (
@@ -220,7 +220,7 @@ const BusinessInbox: React.FC<BusinessInboxProps> = ({ businessUsername, company
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
             {getStatusBadge(proposal.status)}
             {sourceBadge('비즈니스 제안', 'bg-slate-100 text-slate-500')}
-            <span className="text-[11px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-md">
+            <span className="text-[12.5px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-md">
               @{proposal.influencer_username}
             </span>
           </div>
@@ -245,24 +245,24 @@ const BusinessInbox: React.FC<BusinessInboxProps> = ({ businessUsername, company
           <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-100">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">제안 금액</p>
+                <p className="text-[12px] font-black text-blue-400 uppercase tracking-widest">제안 금액</p>
                 <p className="text-2xl font-black text-blue-700 mt-1">{formatFee(proposal.fee)}</p>
               </div>
               <div className="text-right">
-                <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">대상 인플루언서</p>
+                <p className="text-[12px] font-black text-blue-400 uppercase tracking-widest">대상 인플루언서</p>
                 <p className="text-sm font-bold text-blue-600 mt-1">@{proposal.influencer_username}</p>
               </div>
             </div>
           </div>
 
           <div>
-            <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">상세 내용</p>
+            <p className="text-[12.5px] font-black text-slate-400 uppercase tracking-widest mb-2">상세 내용</p>
             <p className="text-sm text-slate-700 font-medium leading-relaxed whitespace-pre-wrap">{proposal.content}</p>
           </div>
 
           {proposal.status === 'rejected' && proposal.rejection_reason && (
             <div className="px-4 py-3 bg-red-50 rounded-xl border border-red-100">
-              <p className="text-[11px] font-black text-red-400 uppercase tracking-widest mb-1.5">거절 사유</p>
+              <p className="text-[12.5px] font-black text-red-400 uppercase tracking-widest mb-1.5">거절 사유</p>
               <p className="text-sm text-red-700 font-medium leading-relaxed">{proposal.rejection_reason}</p>
             </div>
           )}
@@ -271,14 +271,14 @@ const BusinessInbox: React.FC<BusinessInboxProps> = ({ businessUsername, company
           {(proposal.status === 'accepted' || proposal.status === 'completed') && (
             proposal.influencer_kakao_id || proposal.influencer_phone ? (
               <div className="px-4 py-3 bg-green-50 rounded-xl border border-green-100">
-                <p className="text-[11px] font-black text-green-500 uppercase tracking-widest mb-2">인플루언서 연락처</p>
+                <p className="text-[12.5px] font-black text-green-500 uppercase tracking-widest mb-2">인플루언서 연락처</p>
                 <div className="space-y-1.5">
                   {proposal.influencer_kakao_id && (
                     <div className="flex items-center justify-between gap-3">
                       <p className="text-sm text-green-900 font-bold truncate">카카오톡 아이디 · {proposal.influencer_kakao_id}</p>
                       <button
                         onClick={(e) => { e.stopPropagation(); void copyText(proposal.influencer_kakao_id || '').then(ok => ok && alert('카카오톡 아이디를 복사했습니다.')); }}
-                        className="shrink-0 text-[11px] font-black text-green-700 bg-white border border-green-200 rounded-lg px-2.5 py-1 hover:bg-green-100"
+                        className="shrink-0 text-[12.5px] font-black text-green-700 bg-white border border-green-200 rounded-lg px-2.5 py-1 hover:bg-green-100"
                       >
                         복사
                       </button>
@@ -290,31 +290,31 @@ const BusinessInbox: React.FC<BusinessInboxProps> = ({ businessUsername, company
                       <a
                         href={`tel:${proposal.influencer_phone}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="shrink-0 text-[11px] font-black text-green-700 bg-white border border-green-200 rounded-lg px-2.5 py-1 hover:bg-green-100"
+                        className="shrink-0 text-[12.5px] font-black text-green-700 bg-white border border-green-200 rounded-lg px-2.5 py-1 hover:bg-green-100"
                       >
                         전화
                       </a>
                     </div>
                   )}
                 </div>
-                <p className="text-[10px] text-green-600 font-bold mt-2">협업 진행 목적으로만 사용해 주세요.</p>
+                <p className="text-[12px] text-green-600 font-bold mt-2">협업 진행 목적으로만 사용해 주세요.</p>
               </div>
             ) : (
               proposal.status === 'accepted' && !String(proposal.id).startsWith('campaign_') && (
-                <p className="text-[11px] text-slate-400 font-bold">이 제안은 연락처 전달 기능이 생기기 전에 수락되어 인플루언서 연락처가 없습니다. 필요하면 픽스폴리오에 문의해 주세요.</p>
+                <p className="text-[12.5px] text-slate-400 font-bold">이 제안은 연락처 전달 기능이 생기기 전에 수락되어 인플루언서 연락처가 없습니다. 필요하면 픽스폴리오에 문의해 주세요.</p>
               )
             )
           )}
 
           <div className="flex items-center justify-between gap-3 pt-1">
-            <p className="text-[10px] text-slate-400 font-bold">
+            <p className="text-[12px] text-slate-400 font-bold">
               제안일: {formatDate(proposal.created_at)}
               {proposal.updated_at && ` · 업데이트: ${formatDate(proposal.updated_at)}`}
             </p>
             <button
               onClick={(e) => { e.stopPropagation(); deleteProposalRow(proposal); }}
               disabled={removingId === proposal.id}
-              className="flex-shrink-0 text-[11px] font-black text-slate-400 hover:text-red-500 disabled:opacity-40 transition-colors"
+              className="flex-shrink-0 text-[12.5px] font-black text-slate-400 hover:text-red-500 disabled:opacity-40 transition-colors"
             >
               {removingId === proposal.id ? '삭제 중...' : '삭제'}
             </button>
@@ -339,7 +339,7 @@ const BusinessInbox: React.FC<BusinessInboxProps> = ({ businessUsername, company
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
             {getStatusBadge(collab.state === 'completed' ? 'completed' : 'accepted')}
             {sourceBadge('캠페인 협업', 'bg-violet-100 text-violet-600')}
-            <span className="text-[11px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-md">
+            <span className="text-[12.5px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-md">
               @{collab.creatorUsername}
             </span>
             {collab.mine && collab.state === 'in_progress' && (
@@ -354,7 +354,7 @@ const BusinessInbox: React.FC<BusinessInboxProps> = ({ businessUsername, company
         </div>
         <div className="text-right shrink-0">
           <p className="font-black text-violet-600 text-base md:text-lg">{collab.progress}%</p>
-          {collab.fee > 0 && <p className="text-[11px] font-bold text-slate-400">{formatFee(collab.fee)}</p>}
+          {collab.fee > 0 && <p className="text-[12.5px] font-bold text-slate-400">{formatFee(collab.fee)}</p>}
         </div>
         <svg
           className={`w-5 h-5 text-slate-300 transition-transform shrink-0 ${expandedId === collab.id ? 'rotate-180' : ''}`}
@@ -368,8 +368,8 @@ const BusinessInbox: React.FC<BusinessInboxProps> = ({ businessUsername, company
         <div className="px-4 md:px-6 pb-6 border-t border-slate-100 pt-5 space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest">진행률</p>
-              <p className="text-[11px] font-black text-violet-600">{collab.progress}%</p>
+              <p className="text-[12.5px] font-black text-slate-400 uppercase tracking-widest">진행률</p>
+              <p className="text-[12.5px] font-black text-violet-600">{collab.progress}%</p>
             </div>
             <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
               <div className="h-full bg-violet-500 rounded-full transition-all" style={{ width: `${collab.progress}%` }} />
@@ -377,7 +377,7 @@ const BusinessInbox: React.FC<BusinessInboxProps> = ({ businessUsername, company
           </div>
 
           <div className="px-4 py-3 bg-slate-50 rounded-xl">
-            <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1.5">지금 할 일</p>
+            <p className="text-[12.5px] font-black text-slate-400 uppercase tracking-widest mb-1.5">지금 할 일</p>
             <p className="text-sm text-slate-700 font-bold leading-relaxed">{collab.todo}</p>
           </div>
 
@@ -392,7 +392,7 @@ const BusinessInbox: React.FC<BusinessInboxProps> = ({ businessUsername, company
           </button>
 
           <div className="flex items-center justify-between gap-3 pt-1">
-            <p className="text-[10px] text-slate-400 font-bold">
+            <p className="text-[12px] text-slate-400 font-bold">
               시작: {formatDate(collab.startDate)}
               {collab.endDate && ` · 마감: ${formatDate(collab.endDate)}`}
             </p>
@@ -401,7 +401,7 @@ const BusinessInbox: React.FC<BusinessInboxProps> = ({ businessUsername, company
             <button
               onClick={(e) => { e.stopPropagation(); hideCollabRow(collab); }}
               disabled={removingId === collab.id}
-              className="flex-shrink-0 text-[11px] font-black text-slate-400 hover:text-red-500 disabled:opacity-40 transition-colors"
+              className="flex-shrink-0 text-[12.5px] font-black text-slate-400 hover:text-red-500 disabled:opacity-40 transition-colors"
             >
               {removingId === collab.id ? '처리 중...' : '목록에서 내리기'}
             </button>
@@ -437,7 +437,7 @@ const BusinessInbox: React.FC<BusinessInboxProps> = ({ businessUsername, company
               statusFilter === filter ? `${activeColor} shadow-md` : 'border-slate-100 bg-white shadow-sm hover:border-slate-200'
             }`}
           >
-            <p className="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">{label}</p>
+            <p className="text-[12px] md:text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">{label}</p>
             <p className={`text-lg md:text-2xl font-black ${textColor}`}>{count}<span className="text-xs md:text-sm font-bold">건</span></p>
           </button>
         ))}

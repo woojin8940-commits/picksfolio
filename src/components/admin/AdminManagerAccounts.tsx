@@ -90,11 +90,11 @@ const AdminManagerAccounts: React.FC<AdminManagerAccountsProps> = ({ token }) =>
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
         <div className="flex items-center gap-2">
           <h3 className="text-base font-black text-slate-900">담당자 계정</h3>
-          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-black text-blue-600">
+          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[12px] font-black text-blue-600">
             활성 {activeCount}명
           </span>
         </div>
-        <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+        <p className="text-[12.5px] text-slate-400 font-medium mt-0.5">
           일반 계정 아이디를 넣으면 그 계정으로 로그인했을 때 담당자 대시보드가 열립니다.
           운영 콘솔 권한은 주지 않습니다.
         </p>
@@ -104,42 +104,42 @@ const AdminManagerAccounts: React.FC<AdminManagerAccountsProps> = ({ token }) =>
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value })}
             placeholder="계정 아이디 (필수)"
-            className="text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400"
+            className="text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400"
           />
           <input
             value={form.displayName}
             onChange={(e) => setForm({ ...form, displayName: e.target.value })}
             placeholder="표시 이름"
-            className="text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400"
+            className="text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400"
           />
           <input
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             placeholder="이메일"
-            className="text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400"
+            className="text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400"
           />
           <input
             value={form.note}
             onChange={(e) => setForm({ ...form, note: e.target.value })}
             placeholder="메모 (담당 범위 등)"
-            className="text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400"
+            className="text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400"
           />
         </div>
         <div className="flex items-center gap-2 mt-2">
           <button
             onClick={assign}
             disabled={busy || !form.username.trim()}
-            className="px-4 py-2 bg-slate-900 text-white rounded-lg text-[11px] font-black hover:bg-slate-700 disabled:opacity-40"
+            className="px-4 py-2 bg-slate-900 text-white rounded-lg text-[12.5px] font-black hover:bg-slate-700 disabled:opacity-40"
           >
             담당자로 배정
           </button>
-          <p className="text-[10px] text-slate-400 font-bold">
+          <p className="text-[12px] text-slate-400 font-bold">
             아이디는 소문자로 저장됩니다. 이미 담당자인 계정을 다시 넣으면 정보만 갱신됩니다.
           </p>
         </div>
 
         {error && (
-          <p className="mt-2 text-[11px] font-bold text-red-500 bg-red-50 rounded-lg px-3 py-2">
+          <p className="mt-2 text-[12.5px] font-bold text-red-500 bg-red-50 rounded-lg px-3 py-2">
             {error}
           </p>
         )}
@@ -147,13 +147,13 @@ const AdminManagerAccounts: React.FC<AdminManagerAccountsProps> = ({ token }) =>
 
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
         {loading ? (
-          <p className="text-[11px] text-slate-400 font-bold text-center py-10">
+          <p className="text-[12.5px] text-slate-400 font-bold text-center py-10">
             담당자 목록을 불러오는 중...
           </p>
         ) : managers.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <p className="text-sm text-slate-500 font-black">배정된 담당자가 없습니다.</p>
-            <p className="mt-1 text-[11px] font-medium text-slate-400">
+            <p className="mt-1 text-[12.5px] font-medium text-slate-400">
               위에서 계정 아이디를 넣어 첫 담당자를 배정해 주세요.
             </p>
           </div>
@@ -167,18 +167,18 @@ const AdminManagerAccounts: React.FC<AdminManagerAccountsProps> = ({ token }) =>
                       {m.displayName || `@${m.username}`}
                     </p>
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-black ${
+                      className={`px-1.5 py-0.5 rounded text-[12px] font-black ${
                         m.active ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-400'
                       }`}
                     >
                       {m.active ? '활성' : '해제됨'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 font-bold truncate">
+                  <p className="text-[12.5px] text-slate-400 font-bold truncate">
                     @{m.username}
                     {m.email ? ` · ${m.email}` : ''}
                   </p>
-                  <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+                  <p className="text-[12px] text-slate-400 font-bold mt-0.5">
                     캠페인 {m.campaignCount}건 · 진행 협업 {m.collabCount}건
                     {m.assignedAt
                       ? ` · 배정 ${new Date(m.assignedAt).toLocaleDateString('ko-KR')}`
@@ -189,7 +189,7 @@ const AdminManagerAccounts: React.FC<AdminManagerAccountsProps> = ({ token }) =>
                       : ''}
                   </p>
                   {m.note && (
-                    <p className="text-[11px] text-slate-500 font-medium mt-1 whitespace-pre-wrap">
+                    <p className="text-[12.5px] text-slate-500 font-medium mt-1 whitespace-pre-wrap">
                       {m.note}
                     </p>
                   )}
@@ -197,7 +197,7 @@ const AdminManagerAccounts: React.FC<AdminManagerAccountsProps> = ({ token }) =>
                 <button
                   onClick={() => setActive(m.username, !m.active, m.campaignCount)}
                   disabled={busy}
-                  className={`px-3 py-1.5 rounded-lg text-[10px] font-black disabled:opacity-40 flex-shrink-0 ${
+                  className={`px-3 py-1.5 rounded-lg text-[12px] font-black disabled:opacity-40 flex-shrink-0 ${
                     m.active
                       ? 'bg-red-50 text-red-500 hover:bg-red-100'
                       : 'bg-slate-900 text-white hover:bg-slate-700'

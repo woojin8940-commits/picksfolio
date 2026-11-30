@@ -116,9 +116,9 @@ const AdminCreatorApplications: React.FC<{ token: string }> = ({ token }) => {
       <div className="flex items-end justify-between gap-2 flex-wrap">
         <div>
           <h3 className="text-sm font-black text-slate-900">크리에이터 명단</h3>
-          <p className="text-[10px] font-bold text-slate-400 mt-0.5">새로 가입한 인플루언서는 크리에이터 지원 · 승인 후 자동 디엠 · 어필리에이트를 쓸 수 있습니다. 브랜드 매칭받기 등록자 · 인스타 연동한 기존 크리에이터도 함께 보여 줍니다(기존 크리에이터는 자동 승인).</p>
+          <p className="text-[12px] font-bold text-slate-400 mt-0.5">새로 가입한 인플루언서는 크리에이터 지원 · 승인 후 자동 디엠 · 어필리에이트를 쓸 수 있습니다. 브랜드 매칭받기 등록자 · 인스타 연동한 기존 크리에이터도 함께 보여 줍니다(기존 크리에이터는 자동 승인).</p>
         </div>
-        <button onClick={load} className="px-3 py-1.5 rounded-lg bg-slate-100 text-[11px] font-black text-slate-600 hover:bg-slate-200">새로고침</button>
+        <button onClick={load} className="px-3 py-1.5 rounded-lg bg-slate-100 text-[12.5px] font-black text-slate-600 hover:bg-slate-200">새로고침</button>
       </div>
 
       <div className="flex gap-1.5 flex-wrap items-center">
@@ -126,7 +126,7 @@ const AdminCreatorApplications: React.FC<{ token: string }> = ({ token }) => {
           <button
             key={f}
             onClick={() => { setFilter(f); setFilterChosen(true); }}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-black ${filter === f ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500'}`}
+            className={`px-3 py-1.5 rounded-lg text-[12.5px] font-black ${filter === f ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500'}`}
           >
             {FILTER_LABEL[f]} {counts[f]}
           </button>
@@ -135,7 +135,7 @@ const AdminCreatorApplications: React.FC<{ token: string }> = ({ token }) => {
           value={q}
           onChange={e => setQ(e.target.value)}
           placeholder="아이디 · 이름 · 인스타 검색"
-          className="ml-auto h-8 w-52 px-3 rounded-lg border border-slate-200 text-[11px] focus:outline-none focus:border-blue-600"
+          className="ml-auto h-8 w-52 px-3 rounded-lg border border-slate-200 text-[12.5px] focus:outline-none focus:border-blue-600"
         />
       </div>
 
@@ -143,7 +143,7 @@ const AdminCreatorApplications: React.FC<{ token: string }> = ({ token }) => {
         <select
           value={category}
           onChange={e => setCategory(e.target.value)}
-          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-600 focus:outline-none focus:border-blue-600"
+          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-600 focus:outline-none focus:border-blue-600"
           aria-label="카테고리"
         >
           <option value="">카테고리 전체</option>
@@ -153,15 +153,15 @@ const AdminCreatorApplications: React.FC<{ token: string }> = ({ token }) => {
         <select
           value={sort}
           onChange={e => setSort(e.target.value as Sort)}
-          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-600 focus:outline-none focus:border-blue-600"
+          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-600 focus:outline-none focus:border-blue-600"
           aria-label="정렬"
         >
           {(Object.keys(SORT_LABEL) as Sort[]).map(k => <option key={k} value={k}>{SORT_LABEL[k]}</option>)}
         </select>
         {category && (
-          <button onClick={() => setCategory('')} className="text-[11px] font-black text-blue-600">카테고리 해제</button>
+          <button onClick={() => setCategory('')} className="text-[12.5px] font-black text-blue-600">카테고리 해제</button>
         )}
-        <span className="ml-auto text-[11px] font-bold text-slate-400">{visible.length}명</span>
+        <span className="ml-auto text-[12.5px] font-bold text-slate-400">{visible.length}명</span>
       </div>
 
       {loading ? (
@@ -195,15 +195,15 @@ const AdminCreatorApplications: React.FC<{ token: string }> = ({ token }) => {
                 badgesPlacement="below"
                 badges={
                   <>
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-black whitespace-nowrap ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
-                    {r.source === 'legacy' && <span className="px-2 py-0.5 rounded-md text-[10px] font-black whitespace-nowrap bg-blue-50 text-blue-600">기존</span>}
-                    {r.matchRegistered && <span className="px-2 py-0.5 rounded-md text-[10px] font-black whitespace-nowrap bg-violet-50 text-violet-600">매칭 등록</span>}
-                    {r.instagramLinked && <span className="px-2 py-0.5 rounded-md text-[10px] font-black whitespace-nowrap bg-pink-50 text-pink-600">인스타 연동</span>}
-                    <span className="ml-auto text-[10px] text-slate-400 font-bold whitespace-nowrap">{r.source === 'application' ? '지원' : '등록'} {dateTime(r.updatedAt || r.createdAt) || '-'}</span>
+                    <span className={`px-2 py-0.5 rounded-md text-[12px] font-black whitespace-nowrap ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
+                    {r.source === 'legacy' && <span className="px-2 py-0.5 rounded-md text-[12px] font-black whitespace-nowrap bg-blue-50 text-blue-600">기존</span>}
+                    {r.matchRegistered && <span className="px-2 py-0.5 rounded-md text-[12px] font-black whitespace-nowrap bg-violet-50 text-violet-600">매칭 등록</span>}
+                    {r.instagramLinked && <span className="px-2 py-0.5 rounded-md text-[12px] font-black whitespace-nowrap bg-pink-50 text-pink-600">인스타 연동</span>}
+                    <span className="ml-auto text-[12px] text-slate-400 font-bold whitespace-nowrap">{r.source === 'application' ? '지원' : '등록'} {dateTime(r.updatedAt || r.createdAt) || '-'}</span>
                   </>
                 }
                 details={
-                  <div className="text-[11px] text-slate-500 space-y-0.5">
+                  <div className="text-[12.5px] text-slate-500 space-y-0.5">
                     {r.source === 'application' && r.reviewedAt && <p>처리 {dateTime(r.reviewedAt)}{r.reviewedBy ? ` (${r.reviewedBy})` : ''}</p>}
                     <p>개인정보 동의 {r.privacyConsentedAt ? dateTime(r.privacyConsentedAt) : '-'}</p>
                     <a href={`/${r.username}`} target="_blank" rel="noreferrer" className="text-blue-600 font-bold">픽스폴리오 페이지 열기</a>
@@ -211,7 +211,7 @@ const AdminCreatorApplications: React.FC<{ token: string }> = ({ token }) => {
                 }
               >
                 <div className="space-y-2">
-                <dl className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                <dl className="rounded-xl bg-slate-50 px-3 py-2 text-[12.5px] grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                   <dt className="font-black text-slate-400 whitespace-nowrap">이름</dt>
                   <dd className="text-slate-800 font-bold truncate">{r.name || insights.name || '-'}</dd>
                   <dt className="font-black text-slate-400 whitespace-nowrap">인스타</dt>
@@ -227,7 +227,7 @@ const AdminCreatorApplications: React.FC<{ token: string }> = ({ token }) => {
                   <dt className="font-black text-slate-400 whitespace-nowrap">카테고리</dt>
                   <dd className="flex flex-wrap gap-1 min-w-0">
                     {categoriesOf(r).length ? categoriesOf(r).map(c => (
-                      <span key={c} className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-black text-slate-600">{c}</span>
+                      <span key={c} className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[12px] font-black text-slate-600">{c}</span>
                     )) : <span className="text-slate-400">미선택</span>}
                   </dd>
                   <dt className="font-black text-slate-400 whitespace-nowrap">팔로워</dt>
@@ -236,7 +236,7 @@ const AdminCreatorApplications: React.FC<{ token: string }> = ({ token }) => {
                   <dd className="text-slate-700 font-bold truncate">{price}</dd>
                 </dl>
                 {r.status === 'rejected' && r.rejectReason && (
-                  <p className="text-[11px] text-red-500 bg-red-50 rounded-lg px-3 py-2">반려 사유: {r.rejectReason}</p>
+                  <p className="text-[12.5px] text-red-500 bg-red-50 rounded-lg px-3 py-2">반려 사유: {r.rejectReason}</p>
                 )}
                 {r.source === 'application' && (
                   <div className="flex items-center gap-2 pt-1">

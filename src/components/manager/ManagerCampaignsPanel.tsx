@@ -519,9 +519,9 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
     const briefTile = (label: string, value: string, note?: string) =>
       value ? (
         <div key={label} className="bg-slate-50 rounded-xl p-3">
-          <p className="text-[11px] text-slate-400 font-black">{label}</p>
+          <p className="text-[12.5px] text-slate-400 font-black">{label}</p>
           <p className="text-sm font-black text-slate-900 mt-0.5 break-words">{value}</p>
-          {note && <p className="text-[9px] text-slate-400 font-bold mt-0.5">{note}</p>}
+          {note && <p className="text-[11px] text-slate-400 font-bold mt-0.5">{note}</p>}
         </div>
       ) : null;
 
@@ -566,7 +566,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                 {open.brandName || open.businessUsername}
               </p>
               {/* 지금 이 캠페인에서 담당자가 할 일. 목록의 줄에 적힌 문장과 같다. */}
-              <p className="text-[11px] font-bold text-slate-400 mt-1.5">{bucket.todo}</p>
+              <p className="text-[12.5px] font-bold text-slate-400 mt-1.5">{bucket.todo}</p>
             </div>
             <div className="flex flex-col items-end gap-2 flex-shrink-0">
               {open.thumbnailUrl && (
@@ -625,7 +625,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                   인플루언서에게 캠페인을 설명할 때 그대로 읽는 문장이다. */}
               {open.description && (
                 <div className="bg-slate-50 rounded-xl p-4">
-                  <p className="text-[11px] text-slate-400 font-black mb-1.5">제품 소개</p>
+                  <p className="text-[12.5px] text-slate-400 font-black mb-1.5">제품 소개</p>
                   <p className="text-sm text-slate-700 font-medium whitespace-pre-wrap leading-relaxed">
                     {open.description}
                   </p>
@@ -644,7 +644,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                 .filter((b) => String(b.value || '').trim())
                 .map((b) => (
                   <div key={b.label} className="bg-slate-50 rounded-xl p-4">
-                    <p className="text-[11px] text-slate-400 font-black mb-1.5">{b.label}</p>
+                    <p className="text-[12.5px] text-slate-400 font-black mb-1.5">{b.label}</p>
                     <p className="text-sm text-slate-700 font-medium whitespace-pre-wrap leading-relaxed">
                       {b.value}
                     </p>
@@ -764,17 +764,17 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                 제품 협찬형에는 명단이 없으므로 이 줄도 없다. */}
             {open.managerListup !== false && (
               <div className="bg-white rounded-2xl border border-slate-100 p-4 flex items-center gap-2 flex-wrap">
-                <label className="text-[10px] text-slate-400 font-black">브랜드 확정 기한</label>
+                <label className="text-[12px] text-slate-400 font-black">브랜드 확정 기한</label>
                 <input
                   type="date"
                   value={confirmDue}
                   onChange={(e) => setConfirmDue(e.target.value)}
-                  className="text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400"
+                  className="text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400"
                 />
                 <button
                   onClick={publish}
                   disabled={busy}
-                  className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-500 disabled:opacity-40"
+                  className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-[12px] font-black hover:bg-blue-500 disabled:opacity-40"
                 >
                   명단 넘기기
                 </button>
@@ -787,12 +787,12 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                       }
                     }}
                     disabled={busy}
-                    className="text-[10px] text-slate-400 font-bold hover:text-slate-600"
+                    className="text-[12px] text-slate-400 font-bold hover:text-slate-600"
                   >
                     기한 없애기
                   </button>
                 )}
-                <span className="text-[10px] font-medium text-slate-400 ml-auto">
+                <span className="text-[12px] font-medium text-slate-400 ml-auto">
                   {open.listupPublishedAt
                     ? '명단은 이미 브랜드에게 보입니다.'
                     : '넘기면 브랜드 화면에 명단이 뜹니다.'}
@@ -871,13 +871,13 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
               <h4 className="text-sm font-black text-slate-900">
                 진행 중인 협업 ({campaignCollabs.length})
               </h4>
-              <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+              <p className="text-[12px] text-slate-400 font-medium mt-0.5">
                 인플루언서가 제출한 대본과 영상을 여기서 바로 검수합니다.
               </p>
             </div>
             <div className="p-3 space-y-2 bg-slate-50/60">
               {campaignCollabs.length === 0 ? (
-                <p className="text-[11px] text-slate-400 font-bold text-center py-6">
+                <p className="text-[12.5px] text-slate-400 font-bold text-center py-6">
                   아직 시작된 협업이 없습니다. 제안을 수락하면 이 자리에 생깁니다.
                 </p>
               ) : (
@@ -890,18 +890,18 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                           <p className="text-[12px] font-black text-slate-900 truncate">
                             @{c.creatorUsername}
                           </p>
-                          <p className="text-[11px] text-slate-400 font-bold truncate">
+                          <p className="text-[12.5px] text-slate-400 font-bold truncate">
                             {c.currentStageTitle || '단계 없음'}
                             {c.dueDate ? ` · 마감 ${c.dueDate}` : ''}
                             {c.progress !== undefined ? ` · ${c.progress}%` : ''}
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${stage.cls}`}>
+                          <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${stage.cls}`}>
                             {stage.label}
                           </span>
                           {c.openFeedbackCount > 0 && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-red-50 text-red-500">
+                            <span className="px-2 py-0.5 rounded-md text-[12px] font-black bg-red-50 text-red-500">
                               브랜드 의견 {c.openFeedbackCount}
                             </span>
                           )}
@@ -910,13 +910,13 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                       <div className="flex items-center gap-1.5 flex-wrap mt-2.5">
                         <button
                           onClick={() => setReviewTarget({ collabId: c.id, target: 'script' })}
-                          className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black hover:bg-slate-200"
+                          className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[12px] font-black hover:bg-slate-200"
                         >
                           기획안 확인
                         </button>
                         <button
                           onClick={() => setReviewTarget({ collabId: c.id, target: 'content' })}
-                          className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700"
+                          className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700"
                         >
                           영상 확인
                         </button>
@@ -925,7 +925,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                             브랜드 가이드, 초안 기획안, 참고 영상 같은 것들이다. */}
                         <button
                           onClick={() => toggleAssets(c.id)}
-                          className={`px-3 py-1.5 rounded-lg text-[10px] font-black ${
+                          className={`px-3 py-1.5 rounded-lg text-[12px] font-black ${
                             assetsFor === c.id
                               ? 'bg-blue-600 text-white hover:bg-blue-500'
                               : 'bg-blue-50 text-blue-600 hover:bg-blue-100'
@@ -938,7 +938,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                             href={c.uploadUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[10px] text-blue-600 font-black hover:underline ml-auto"
+                            className="text-[12px] text-blue-600 font-black hover:underline ml-auto"
                           >
                             게시물 보기
                           </a>
@@ -949,7 +949,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                         <div className="mt-2.5">
                           {assetLoading || !assetDetail ? (
                             <div className="rounded-xl border border-slate-200 bg-white px-4 py-6 text-center">
-                              <p className="text-[11px] text-slate-400 font-bold">자료함을 불러오는 중...</p>
+                              <p className="text-[12.5px] text-slate-400 font-bold">자료함을 불러오는 중...</p>
                             </div>
                           ) : (
                             <CollabSharedWorkspace
@@ -987,7 +987,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="min-w-0">
             <h3 className="text-base font-black text-slate-900">브랜드 캠페인</h3>
-            <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+            <p className="text-[12.5px] text-slate-400 font-medium mt-0.5">
               지금 내 손이 필요한 캠페인이 맨 위에 옵니다. 카드를 누르면 브랜드가 적어 낸 조건과 인플루언서 명단으로 들어갑니다.
             </p>
           </div>
@@ -996,7 +996,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
               <button
                 key={sc.key}
                 onClick={() => setScope(sc.key)}
-                className={`px-3 py-2 rounded-lg text-[10px] font-black ${
+                className={`px-3 py-2 rounded-lg text-[12px] font-black ${
                   scope === sc.key ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                 }`}
               >
@@ -1011,7 +1011,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
         <div className="mt-3 flex items-center gap-1.5 flex-wrap">
           <button
             onClick={() => setModeFilter('')}
-            className={`px-3 py-1.5 rounded-lg text-[10px] font-black ${
+            className={`px-3 py-1.5 rounded-lg text-[12px] font-black ${
               modeFilter ? 'bg-slate-100 text-slate-500 hover:bg-slate-200' : 'bg-blue-600 text-white'
             }`}
           >
@@ -1021,7 +1021,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
             <button
               key={m.key}
               onClick={() => setModeFilter(modeFilter === m.key ? '' : m.key)}
-              className={`px-3 py-1.5 rounded-lg text-[10px] font-black ${
+              className={`px-3 py-1.5 rounded-lg text-[12px] font-black ${
                 modeFilter === m.key
                   ? 'bg-blue-600 text-white'
                   : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
@@ -1045,7 +1045,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
         <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
           <button
             onClick={() => setBucketFilter('')}
-            className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black ${
+            className={`px-2.5 py-1.5 rounded-lg text-[12px] font-black ${
               bucketFilter ? 'bg-slate-100 text-slate-500 hover:bg-slate-200' : 'bg-slate-900 text-white'
             }`}
           >
@@ -1055,7 +1055,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
             <button
               key={b.key}
               onClick={() => setBucketFilter(bucketFilter === b.key ? '' : b.key)}
-              className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black ${
+              className={`px-2.5 py-1.5 rounded-lg text-[12px] font-black ${
                 bucketFilter === b.key ? 'bg-slate-900 text-white' : `${b.cls} hover:opacity-80`
               }`}
             >
@@ -1077,7 +1077,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
               ? '조건에 맞는 캠페인이 없습니다.'
               : '진행할 캠페인이 없습니다.'}
           </p>
-          <p className="mt-1 text-[11px] font-medium text-slate-400">
+          <p className="mt-1 text-[12.5px] font-medium text-slate-400">
             {query || bucketFilter || modeFilter
               ? '검색어를 지우거나 다른 카테고리 · 묶음을 골라 보세요.'
               : scope === 'mine'
@@ -1096,7 +1096,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                   <h4 className="text-[13px] font-black text-slate-900">
                     {g.label} <span className="text-slate-300">{g.rows.length}</span>
                   </h4>
-                  {g.note && <p className="text-[10px] text-slate-400 font-medium">{g.note}</p>}
+                  {g.note && <p className="text-[12px] text-slate-400 font-medium">{g.note}</p>}
                 </div>
                 {/* 카드 격자. 브랜드 · 인플루언서 목록과 같은 열 수를 쓴다. 담당자가
                     캠페인을 알아보는 첫 단서는 제목이 아니라 제품 사진이다 — 브랜드와
@@ -1134,11 +1134,11 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                             </div>
                           )}
                           <div className="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-1.5">
-                            <span className={`px-2 py-0.5 rounded-lg text-[11px] font-black shadow-sm ${b.cls}`}>
+                            <span className={`px-2 py-0.5 rounded-lg text-[12.5px] font-black shadow-sm ${b.cls}`}>
                               {b.label}
                             </span>
                             <span
-                              className={`px-2 py-0.5 rounded-lg text-[11px] font-black shadow-sm truncate max-w-[52%] ${
+                              className={`px-2 py-0.5 rounded-lg text-[12.5px] font-black shadow-sm truncate max-w-[52%] ${
                                 !c.managerUsername
                                   ? 'bg-amber-500 text-white'
                                   : mine
@@ -1153,7 +1153,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                               적게 들어가므로, 카드마다 "그래서 뭘 해야 하나"가 없으면
                               담당자는 결국 카드를 하나씩 열어 보게 된다. */}
                           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-slate-900/85 via-slate-900/40 to-transparent px-2.5 pt-7 pb-2">
-                            <p className="text-[10px] font-black text-white line-clamp-2 leading-snug">
+                            <p className="text-[12px] font-black text-white line-clamp-2 leading-snug">
                               {b.todo}
                             </p>
                           </div>
@@ -1173,7 +1173,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                           </div>
                           {/* 진행 방식. 카테고리를 전체로 놓고 볼 때도 카드만 보고
                               어느 쪽 일인지 알 수 있어야 한다. */}
-                          <span className="inline-block px-1.5 py-0.5 rounded-md bg-slate-100 text-[10px] font-black text-slate-500 mb-1">
+                          <span className="inline-block px-1.5 py-0.5 rounded-md bg-slate-100 text-[12px] font-black text-slate-500 mb-1">
                             {modeLabelOf(c.rewardMode)}
                           </span>
                           <h3 className="font-black text-sm md:text-base text-slate-900 line-clamp-1 group-hover:text-blue-600 transition-colors mb-1.5">
@@ -1183,21 +1183,21 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                               제안 → 지원 → 협업. 0 인 칸은 적지 않는다. */}
                           <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap">
                             {(c.counts?.review || 0) > 0 && (
-                              <span className="text-[10px] font-black text-rose-500">
+                              <span className="text-[12px] font-black text-rose-500">
                                 검수 {c.counts.review}
                               </span>
                             )}
                             {chips.map((x) => (
-                              <span key={x.label} className="text-[10px] font-black text-slate-400">
+                              <span key={x.label} className="text-[12px] font-black text-slate-400">
                                 {x.label} <span className="text-slate-700">{x.value}</span>
                               </span>
                             ))}
                             {chips.length === 0 && (c.counts?.review || 0) === 0 && (
-                              <span className="text-[10px] font-bold text-slate-300">진행 기록 없음</span>
+                              <span className="text-[12px] font-bold text-slate-300">진행 기록 없음</span>
                             )}
                           </div>
                           {c.listupConfirmDue && (
-                            <p className="text-[10px] font-black text-slate-400 mt-1">
+                            <p className="text-[12px] font-black text-slate-400 mt-1">
                               브랜드 확정 기한 {String(c.listupConfirmDue).slice(0, 10)}
                             </p>
                           )}
@@ -1209,7 +1209,7 @@ const ManagerCampaignsPanel: React.FC<ManagerCampaignsPanelProps> = ({
                 {g.rows.length > limit && (
                   <button
                     onClick={() => setShown((prev) => ({ ...prev, [g.key]: limit + PAGE }))}
-                    className="mt-2.5 w-full px-4 py-2.5 bg-white border border-slate-100 rounded-xl text-[11px] font-black text-slate-500 hover:bg-slate-50"
+                    className="mt-2.5 w-full px-4 py-2.5 bg-white border border-slate-100 rounded-xl text-[12.5px] font-black text-slate-500 hover:bg-slate-50"
                   >
                     {g.rows.length - limit}건 더 보기
                   </button>

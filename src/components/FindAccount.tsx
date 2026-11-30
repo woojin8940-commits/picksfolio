@@ -320,11 +320,11 @@ const FindAccount: React.FC<FindAccountProps> = ({ accountType, onBack }) => {
     const isKakao = acc.login_method === 'kakao';
     return (
       <span className="flex flex-wrap gap-1 mt-1.5">
-        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#EEF1F8] text-[#4A5273]">
+        <span className="text-[12px] font-black px-2 py-0.5 rounded-full bg-[#EEF1F8] text-[#4A5273]">
           {isBusiness ? (isEn ? 'Business' : '비즈니스 계정') : (isEn ? 'Creator' : '크리에이터 계정')}
         </span>
         {isKakao && (
-          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#FEE500] text-[#3C1E1E]">
+          <span className="text-[12px] font-black px-2 py-0.5 rounded-full bg-[#FEE500] text-[#3C1E1E]">
             {isEn ? 'Kakao login' : '카카오 로그인'}
           </span>
         )}
@@ -447,12 +447,12 @@ const FindAccount: React.FC<FindAccountProps> = ({ accountType, onBack }) => {
                         <div className="min-w-0">
                           <p className={`font-black text-base ${accentClasses.text} break-all`}>{acc.username}</p>
                           {accountTypeLabel(acc)}
-                          {acc.created_at && <p className="text-[10px] text-[#A6ADC6] font-bold mt-1">{isEn ? 'Joined: ' : '가입일: '}{new Date(acc.created_at).toLocaleDateString(isEn ? 'en-US' : 'ko-KR')}</p>}
+                          {acc.created_at && <p className="text-[12px] text-[#A6ADC6] font-bold mt-1">{isEn ? 'Joined: ' : '가입일: '}{new Date(acc.created_at).toLocaleDateString(isEn ? 'en-US' : 'ko-KR')}</p>}
                         </div>
                         {acc.login_method !== 'kakao' && (
                           <button
                             type="button" onClick={() => goToResetPassword(acc.username)}
-                            className="flex-shrink-0 text-[11px] font-black text-[#2563EB] bg-[#2563EB]/[0.08] hover:bg-[#2563EB]/[0.14] px-3 py-2 rounded-full transition-colors"
+                            className="flex-shrink-0 text-[12.5px] font-black text-[#2563EB] bg-[#2563EB]/[0.08] hover:bg-[#2563EB]/[0.14] px-3 py-2 rounded-full transition-colors"
                           >
                             {isEn ? 'Reset password' : '비밀번호 재설정'}
                           </button>
@@ -461,7 +461,7 @@ const FindAccount: React.FC<FindAccountProps> = ({ accountType, onBack }) => {
                     ))}
                   </div>
                   {foundAccounts.some(a => a.login_method === 'kakao') && (
-                    <p className="text-[11px] text-[#8B93AE] font-medium mt-3">
+                    <p className="text-[12.5px] text-[#8B93AE] font-medium mt-3">
                       {isEn ? 'Kakao accounts sign in with the Kakao login button.' : '카카오 로그인 계정은 로그인 화면의 카카오 로그인 버튼으로 들어갈 수 있습니다.'}
                     </p>
                   )}
@@ -536,7 +536,7 @@ const FindAccount: React.FC<FindAccountProps> = ({ accountType, onBack }) => {
                     ) : (
                       <div className="bg-[#F7F8FC] border border-[#0B0F1A]/[0.08] rounded-2xl px-5 py-4 flex items-center justify-between">
                         <span className={`font-black ${accentClasses.text} break-all`}>{selectedUsername}</span>
-                        <span className="text-[11px] text-[#A6ADC6] font-bold flex-shrink-0">{isEn ? 'Verified Account' : '인증된 계정'}</span>
+                        <span className="text-[12.5px] text-[#A6ADC6] font-bold flex-shrink-0">{isEn ? 'Verified Account' : '인증된 계정'}</span>
                       </div>
                     )}
                   </div>

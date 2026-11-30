@@ -181,7 +181,7 @@ const AdminSalesLinks: React.FC<{ token: string }> = ({ token }) => {
           >
             {l.brand_name || l.title}
             <span className="ml-1.5 opacity-60">{l.items.length}</span>
-            {!l.is_active && <span className="ml-1.5 text-[10px] text-rose-400">비공개</span>}
+            {!l.is_active && <span className="ml-1.5 text-[12px] text-rose-400">비공개</span>}
           </button>
         ))}
         <button onClick={createLink} className="px-4 py-2 rounded-xl text-sm font-black bg-blue-600 text-white hover:bg-blue-700">
@@ -302,7 +302,7 @@ const LinkEditor: React.FC<{
       {/* 링크 정보 */}
       <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${active ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
+          <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${active ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
             {active ? '공개 중' : '비공개'}
           </span>
           <code className="text-xs font-bold text-slate-600 bg-slate-50 rounded-lg px-2.5 py-1 truncate max-w-full">{url}</code>
@@ -368,7 +368,7 @@ const LinkEditor: React.FC<{
           <input value={formatNumberWithCommas(newReelsBase)} onChange={e => setNewReelsBase(digits(e.target.value))} placeholder="릴스 원가(원)" inputMode="numeric" className={`${inputCls} md:col-span-3`} />
           <input value={formatNumberWithCommas(newReelsMargin)} onChange={e => setNewReelsMargin(digits(e.target.value))} placeholder="릴스 마진(원)" inputMode="numeric" className={`${inputCls} md:col-span-3`} />
           <input value={newNote} onChange={e => setNewNote(e.target.value)} placeholder="단가 설명 (예: 스토리 1회 포함)" className={`${inputCls} md:col-span-8`} />
-          <p className="md:col-span-4 self-center text-[11px] font-bold text-slate-400">
+          <p className="md:col-span-4 self-center text-[12.5px] font-bold text-slate-400">
             제안 단가 · 피드 {formatKRW(num(newBase) + num(newMargin))} · 릴스 {formatKRW(num(newReelsBase) + num(newReelsMargin))}
           </p>
         </div>
@@ -377,7 +377,7 @@ const LinkEditor: React.FC<{
             {addNotice.text}
           </p>
         )}
-        <p className="text-[11px] font-medium text-slate-400">
+        <p className="text-[12.5px] font-medium text-slate-400">
           프로필 링크를 넣으면 팔로워·팔로잉·최근 릴스 3편을 불러옵니다. 인스타그램이 응답하지 않으면 카드에서 직접 입력할 수 있습니다.
         </p>
       </section>
@@ -576,11 +576,11 @@ const ItemCard: React.FC<{
             <a href={item.profile_url} target="_blank" rel="noopener noreferrer" className="font-black text-sm text-slate-900 hover:text-blue-600 truncate">
               @{item.instagram_handle || '(아이디 없음)'}
             </a>
-            <span className={`px-1.5 py-0.5 rounded text-[10px] font-black ${item.source === 'registered' ? 'bg-blue-50 text-blue-600' : item.source === 'member' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
+            <span className={`px-1.5 py-0.5 rounded text-[12px] font-black ${item.source === 'registered' ? 'bg-blue-50 text-blue-600' : item.source === 'member' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
               {item.source === 'registered' ? '매칭 등록자' : item.source === 'member' ? '가입 크리에이터' : '미등록'}
             </span>
           </div>
-          <p className="text-[11px] font-medium text-slate-400">
+          <p className="text-[12.5px] font-medium text-slate-400">
             {formatCountKo(item.followers)} 팔로워 · {item.synced_at ? `불러온 날 ${new Date(item.synced_at).toLocaleDateString('ko-KR')}` : '자동으로 불러오지 못함'}
           </p>
         </div>
@@ -593,7 +593,7 @@ const ItemCard: React.FC<{
       </div>
 
       {item.fetch_error && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-700">{item.fetch_error}</p>
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] font-bold text-amber-700">{item.fetch_error}</p>
       )}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -604,7 +604,7 @@ const ItemCard: React.FC<{
       </div>
 
       <div>
-        <p className="text-[10px] font-black text-slate-400 mb-1.5">
+        <p className="text-[12px] font-black text-slate-400 mb-1.5">
           {item.reels_live
             ? '최근 릴스 3편 · 조회수 (매칭 등록자 — 연동된 채널의 최근 릴스·조회수가 자동으로 표시됨)'
             : '최근 릴스 3편 · 조회수 (비우면 브랜드 화면에 안 보임)'}
@@ -623,7 +623,7 @@ const ItemCard: React.FC<{
                   {saved?.thumbnailUrl ? (
                     <img src={saved.thumbnailUrl} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-[10px] font-black text-slate-300">{reels[i] ? 'REELS' : '비어 있음'}</div>
+                    <div className="w-full h-full flex items-center justify-center text-[12px] font-black text-slate-300">{reels[i] ? 'REELS' : '비어 있음'}</div>
                   )}
                 </a>
                 <input
@@ -631,7 +631,7 @@ const ItemCard: React.FC<{
                   onChange={e => setReels(prev => prev.map((r, j) => (j === i ? e.target.value : r)))}
                   placeholder="릴스 링크"
                   readOnly={item.reels_live}
-                  className="w-full border border-slate-200 rounded-lg px-2 py-1 text-[10px] font-medium text-slate-700 placeholder:text-slate-400 read-only:bg-slate-50 read-only:text-slate-500"
+                  className="w-full border border-slate-200 rounded-lg px-2 py-1 text-[12px] font-medium text-slate-700 placeholder:text-slate-400 read-only:bg-slate-50 read-only:text-slate-500"
                 />
                 <input
                   value={formatNumberWithCommas(reelViews[i])}
@@ -639,7 +639,7 @@ const ItemCard: React.FC<{
                   placeholder="조회수"
                   readOnly={item.reels_live}
                   inputMode="numeric"
-                  className="w-full border border-slate-200 rounded-lg px-2 py-1 text-[10px] font-medium text-slate-700 placeholder:text-slate-400 read-only:bg-slate-50 read-only:text-slate-500"
+                  className="w-full border border-slate-200 rounded-lg px-2 py-1 text-[12px] font-medium text-slate-700 placeholder:text-slate-400 read-only:bg-slate-50 read-only:text-slate-500"
                 />
               </div>
             );
@@ -667,9 +667,9 @@ const ItemCard: React.FC<{
           </div>
         )}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[10px] font-bold text-slate-400">원가 기준 마진</span>
+          <span className="text-[12px] font-bold text-slate-400">원가 기준 마진</span>
           {[20, 30, 50, 100].map(p => (
-            <button key={p} onClick={() => applyPercent(p)} disabled={!num(base) && !num(reelsBase)} className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-black text-slate-600 disabled:opacity-40 hover:border-slate-400">
+            <button key={p} onClick={() => applyPercent(p)} disabled={!num(base) && !num(reelsBase)} className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[12px] font-black text-slate-600 disabled:opacity-40 hover:border-slate-400">
               +{p}%
             </button>
           ))}
@@ -812,13 +812,13 @@ const RegisteredPicker: React.FC<{
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-black text-slate-900 truncate">
                     @{d.handle} <span className="font-medium text-slate-400">{d.name}</span>
-                    {d.kind === 'member' && <span className="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-600 text-[10px] font-black">가입 크리에이터</span>}
+                    {d.kind === 'member' && <span className="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-600 text-[12px] font-black">가입 크리에이터</span>}
                   </p>
-                  <p className="text-[11px] font-bold text-slate-400 truncate">
+                  <p className="text-[12.5px] font-bold text-slate-400 truncate">
                     {formatCountKo(d.followers)} 팔로워{d.category ? ` · ${d.category}` : ''}{d.price ? ` · ${d.price}` : ''}
                   </p>
                 </div>
-                {already && <span className="text-[10px] font-black text-slate-400">추가됨</span>}
+                {already && <span className="text-[12px] font-black text-slate-400">추가됨</span>}
               </label>
             );
           })}
@@ -846,7 +846,7 @@ const inputCls = 'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm fo
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <label className="block">
-    <span className="block text-[10px] font-black text-slate-400 mb-1">{label}</span>
+    <span className="block text-[12px] font-black text-slate-400 mb-1">{label}</span>
     {children}
   </label>
 );
@@ -862,17 +862,17 @@ const RegisteredPriceNote: React.FC<{
   onFollow: () => void;
   onApply: () => void;
 }> = ({ label, locked, live, registered, base, disabled, onFollow, onApply }) => {
-  const btn = 'px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-black text-slate-600 disabled:opacity-40 hover:border-slate-400';
+  const btn = 'px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-[12px] font-black text-slate-600 disabled:opacity-40 hover:border-slate-400';
   if (live) {
     return (
-      <p className="text-[10px] font-bold text-blue-600">
+      <p className="text-[12px] font-bold text-blue-600">
         {label}: 등록서 단가 {formatKRW(registered)} 연동 중 · 고쳐 저장하면 그 금액으로 고정됩니다
       </p>
     );
   }
   if (locked) {
     return (
-      <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-bold text-slate-500">
+      <div className="flex items-center gap-1.5 flex-wrap text-[12px] font-bold text-slate-500">
         <span>{label}: 운영자가 정한 금액으로 고정</span>
         {registered > 0 && registered !== base && (
           <>
@@ -884,7 +884,7 @@ const RegisteredPriceNote: React.FC<{
       </div>
     );
   }
-  return <p className="text-[10px] font-bold text-slate-400">{label}: 등록서에 적힌 단가가 없습니다</p>;
+  return <p className="text-[12px] font-bold text-slate-400">{label}: 등록서에 적힌 단가가 없습니다</p>;
 };
 
 const IconBtn: React.FC<{ label: string; disabled?: boolean; onClick: () => void; children: React.ReactNode }> = ({ label, disabled, onClick, children }) => (

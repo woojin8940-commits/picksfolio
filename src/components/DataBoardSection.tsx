@@ -108,7 +108,7 @@ const DataBoardSection: React.FC = () => {
 
       <div className="container mx-auto px-4 sm:px-6">
         <div className="text-center mb-9 md:mb-14">
-          <span className="text-[11px] md:text-xs font-black tracking-[0.25em] text-[#2563EB]">LIVE TREND</span>
+          <span className="text-[12.5px] md:text-xs font-black tracking-[0.25em] text-[#2563EB]">LIVE TREND</span>
           <h2 className="mt-3 text-[1.5rem] leading-tight md:text-[3rem] md:leading-[1.1] font-black text-[#0B0F1A] font-display tracking-tighter">
             {en ? 'Real-Time Trend Board' : '실시간 트렌드 보드'}
           </h2>
@@ -116,11 +116,11 @@ const DataBoardSection: React.FC = () => {
             {en ? 'Naver DataLab Shopping Insights Top 5 Search Keywords' : '네이버 데이터랩 쇼핑인사이트 분야별 인기검색어 TOP 5'}
           </p>
           <div className="mt-4 flex items-center justify-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 bg-[#EDF2FF] text-[#2563EB] text-[10px] md:text-xs font-black px-3 py-1.5 rounded-full">
+            <span className="inline-flex items-center gap-1.5 bg-[#EDF2FF] text-[#2563EB] text-[12px] md:text-xs font-black px-3 py-1.5 rounded-full">
               <Clock size={12} strokeWidth={2.6} /> {en ? 'Updated daily at 2 PM' : '매일 오후 2시 업데이트'}
             </span>
             {updatedAt && (
-              <span className="inline-flex items-center gap-1.5 bg-[#F1F3F9] text-[#5B6382] text-[10px] md:text-xs font-black px-3 py-1.5 rounded-full">
+              <span className="inline-flex items-center gap-1.5 bg-[#F1F3F9] text-[#5B6382] text-[12px] md:text-xs font-black px-3 py-1.5 rounded-full">
                 <Clock size={12} strokeWidth={2.6} /> {en ? `As of ${formatTime(updatedAt)}` : `${formatTime(updatedAt)} 기준`}
               </span>
             )}
@@ -187,7 +187,7 @@ const DataBoardSection: React.FC = () => {
                         <h3 className="text-[#0B0F1A] font-black text-xs md:text-base leading-tight line-clamp-2">{label}</h3>
                       </div>
                       <span
-                        className="hidden md:inline text-[9px] md:text-[10px] font-black px-2.5 py-1 rounded-full"
+                        className="hidden md:inline text-[11px] md:text-[12px] font-black px-2.5 py-1 rounded-full"
                         style={{ backgroundColor: color.tint, color: color.badge }}
                       >
                         TOP 5
@@ -202,7 +202,7 @@ const DataBoardSection: React.FC = () => {
                         >
                           <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 min-w-0">
                             <span
-                              className="w-4 h-4 md:w-5 md:h-5 rounded md:rounded-md text-center text-[10px] md:text-[11px] font-black tabular-nums flex items-center justify-center shrink-0"
+                              className="w-4 h-4 md:w-5 md:h-5 rounded md:rounded-md text-center text-[12px] md:text-[12.5px] font-black tabular-nums flex items-center justify-center shrink-0"
                               style={
                                 item.rank <= 3
                                   ? { backgroundColor: color.icon, color: '#FFFFFF' }
@@ -226,7 +226,7 @@ const DataBoardSection: React.FC = () => {
         </div>
 
         <div className="text-center mt-7 md:mt-10">
-          <p className="text-[#A6ADC6] text-[10px] md:text-xs font-bold">
+          <p className="text-[#A6ADC6] text-[12px] md:text-xs font-bold">
             {en ? 'Source: Naver DataLab Shopping Insights' : '출처: 네이버 데이터랩 쇼핑인사이트'}
           </p>
         </div>

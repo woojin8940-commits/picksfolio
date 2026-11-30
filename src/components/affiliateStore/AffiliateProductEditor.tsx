@@ -154,7 +154,7 @@ const GuideField: React.FC<{
   return (
     <div>
       <p className="text-xs font-black text-slate-800">{label}</p>
-      <p className="text-[11px] text-slate-500 mt-0.5 mb-2">{hint}</p>
+      <p className="text-[12.5px] text-slate-500 mt-0.5 mb-2">{hint}</p>
       <textarea
         className="w-full p-3.5 rounded-lg border border-slate-200 text-sm text-slate-900 leading-relaxed placeholder:text-slate-300 focus:outline-none focus:border-blue-600"
         rows={rows}
@@ -163,7 +163,7 @@ const GuideField: React.FC<{
         maxLength={5000}
         placeholder={placeholder}
       />
-      <p className="text-[10px] text-slate-400 text-right">{value.length}/5000</p>
+      <p className="text-[12px] text-slate-400 text-right">{value.length}/5000</p>
       <div className="flex flex-wrap gap-2 mt-1">
         {images.map((u, i) => (
           <div key={u + i} className="relative w-20 h-28 rounded-lg overflow-hidden border border-slate-200 bg-slate-50">
@@ -177,8 +177,8 @@ const GuideField: React.FC<{
               <X className="w-3 h-3" />
             </button>
             <div className="absolute bottom-1 inset-x-1 flex justify-between">
-              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="w-5 h-5 rounded bg-white/90 text-[11px] font-black disabled:opacity-30" aria-label="앞으로">‹</button>
-              <button type="button" onClick={() => move(i, 1)} disabled={i === images.length - 1} className="w-5 h-5 rounded bg-white/90 text-[11px] font-black disabled:opacity-30" aria-label="뒤로">›</button>
+              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="w-5 h-5 rounded bg-white/90 text-[12.5px] font-black disabled:opacity-30" aria-label="앞으로">‹</button>
+              <button type="button" onClick={() => move(i, 1)} disabled={i === images.length - 1} className="w-5 h-5 rounded bg-white/90 text-[12.5px] font-black disabled:opacity-30" aria-label="뒤로">›</button>
             </div>
           </div>
         ))}
@@ -187,14 +187,14 @@ const GuideField: React.FC<{
             type="button"
             onClick={() => ref.current?.click()}
             disabled={busy}
-            className="w-20 h-28 rounded-lg border-2 border-dashed border-slate-200 text-slate-400 hover:border-blue-400 hover:text-blue-500 flex flex-col items-center justify-center gap-1 text-[10px] font-bold"
+            className="w-20 h-28 rounded-lg border-2 border-dashed border-slate-200 text-slate-400 hover:border-blue-400 hover:text-blue-500 flex flex-col items-center justify-center gap-1 text-[12px] font-bold"
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />}
             {busy ? '올리는 중' : '이미지 추가'}
           </button>
         )}
       </div>
-      <p className="text-[10px] text-slate-400 mt-1">글 대신 또는 글과 함께 이미지를 올릴 수 있어요. 글 아래에 순서대로 보입니다(최대 {MAX_GUIDE_IMAGES}장, 장당 5MB 이하).</p>
+      <p className="text-[12px] text-slate-400 mt-1">글 대신 또는 글과 함께 이미지를 올릴 수 있어요. 글 아래에 순서대로 보입니다(최대 {MAX_GUIDE_IMAGES}장, 장당 5MB 이하).</p>
       <input ref={ref} type="file" accept="image/*" multiple className="hidden" onChange={e => pick(e.target.files)} />
     </div>
   );
@@ -203,7 +203,7 @@ const GuideField: React.FC<{
 const Section: React.FC<{ title: string; desc?: string; children: React.ReactNode }> = ({ title, desc, children }) => (
   <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 md:p-7 mb-4">
     <h3 className="text-sm md:text-base font-black text-slate-900">{title}</h3>
-    {desc && <p className="text-[11px] text-slate-500 mt-0.5">{desc}</p>}
+    {desc && <p className="text-[12.5px] text-slate-500 mt-0.5">{desc}</p>}
     <div className="mt-5 space-y-5">{children}</div>
   </section>
 );
@@ -216,7 +216,7 @@ const Row: React.FC<{ label: string; required?: boolean; children: React.ReactNo
     </label>
     <div>
       {children}
-      {hint && <p className="text-[11px] text-slate-400 mt-1.5">{hint}</p>}
+      {hint && <p className="text-[12.5px] text-slate-400 mt-1.5">{hint}</p>}
     </div>
   </div>
 );
@@ -446,7 +446,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
       <Section title="기본 정보">
         <Row label="상품명" required>
           <input className={inputCls} value={form.name} onChange={e => set('name', e.target.value)} maxLength={120} placeholder="예: 데일리 코튼 셔츠" />
-          <p className="text-[10px] text-slate-400 text-right mt-1">{form.name.length}/120</p>
+          <p className="text-[12px] text-slate-400 text-right mt-1">{form.name.length}/120</p>
         </Row>
         <Row label="카테고리" required hint="인플루언서 화면에서 상위 → 하위 카테고리로 찾아볼 수 있어요.">
           <div className="grid grid-cols-2 gap-2">
@@ -486,7 +486,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
           {form.imageUrls.map((u, i) => (
             <div key={u + i} className="relative aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-50 group">
               <img src={u} alt="" className="w-full h-full object-cover" />
-              {i === 0 && <span className="absolute top-1.5 left-1.5 bg-blue-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded">대표</span>}
+              {i === 0 && <span className="absolute top-1.5 left-1.5 bg-blue-600 text-white text-[11px] font-black px-1.5 py-0.5 rounded">대표</span>}
               <button
                 type="button"
                 onClick={() => set('imageUrls', form.imageUrls.filter((_, j) => j !== i))}
@@ -497,7 +497,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
               </button>
               <div className="absolute bottom-1.5 inset-x-1.5 flex justify-between md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                 <button type="button" onClick={() => moveImage(i, -1)} className="w-6 h-6 rounded bg-white/90 text-xs font-black">‹</button>
-                <button type="button" onClick={() => recropImage(i)} className="h-6 px-1.5 rounded bg-white/90 text-[10px] font-black flex items-center gap-0.5" aria-label="노출 영역 선택">
+                <button type="button" onClick={() => recropImage(i)} className="h-6 px-1.5 rounded bg-white/90 text-[12px] font-black flex items-center gap-0.5" aria-label="노출 영역 선택">
                   <Crop className="w-3 h-3" />영역
                 </button>
                 <button type="button" onClick={() => moveImage(i, 1)} className="w-6 h-6 rounded bg-white/90 text-xs font-black">›</button>
@@ -509,7 +509,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={uploading}
-              className="aspect-square rounded-xl border-2 border-dashed border-slate-200 text-slate-400 hover:border-blue-400 hover:text-blue-500 flex flex-col items-center justify-center gap-1 text-[11px] font-bold"
+              className="aspect-square rounded-xl border-2 border-dashed border-slate-200 text-slate-400 hover:border-blue-400 hover:text-blue-500 flex flex-col items-center justify-center gap-1 text-[12.5px] font-bold"
             >
               {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ImagePlus className="w-5 h-5" />}
               {uploading ? '올리는 중' : '이미지 추가'}
@@ -534,19 +534,19 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
           <p className="font-black text-slate-900 mb-2">수수료는 각각 별도로 차감됩니다</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="bg-white rounded-lg px-3 py-2 border border-slate-100">
-              <p className="text-[10px] font-bold text-slate-400">인플루언서 수수료</p>
-              <p className="text-sm font-black text-slate-900">{form.commissionRate || 0}% <span className="text-[10px] font-bold text-slate-400">직접 입력</span></p>
+              <p className="text-[12px] font-bold text-slate-400">인플루언서 수수료</p>
+              <p className="text-sm font-black text-slate-900">{form.commissionRate || 0}% <span className="text-[12px] font-bold text-slate-400">직접 입력</span></p>
             </div>
             <div className="bg-white rounded-lg px-3 py-2 border border-blue-200">
-              <p className="text-[10px] font-bold text-blue-500">픽스폴리오 수수료</p>
-              <p className="text-sm font-black text-blue-700">{platformRate}% <span className="text-[10px] font-bold text-blue-400">별도</span></p>
+              <p className="text-[12px] font-bold text-blue-500">픽스폴리오 수수료</p>
+              <p className="text-sm font-black text-blue-700">{platformRate}% <span className="text-[12px] font-bold text-blue-400">별도</span></p>
             </div>
             <div className="bg-white rounded-lg px-3 py-2 border border-slate-100">
-              <p className="text-[10px] font-bold text-slate-400">카드 결제 수수료</p>
-              <p className="text-sm font-black text-slate-900">{feeRates ? `${pgRate}%` : '결제 수단별'} <span className="text-[10px] font-bold text-slate-400">별도</span></p>
+              <p className="text-[12px] font-bold text-slate-400">카드 결제 수수료</p>
+              <p className="text-sm font-black text-slate-900">{feeRates ? `${pgRate}%` : '결제 수단별'} <span className="text-[12px] font-bold text-slate-400">별도</span></p>
             </div>
           </div>
-          <p className="text-[10px] text-slate-500 mt-2">인플루언서 수수료 · 픽스폴리오 수수료는 상품 금액(판매가 × 수량) 기준, PG 수수료(결제 금액 기준, 배송비 포함)는 결제 금액 기준입니다.</p>
+          <p className="text-[12px] text-slate-500 mt-2">인플루언서 수수료 · 픽스폴리오 수수료는 상품 금액(판매가 × 수량) 기준, PG 수수료(결제 금액 기준, 배송비 포함)는 결제 금액 기준입니다.</p>
         </div>
         <Row label="배송비" hint="0원이면 무료배송으로 표시됩니다.">
           <NumberInput value={form.shippingFee} onChange={n => set('shippingFee', n)} suffix="원" placeholder="0" />
@@ -560,7 +560,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
               <span>픽스폴리오 수수료({platformRate}%) −{won(platformFee)}</span>
               <span>PG 수수료(결제 금액 기준, 배송비 포함){feeRates ? ` ${pgRate}%` : ''} −{won(pgFee)}</span>
             </div>
-            <p className="text-[10px] text-slate-400 pt-1">실제 정산액은 주문 시점 수수료율과 결제 수단(카드 {feeRates?.pgCard ?? '-'}% · 카카오페이 {feeRates?.pgKakaopay ?? '-'}%)으로 계산되며, 배송비를 받은 주문은 배송비에도 PG 수수료가 붙습니다.</p>
+            <p className="text-[12px] text-slate-400 pt-1">실제 정산액은 주문 시점 수수료율과 결제 수단(카드 {feeRates?.pgCard ?? '-'}% · 카카오페이 {feeRates?.pgKakaopay ?? '-'}%)으로 계산되며, 배송비를 받은 주문은 배송비에도 PG 수수료가 붙습니다.</p>
           </div>
         )}
       </Section>
@@ -846,7 +846,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
               className={`text-left p-3.5 rounded-xl border ${form.status === s.value ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-white'}`}
             >
               <p className={`text-sm font-black ${form.status === s.value ? 'text-blue-700' : 'text-slate-800'}`}>{s.label}</p>
-              <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{s.desc}</p>
+              <p className="text-[12.5px] text-slate-500 mt-0.5 leading-snug">{s.desc}</p>
             </button>
           ))}
         </div>

@@ -77,7 +77,7 @@ const identityOf = (r: StoreRequest) => {
 const Avatar: React.FC<{ src: string; label: string; size: string }> = ({ src, label, size }) => (
   src
     ? <img src={src} alt="" className={`${size} rounded-full object-cover bg-slate-100 flex-shrink-0`} />
-    : <span className={`${size} rounded-full bg-slate-100 text-slate-400 text-[11px] font-black flex items-center justify-center flex-shrink-0`}>{label.replace(/^@/, '').slice(0, 1).toUpperCase()}</span>
+    : <span className={`${size} rounded-full bg-slate-100 text-slate-400 text-[12.5px] font-black flex items-center justify-center flex-shrink-0`}>{label.replace(/^@/, '').slice(0, 1).toUpperCase()}</span>
 );
 
 export const AffiliateProgressBoard: React.FC<{ businessUsername: string; productId: string; onShipped?: () => void }> = ({
@@ -162,7 +162,7 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
               </p>
               <p className="text-xs text-slate-400 font-bold truncate">{opened.productName}{who.sub ? ` · ${who.sub}` : ''}</p>
             </div>
-            <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-black flex-shrink-0">
+            <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[12.5px] font-black flex-shrink-0">
               {col ? col.title : '반려'}
             </span>
           </div>
@@ -211,7 +211,7 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
         <span className="text-slate-300 font-black">·</span>
         <p className="text-base md:text-lg font-black text-slate-900">발송 완료 {shippedCount}명</p>
         {shipWaiting.length > 0 && (
-          <span className="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-black">확인 필요 {shipWaiting.length}건</span>
+          <span className="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[12.5px] font-black">확인 필요 {shipWaiting.length}건</span>
         )}
         {shipWaiting.length > 0 && (
           <button onClick={downloadAddresses} className="ml-auto px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-black text-slate-700 transition-colors flex-shrink-0">
@@ -230,15 +230,15 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
               <div className="px-3 py-2.5 flex items-center gap-2 border-b border-slate-100">
                 <span className="text-slate-400 flex-shrink-0">{column.icon}</span>
                 <p className="text-sm font-black text-slate-900 flex-shrink-0">{column.title}</p>
-                <span className="px-1.5 py-0.5 rounded-md bg-white text-[11px] font-black text-slate-500 flex-shrink-0">{cards.length}</span>
-                {doneCards.length > 0 && <span className="text-[11px] font-black text-emerald-600 flex-shrink-0">완료 {doneCards.length}</span>}
+                <span className="px-1.5 py-0.5 rounded-md bg-white text-[12.5px] font-black text-slate-500 flex-shrink-0">{cards.length}</span>
+                {doneCards.length > 0 && <span className="text-[12.5px] font-black text-emerald-600 flex-shrink-0">완료 {doneCards.length}</span>}
                 {reviewCount > 0 && (
-                  <span className="ml-auto px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-black flex-shrink-0">확인 {reviewCount}</span>
+                  <span className="ml-auto px-2 py-0.5 rounded-md bg-slate-900 text-white text-[12.5px] font-black flex-shrink-0">확인 {reviewCount}</span>
                 )}
               </div>
               <div className="p-2 space-y-2 max-h-[520px] overflow-y-auto overscroll-contain">
                 {cards.length === 0 && doneCards.length === 0 ? (
-                  <p className="px-1.5 py-4 text-[11px] text-slate-400 font-bold leading-relaxed">{column.emptyLabel}</p>
+                  <p className="px-1.5 py-4 text-[12.5px] text-slate-400 font-bold leading-relaxed">{column.emptyLabel}</p>
                 ) : cards.map(r => {
                   const who = identityOf(r);
                   const review = column.key === 'shipping' && r.shippingStatus === 'info_submitted';
@@ -256,16 +256,16 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
                               <p className="text-sm font-black text-slate-900 truncate">{who.title}</p>
                               {who.instagramUrl && <span className="text-pink-500 flex-shrink-0"><InstagramMark className="w-3 h-3" /></span>}
                             </div>
-                            {who.sub && <p className="text-[11px] text-slate-400 font-bold truncate">{who.sub}</p>}
+                            {who.sub && <p className="text-[12.5px] text-slate-400 font-bold truncate">{who.sub}</p>}
                           </div>
                         </div>
                         <div className="mt-2 flex items-center gap-1.5">
                           {column.key === 'done' ? (
-                            <p className="text-[11px] font-bold text-slate-500 truncate">
+                            <p className="text-[12.5px] font-bold text-slate-500 truncate">
                               {r.shippedAt ? `발송 ${korDate(r.shippedAt)}${r.trackingCompany ? ` · ${r.trackingCompany}` : ''}` : '발송 완료'}
                             </p>
                           ) : (
-                            <p className="text-[11px] font-bold text-slate-400 truncate">
+                            <p className="text-[12.5px] font-bold text-slate-400 truncate">
                               {r.shippingStatus === 'info_submitted' && r.shipping?.submittedAt ? `배송정보 ${korDate(r.shipping.submittedAt)}` : `선정 ${korDate(r.updatedAt)}`}
                             </p>
                           )}
@@ -278,13 +278,13 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
                           </button>
                         </div>
                       ) : (
-                        <p className="px-2.5 pb-2.5 text-[11px] font-bold text-slate-400 truncate">{working}</p>
+                        <p className="px-2.5 pb-2.5 text-[12.5px] font-bold text-slate-400 truncate">{working}</p>
                       )}
                       {review && r.shipping && (
                         <div className="mx-2 mb-2 rounded-lg bg-emerald-50/70 border border-emerald-100 px-2.5 py-2">
-                          <p className="text-[11px] font-black text-emerald-700 break-words">{r.shipping.recipientName} · {formatPhone(r.shipping.recipientPhone)}</p>
-                          <p className="text-[11px] font-bold text-slate-600 break-words mt-0.5">{r.shipping.postcode ? `(${r.shipping.postcode}) ` : ''}{r.shipping.address1} {r.shipping.address2}</p>
-                          {r.shipping.memo && <p className="text-[10px] font-bold text-slate-400 break-words mt-0.5">요청사항: {r.shipping.memo}</p>}
+                          <p className="text-[12.5px] font-black text-emerald-700 break-words">{r.shipping.recipientName} · {formatPhone(r.shipping.recipientPhone)}</p>
+                          <p className="text-[12.5px] font-bold text-slate-600 break-words mt-0.5">{r.shipping.postcode ? `(${r.shipping.postcode}) ` : ''}{r.shipping.address1} {r.shipping.address2}</p>
+                          {r.shipping.memo && <p className="text-[12px] font-bold text-slate-400 break-words mt-0.5">요청사항: {r.shipping.memo}</p>}
                         </div>
                       )}
                     </div>
@@ -294,7 +294,7 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
                   <div className="pt-1 space-y-1">
                     <div className="flex items-center gap-1.5 px-0.5 pb-0.5">
                       <span className="h-px flex-1 bg-slate-200" />
-                      <span className="text-[10px] font-black text-slate-400 flex-shrink-0">완료 {doneCards.length}명</span>
+                      <span className="text-[12px] font-black text-slate-400 flex-shrink-0">완료 {doneCards.length}명</span>
                       <span className="h-px flex-1 bg-slate-200" />
                     </div>
                     {doneCards.map(r => {
@@ -307,8 +307,8 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
                           className="w-full flex items-center gap-2 rounded-lg border border-slate-100 bg-white/70 px-2 py-1.5 text-left hover:bg-white transition-colors"
                         >
                           <Avatar src={who.image} label={who.title} size="w-6 h-6" />
-                          <p className="min-w-0 flex-1 text-[11px] font-black text-slate-500 truncate">{who.title}</p>
-                          <span className="flex items-center gap-0.5 text-[10px] font-black text-emerald-600 flex-shrink-0">
+                          <p className="min-w-0 flex-1 text-[12.5px] font-black text-slate-500 truncate">{who.title}</p>
+                          <span className="flex items-center gap-0.5 text-[12px] font-black text-emerald-600 flex-shrink-0">
                             <Check className="w-3 h-3" strokeWidth={3} /> 완료
                           </span>
                         </button>
@@ -335,7 +335,7 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
                     <p className="text-sm font-black text-slate-900 truncate">{who.title}</p>
                     {r.declinedReason && <p className="text-xs text-slate-400 font-bold truncate">사유: {r.declinedReason}</p>}
                   </div>
-                  <span className="px-2 py-0.5 rounded-md text-[11px] font-black flex-shrink-0 bg-red-50 text-red-500">인플루언서 반려</span>
+                  <span className="px-2 py-0.5 rounded-md text-[12.5px] font-black flex-shrink-0 bg-red-50 text-red-500">인플루언서 반려</span>
                 </button>
               );
             })}
@@ -385,12 +385,12 @@ export const AffiliateSalesBoard: React.FC<{ businessUsername: string; productId
           { label: '링크 방문', value: `${t.clicks.toLocaleString('ko-KR')}회` },
         ].map(s => (
           <div key={s.label} className={`rounded-2xl border p-4 ${s.accent ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-100 shadow-sm'}`}>
-            <p className={`text-[10px] font-black ${s.accent ? 'text-blue-100' : 'text-slate-400'}`}>{s.label}</p>
+            <p className={`text-[12px] font-black ${s.accent ? 'text-blue-100' : 'text-slate-400'}`}>{s.label}</p>
             <p className="text-base md:text-xl font-black mt-0.5">{s.value}</p>
           </div>
         ))}
       </div>
-      <p className="text-[11px] text-slate-400">인플루언서 전용 링크로 결제된 주문 기준이에요(배송비 제외 · 취소 · 환불 제외). 인플루언서 수수료 합계 {won(t.commission)}.</p>
+      <p className="text-[12.5px] text-slate-400">인플루언서 전용 링크로 결제된 주문 기준이에요(배송비 제외 · 취소 · 환불 제외). 인플루언서 수수료 합계 {won(t.commission)}.</p>
 
       {rows.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-10 text-center">
@@ -399,7 +399,7 @@ export const AffiliateSalesBoard: React.FC<{ businessUsername: string; productId
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-          <div className="hidden md:grid grid-cols-[40px_1fr_90px_90px_130px_110px] gap-3 px-5 py-3 text-[10px] font-black text-slate-400 border-b border-slate-100">
+          <div className="hidden md:grid grid-cols-[40px_1fr_90px_90px_130px_110px] gap-3 px-5 py-3 text-[12px] font-black text-slate-400 border-b border-slate-100">
             <span>순위</span><span>인플루언서</span><span className="text-right">방문</span><span className="text-right">주문</span><span className="text-right">판매액</span><span className="text-right">수수료</span>
           </div>
           {rows.map((r, idx) => (
@@ -410,7 +410,7 @@ export const AffiliateSalesBoard: React.FC<{ businessUsername: string; productId
                 <div className="mt-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
                   <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.round((r.sales / maxSales) * 100)}%` }} />
                 </div>
-                <p className="md:hidden text-[11px] text-slate-500 mt-1">방문 {r.clicks.toLocaleString('ko-KR')} · 주문 {r.orders}건 · 수수료 {won(r.commission)}</p>
+                <p className="md:hidden text-[12.5px] text-slate-500 mt-1">방문 {r.clicks.toLocaleString('ko-KR')} · 주문 {r.orders}건 · 수수료 {won(r.commission)}</p>
               </div>
               <p className="hidden md:block text-right text-xs font-bold text-slate-600">{r.clicks.toLocaleString('ko-KR')}</p>
               <p className="hidden md:block text-right text-xs font-bold text-slate-600">{r.orders.toLocaleString('ko-KR')}건</p>
