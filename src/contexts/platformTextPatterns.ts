@@ -2984,4 +2984,32 @@ export const platformTextPatterns = [
     "source": "^(.+) 님을 선정했어요\\. 진행사항에서 이어서 진행해 주세요\\.$",
     "replacement": "$1 selected. Continue in Progress."
   },
+  {
+    "source": "^이번 달 캠페인 등록 한도\\((\\d+)건\\)를 모두 썼어요\\. 멤버십 등급을 올리거나 다음 결제일 이후에 등록해 주세요\\.$",
+    "replacement": "You've used this month's campaign limit ($1). Upgrade your plan or register after your next billing date."
+  },
+  {
+    "source": "^이번 달 인플루언서 한도\\((\\d+)명\\)를 모두 썼어요\\. 멤버십 등급을 올리거나 다음 결제일 이후에 추가해 주세요\\.$",
+    "replacement": "You've used this month's influencer limit ($1). Upgrade your plan or add after your next billing date."
+  },
+  {
+    "source": "^(.+)로 올리기$",
+    "replacement": "Upgrade to $1"
+  },
+  {
+    "source": "^다음 결제일부터 (.+)로 내리기$",
+    "replacement": "Downgrade to $1 from next billing"
+  },
+  {
+    "source": "^(.+) 이용 중$",
+    "replacement": "Using $1"
+  },
+  {
+    "source": "^(\\d+)(건|명) · 무제한$",
+    "replacement": "$1 · unlimited"
+  },
+  {
+    "source": "^지금 이용 중인 (.+) 멤버십은 판매가 끝난 등급이에요\\. 그대로 이용하셔도 되고, 아래 새 등급으로 바꿀 수도 있어요\\.$",
+    "replacement": "Your current $1 plan is no longer sold. You can keep using it or switch to a new plan below."
+  },
 ] as const;

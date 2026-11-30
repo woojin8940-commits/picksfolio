@@ -9,7 +9,7 @@ import {
   TIER_PRICE_KRW,
   TIER_RANK,
   isBrandPlanTier,
-  isSellableTier,
+  isNewSaleTier,
   readMembershipCharge,
   verifyMembershipBillingKey,
   type MembershipChargePending,
@@ -69,9 +69,10 @@ export default async (req: Request) => {
     // 지금 새로 구독할 수 있는 플랜은 브랜드 전용 멤버십(라이트 · 그로스)뿐이다. 자동 디엠은
     // 멤버십에 포함되고, 인플루언서의 자동 디엠은 결제가 아니라 크리에이터 승인(기존 회원은
     // 브랜드 매칭받기 등록)으로 열린다 — 인플루언서가 결제할 일은 없다.
-    if (!isSellableTier(normalizedTier)) {
+    // 새 구독은 스타터 · 스탠다드 · 프로만 받는다(예전 라이트 · 그로스는 갱신만).
+    if (!isNewSaleTier(normalizedTier)) {
       return Response.json(
-        { success: false, error: "판매가 종료된 플랜입니다. 모든 기능은 무료로 이용할 수 있어요." },
+        { success: false, error: "판매가 종료된 플랜입니다. 스타터 · 스탠다드 · 프로 중에서 골라 주세요." },
         { status: 400 },
       );
     }

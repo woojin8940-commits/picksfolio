@@ -26,13 +26,13 @@ import { findProfileByUsername } from './user-auth.mts'
 import type { MembershipTier } from './membership-billing.mts'
 
 /** 브랜드가 구독하면 자동 디엠이 열리는 플랜(정액제). 화면이 결제 안내를 띄울 때 쓴다. */
-export const DM_AUTOMATION_TIER: MembershipTier = 'brand_campaign'
+export const DM_AUTOMATION_TIER: MembershipTier = 'brand_starter'
 
 /**
  * 브랜드 자동 디엠을 여는 플랜. 정액제에 자동 디엠이 포함된다. 자동 디엠 플랜 · 프로는
  * 판매를 종료했고, 예전 구독자가 남은 기간 동안 쓰도록 둔다.
  */
-export const BRAND_DM_PLANS: readonly MembershipTier[] = ['brand_campaign', 'brand_growth', 'brand_dm', 'pro']
+export const BRAND_DM_PLANS: readonly MembershipTier[] = ['brand_campaign', 'brand_growth', 'brand_starter', 'brand_standard', 'brand_pro', 'brand_dm', 'pro']
 
 export const DM_AUTOMATION_REQUIRED_MESSAGE =
   '자동 디엠은 크리에이터 승인을 받으면 무료로 사용할 수 있어요(기존 회원은 브랜드 매칭받기 등록). 브랜드 계정은 멤버십을 구독하면 자동 디엠을 추가 비용 없이 사용할 수 있습니다.'

@@ -26,39 +26,73 @@
 // 'brand_dm'(자동 디엠 플랜, 월 5,900원)은 판매를 종료했다 — 정액제에 자동 디엠이 포함되기
 // 때문이다. 예전 구독자는 다음 결제일까지 그대로 쓰고, 그날 청구 없이 끝난다. 스탠다드 ·
 // AI 협업 · 커머스 · 프로도 예전 구독 기록을 읽기 위해서만 남는다.
-export type MembershipTier = 'standard' | 'standard_ai' | 'commerce' | 'pro' | 'brand_dm' | 'brand_campaign' | 'brand_growth'
+//
+// 2026-12 개편: 브랜드가 직접 운영하는 캠페인 도구에 맞춰 세 등급으로 바꿨다(엔터프라이즈는 문의).
+//   · 'brand_starter'  = 스타터(월 49,000원)   — 월 캠페인 3건 · 인플루언서 30명 · 팀원 1명
+//   · 'brand_standard' = 스탠다드(월 99,000원) — 월 캠페인 10건 · 인플루언서 100명 · 팀원 3명 · 성과 집계 · Meta 부스팅
+//   · 'brand_pro'      = 프로(월 199,000원)    — 캠페인 · 인플루언서 무제한 · 팀원 5명 · 성과 집계 · Meta 부스팅
+// 라이트(brand_campaign) · 그로스(brand_growth)는 새로 판매하지 않는다. 예전 구독자는 그대로 갱신된다.
+export type MembershipTier =
+  | 'standard' | 'standard_ai' | 'commerce' | 'pro' | 'brand_dm'
+  | 'brand_campaign' | 'brand_growth'
+  | 'brand_starter' | 'brand_standard' | 'brand_pro'
 
-/** 지금 새로 구독할 수 있는 티어. */
-export const SELLABLE_TIERS: readonly MembershipTier[] = ['brand_campaign', 'brand_growth']
+/** 브랜드 멤버십 등급(예전 등급 포함). */
+export type BrandPlanTier = 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro'
+export const BRAND_PLAN_TIERS: readonly BrandPlanTier[] = ['brand_campaign', 'brand_growth', 'brand_starter', 'brand_standard', 'brand_pro']
 
-/** 브랜드 멤버십 등급. */
-export type BrandPlanTier = 'brand_campaign' | 'brand_growth'
-export const BRAND_PLAN_TIERS: readonly BrandPlanTier[] = ['brand_campaign', 'brand_growth']
+/** 지금 새로 구독할 수 있는 등급. */
+export const NEW_SALE_TIERS: readonly BrandPlanTier[] = ['brand_starter', 'brand_standard', 'brand_pro']
+export const isNewSaleTier = (tier: unknown): tier is BrandPlanTier => NEW_SALE_TIERS.includes(tier as BrandPlanTier)
+
+/** 정기결제를 이어 가는 티어(예전 라이트 · 그로스 구독자 포함). */
+export const SELLABLE_TIERS: readonly MembershipTier[] = BRAND_PLAN_TIERS
 export const isBrandPlanTier = (tier: unknown): tier is BrandPlanTier =>
   BRAND_PLAN_TIERS.includes(tier as BrandPlanTier)
 
 /** 등급별 월 이용료(관리자 계정 1개 포함)와 직원 좌석 1석 금액. 부가세 포함. */
 export const BRAND_CAMPAIGN_BASE_KRW = 179000
 export const BRAND_GROWTH_BASE_KRW = 399000
+export const BRAND_STARTER_KRW = 49000
+export const BRAND_STANDARD_KRW = 99000
+export const BRAND_PRO_KRW = 199000
 export const BRAND_PLAN_PRICE_KRW: Record<BrandPlanTier, number> = {
   brand_campaign: BRAND_CAMPAIGN_BASE_KRW,
   brand_growth: BRAND_GROWTH_BASE_KRW,
+  brand_starter: BRAND_STARTER_KRW,
+  brand_standard: BRAND_STANDARD_KRW,
+  brand_pro: BRAND_PRO_KRW,
 }
 export const BRAND_SEAT_PRICE_KRW = 49000
 /** 등급에 처음부터 들어 있는 직원 좌석(결제하지 않는다). 그로스는 1석. */
 export const BRAND_PLAN_INCLUDED_SEATS: Record<BrandPlanTier, number> = {
   brand_campaign: 0,
   brand_growth: 1,
+  brand_starter: 1,
+  brand_standard: 3,
+  brand_pro: 5,
 }
 
+/** 한도 "무제한"을 나타내는 값. 화면은 이 값 이상이면 '무제한'으로 적는다. */
+export const UNLIMITED = 100000
+
 /**
- * 등급별 월 한도. 캠페인 = 리스트업을 처음 받은 캠페인 수, 선정 = 진행이 확정되어 연락처가
- * 공개된 인플루언서 수. 결제 주기마다 다시 채워지고 남은 것은 넘어가지 않는다.
+ * 등급별 월 한도. 결제 주기마다 다시 채워지고 남은 것은 넘어가지 않는다.
+ *   · campaigns = 이번 주기에 등록한 캠페인 수
+ *   · selected  = 이번 주기에 캠페인에 넣은 인플루언서 수(직접 추가 · 픽스폴리오 리스트업 선정)
+ * 예전 등급(라이트 · 그로스)은 캠페인 제한이 없고, 선정 인원만 센다.
  */
 export const BRAND_PLAN_LIMITS: Record<BrandPlanTier, { campaigns: number; selected: number }> = {
-  brand_campaign: { campaigns: 0, selected: 15 },
-  brand_growth: { campaigns: 0, selected: 40 },
+  brand_campaign: { campaigns: UNLIMITED, selected: 15 },
+  brand_growth: { campaigns: UNLIMITED, selected: 40 },
+  brand_starter: { campaigns: 3, selected: 30 },
+  brand_standard: { campaigns: 10, selected: 100 },
+  brand_pro: { campaigns: UNLIMITED, selected: UNLIMITED },
 }
+
+/** 성과 집계(캠페인 이력의 게시물 지표) · Meta 부스팅을 쓸 수 있는 등급. 스타터는 빠진다. */
+export const brandHasInsights = (tier: unknown): boolean =>
+  tier === 'brand_standard' || tier === 'brand_pro' || tier === 'brand_campaign' || tier === 'brand_growth'
 
 /** 한도 추가 구매. 그 결제 주기 안에서만 쓴다. */
 export const ADDON_SELECTED_UNIT = 10 // 선정 인플루언서 10명 묶음
@@ -94,6 +128,9 @@ export const TIER_PRICE_KRW: Record<MembershipTier, number> = {
   brand_dm: 5900,
   brand_campaign: BRAND_CAMPAIGN_BASE_KRW,
   brand_growth: BRAND_GROWTH_BASE_KRW,
+  brand_starter: BRAND_STARTER_KRW,
+  brand_standard: BRAND_STANDARD_KRW,
+  brand_pro: BRAND_PRO_KRW,
 }
 
 export const TIER_LABEL: Record<MembershipTier, string> = {
@@ -104,6 +141,9 @@ export const TIER_LABEL: Record<MembershipTier, string> = {
   brand_dm: '자동 디엠 플랜',
   brand_campaign: '라이트 멤버십',
   brand_growth: '그로스 멤버십',
+  brand_starter: '스타터 멤버십',
+  brand_standard: '스탠다드 멤버십',
+  brand_pro: '프로 멤버십',
 }
 
 /** Normalise a stored plan value to a billable tier, or null if it isn't one.
@@ -111,7 +151,8 @@ export const TIER_LABEL: Record<MembershipTier, string> = {
 export const normalizeTier = (plan: unknown): MembershipTier | null => {
   if (
     plan === 'standard' || plan === 'standard_ai' || plan === 'commerce' || plan === 'pro' ||
-    plan === 'brand_dm' || plan === 'brand_campaign' || plan === 'brand_growth'
+    plan === 'brand_dm' || plan === 'brand_campaign' || plan === 'brand_growth' ||
+    plan === 'brand_starter' || plan === 'brand_standard' || plan === 'brand_pro'
   ) {
     return plan
   }
@@ -157,6 +198,10 @@ export const TIER_RANK: Record<MembershipTier, number> = {
   // 자동 디엠 플랜 구독자도 정액제로 옮겨 갈 수 있어야 하므로 그 위에 둔다.
   brand_campaign: 6,
   brand_growth: 7,
+  // 2026-12 등급. 예전 플랜 구독자도 옮겨 올 수 있게 그 위에 둔다(브랜드 등급끼리는 등급 변경으로 처리).
+  brand_starter: 8,
+  brand_standard: 9,
+  brand_pro: 10,
 }
 
 /** `plan` 이 `required` 티어 이상인지(= 해당 기능을 쓸 수 있는지). */

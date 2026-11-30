@@ -5,7 +5,7 @@ import type { Config } from "@netlify/functions";
 import { isRecruitClosed, todayInSeoul, withCampaignLock } from "./_shared/campaign-recruit.mts";
 import { isOpenApplyMode, isRetiredRewardMode, normalizeRewardMode } from "./_shared/reward-mode.mts";
 import { requireAccountOwner } from "./_shared/user-auth.mts";
-import { checkCampaignRegistration } from "./_shared/brand-quota.mts";
+import { checkCampaignRegistration, recordCampaignRegistration } from "./_shared/brand-quota.mts";
 import { memberNames, ownerLabel, ownsCampaign, seatOf } from "./_shared/campaign-owner.mts";
 import { scheduleFromBody, scheduleOf, scheduleOrderError } from "./_shared/campaign-schedule.mts";
 import { applyScheduleToCollabs } from "./_shared/collab-workflow.mts";
@@ -636,6 +636,8 @@ export default async (req: Request) => {
           admin_approved_at = CASE WHEN ${CAMPAIGN_TOOL_MODE} THEN NOW() ELSE admin_approved_at END
         WHERE id = ${id}
       `;
+      // 이번 결제 주기의 캠페인 1건을 쓴다(멤버십 한도).
+      await recordCampaignRegistration(String(body.business_username), String(id));
 
       return Response.json({ success: true, id });
     } catch (err: any) {

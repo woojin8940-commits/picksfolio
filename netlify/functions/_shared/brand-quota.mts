@@ -15,7 +15,7 @@
  * BRAND_QUOTA_ENFORCED=false 면 사용량만 기록하고 막지는 않는다(도입 초기 안전장치).
  */
 import { getDatabase } from "@picks/netlify-database";
-import { addMonths, BRAND_PLAN_LIMITS, type BrandPlanTier } from "./membership-billing.mts";
+import { addMonths, BRAND_PLAN_LIMITS, brandHasInsights, type BrandPlanTier } from "./membership-billing.mts";
 import { activeBrandTier, readSeatRecord } from "./brand-seats.mts";
 
 type Kind = "campaign" | "selected" | "brand_free";
@@ -206,7 +206,62 @@ export async function checkCampaignRegistration(company: string): Promise<Reserv
       error: "멤버십 정기결제가 실패한 상태예요. 결제 수단을 확인해 결제가 다시 되면 캠페인을 등록할 수 있습니다.",
     };
   }
+  // 2026-12 등급(스타터 · 스탠다드)은 이번 결제 주기에 등록할 수 있는 캠페인 수가 정해져 있다.
+  if (status.remaining.campaigns <= 0) {
+    return {
+      ok: false,
+      status: 402,
+      code: "CAMPAIGN_QUOTA_EXCEEDED",
+      error: `이번 달 캠페인 등록 한도(${status.limits.campaigns + status.addons.campaigns}건)를 모두 썼어요. 멤버십 등급을 올리거나 다음 결제일 이후에 등록해 주세요.`,
+    };
+  }
   return { ok: true };
+}
+
+/** 캠페인을 등록했을 때(도구 모드) 이번 주기 캠페인 1건을 쓴다. */
+export const recordCampaignRegistration = (company: string, campaignId: string) => record(company, "campaign", campaignId);
+
+/**
+ * 캠페인에 인플루언서를 넣을 수 있는지(도구 모드 — 직접 추가 · 픽스폴리오 리스트업 선정).
+ * refId 는 같은 사람을 두 번 세지 않도록 캠페인 · 인스타 아이디로 만든 값이다.
+ */
+export const checkInfluencerQuota = async (company: string, refId: string): Promise<ReserveResult> => {
+  const clean = cleanCompany(company);
+  if (!clean || !refId) return { ok: true };
+  const status = await brandQuotaStatus(clean);
+  if (!status.enforced) return { ok: true };
+  if (!status.tier) {
+    return { ok: false, status: 402, code: "BRAND_PLAN_REQUIRED", error: "멤버십을 구독한 뒤에 인플루언서를 추가할 수 있어요." };
+  }
+  if (status.pastDue) {
+    return { ok: false, status: 402, code: "BRAND_PAYMENT_PAST_DUE", error: "멤버십 정기결제가 실패한 상태예요. 결제 수단을 확인해 결제가 다시 되면 추가할 수 있습니다." };
+  }
+  if (status.remaining.selected > 0) return { ok: true };
+  try {
+    const existing = (await getDatabase().sql`
+      SELECT 1 FROM brand_quota_usage WHERE company_username = ${clean} AND kind = 'selected' AND ref_id = ${refId} LIMIT 1
+    `) as any[];
+    if (existing.length) return { ok: true };
+  } catch (e) {
+    if ((e as { code?: string })?.code === "42P01") return { ok: true };
+    throw e;
+  }
+  return {
+    ok: false,
+    status: 402,
+    code: "SELECTED_QUOTA_EXCEEDED",
+    error: `이번 달 인플루언서 한도(${status.limits.selected + status.addons.selected}명)를 모두 썼어요. 멤버십 등급을 올리거나 다음 결제일 이후에 추가해 주세요.`,
+  };
+};
+export const recordInfluencerQuota = (company: string, refId: string) => record(company, "selected", refId);
+
+/** 성과 집계 · Meta 부스팅을 쓸 수 있는지(스탠다드 이상, 예전 라이트 · 그로스 포함). */
+export async function brandInsightsAllowed(company: string): Promise<boolean> {
+  const clean = cleanCompany(company);
+  if (!clean) return true;
+  const status = await brandQuotaStatus(clean);
+  if (!status.enforced) return true;
+  return brandHasInsights(status.tier);
 }
 
 /**

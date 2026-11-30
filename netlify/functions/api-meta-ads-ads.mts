@@ -1,6 +1,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { randomBytes } from "node:crypto";
 import { requireAccountOwner } from "./_shared/user-auth.mts";
+import { brandInsightsAllowed } from "./_shared/brand-quota.mts";
 import { PARTNERSHIP_SCOPES, readMetaAdsDiagnosis, readMetaAdsToken, tokenErrorResponse } from "./_shared/meta-ads.mts";
 import {
   buildTargeting,
@@ -1242,6 +1243,11 @@ export default async (req: Request, context: Context) => {
   }
 
   if (action !== "create") return Response.json({ error: "지원하지 않는 동작입니다." }, { status: 400 });
+
+  // Meta 부스팅 · 광고 만들기는 스탠다드 이상(예전 라이트 · 그로스 포함). 이미 만든 광고를 이어서 만들거나 끄는 것은 막지 않는다.
+  if (!(await brandInsightsAllowed(username))) {
+    return Response.json({ error: "Meta 부스팅은 스탠다드 멤버십부터 이용할 수 있어요. 멤버십 화면에서 등급을 올려 주세요.", code: "PLAN_UPGRADE_REQUIRED" }, { status: 402 });
+  }
 
   const draft = (body?.draft || {}) as Draft;
   const previous = (await readAdRecords(username)).find(r => r.id === recordId);

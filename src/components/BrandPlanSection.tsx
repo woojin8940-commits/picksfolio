@@ -2,11 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import EnterpriseInquiryModal from './EnterpriseInquiryModal';
 import { brandPlanService, type BrandPlanOverview } from '../services/brandPlanService';
 import {
-  BRAND_CAMPAIGN_PRICE,
-  BRAND_GROWTH_PRICE,
   BRAND_PLAN_INCLUDED_SEATS,
   BRAND_PLAN_LIMITS,
+  BRAND_PLAN_PRICE,
   BRAND_SEAT_PRICE,
+  BRAND_TIER_NAME,
+  NEW_SALE_TIERS,
+  UNLIMITED,
+  brandHasInsights,
   type BrandPlanTier,
 } from '../utils/membershipTiers';
 
@@ -25,7 +28,8 @@ interface BrandPlanSectionProps {
 }
 
 const won = (n: number) => `${Math.max(0, Math.round(n)).toLocaleString()}원`;
-const TIER_NAME: Record<BrandPlanTier, string> = { brand_campaign: '라이트', brand_growth: '그로스' };
+const TIER_NAME = BRAND_TIER_NAME;
+const limitText = (n: number, unit: string) => (n >= UNLIMITED ? '무제한' : `${n}${unit}`);
 
 const formatDate = (iso: string | null | undefined) => {
   if (!iso) return '';
@@ -34,14 +38,15 @@ const formatDate = (iso: string | null | undefined) => {
 };
 
 const Meter: React.FC<{ label: string; used: number; total: number; unit: string }> = ({ label, used, total, unit }) => {
-  const pct = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
-  const full = total > 0 && used >= total;
+  const unlimited = total >= UNLIMITED;
+  const pct = !unlimited && total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
+  const full = !unlimited && total > 0 && used >= total;
   return (
     <div>
       <div className="flex items-baseline justify-between">
         <span className="text-xs font-black text-slate-600">{label}</span>
         <span className={`text-sm font-black ${full ? 'text-red-600' : 'text-slate-900'}`}>
-          {`${used} / ${total}${unit}`}
+          {unlimited ? `${used}${unit} · 무제한` : `${used} / ${total}${unit}`}
         </span>
       </div>
       <div className="mt-1.5 h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -52,7 +57,7 @@ const Meter: React.FC<{ label: string; used: number; total: number; unit: string
 };
 
 /**
- * 브랜드 멤버십 — 라이트 · 그로스 · 엔터프라이즈 카드와, 이용 중이면 이번 달 사용량 · 등급 변경 ·
+ * 브랜드 멤버십 — 스타터 · 스탠다드 · 프로 · 엔터프라이즈 카드와, 이용 중이면 이번 달 사용량 · 등급 변경 ·
  * 추가 구매. 가격 · 한도는 서버(/api/brand-plan)가 기준이고 화면 상수는 구독 전 안내용이다.
  */
 const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
@@ -103,27 +108,30 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
     return Math.max(100, Math.round((full * ratio) / 10) * 10);
   };
 
-  const upgrade = () => {
-    const diff = BRAND_GROWTH_PRICE - BRAND_CAMPAIGN_PRICE;
+  const upgrade = (tier: BrandPlanTier) => {
+    if (!current) return;
+    const diff = BRAND_PLAN_PRICE[tier] - BRAND_PLAN_PRICE[current];
     const amount = prorated(diff);
+    const seats = plan?.scheduledSeats ?? plan?.extraSeats ?? 0;
     if (!window.confirm(
-      `그로스로 올립니다.\n\n지금 결제: 약 ${won(amount)} (다음 결제일까지 남은 기간만큼 차액)\n다음 달부터: 월 ${won(BRAND_GROWTH_PRICE + (plan?.scheduledSeats ?? plan?.extraSeats ?? 0) * BRAND_SEAT_PRICE)}\n\n결제가 끝나면 이번 달 한도가 바로 그로스 기준으로 늘어나요. 진행할까요?`,
+      `${TIER_NAME[tier]}로 올립니다.\n\n지금 결제: 약 ${won(amount)} (다음 결제일까지 남은 기간만큼 차액)\n다음 달부터: 월 ${won(BRAND_PLAN_PRICE[tier] + seats * BRAND_SEAT_PRICE)}\n\n결제가 끝나면 이번 달 한도가 바로 ${TIER_NAME[tier]} 기준으로 늘어나요. 진행할까요?`,
     )) return;
-    run(() => brandPlanService.upgrade('brand_growth'), () => '그로스로 올렸어요. 이번 달 한도가 바로 늘어났습니다.');
+    run(() => brandPlanService.upgrade(tier), () => `${TIER_NAME[tier]}로 올렸어요. 이번 달 한도가 바로 늘어났습니다.`);
   };
 
-  const scheduleDown = () => {
-    if (!window.confirm('다음 결제일부터 라이트로 내립니다. 그때까지는 그로스 한도를 그대로 쓸 수 있어요. 라이트에는 무료 직원 좌석이 없어 그로스에서 무료로 제공되던 1석이 빠집니다. 진행할까요?')) return;
-    run(() => brandPlanService.schedule('brand_campaign'), () => '다음 결제일부터 라이트로 바뀌어요.');
+  const scheduleDown = (tier: BrandPlanTier) => {
+    if (!current) return;
+    if (!window.confirm(`다음 결제일부터 ${TIER_NAME[tier]}로 내립니다. 그때까지는 ${TIER_NAME[current]} 한도를 그대로 쓸 수 있어요. 포함된 팀원 좌석이 ${BRAND_PLAN_INCLUDED_SEATS[tier]}석으로 바뀝니다. 진행할까요?`)) return;
+    run(() => brandPlanService.schedule(tier), () => `다음 결제일부터 ${TIER_NAME[tier]}로 바뀌어요.`);
   };
 
   const cancelSchedule = () =>
-    run(() => brandPlanService.schedule(current || 'brand_growth'), () => '등급 변경 예약을 취소했어요.');
+    run(() => brandPlanService.schedule(current || 'brand_standard'), () => '등급 변경 예약을 취소했어요.');
 
-
-
-  const card = (tier: BrandPlanTier, price: number, highlight: boolean) => {
+  const card = (tier: BrandPlanTier, highlight: boolean) => {
     const limits = BRAND_PLAN_LIMITS[tier];
+    const price = BRAND_PLAN_PRICE[tier];
+    const insights = brandHasInsights(tier);
     const isCurrent = current === tier;
     return (
       <div
@@ -132,9 +140,11 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
           isCurrent ? 'border-blue-500' : highlight ? 'border-indigo-200' : 'border-slate-200'
         }`}
       >
-        {isCurrent && (
+        {isCurrent ? (
           <span className="absolute -top-3 left-5 bg-blue-600 text-white text-[12.5px] font-black px-2.5 py-1 rounded-full">이용 중</span>
-        )}
+        ) : highlight ? (
+          <span className="absolute -top-3 left-5 bg-indigo-600 text-white text-[12.5px] font-black px-2.5 py-1 rounded-full">추천</span>
+        ) : null}
         <p className="text-lg font-black text-slate-900">{TIER_NAME[tier]}</p>
         <div className="flex items-end gap-1 mt-2">
           <span className="text-3xl font-black text-slate-900">{price.toLocaleString()}</span>
@@ -142,13 +152,13 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
         </div>
         <p className="text-[12.5px] text-slate-400 font-bold">부가세 포함</p>
         <ul className="mt-4 space-y-2 text-sm text-slate-600 flex-1">
-          <li className="flex justify-between"><span>캠페인</span><strong className="text-slate-900">제한 없음</strong></li>
-          <li className="flex justify-between"><span>월 선정 인플루언서</span><strong className="text-slate-900">{`${limits.selected}명`}</strong></li>
-          <li className="flex justify-between"><span>계정</span><strong className="text-slate-900">관리자 1개</strong></li>
-          <li className="flex justify-between gap-2"><span>직원 좌석</span><strong className="text-slate-900 text-right">{BRAND_PLAN_INCLUDED_SEATS[tier] > 0 ? `${BRAND_PLAN_INCLUDED_SEATS[tier]}석 무료 제공 · 추가 1석당 월 ${won(BRAND_SEAT_PRICE)}` : `1석당 월 ${won(BRAND_SEAT_PRICE)}`}</strong></li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>인플루언서 리스트업</li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>캠페인 이력 · 성과 데이터</li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>자동 디엠</li>
+          <li className="flex justify-between"><span>월 캠페인</span><strong className="text-slate-900">{limitText(limits.campaigns, '건')}</strong></li>
+          <li className="flex justify-between"><span>월 인플루언서</span><strong className="text-slate-900">{limitText(limits.selected, '명')}</strong></li>
+          <li className="flex justify-between"><span>팀원</span><strong className="text-slate-900">{`${BRAND_PLAN_INCLUDED_SEATS[tier]}명`}</strong></li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>단계별 입력 링크 · 진행 관리</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>픽스폴리오 리스트업 요청</li>
+          <li className={`flex items-start gap-2 ${insights ? '' : 'text-slate-300 line-through'}`}><span className={insights ? 'text-green-500 font-bold' : 'font-bold'}>{insights ? '✓' : '–'}</span>성과 집계</li>
+          <li className={`flex items-start gap-2 ${insights ? '' : 'text-slate-300 line-through'}`}><span className={insights ? 'text-green-500 font-bold' : 'font-bold'}>{insights ? '✓' : '–'}</span>Meta 부스팅</li>
         </ul>
         <div className="mt-5">
           {isCurrent && plan?.granted ? (
@@ -164,20 +174,20 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
           ) : isTeamMember ? (
             <div className="py-3 rounded-xl text-center text-xs font-bold bg-slate-50 text-slate-500 border border-slate-200">구독은 회사 관리자 계정에서 할 수 있어요</div>
           ) : current ? (
-            tier === 'brand_growth' ? (
-              <button type="button" disabled={busy || plan?.cancelAtPeriodEnd || plan?.chargePending} onClick={upgrade}
+            BRAND_PLAN_PRICE[tier] > BRAND_PLAN_PRICE[current] ? (
+              <button type="button" disabled={busy || plan?.cancelAtPeriodEnd || plan?.chargePending} onClick={() => upgrade(tier)}
                 className="w-full py-3 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50">
-                그로스로 올리기
+                {`${TIER_NAME[tier]}로 올리기`}
               </button>
-            ) : plan?.scheduledTier === 'brand_campaign' ? (
+            ) : plan?.scheduledTier === tier ? (
               <button type="button" disabled={busy} onClick={cancelSchedule}
                 className="w-full py-3 rounded-xl font-bold text-sm text-slate-600 border border-slate-200 hover:bg-slate-50 disabled:opacity-50">
-                {`${formatDate(plan?.nextBillingDate)}부터 라이트 · 예약 취소`}
+                {`${formatDate(plan?.nextBillingDate)}부터 ${TIER_NAME[tier]} · 예약 취소`}
               </button>
             ) : (
-              <button type="button" disabled={busy || plan?.cancelAtPeriodEnd} onClick={scheduleDown}
+              <button type="button" disabled={busy || plan?.cancelAtPeriodEnd} onClick={() => scheduleDown(tier)}
                 className="w-full py-3 rounded-xl font-bold text-sm text-slate-600 border border-slate-200 hover:bg-slate-50 disabled:opacity-50">
-                다음 결제일부터 라이트로 내리기
+                {`다음 결제일부터 ${TIER_NAME[tier]}로 내리기`}
               </button>
             )
           ) : (
@@ -207,14 +217,15 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
               {plan?.granted ? `${formatDate(quota.cycle.start)} ~ ${formatDate(quota.cycle.end)}` : `${formatDate(quota.cycle.start)} ~ ${formatDate(quota.cycle.end)} · 다음 결제 ${won(plan?.nextMonthlyKrw || 0)}`}
             </p>
           </div>
-          <div className="grid gap-5">
-            <Meter label="선정 인플루언서" used={quota.used.selected} total={quota.limits.selected + quota.addons.selected} unit="명" />
+          <div className="grid md:grid-cols-2 gap-5">
+            <Meter label="캠페인 등록" used={quota.used.campaigns} total={quota.limits.campaigns + quota.addons.campaigns} unit="건" />
+            <Meter label="인플루언서" used={quota.used.selected} total={quota.limits.selected + quota.addons.selected} unit="명" />
           </div>
           <p className="text-[12.5px] text-slate-400 font-medium mt-3 leading-relaxed">
-            캠페인은 제한 없이 등록할 수 있고, 선정 인플루언서는 진행이 확정될 때 1명씩 차감돼요. 남은 인원은 다음 달로 넘어가지 않아요. 더 필요하면 등급을 올려 주세요.
+            캠페인은 등록할 때, 인플루언서는 캠페인에 넣을 때(직접 추가 · 픽스폴리오 리스트업 선정) 1씩 차감돼요. 남은 한도는 다음 달로 넘어가지 않아요. 더 필요하면 등급을 올려 주세요.
           </p>
           {quota.pastDue && (
-            <p className="text-xs font-bold text-red-600 mt-2">정기결제가 실패했어요. 결제 수단을 확인해 주세요. 결제가 다시 될 때까지 새 리스트업과 진행 확정이 멈춥니다.</p>
+            <p className="text-xs font-bold text-red-600 mt-2">정기결제가 실패했어요. 결제 수단을 확인해 주세요. 결제가 다시 될 때까지 캠페인 등록과 인플루언서 추가가 멈춥니다.</p>
           )}
           {plan?.scheduledTier && plan.scheduledTier !== current && (
             <p className="text-xs font-bold text-amber-600 mt-2">{`${formatDate(plan.nextBillingDate)}부터 ${TIER_NAME[plan.scheduledTier]}로 바뀌어요.`}</p>
@@ -227,7 +238,7 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
               {onOpenTeam && (
                 <button type="button" onClick={onOpenTeam}
                   className="flex-1 py-2.5 rounded-xl text-sm font-bold text-slate-600 border border-slate-200 hover:bg-slate-50">
-                  {`팀원 · 좌석 관리 (직원 ${(plan?.includedSeats || 0) + (plan?.extraSeats || 0)}석)`}
+                  {`팀원 · 좌석 관리 (팀원 ${(plan?.includedSeats || 0) + (plan?.extraSeats || 0)}석)`}
                 </button>
               )}
             </div>
@@ -235,24 +246,30 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
         </div>
       )}
 
-      <div className="grid md:grid-cols-3 gap-4">
-        {card('brand_campaign', BRAND_CAMPAIGN_PRICE, false)}
-        {card('brand_growth', BRAND_GROWTH_PRICE, true)}
+      {current && !NEW_SALE_TIERS.includes(current) && (
+        <p className="text-[12.5px] font-bold text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+          {`지금 이용 중인 ${TIER_NAME[current]} 멤버십은 판매가 끝난 등급이에요. 그대로 이용하셔도 되고, 아래 새 등급으로 바꿀 수도 있어요.`}
+        </p>
+      )}
+      <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
+        {card('brand_starter', false)}
+        {card('brand_standard', true)}
+        {card('brand_pro', false)}
         <div className="rounded-2xl border-2 border-slate-200 bg-white p-6 shadow-sm flex flex-col">
           <p className="text-lg font-black text-slate-900">엔터프라이즈</p>
           <p className="text-3xl font-black text-slate-900 mt-2">별도 문의</p>
           <ul className="mt-4 space-y-2 text-sm text-slate-600 flex-1">
-            <li className="flex justify-between"><span>캠페인</span><strong className="text-slate-900">제한 없음</strong></li>
-            <li className="flex justify-between"><span>월 선정 인플루언서</span><strong className="text-slate-900">협의</strong></li>
-            <li className="flex justify-between"><span>직원 좌석</span><strong className="text-slate-900">협의</strong></li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>리스트업 · 이력/성과 · 자동 디엠</li>
+            <li className="flex justify-between"><span>캠페인 · 인플루언서</span><strong className="text-slate-900">협의</strong></li>
+            <li className="flex justify-between"><span>팀원</span><strong className="text-slate-900">협의</strong></li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>프로의 모든 기능</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>맞춤 구성 · 전담 지원</li>
           </ul>
           <button
             type="button"
             onClick={() => setInquiryOpen(true)}
             className="mt-5 w-full py-3 rounded-xl font-bold text-center text-sm text-slate-700 border border-slate-300 hover:bg-slate-50"
           >
-            문의하기
+            도입 문의하기
           </button>
         </div>
       </div>

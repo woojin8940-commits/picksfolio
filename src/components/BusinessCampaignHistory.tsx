@@ -275,6 +275,7 @@ const AudienceSummary: React.FC<{ audience?: CreatorAudience }> = ({ audience })
 const REASON_LABEL: Record<string, string> = {
   not_uploaded: '업로드 전',
   not_linked: '파트너십 코드 확인 필요',
+  plan_locked: '스탠다드부터 집계',
   out_of_window: '집계 전',
   cancelled: '취소된 협업',
 };
@@ -568,6 +569,8 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
   const isDefaultView = !range.from && !range.to && !status && !category && !campaignId && scope === 'mine' && !debouncedTitle && !debouncedCreator && sort === 'recent' && page === 1;
 
   const requestSeq = React.useRef(0);
+  /** 스타터 멤버십: 성과 숫자를 받지 않는다(스탠다드부터). */
+  const [metricsLocked, setMetricsLocked] = useState(false);
   const fetchHistory = useCallback(async () => {
     const seq = ++requestSeq.current;
     setRefreshing(true);
@@ -593,6 +596,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
       }
       setPagination(data.pagination || { page: 1, pageSize: PAGE_SIZE, totalCount: (data.campaigns || []).length, pageCount: 1 });
       setAudiences(data.audiences || {});
+      setMetricsLocked(data.metricsLocked === true);
       setError('');
       if (isDefaultView) {
         try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
@@ -790,6 +794,17 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
           계정 전체 기준: 캠페인 {formatNumberWithCommas(accountTotals.campaigns)}건 · 조회수{' '}
           {accountTotals.views > 0 ? `${formatNumberWithCommas(accountTotals.views)}회` : '집계 전'}
         </p>
+      )}
+
+      {metricsLocked && (
+        <div className="mt-5 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-violet-50 p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+          <div className="flex-1">
+            <p className="text-sm font-black text-slate-900">📊 성과 집계는 스탠다드 멤버십부터 이용할 수 있어요</p>
+            <p className="text-[12.5px] font-bold text-slate-500 mt-0.5 break-keep">
+              지금 이용 중인 스타터에서는 캠페인과 게시물 목록만 보여요. 스탠다드로 올리면 조회수 · 도달 · 반응 · CPV와 Meta 부스팅을 바로 쓸 수 있어요.
+            </p>
+          </div>
+        </div>
       )}
 
       <div className="mt-5 bg-blue-50 border border-blue-100 rounded-2xl p-4">
