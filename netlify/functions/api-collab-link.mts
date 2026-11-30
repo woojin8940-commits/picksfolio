@@ -81,6 +81,7 @@ export default async (req: Request) => {
         SELECT id, deliverable_id, anchor, body, author_type, author_username, status, created_at
         FROM collab_feedbacks
         WHERE collab_id = ${collabId} AND stage_key = ${link.stage} AND visible_to_influencer = TRUE
+          AND status IS DISTINCT FROM 'superseded'
         ORDER BY created_at ASC
       ` as PromiseLike<any[]>,
       link.stage === "shipping"
