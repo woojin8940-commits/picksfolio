@@ -37,7 +37,6 @@ type LinkData = {
   upload: { url: string; adCode: string; confirmedAt: string | null } | null;
 };
 
-const NAME_KEY = 'picks_stage_link_name';
 const INPUT = 'w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
 const LABEL = 'block text-xs font-black text-slate-700 mb-1.5';
 
@@ -112,9 +111,6 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
   // 방금 끝낸 입력 — 맨 위에 '완료' 카드로 남겨 눌렸는지 헷갈리지 않게 한다.
   const [doneMsg, setDoneMsg] = useState('');
   const sideTouched = useRef(false);
-  const [name, setName] = useState(() => {
-    try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; }
-  });
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
   const [showGuide, setShowGuide] = useState(false);
@@ -132,7 +128,6 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
   // 저장된 요청 사항이 목록에 없는 문장이면 직접 입력 칸으로 보여 준다.
   const memoIsPreset = !memoCustom && (ship.memo === '' || MEMO_PRESETS.includes(ship.memo));
   const [tracking, setTracking] = useState('');
-  const [revising, setRevising] = useState(false);
   const [comment, setComment] = useState('');
   const [resubmitDue, setResubmitDue] = useState(addDays(seoulToday(), 2));
 
@@ -182,16 +177,13 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
     if (data.stage === 'shipping' && !data.shipping?.address1 && data.step.status !== 'done') setSide('input');
     // 다른 단계도 아직 낸 것이 없으면 입력 칸부터 펼친다.
     else if (data.stage !== 'shipping' && (data.versions.length === 0 || data.step.status === 'revision') && data.step.status !== 'done' && !data.step.waitingFor) setSide('input');
+    // 제출돼 확인을 기다리는 중이면 확인 쪽(수정 요청 내용 칸)을 펼친다.
+    else if (data.stage !== 'shipping' && data.step.status === 'submitted') setSide('review');
   }, [data]);
 
-  const rememberName = (v: string) => {
-    setName(v);
-    try { localStorage.setItem(NAME_KEY, v); } catch { /* 저장하지 못해도 이번 입력에는 쓴다. */ }
-  };
-
-  // 입력하는 쪽(인플루언서)은 이름을 묻지 않고 계정으로 남긴다. 이름 칸은 확인하는 쪽에만 둔다.
+  // 이름은 묻지 않는다 — 입력하는 쪽(인플루언서)은 계정으로, 확인하는 쪽은 브랜드 이름으로 남긴다.
   const influencerActor = data?.influencer.handle ? `@${data.influencer.handle}` : '인플루언서';
-  const act = async (action: string, payload: Record<string, unknown>, ok: string, actor = side === 'input' ? influencerActor : name) => {
+  const act = async (action: string, payload: Record<string, unknown>, ok: string, actor = side === 'input' ? influencerActor : (data?.campaign.brandName || '브랜드')) => {
     if (!data || busy) return false;
     if (!actor.trim()) {
       setToast({ text: '이름을 입력해 주세요.', error: true });
@@ -335,7 +327,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
       { stepKey: stage, items: [{ anchor: '', body: comment.trim() }], resubmitDue },
       '수정 요청을 전달했어요.',
     );
-    if (ok) { setComment(''); setRevising(false); }
+    if (ok) setComment('');
   };
 
   return (
@@ -432,19 +424,6 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
             </div>
           )}
         </div>
-
-        {/* 이름 — 배송 단계는 묻지 않는다(배송지는 받는 분 이름, 송장은 브랜드 이름으로 남긴다) */}
-        {!data.readOnly && stage !== 'shipping' && side === 'review' && (
-          <div className="bg-white rounded-2xl border border-slate-100 p-4">
-            <label className={LABEL}>이름</label>
-            <input
-              value={name}
-              onChange={(e) => rememberName(e.target.value.slice(0, 30))}
-              placeholder="입력 · 확인한 사람으로 기록돼요"
-              className={INPUT}
-            />
-          </div>
-        )}
 
         {/* 두 버튼 */}
         {!data.readOnly && (
@@ -656,29 +635,23 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                     {`승인 완료${latest.reviewedBy ? ` · ${latest.reviewedBy}` : ''}${latest.reviewedAt ? ` · ${timeText(latest.reviewedAt)}` : ''}`}
                   </p>
                 ) : canReview ? (
-                  revising ? (
-                    <div className="space-y-2">
-                      <div>
-                        <label className={LABEL}>수정할 내용 *</label>
-                        <textarea value={comment} onChange={(e) => setComment(e.target.value.slice(0, 4000))} rows={4} className={INPUT} placeholder="수정이 필요한 내용을 입력해 주세요" />
-                      </div>
-                      <div>
-                        <label className={LABEL}>재제출 기한 *</label>
-                        <input type="date" value={resubmitDue} min={seoulToday()} onChange={(e) => setResubmitDue(e.target.value)} className={INPUT} />
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button type="button" onClick={() => setRevising(false)} className="py-3 rounded-xl border border-slate-200 text-sm font-black text-slate-600">취소</button>
-                        <button type="button" onClick={() => void requestRevision()} disabled={busy} className="py-3 rounded-xl bg-red-600 text-white text-sm font-black disabled:opacity-50">수정 요청 전달</button>
-                      </div>
+                  // 확인하는 쪽은 수정 내용 칸을 처음부터 펼쳐 둔다 — 적으면 수정 요청, 비워 두고 승인도 된다.
+                  <div className="space-y-2">
+                    <div>
+                      <label className={LABEL}>수정 요청 내용</label>
+                      <textarea value={comment} onChange={(e) => setComment(e.target.value.slice(0, 4000))} rows={4} className={INPUT} placeholder="수정이 필요한 내용을 입력해 주세요" />
                     </div>
-                  ) : (
+                    <div>
+                      <label className={LABEL}>재제출 기한</label>
+                      <input type="date" value={resubmitDue} min={seoulToday()} onChange={(e) => setResubmitDue(e.target.value)} className={INPUT} />
+                    </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <button type="button" onClick={() => setRevising(true)} className="py-3 rounded-xl border border-red-200 text-red-600 text-sm font-black">수정 요청</button>
+                      <button type="button" onClick={() => void requestRevision()} disabled={busy || !comment.trim()} className="py-3 rounded-xl bg-red-600 text-white text-sm font-black disabled:opacity-40">수정 요청 전달</button>
                       <button type="button" onClick={() => void approve()} disabled={busy} className="py-3 rounded-xl bg-emerald-600 text-white text-sm font-black disabled:opacity-50">
                         {stage === 'upload' ? '업로드 확인' : '승인'}
                       </button>
                     </div>
-                  )
+                  </div>
                 ) : (
                   <p className="text-sm font-bold text-slate-500">
                     {step.status === 'revision' ? '수정 요청을 전달했어요. 재제출되면 이 화면에서 확인할 수 있어요.' : '아직 확인 단계가 아니에요.'}

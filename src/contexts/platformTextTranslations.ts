@@ -7885,4 +7885,6 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "파일 선택": "Choose file",
   "영상이나 본문 캡션에서 수정이 필요한 부분과 이유를 입력해 주세요.": "Describe what needs to change in the video or caption, and why.",
   "✓ 피드백 전달 완료": "✓ Feedback sent",
+  "수정 요청 내용": "Revision notes",
+  "재제출 기한": "Resubmission deadline",
 };
