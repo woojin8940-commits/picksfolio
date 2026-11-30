@@ -1279,7 +1279,7 @@ export default async (req: Request, context: Context) => {
       const [stages, deliverables, feedbacks, events, termsRows, scheduleChanges, assets, shippingRows, settlementRows, brandSettlementRows, channelRows, siteRows, listupRows] = await Promise.all([
         loadStages(db, collabId),
         db.sql`SELECT * FROM collab_deliverables WHERE collab_id = ${collabId} ORDER BY created_at ASC` as PromiseLike<any[]>,
-        db.sql`SELECT * FROM collab_feedbacks WHERE collab_id = ${collabId} ORDER BY created_at ASC` as PromiseLike<any[]>,
+        db.sql`SELECT * FROM collab_feedbacks WHERE collab_id = ${collabId} AND status IS DISTINCT FROM 'superseded' ORDER BY created_at ASC` as PromiseLike<any[]>,
         db.sql`SELECT * FROM collab_events WHERE collab_id = ${collabId} ORDER BY created_at DESC LIMIT 50` as PromiseLike<any[]>,
         db.sql`SELECT * FROM collab_terms WHERE collab_id = ${collabId}` as PromiseLike<any[]>,
         db.sql`SELECT * FROM collab_schedule_changes WHERE collab_id = ${collabId} ORDER BY created_at DESC` as PromiseLike<any[]>,
@@ -2348,6 +2348,22 @@ export default async (req: Request, context: Context) => {
           ORDER BY version DESC LIMIT 1
         `) as any[];
         const deliverableId = deliverableRows?.[0]?.id || null;
+
+        // 덮어쓰기 — 같은 제출본의 같은 자리(전체 · 장면 N · 캡션)에 브랜드가 이미 남긴 피드백이
+        // 있으면 새 피드백으로 바꾼다. 지우지 않고 '대체됨'으로 숨겨 기록은 남긴다.
+        // 인플루언서가 다시 제출하면 새 제출본이 생기므로, 그 뒤의 피드백은 덮어쓰지 않고 새로 쌓인다.
+        for (const entry of entries) {
+          await db.sql`
+            UPDATE collab_feedbacks
+            SET status = 'superseded', visible_to_influencer = FALSE
+            WHERE collab_id = ${collabId}
+              AND stage_key = ${stageKey}
+              AND anchor = ${entry.anchor}
+              AND deliverable_id IS NOT DISTINCT FROM ${deliverableId}
+              AND author_type IN ('brand', 'manager')
+              AND status IS DISTINCT FROM 'superseded'
+          `;
+        }
 
         const ids: string[] = [];
         for (const entry of entries) {
