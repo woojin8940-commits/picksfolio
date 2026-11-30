@@ -1150,9 +1150,10 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                               className={`bg-white rounded-xl border border-slate-100 p-2.5 ${p.cancelled ? 'opacity-60' : ''}`}
                             >
                               <div className="flex gap-2.5">
-                              {/* 게시물 사진(릴스 비율). 아직 못 받았으면 빈 칸에 상태만. */}
+                              {/* 게시물 사진(릴스 비율) + 바로 아래 부스팅 버튼. 아직 못 받았으면 빈 칸에 상태만. */}
+                              <div className="w-28 flex-shrink-0 self-start">
                               {postUrl && p.metrics?.thumbnailUrl ? (
-                                <a href={instagramPostUrl(postUrl)} target="_blank" rel="noopener noreferrer" className="flex-shrink-0 self-start">
+                                <a href={instagramPostUrl(postUrl)} target="_blank" rel="noopener noreferrer" className="block">
                                   <img
                                     src={p.metrics.thumbnailUrl}
                                     alt=""
@@ -1161,12 +1162,30 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                                   />
                                 </a>
                               ) : (
-                                <div className="w-28 aspect-[9/16] self-start rounded-lg bg-slate-100 flex-shrink-0 flex items-center justify-center">
+                                <div className="w-28 aspect-[9/16] rounded-lg bg-slate-100 flex items-center justify-center">
                                   <span className="text-[9px] text-slate-400 font-black text-center px-1">
                                     {p.metrics ? '사진 준비 중' : p.reason === 'not_uploaded' ? '업로드 전' : REASON_LABEL[p.reason] || '집계 전'}
                                   </span>
                                 </div>
                               )}
+                                  <button
+                                    type="button"
+                                    disabled={!canBoost}
+                                    onClick={() => setBoostTarget({ campaign: c, post: p })}
+                                    title={
+                                      canBoost
+                                        ? undefined
+                                        : affiliate
+                                          ? '인플루언서가 MY 어필리에이트에 파트너십 코드를 올리면 2차 광고로 돌릴 수 있습니다.'
+                                          : '인플루언서가 업로드 단계에 파트너십 코드를 남기면 광고로 돌릴 수 있습니다.'
+                                    }
+                                    className={`mt-1.5 w-full py-1.5 rounded-md text-[10px] font-black transition-colors ${
+                                      canBoost ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                    }`}
+                                  >
+                                    {canBoost ? '메타 부스팅' : '코드 없음'}
+                                  </button>
+                              </div>
                               <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
                                 {p.profileImage && (
@@ -1231,23 +1250,6 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                                     클린본
                                   </a>
                                 )}
-                                <button
-                                  type="button"
-                                  disabled={!canBoost}
-                                  onClick={() => setBoostTarget({ campaign: c, post: p })}
-                                  title={
-                                    canBoost
-                                      ? undefined
-                                      : affiliate
-                                        ? '인플루언서가 MY 어필리에이트에 파트너십 코드를 올리면 2차 광고로 돌릴 수 있습니다.'
-                                        : '인플루언서가 업로드 단계에 파트너십 코드를 남기면 광고로 돌릴 수 있습니다.'
-                                  }
-                                  className={`ml-auto px-2.5 py-1 rounded-md text-[10px] font-black transition-colors ${
-                                    canBoost ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                  }`}
-                                >
-                                  {canBoost ? '메타 부스팅' : '코드 없음'}
-                                </button>
                               </div>
                               </div>
                               </div>
