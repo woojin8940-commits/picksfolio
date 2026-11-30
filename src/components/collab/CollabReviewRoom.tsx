@@ -596,7 +596,7 @@ const CollabReviewRoom: React.FC<CollabReviewRoomProps> = ({ collabId, target, t
                     ref={videoRef}
                     src={videoUrl}
                     controls
-                    className="w-full rounded-lg bg-black max-h-[420px]"
+                    className="block mx-auto w-auto max-w-full rounded-lg max-h-[420px]"
                   />
                 ) : (
                   <div className="rounded-lg bg-slate-50 border border-dashed border-slate-200 px-4 py-6 text-center">
