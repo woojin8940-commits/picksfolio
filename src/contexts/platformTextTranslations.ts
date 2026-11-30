@@ -7887,4 +7887,5 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "✓ 피드백 전달 완료": "✓ Feedback sent",
   "수정 요청 내용": "Revision notes",
   "재제출 기한": "Resubmission deadline",
+  "업로드 정보": "Upload info",
 };

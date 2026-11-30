@@ -2264,6 +2264,21 @@ export default async (req: Request, context: Context) => {
                 updated_at = NOW()
             WHERE id = ${collabId}
           `;
+          /*
+           * 직접 운영하는 캠페인은 업로드 확인을 따로 받지 않는다 — 이미 게시된 글이라 고칠 것이 없고,
+           * 브랜드가 할 일은 링크 · 파트너십 코드를 받아 보는 것뿐이다. 등록과 동시에 업로드 단계를
+           * 마치고(정산 예약은 self_managed 라 scheduleSettlementFor 가 건너뛴다) 진행 완료로 넘긴다.
+           */
+          if (collab.self_managed === true && stage && isProcessV1(collab.template_key)) {
+            await db.sql`
+              UPDATE campaign_collabs
+              SET upload_confirmed_at = COALESCE(upload_confirmed_at, NOW()),
+                  upload_confirmed_by = COALESCE(NULLIF(upload_confirmed_by, ''), ${caller.username}),
+                  confirmed_at = COALESCE(confirmed_at, NOW()), updated_at = NOW()
+              WHERE id = ${collabId}
+            `;
+            await advanceProcessStage(db, collab, { ...stage, status: "submitted" }, caller.username);
+          }
         }
 
         await logCollabEvent(db, {

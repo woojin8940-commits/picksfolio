@@ -44,7 +44,7 @@ const BUTTONS: Record<LinkData['stage'], [string, string]> = {
   shipping: ['배송지 입력', '송장 입력'],
   plan: ['기획안 입력', '기획안 피드백'],
   video: ['초안 업로드', '영상 피드백'],
-  upload: ['업로드 링크 입력', '업로드 확인'],
+  upload: ['업로드 링크 입력', '업로드 정보'],
 };
 
 const seoulToday = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
@@ -630,7 +630,8 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
             ) : (
               <>
                 <VersionCard v={latest} feedbacks={feedbackByVersion.get(latest.id) || []} highlight />
-                {step.status === 'done' ? (
+                {/* 업로드는 이미 게시된 글이라 수정 요청 · 확인 버튼 없이 게시물 링크와 파트너십 코드만 보여 준다. */}
+                {stage === 'upload' ? null : step.status === 'done' ? (
                   <p className="text-sm font-bold text-emerald-600">
                     {`승인 완료${latest.reviewedBy ? ` · ${latest.reviewedBy}` : ''}${latest.reviewedAt ? ` · ${timeText(latest.reviewedAt)}` : ''}`}
                   </p>
@@ -648,7 +649,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                     <div className="grid grid-cols-2 gap-2">
                       <button type="button" onClick={() => void requestRevision()} disabled={busy || !comment.trim()} className="py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-black disabled:opacity-60 disabled:hover:bg-orange-500">수정 요청 전달</button>
                       <button type="button" onClick={() => void approve()} disabled={busy} className="py-3 rounded-xl bg-emerald-600 text-white text-sm font-black disabled:opacity-50">
-                        {stage === 'upload' ? '업로드 확인' : '승인'}
+                        승인
                       </button>
                     </div>
                   </div>
