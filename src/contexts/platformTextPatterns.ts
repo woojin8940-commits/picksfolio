@@ -2892,4 +2892,8 @@ export const platformTextPatterns = [
     "source": "^장면 (\\d+)의 장면 설명을 입력해 주세요\\.$",
     "replacement": "Please describe scene $1."
   },
+  {
+    "source": "^총 (\\d+)개$",
+    "replacement": "$1 total"
+  },
 ] as const;

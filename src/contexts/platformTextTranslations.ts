@@ -7891,4 +7891,7 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "클린본": "Clean file",
   "메타 부스팅": "Boost on Meta",
   "사진 준비 중": "Image pending",
+  "최근 등록순": "Newest first",
+  "업로드 일정 빠른 순": "Upload date: earliest",
+  "업로드 일정 늦은 순": "Upload date: latest",
 };

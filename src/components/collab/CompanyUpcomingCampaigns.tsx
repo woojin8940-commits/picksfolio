@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { authHeaders } from '../../services/apiService';
 import { formatKoreanWon } from '../../utils/formatters';
+import { SortSelect, sortCampaigns, type CampaignSort } from './CampaignSort';
 
 /**
  * 캠페인 메뉴의 "회사 전체 진행 예정" 탭 — 직원이 맡은 캠페인까지 포함한 진행 예정 요약.
@@ -55,7 +56,8 @@ const CompanyUpcomingCampaigns: React.FC<Props> = ({ businessUsername, categoryL
   const [campaigns, setCampaigns] = useState<UpcomingCampaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [ownerFilter, setOwnerFilter] = useState<string>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('');
+  const [sort, setSort] = useState<CampaignSort>('schedule_asc');
   const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
@@ -84,8 +86,9 @@ const CompanyUpcomingCampaigns: React.FC<Props> = ({ businessUsername, categoryL
     return () => window.clearTimeout(t);
   }, [notice]);
 
-  const owners = Array.from(new Map(campaigns.map((c) => [c.ownerMember, c.ownerName])).entries());
-  const visible = ownerFilter === 'all' ? campaigns : campaigns.filter((c) => c.ownerMember === ownerFilter);
+  // 담당자별 칩 대신 카테고리 칩 — 실제로 쓰인 카테고리만.
+  const categories = Array.from(new Set(campaigns.map((c) => String(c.category || '')).filter(Boolean)));
+  const visible = sortCampaigns(categoryFilter ? campaigns.filter((c) => (c.category || '') === categoryFilter) : campaigns, sort);
 
   if (loading) {
     return (
@@ -111,22 +114,19 @@ const CompanyUpcomingCampaigns: React.FC<Props> = ({ businessUsername, categoryL
 
   return (
     <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <SortSelect value={sort} onChange={setSort} />
+        <span className="ml-auto text-sm text-slate-400 font-bold whitespace-nowrap">{`총 ${visible.length}개`}</span>
+      </div>
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
-        <button
-          type="button"
-          onClick={() => setOwnerFilter('all')}
-          className={`px-3.5 py-1.5 rounded-full text-sm font-black whitespace-nowrap border ${ownerFilter === 'all' ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-500'}`}
-        >
-          {`전체 ${campaigns.length}`}
-        </button>
-        {owners.map(([key, name]) => (
+        {['', ...categories].map((key) => (
           <button
-            key={key || 'owner'}
+            key={key || 'all'}
             type="button"
-            onClick={() => setOwnerFilter(key)}
-            className={`px-3.5 py-1.5 rounded-full text-sm font-black whitespace-nowrap border ${ownerFilter === key ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-500'}`}
+            onClick={() => setCategoryFilter(key)}
+            className={`px-3.5 py-1.5 rounded-full text-sm font-black whitespace-nowrap border ${categoryFilter === key ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-500'}`}
           >
-            {`${name} ${campaigns.filter((c) => c.ownerMember === key).length}`}
+            {key ? (categoryLabel ? categoryLabel(key) : key) : '전체 카테고리'}
           </button>
         ))}
       </div>
@@ -143,12 +143,7 @@ const CompanyUpcomingCampaigns: React.FC<Props> = ({ businessUsername, categoryL
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 md:gap-3">
           {visible.map((c) => {
-            const pending = c.influencers.filter((i) => !i.uploaded).length;
             const totalFee = c.influencers.reduce((sum, i) => sum + (i.feeKrw || 0), 0);
-            const sorted = [...c.influencers].sort(
-              (a, b) => Number(a.uploaded) - Number(b.uploaded) || (a.uploadDue || '9999').localeCompare(b.uploadDue || '9999'),
-            );
-            const shown = sorted.slice(0, 3);
             const category = c.category ? (categoryLabel ? categoryLabel(c.category) : c.category) : '';
             return (
               <div
@@ -199,35 +194,9 @@ const CompanyUpcomingCampaigns: React.FC<Props> = ({ businessUsername, categoryL
                         {formatKoreanWon(c.budgetKrw || 0)}
                       </span>
                     ) : <span />}
-                    <span className="text-xs text-slate-400 font-bold whitespace-nowrap">{`진행 예정 ${pending}명`}</span>
                   </div>
                   <p className="text-[12.5px] text-slate-400 font-bold mt-1">{`업로드 기간 ${periodText(c.uploadFrom, c.uploadTo)}`}</p>
 
-                  {shown.length > 0 && (
-                    <ul className="mt-2 pt-2 border-t border-slate-100 space-y-1.5">
-                      {shown.map((i) => (
-                        <li key={i.username} className="flex items-center gap-1.5 min-w-0">
-                          {i.profileImage ? (
-                            <img src={i.profileImage} alt="" className="w-5 h-5 rounded-full object-cover shrink-0 bg-slate-100" />
-                          ) : (
-                            <span className="w-5 h-5 rounded-full bg-slate-100 shrink-0" />
-                          )}
-                          <span className="text-[12px] font-bold text-slate-800 truncate flex-1 min-w-0">
-                            {i.instagramHandle ? `@${i.instagramHandle.replace(/^@/, '')}` : i.username}
-                          </span>
-                          <span className="text-[12.5px] font-black text-slate-900 whitespace-nowrap">
-                            {i.feeKrw && i.feeKrw > 0 ? formatKoreanWon(i.feeKrw) : '단가 미정'}
-                          </span>
-                          <span className={`text-[12px] font-black whitespace-nowrap ${i.uploaded ? 'text-emerald-600' : 'text-slate-500'}`}>
-                            {i.uploaded ? '업로드 완료' : i.uploadDue ? dateText(i.uploadDue) : '일정 미정'}
-                          </span>
-                        </li>
-                      ))}
-                      {sorted.length > shown.length && (
-                        <li className="text-[12.5px] text-slate-400 font-bold">{`외 ${sorted.length - shown.length}명`}</li>
-                      )}
-                    </ul>
-                  )}
                 </div>
               </div>
             );

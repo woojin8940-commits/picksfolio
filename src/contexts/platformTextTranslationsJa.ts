@@ -6490,4 +6490,7 @@ export const platformTextTranslationsJa: Readonly<Record<string, string>> = {
   "클린본": "クリーン版",
   "메타 부스팅": "Metaでブースト",
   "사진 준비 중": "画像準備中",
+  "최근 등록순": "登録が新しい順",
+  "업로드 일정 빠른 순": "アップロード日が早い順",
+  "업로드 일정 늦은 순": "アップロード日が遅い順",
 };
