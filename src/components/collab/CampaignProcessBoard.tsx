@@ -88,7 +88,7 @@ const StageLinkRow: React.FC<{ token: string; label: string; onNotify: (m: strin
 
 /**
  * 정산 정보(직접 운영 협업) — 링크를 보내 인플루언서에게 정산 서류를 받고, 받은 내용을 연다.
- * 주민등록번호 · 계좌번호 원문과 서류 파일은 누를 때만 서버에서 받아 온다(목록에는 가린 값만).
+ * 받는 것은 파일 두 개(신분증 사본 또는 사업자등록증, 통장 사본). 파일은 누를 때만 서버에서 받아 온다.
  */
 const PayoutPanel: React.FC<{
   collabId: string;
@@ -98,8 +98,6 @@ const PayoutPanel: React.FC<{
   onNotify: (m: string, t?: 'success' | 'error') => void;
 }> = ({ collabId, token, docs, onRefresh, onNotify }) => {
   const [busy, setBusy] = useState(false);
-  const [revealed, setRevealed] = useState<{ rrn: string; accountNumber: string } | null>(null);
-  useEffect(() => { setRevealed(null); }, [docs?.submittedAt]);
   const url = token ? `${window.location.origin}/pay/${token}` : '';
   const call = async (action: string, payload: Record<string, any> = {}) => {
     setBusy(true);
@@ -132,13 +130,6 @@ const PayoutPanel: React.FC<{
   const copy = async (text: string, label: string) => {
     onNotify((await copyText(text)) ? `${label}를 복사했어요.` : '복사하지 못했어요.', 'success');
   };
-  const individual = docs?.payeeType === 'individual';
-  const row = (label: string, value: React.ReactNode) => (
-    <div className="flex items-start gap-3 py-1.5">
-      <span className="w-24 shrink-0 text-[12.5px] font-bold text-slate-400">{label}</span>
-      <span className="min-w-0 flex-1 text-[13px] font-bold text-slate-800 break-all">{value}</span>
-    </div>
-  );
   return (
     <div className="border-t border-slate-100 px-4 py-4">
       <div className="flex items-center gap-2">
@@ -148,7 +139,7 @@ const PayoutPanel: React.FC<{
         </span>
       </div>
       <p className="text-[12.5px] text-slate-500 font-medium mt-0.5 break-keep">
-        링크를 보내면 인플루언서가 가입 없이 신분증 또는 사업자등록증, 통장 사본과 입금 계좌를 보내요. 입력한 내용은 암호화해 보관해요.
+        링크를 보내면 인플루언서가 가입 없이 신분증 사본 또는 사업자등록증과 통장 사본을 올려요. 파일은 암호화해 보관해요.
       </p>
 
       {token ? (
@@ -170,67 +161,31 @@ const PayoutPanel: React.FC<{
       )}
 
       {docs && (
-        <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
-          {row('구분', individual ? '개인(프리랜서) · 3.3% 원천징수 대상' : '사업자 · 세금계산서 확인')}
-          {row(individual ? '이름' : '상호', docs.payeeName)}
-          {individual
-            ? row('주민등록번호', (
-                <span className="inline-flex items-center gap-2">
-                  {revealed?.rrn || docs.rrnMasked}
-                  {revealed?.rrn && <button type="button" onClick={() => void copy(revealed.rrn, '주민등록번호')} className="text-[12px] font-black text-blue-600">복사</button>}
-                </span>
-              ))
-            : row('사업자등록번호', (
-                <span className="inline-flex items-center gap-2">
-                  {docs.businessNumber}
-                  <button type="button" onClick={() => void copy(docs.businessNumber, '사업자등록번호')} className="text-[12px] font-black text-blue-600">복사</button>
-                </span>
-              ))}
-          {row('입금 계좌', (
-            <span className="inline-flex items-center gap-2 flex-wrap">
-              {`${docs.bankName} ${revealed?.accountNumber || docs.accountMasked} · ${docs.accountHolder}`}
-              {revealed?.accountNumber && <button type="button" onClick={() => void copy(revealed.accountNumber, '계좌번호')} className="text-[12px] font-black text-blue-600">복사</button>}
-            </span>
-          ))}
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {!revealed && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={async () => {
-                  const res = await call('payout_docs_reveal');
-                  if (res) setRevealed({ rrn: String(res.rrn || ''), accountNumber: String(res.accountNumber || '') });
-                }}
-                className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[12.5px] font-black disabled:opacity-50"
-              >
-                {individual ? '주민번호 · 계좌번호 보기' : '계좌번호 보기'}
-              </button>
-            )}
-            {docs.hasDoc && (
-              <button type="button" disabled={busy} onClick={() => void openFile('doc')} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-700 disabled:opacity-50">
-                {individual ? '신분증 사본' : '사업자등록증'}
-              </button>
-            )}
-            {docs.hasBankbook && (
-              <button type="button" disabled={busy} onClick={() => void openFile('bankbook')} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-700 disabled:opacity-50">
-                통장 사본
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                if (!window.confirm('받은 정산 정보(주민등록번호 · 계좌 · 서류 사본)를 삭제할까요? 되돌릴 수 없어요.')) return;
-                if (await call('payout_docs_delete')) {
-                  onNotify('정산 정보를 삭제했어요.');
-                  await onRefresh();
-                }
-              }}
-              className="ml-auto px-3 py-1.5 rounded-lg text-[12.5px] font-black text-red-500 hover:bg-red-50 disabled:opacity-50"
-            >
-              삭제
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {docs.hasDoc && (
+            <button type="button" disabled={busy} onClick={() => void openFile('doc')} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+              신분증 · 사업자등록증 보기
             </button>
-          </div>
+          )}
+          {docs.hasBankbook && (
+            <button type="button" disabled={busy} onClick={() => void openFile('bankbook')} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+              통장 사본 보기
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              if (!window.confirm('받은 정산 서류(신분증 · 사업자등록증, 통장 사본)를 삭제할까요? 되돌릴 수 없어요.')) return;
+              if (await call('payout_docs_delete')) {
+                onNotify('정산 서류를 삭제했어요.');
+                await onRefresh();
+              }
+            }}
+            className="ml-auto px-3 py-1.5 rounded-lg text-[12.5px] font-black text-red-500 hover:bg-red-50 disabled:opacity-50"
+          >
+            삭제
+          </button>
         </div>
       )}
     </div>

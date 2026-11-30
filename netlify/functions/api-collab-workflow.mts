@@ -1,4 +1,4 @@
-import { ensurePayoutLink, loadPayoutRow, payoutReveal, payoutSummary, purgePayoutDocs, readPayoutFile } from "./_shared/collab-payout.mts";
+import { ensurePayoutLink, loadPayoutRow, payoutSummary, purgePayoutDocs, readPayoutFile } from "./_shared/collab-payout.mts";
 import { linkActorName, linkActorUsername, linkRoleFor, resolveStageLink, skipShippingStage, type ResolvedLink } from "./_shared/collab-link.mts";
 import { getDatabase } from "@picks/netlify-database";
 import type { Config, Context } from "@netlify/functions";
@@ -1646,18 +1646,12 @@ export default async (req: Request, context: Context) => {
     switch (action) {
       // 정산 정보 링크(직접 운영 협업) ------------------------------------
       //
-      // 링크로 받은 서류는 운영하는 쪽(브랜드 · 담당자)만 연다. 주민등록번호 · 계좌번호 원문과
-      // 서류 파일은 요청할 때만 복호화해 보내고, 로그에는 남기지 않는다.
+      // 링크로 받은 서류(신분증 사본 또는 사업자등록증, 통장 사본)는 운영하는 쪽(브랜드 · 담당자)만
+      // 연다. 파일은 요청할 때만 복호화해 보내고, 로그에는 남기지 않는다.
       case "payout_link": {
         if (!runsCollab || collab.self_managed !== true) return jsonError("직접 운영하는 협업에서만 쓸 수 있어요.", 403);
         const token = await ensurePayoutLink(db, collabId, String(collab.campaign_id || ""), caller.username, (body as any).rotate === true);
         return Response.json({ success: true, token });
-      }
-      case "payout_docs_reveal": {
-        if (!runsCollab || collab.self_managed !== true) return jsonError("열람 권한이 없어요.", 403);
-        const row = await loadPayoutRow(db, collabId);
-        if (!row?.submitted_at) return jsonError("아직 받은 정산 정보가 없어요.", 404);
-        return Response.json({ success: true, ...payoutReveal(row) });
       }
       case "payout_doc_file": {
         if (!runsCollab || collab.self_managed !== true) return jsonError("열람 권한이 없어요.", 403);
