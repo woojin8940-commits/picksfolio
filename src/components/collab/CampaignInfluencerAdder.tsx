@@ -42,7 +42,8 @@ const LINK_ORDER: { key: string; label: string }[] = [
   { key: 'upload', label: '업로드' },
 ];
 
-const linkUrl = (token: string) => `${window.location.origin}/w/${token}`;
+/** 단계 링크 주소. ?s= 는 카톡 등 미리보기가 단계 이미지를 바로 고르게 하는 표시다(입력 화면은 쓰지 않는다). */
+const linkUrl = (token: string, stage = '') => `${window.location.origin}/w/${token}${stage ? `?s=${stage}` : ''}`;
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -229,7 +230,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
   const copyLink = async (row: Row, stage: { key: string; label: string }) => {
     const token = row.links?.[stage.key];
     if (!token) return;
-    const ok = await copyText(linkUrl(token));
+    const ok = await copyText(linkUrl(token, stage.key));
     onNotify(ok ? `@${row.handle} ${stage.label} 링크를 복사했어요.` : '복사하지 못했어요. 링크를 길게 눌러 복사해 주세요.', ok ? 'success' : 'error');
   };
 

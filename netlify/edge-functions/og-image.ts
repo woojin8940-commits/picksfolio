@@ -344,7 +344,7 @@ const STAGE_OG: Record<string, { title: string; description: string; image: stri
   shipping: { title: '배송 정보 입력', description: '링크를 눌러 받으실 주소를 입력해 주세요.', image: '/og/stage-shipping.png' },
   plan: { title: '기획안 제출', description: '링크를 눌러 장면별 기획안을 적어 제출해 주세요.', image: '/og/stage-plan.png' },
   video: { title: '영상 초안 제출', description: '링크를 눌러 촬영한 초안 영상을 올려 주세요.', image: '/og/stage-video.png' },
-  payout: { title: '정산 정보 입력', description: '링크를 눌러 정산받을 계좌와 서류를 보내 주세요.', image: '/og/stage-payout.png' },
+  payout: { title: '정산 정보 입력', description: '링크를 눌러 신분증 사본(또는 사업자등록증)과 통장 사본을 올려 주세요.', image: '/og/stage-payout.png' },
   upload: { title: '업로드 정보 입력', description: '링크를 눌러 게시물 링크와 파트너십 코드를 입력해 주세요.', image: '/og/stage-upload.png' },
 }
 
@@ -356,15 +356,26 @@ async function renderStageLinkForCrawler(context: Context, url: URL, fixedStage 
   try {
     const token = url.pathname.split('/')[2] || ''
     if (!token) return
+    // 링크에 단계(?s=)가 붙어 있으면 조회 없이 바로 그린다. 카톡 미리보기는 응답을 오래 기다리지 않아,
+    // API 를 기다리다 늦으면 이미지 없이 뜬다. 캠페인 이름은 짧게만 기다려 보고 못 받으면 빼고 그린다.
+    const hinted = String(url.searchParams.get('s') || '')
+    const known = fixedStage || (STAGE_OG[hinted] ? hinted : '')
     const api = fixedStage === 'payout' ? '/api/collab-payout' : '/api/collab-link'
-    const res = await fetch(new URL(`${api}?t=${encodeURIComponent(token)}`, url.origin).toString())
-    if (!res.ok) return
-    const data = (await res.json()) as { stage?: string; campaign?: { title?: string; brandName?: string } }
-    const og = STAGE_OG[fixedStage || String(data.stage || '')]
+    let data: { stage?: string; campaign?: { title?: string } } = {}
+    try {
+      const ctrl = new AbortController()
+      const timer = setTimeout(() => ctrl.abort(), known ? 700 : 2500)
+      const res = await fetch(new URL(`${api}?t=${encodeURIComponent(token)}`, url.origin).toString(), { signal: ctrl.signal })
+      clearTimeout(timer)
+      if (res.ok) data = await res.json()
+    } catch {
+      /* 늦거나 실패 — 아는 단계로만 그린다 */
+    }
+    const og = STAGE_OG[known || String(data.stage || '')]
     if (!og) return
     const campaign = String(data.campaign?.title || '').trim()
     const title = campaign ? `${og.title} · ${campaign}` : og.title
-    const image = `${url.origin}${og.image}?v=1`
+    const image = `${url.origin}${og.image}?v=2`
 
     const response = await context.next()
     const html = await response.text()
@@ -373,7 +384,7 @@ async function renderStageLinkForCrawler(context: Context, url: URL, fixedStage 
       .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/, `<meta property="og:title" content="${escapeAttr(title)}" />`)
       .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/, `<meta property="og:description" content="${escapeAttr(og.description)}" />`)
       .replace(/<meta property="og:image" content="[^"]*"\s*\/?>/, `<meta property="og:image" content="${escapeAttr(image)}" />`)
-      .replace(/<meta property="og:url" content="[^"]*"\s*\/?>/, `<meta property="og:url" content="${escapeAttr(url.origin + url.pathname)}" />`)
+      .replace(/<meta property="og:url" content="[^"]*"\s*\/?>/, `<meta property="og:url" content="${escapeAttr(url.origin + url.pathname + url.search)}" />`)
       .replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/, `<meta name="twitter:title" content="${escapeAttr(title)}" />`)
       .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/, `<meta name="twitter:description" content="${escapeAttr(og.description)}" />`)
       .replace(/<meta name="twitter:image" content="[^"]*"\s*\/?>/, `<meta name="twitter:image" content="${escapeAttr(image)}" />`)
