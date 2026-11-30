@@ -602,7 +602,7 @@ export default async (req: Request, context: Context) => {
     // 빼되 목록에는 남긴다 — "몇 명이 중간에 빠졌는지"도 이력이다.
     const collabRows = (await db.sql`
       SELECT cc.id, cc.campaign_id, cc.creator_username, cc.status, cc.upload_url, cc.business_username,
-             cc.ad_code, cc.clean_file_url, cc.clean_file_name, cc.instagram_handle, cc.paid_at, cc.self_managed, cc.ig_followers,
+             cc.ad_code, cc.clean_file_url, cc.clean_file_name, cc.instagram_handle, cc.ig_profile_image, cc.paid_at, cc.self_managed, cc.ig_followers,
              cc.confirmed_at, cc.completed_at, cc.cancelled_at, cc.created_at,
              -- 브랜드 화면이므로 금액은 인플루언서 보수가 아니라 브랜드가 내는 광고비다
              -- (_shared/brand-billing.mts 와 같은 규칙). 보수를 실으면 마진이 드러난다.
@@ -640,7 +640,7 @@ export default async (req: Request, context: Context) => {
     const readPostMetrics = async () =>
       collabIds.length
         ? ((await db.sql`
-            SELECT collab_id, views, likes, comments, reach, shares, saves, source, collected_at
+            SELECT collab_id, views, likes, comments, reach, shares, saves, source, collected_at, thumbnail_url
             FROM collab_post_metrics WHERE collab_id = ANY(${collabIds})
           `) as any[])
         : [];
@@ -653,7 +653,8 @@ export default async (req: Request, context: Context) => {
         .filter((c) => !c.cancelled_at && c.status !== "cancelled")
         .filter((c) => {
           const m = seen.get(String(c.id));
-          return !m || !m.collected_at || new Date(m.collected_at).getTime() < staleBefore;
+          // 게시물 사진을 아직 못 받은 줄도 한 번 더 받는다(파트너십 수집을 사진 받기 전에 한 줄).
+          return !m || !m.collected_at || new Date(m.collected_at).getTime() < staleBefore || (m.source === "partnership" && !m.thumbnail_url && new Date(m.collected_at).getTime() < Date.now() - 10 * 60_000);
         })
         .slice(0, 4);
       if (stale.length) {
@@ -666,6 +667,8 @@ export default async (req: Request, context: Context) => {
               upload_url: String(c.upload_url || ""),
               ad_code: String(c.ad_code || ""),
               business_username: String(c.business_username || ""),
+              instagram_handle: String(c.instagram_handle || ""),
+              thumbnail_url: String(seen.get(String(c.id))?.thumbnail_url || ""),
             }).catch((e) => console.warn("[campaign-history] 파트너십 성과 수집 실패:", (e as Error)?.message)),
           ),
         );
@@ -789,7 +792,7 @@ export default async (req: Request, context: Context) => {
               likes: intOf(fromPartnership.likes),
               comments: intOf(fromPartnership.comments),
               shares: numOrNull(fromPartnership.shares),
-              thumbnailUrl: "",
+              thumbnailUrl: String(fromPartnership.thumbnail_url || ""),
               permalink: uploadUrl,
               timestamp: "",
               from: fromPartnership.views !== null ? "reels" : "feed",
@@ -848,6 +851,8 @@ export default async (req: Request, context: Context) => {
           fee: intOf(collab.fee),
           // 가입하지 않은 인플루언서는 인스타 공개 프로필에서 받아 둔 팔로워.
           followers: intOf(channel?.followers) || intOf(collab.ig_followers),
+          /** 카드 머리의 프로필 사진 — 프로필 링크로 추가할 때 받아 둔 사진(가입 인플루언서는 비어 있을 수 있다). */
+          profileImage: String(collab.ig_profile_image || ""),
           metricsSource: fromPartnership ? "partnership" : String(channel?.metrics_source || ""),
           // 지표가 없으면 왜 없는지까지 보낸다. 화면이 "아직 안 올렸다"와
           // "올렸는데 연동이 없다"를 다르게 안내해야 브랜드가 할 일을 안다.

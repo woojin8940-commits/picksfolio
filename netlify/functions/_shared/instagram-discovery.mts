@@ -223,3 +223,37 @@ export async function refreshStaleCollabProfiles(db: any, campaignId: string, li
   `) as any[];
   for (const r of rows) await refreshCollabProfile(db, String(r.id), String(r.instagram_handle), String(r.business_username || ""));
 }
+
+/**
+ * 게시물 한 장의 표지를 받아 우리 저장소에 복사한다 — 캠페인 이력 카드의 게시물 사진.
+ *
+ * 파트너십 코드 조회는 숫자만 주고 사진은 주지 않는다. 그래서 공개 프로필 조회(Business Discovery)로
+ * 그 계정의 최근 게시물 목록을 받아 게시물 주소의 짧은 코드로 맞춘다. 영상이면 표지(thumbnail_url).
+ * 메타 사진 주소는 며칠 뒤 만료되므로 복사해 둔 주소를 돌려준다. 못 찾으면 빈 문자열.
+ */
+export async function discoverPostThumbnail(handle: string, permalink: string, preferAccount = ""): Promise<string> {
+  const clean = String(handle || "").replace(/^@/, "").replace(/^ig:/, "").trim().toLowerCase();
+  const code = (String(permalink || "").match(/instagram\.com\/(?:[^/]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i) || [])[1] || "";
+  if (!/^[a-z0-9._]{1,30}$/.test(clean) || !code) return "";
+  const accounts = [...new Set([preferAccount, DISCOVERY_ACCOUNT()].map((a) => String(a || "").replace(/^biz\//, "").trim().toLowerCase()).filter(Boolean))];
+  for (const account of accounts) {
+    const stored = await readMetaAdsToken(account);
+    if (!stored.ok) continue;
+    const igUserId = await discoveryIgUserId(account, stored.token, stored.proof);
+    if (!igUserId) continue;
+    const res = await graphGet(
+      igUserId,
+      stored.token,
+      { fields: `business_discovery.username(${clean}){media.limit(50){permalink,media_type,media_url,thumbnail_url}}` },
+      stored.proof,
+    );
+    if (!res.ok) continue;
+    const list = Array.isArray(res.data?.business_discovery?.media?.data) ? res.data.business_discovery.media.data : [];
+    const hit = list.find((m: any) => String(m?.permalink || "").includes(`/${code}`));
+    if (!hit) return "";
+    const type = String(hit.media_type || "");
+    const source = String(type === "VIDEO" ? hit.thumbnail_url || "" : hit.media_url || hit.thumbnail_url || "");
+    return await mirrorAvatar(clean, source, "collab-post");
+  }
+  return "";
+}

@@ -6489,4 +6489,5 @@ export const platformTextTranslationsJa: Readonly<Record<string, string>> = {
   "업로드 정보": "アップロード情報",
   "클린본": "クリーン版",
   "메타 부스팅": "Metaでブースト",
+  "사진 준비 중": "画像準備中",
 };
