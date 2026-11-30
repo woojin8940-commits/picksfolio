@@ -5,6 +5,7 @@ import { checkRateLimit, clientIp } from "./_shared/rate-limit.mts";
 import { checkUsernameRules } from "./_shared/username-rules.mts";
 import { usernameHasBlobLeftovers } from "./_shared/username-leftovers.mts";
 import { redactSellerRecord } from "./_shared/seller-record.mts";
+import { isBrandPlanTier } from "./_shared/membership-billing.mts";
 import {
   hasActiveBrandPlan,
   includedSeats,
@@ -108,7 +109,7 @@ async function overview(company: string) {
     members: team.members,
     invites: team.invites,
     billingHistory: (Array.isArray(record?.billing_history) ? record!.billing_history : [])
-      .filter((e: any) => e?.tier === "brand_campaign" || e?.tier === "brand_growth")
+      .filter((e: any) => isBrandPlanTier(e?.tier))
       .slice(0, 12),
   };
 }

@@ -1,6 +1,7 @@
 import { createCollabForApplication, logCollabEvent } from "./collab-workflow.mts";
 import { externalCreatorUsername, instagramHandleFrom, instagramProfileUrl } from "./instagram-handle.mts";
 import { ensureStageLinks, prepareSelfManagedStages } from "./collab-link.mts";
+import { checkInfluencerQuota, recordInfluencerQuota } from "./brand-quota.mts";
 
 /**
  * 도구 모드 협업 만들기 — 브랜드가 직접 운영하는 협업(self_managed) 한 건.
@@ -41,6 +42,11 @@ export async function addInfluencer(db: any, campaign: any, auth: any, input: an
   if (existing[0] && existing[0].status !== "cancelled") {
     return { ok: false, input: raw, handle, status: 409, error: `@${handle} 님은 이미 이 캠페인에 있어요.` };
   }
+  // 멤버십 한도: 이번 결제 주기에 넣을 수 있는 인플루언서 수. 같은 캠페인의 같은 사람은 한 번만 센다.
+  const quotaRef = `tool:${campaignId}:${handle}`;
+  const company = String(campaign.business_username || "");
+  const quota = await checkInfluencerQuota(company, quotaRef);
+  if (!quota.ok) return { ok: false, input: raw, handle, status: quota.status, error: quota.error };
   if (existing[0]) {
     // 지웠던 인플루언서를 다시 넣는 경우. 예전 진행 기록 위에서 다시 시작한다.
     await db.sql`
@@ -53,6 +59,7 @@ export async function addInfluencer(db: any, campaign: any, auth: any, input: an
     await db.sql`UPDATE collab_terms SET fee = ${fee}, updated_at = NOW() WHERE collab_id = ${existing[0].id}`;
     await prepareSelfManagedStages(db, String(existing[0].id), campaign);
     await ensureStageLinks(db, String(existing[0].id), campaignId, auth.username);
+    await recordInfluencerQuota(company, quotaRef);
     return { ok: true, input: raw, handle, collabId: String(existing[0].id) };
   }
 
@@ -117,6 +124,7 @@ export async function addInfluencer(db: any, campaign: any, auth: any, input: an
     summary: `@${handle} 추가`,
     payload: { handle },
   });
+  await recordInfluencerQuota(company, quotaRef);
   return { ok: true, input: raw, handle, collabId: collab.id };
 }
 

@@ -965,7 +965,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
               <div className="space-y-4">
                 <TabIntro
                   title="브랜드 멤버십 부여"
-                  body="결제 없이 라이트 · 그로스를 켜거나 끄고, 엔터프라이즈로 협의한 별도 한도를 넣습니다. 테스트 계정 · 엔터프라이즈 계약 · 보상에 씁니다."
+                  body="결제 없이 스타터 · 스탠다드 · 프로를 켜거나 끄고, 엔터프라이즈로 협의한 별도 한도를 넣습니다. 테스트 계정 · 엔터프라이즈 계약 · 보상에 씁니다."
                 />
                 <AdminBrandMembershipGrant token={adminToken} />
               </div>

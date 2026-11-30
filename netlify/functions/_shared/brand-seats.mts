@@ -140,7 +140,7 @@ export const seatPlanSummary = (record: Rec | null | undefined): SeatPlanSummary
     extraSeats: paidExtraSeats(record),
     scheduledSeats: planActive && scheduled !== null && scheduled !== undefined ? seatCount(scheduled) : null,
     seatPriceKrw: BRAND_SEAT_PRICE_KRW,
-    baseMonthlyKrw: tier ? BRAND_PLAN_PRICE_KRW[tier] : BRAND_PLAN_PRICE_KRW.brand_campaign,
+    baseMonthlyKrw: tier ? BRAND_PLAN_PRICE_KRW[tier] : BRAND_PLAN_PRICE_KRW.brand_starter,
     nextMonthlyKrw: planActive && nextTier ? brandMonthlyKrw(nextTier, nextSeats) : 0,
     nextBillingDate: planActive ? record?.next_billing_date || null : null,
     cancelAtPeriodEnd: !!record?.membership_cancel_at_period_end,
@@ -408,7 +408,7 @@ export const scheduleBrandPlan = async (company: string, toTier: BrandPlanTier, 
     return {
       ok: false,
       status: 409,
-      error: "라이트에는 직원 좌석이 포함되어 있지 않아요. 직원 좌석을 1석 추가 결제하거나 직원 · 초대를 정리한 뒤 내려 주세요.",
+      error: "내리려는 등급에 포함된 팀원 좌석보다 지금 쓰는 좌석이 많아요. 팀원 좌석을 추가 결제하거나 팀원 · 초대를 정리한 뒤 내려 주세요.",
     };
   }
   return { ok: true, record: saved };

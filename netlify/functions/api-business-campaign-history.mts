@@ -3,6 +3,7 @@ import { getStore } from "@netlify/blobs";
 import type { Config, Context } from "@netlify/functions";
 import { requireAccountOwner } from "./_shared/user-auth.mts";
 import { collectCollabMetrics } from "./_shared/post-metrics.mts";
+import { brandInsightsAllowed } from "./_shared/brand-quota.mts";
 import { memberNames, ownerLabel, ownsCampaign } from "./_shared/campaign-owner.mts";
 import { dateOnly, saleStateOf } from "./_shared/affiliate-sale-period.mts";
 import { SALE_STATUSES } from "./_shared/affiliate-store-orders.mts";
@@ -585,6 +586,8 @@ export default async (req: Request, context: Context) => {
 
   const searchParams = new URL(req.url).searchParams;
   const query = parseHistoryQuery(searchParams);
+  // 성과 집계(게시물 지표)는 스탠다드 이상. 스타터는 캠페인 · 게시물 목록만 보고 숫자는 비운다.
+  const metricsAllowed = await brandInsightsAllowed(username).catch(() => true);
 
   if (searchParams.get("source") === "affiliate") {
     try {
@@ -686,8 +689,8 @@ export default async (req: Request, context: Context) => {
             FROM collab_post_metrics WHERE collab_id = ANY(${collabIds})
           `) as any[])
         : [];
-    let postMetricRows = await readPostMetrics();
-    {
+    let postMetricRows = metricsAllowed ? await readPostMetrics() : [];
+    if (metricsAllowed) {
       const seen = new Map(postMetricRows.map((m) => [String(m.collab_id), m]));
       const staleBefore = Date.now() - 6 * 3600_000;
       const stale = (collabRows || [])
@@ -965,6 +968,18 @@ export default async (req: Request, context: Context) => {
       Object.entries(insights.audiences).filter(([name]) => pageCreators.has(name)),
     );
 
+    if (!metricsAllowed) {
+      return Response.json(lockMetrics({
+        totals: sumHistory(campaigns, false),
+        accountTotals,
+        creatorRanking: [],
+        campaigns: items,
+        categories: Array.from(categories).sort(),
+        campaignOptions: (campaignRows || []).map((c) => ({ id: String(c.id), title: String(c.title || ""), startDate: c.start_date || null })),
+        pagination,
+        audiences: {},
+      }));
+    }
     return Response.json({
       /** 조건에 맞는 캠페인 전체의 합계(이 쪽만이 아니다). */
       totals: sumHistory(campaigns, false),
@@ -989,6 +1004,30 @@ export default async (req: Request, context: Context) => {
     return Response.json({ error: "캠페인 이력을 불러오지 못했습니다." }, { status: 500 });
   }
 };
+
+/**
+ * 스타터 멤버십: 성과 숫자를 비운다. 캠페인 · 인플루언서 · 게시물 링크 · 사진은 그대로 두고,
+ * 조회 · 도달 · 반응 · CPV 같은 집계 값만 0/빈값으로 바꾼다. 화면은 metricsLocked 로 안내한다.
+ */
+const METRIC_KEYS = ["matched", "views", "likes", "comments", "shares", "sharesMatched", "measuredSpend", "cpv", "reach", "saved", "insightsMatched"];
+function lockMetrics(body: any) {
+  const zero = (o: any) => {
+    if (!o || typeof o !== "object") return o;
+    const out = { ...o };
+    for (const k of METRIC_KEYS) if (k in out) out[k] = 0;
+    return out;
+  };
+  return {
+    ...body,
+    metricsLocked: true,
+    totals: zero(body.totals),
+    accountTotals: { ...(body.accountTotals || {}), views: 0 },
+    campaigns: (body.campaigns || []).map((c: any) => ({
+      ...zero(c),
+      posts: (c.posts || []).map((p: any) => ({ ...p, metrics: null, insights: null, metricsNote: "", reason: p.reason || "plan_locked" })),
+    })),
+  };
+}
 
 /**
  * 어필리에이트 이력. 선정된 인플루언서가 한 명 이상인 상품(삭제한 상품 포함 · 기록이므로)과

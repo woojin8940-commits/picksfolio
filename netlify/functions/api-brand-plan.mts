@@ -8,6 +8,7 @@ import {
   BRAND_PLAN_PRICE_KRW,
   BRAND_SEAT_PRICE_KRW,
   isBrandPlanTier,
+  NEW_SALE_TIERS,
 } from "./_shared/membership-billing.mts";
 import {
   activeBrandTier,
@@ -32,7 +33,7 @@ import { usedSeats } from "./_shared/brand-team.mts";
 const fail = (status: number, error: string) => Response.json({ success: false, error }, { status });
 
 const catalog = () => ({
-  tiers: (["brand_campaign", "brand_growth"] as const).map((tier) => ({
+  tiers: NEW_SALE_TIERS.map((tier) => ({
     tier,
     priceKrw: BRAND_PLAN_PRICE_KRW[tier],
     includedSeats: BRAND_PLAN_INCLUDED_SEATS[tier],
