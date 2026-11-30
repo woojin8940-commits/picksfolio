@@ -967,15 +967,13 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
         className={`${inputCls} resize-none`}
       />
       {!deferred && (
-        <div className="flex gap-2 mt-2">
-          <button
-            onClick={() => sendFeedback(step)}
-            disabled={busy || !(reply[step] || '').trim()}
-            className="px-4 py-2 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
-          >
-            피드백 보내기
-          </button>
-        </div>
+        <button
+          onClick={() => sendFeedback(step)}
+          disabled={busy || !(reply[step] || '').trim()}
+          className="mt-2 w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
+        >
+          피드백 전달하기
+        </button>
       )}
     </div>
   );
