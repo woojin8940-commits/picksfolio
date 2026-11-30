@@ -56,8 +56,9 @@ import {
 type BoardRole = 'influencer' | 'brand' | 'manager';
 
 /** 단계 입력 링크 한 줄 — 링크 주소 · 복사 · 열어 보기. */
-const StageLinkRow: React.FC<{ token: string; label: string; onNotify: (m: string, t?: 'success' | 'error') => void }> = ({ token, label, onNotify }) => {
-  const url = `${window.location.origin}/w/${token}`;
+const StageLinkRow: React.FC<{ token: string; stage: string; label: string; onNotify: (m: string, t?: 'success' | 'error') => void }> = ({ token, stage, label, onNotify }) => {
+  // ?s= 는 카톡 등 미리보기가 단계 이미지를 바로 고르게 하는 표시다(입력 화면은 쓰지 않는다).
+  const url = `${window.location.origin}/w/${token}?s=${stage}`;
   return (
     <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50/50 px-3 py-2.5">
       <p className="text-[12.5px] font-black text-blue-700">{`${label} 입력 링크`}</p>
@@ -98,7 +99,7 @@ const PayoutPanel: React.FC<{
   onNotify: (m: string, t?: 'success' | 'error') => void;
 }> = ({ collabId, token, docs, onRefresh, onNotify }) => {
   const [busy, setBusy] = useState(false);
-  const url = token ? `${window.location.origin}/pay/${token}` : '';
+  const url = token ? `${window.location.origin}/pay/${token}?s=payout` : '';
   const call = async (action: string, payload: Record<string, any> = {}) => {
     setBusy(true);
     const res = await apiService.collabAction(collabId, action, payload, undefined, 'brand');
@@ -111,7 +112,7 @@ const PayoutPanel: React.FC<{
     const res = await call('payout_link', { rotate });
     if (!res) return;
     await onRefresh();
-    const next = `${window.location.origin}/pay/${res.token}`;
+    const next = `${window.location.origin}/pay/${res.token}?s=payout`;
     const ok = await copyText(next);
     onNotify(ok ? '정산 정보 링크를 복사했어요.' : '링크를 만들었어요.');
   };
@@ -2570,6 +2571,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                 {selfRun && collab.stageLinks?.[s.key] && !s.done && (
                   <StageLinkRow
                     token={String(collab.stageLinks[s.key])}
+                    stage={s.key}
                     label={({ shipping: '배송', plan: '기획안', video: '영상 초안', upload: '업로드' } as Record<string, string>)[s.key] || s.title}
                     onNotify={onNotify}
                   />
