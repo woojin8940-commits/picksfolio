@@ -14,7 +14,7 @@ import {
 import { todayInSeoul } from "./campaign-recruit.mts";
 import { graphGet } from "./meta-ads-graph.mts";
 import { readMetaAdsToken } from "./meta-ads.mts";
-import { discoverPostThumbnail } from "./instagram-discovery.mts";
+import { discoverPostThumbnailWithReason } from "./instagram-discovery.mts";
 import { mapConcurrent } from "./concurrency.mts";
 
 /**
@@ -440,13 +440,15 @@ export async function collectCollabMetrics(
     if (hit.ok) {
       // 게시물 사진은 한 번만 받아 둔다(이미 있으면 다시 부르지 않는다).
       const handle = String(collab.instagram_handle || "") || (creator.startsWith("ig:") ? creator.slice(3) : "");
-      const thumb = collab.thumbnail_url
-        ? ""
-        : await discoverPostThumbnail(handle, permalink, collab.business_username || "").catch(() => "");
+      const thumbRes = collab.thumbnail_url
+        ? { url: "", reason: "" }
+        : await discoverPostThumbnailWithReason(handle, permalink, collab.business_username || "").catch((e) => ({ url: "", reason: String((e as Error)?.message || "오류") }));
+      const thumb = thumbRes.url;
       await persistRow(db, {
         ...base,
         thumbnailUrl: thumb,
         mediaId: hit.contentId || base.mediaId,
+        // 사진을 못 받았으면 이유를 남긴다(숫자는 정상이라 화면에는 '사진 준비 중'만 보인다).
         views: hit.views,
         likes: hit.likes,
         comments: hit.comments,
@@ -454,7 +456,7 @@ export async function collectCollabMetrics(
         shares: hit.shares,
         saves: hit.saves,
         source: "partnership",
-        note: "",
+        note: thumbRes.reason ? `사진: ${thumbRes.reason}` : "",
       });
       return { ok: true, source: "partnership" };
     }
