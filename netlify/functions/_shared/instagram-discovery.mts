@@ -265,3 +265,7 @@ export async function discoverPostThumbnailWithReason(handle: string, permalink:
   }
   return { url: "", reason };
 }
+
+/** 인스타 사진 주소를 우리 저장소에 복사한다(밖에서 쓰는 이름). */
+export const mirrorInstagramImage = (handle: string, source: string, folder = "collab-post") =>
+  mirrorAvatar(String(handle || "post").replace(/^@/, "").replace(/^ig:/, "") || "post", source, folder);

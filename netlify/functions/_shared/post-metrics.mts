@@ -14,7 +14,7 @@ import {
 import { todayInSeoul } from "./campaign-recruit.mts";
 import { graphGet } from "./meta-ads-graph.mts";
 import { readMetaAdsToken } from "./meta-ads.mts";
-import { discoverPostThumbnailWithReason } from "./instagram-discovery.mts";
+import { discoverPostThumbnailWithReason, mirrorInstagramImage } from "./instagram-discovery.mts";
 import { mapConcurrent } from "./concurrency.mts";
 
 /**
@@ -264,6 +264,10 @@ type PartnershipHit =
       reach: number | null;
       shares: number | null;
       saves: number | null;
+      /** 미디어 직접 조회로 받은 사진(메타 임시 주소)과 게시자 아이디. 못 받으면 빈 값. */
+      imageUrl: string;
+      ownerUsername: string;
+      imageNote: string;
     }
   | { ok: false; error: string };
 
@@ -303,9 +307,28 @@ export async function lookupByPartnershipCode(code: string, accounts: string[]):
         if (Array.isArray(ins)) ins = ins[0];
         else if (ins && Array.isArray(ins.data)) ins = ins.data[0];
         const num = (v: unknown) => (v === null || typeof v === "undefined" ? null : intOf(v));
+        // 사진은 이 조회가 주지 않는다. 받은 미디어 ID 로 한 번 더 물어본다(파트너 권한으로 열리는 경우).
+        let imageUrl = "";
+        let ownerUsername = "";
+        let imageNote = "";
+        const contentId = String(row.content_id || "");
+        if (contentId) {
+          const media = await graphGet(contentId, stored.token, { fields: "media_type,media_url,thumbnail_url,username" }, stored.proof);
+          if (media.ok) {
+            const type = String(media.data?.media_type || "");
+            imageUrl = String(type === "VIDEO" ? media.data?.thumbnail_url || "" : media.data?.media_url || media.data?.thumbnail_url || "");
+            ownerUsername = String(media.data?.username || "");
+            if (!imageUrl) imageNote = `미디어 사진 없음(${type})`;
+          } else {
+            imageNote = `미디어 조회 ${media.errorCode || media.status || ""} ${String(media.error || "").slice(0, 60)}`;
+          }
+        }
         return {
           ok: true,
-          contentId: String(row.content_id || ""),
+          imageUrl,
+          ownerUsername,
+          imageNote,
+          contentId,
           views: num(ins?.views),
           likes: num(ins?.likes),
           comments: num(ins?.comments),
@@ -440,9 +463,19 @@ export async function collectCollabMetrics(
     if (hit.ok) {
       // 게시물 사진은 한 번만 받아 둔다(이미 있으면 다시 부르지 않는다).
       const handle = String(collab.instagram_handle || "") || (creator.startsWith("ig:") ? creator.slice(3) : "");
-      const thumbRes = collab.thumbnail_url
-        ? { url: "", reason: "" }
-        : await discoverPostThumbnailWithReason(handle, permalink, collab.business_username || "").catch((e) => ({ url: "", reason: String((e as Error)?.message || "오류") }));
+      let thumbRes = { url: "", reason: "" };
+      if (!collab.thumbnail_url) {
+        // 1) 미디어 직접 조회로 받은 사진 2) 게시자 계정의 공개 프로필 최근 게시물에서 맞추기
+        if (hit.imageUrl) {
+          const url = await mirrorInstagramImage(hit.ownerUsername || handle, hit.imageUrl).catch(() => "");
+          thumbRes = { url, reason: url ? "" : "사진 복사 실패" };
+        }
+        if (!thumbRes.url) {
+          const viaProfile = await discoverPostThumbnailWithReason(hit.ownerUsername || handle, permalink, collab.business_username || "")
+            .catch((e) => ({ url: "", reason: String((e as Error)?.message || "오류") }));
+          thumbRes = viaProfile.url ? viaProfile : { url: "", reason: [hit.imageNote, viaProfile.reason].filter(Boolean).join(" / ") };
+        }
+      }
       const thumb = thumbRes.url;
       await persistRow(db, {
         ...base,
