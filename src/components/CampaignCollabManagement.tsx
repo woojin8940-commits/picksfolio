@@ -11,6 +11,7 @@ import { externalLinkProps } from '../utils/externalLink';
 import CampaignListupBoard from './collab/CampaignListupBoard';
 import CampaignInfluencerAdder from './collab/CampaignInfluencerAdder';
 import ListupRequestBar from './collab/ListupRequestBar';
+import PicksfolioListupSection from './collab/PicksfolioListupSection';
 import { CAMPAIGN_TOOL_MODE } from '../utils/featureFlags';
 import CampaignGuidelineEditor, { parseGuidelineFiles } from './collab/CampaignGuidelineEditor';
 import InfluencerCandidateCard, { candidateSortValues } from './collab/InfluencerCandidateCard';
@@ -295,6 +296,8 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
   // 상세 화면의 탭. 캠페인 하나에 붙는 정보가 네 갈래(누가 하는지 / 어디까지 왔는지 /
   // 성과 / 지급)로 늘어나 한 화면에 세로로 쌓으면 아래쪽은 아무도 보지 않는다.
   const [detailTab, setDetailTab] = useState<'influencer' | 'progress' | 'insight' | 'settlement'>('influencer');
+  /** 픽스폴리오 리스트업에서 선정하면 아래 인플루언서 목록을 다시 읽게 한다. */
+  const [adderVersion, setAdderVersion] = useState(0);
   // 캠페인 조건 전문. 등록한 브랜드는 이미 아는 내용이라 접어 두고, 필요할 때만 편다.
   const [showBrief, setShowBrief] = useState(false);
   // 하단 요약 바와 인사이트 탭이 읽는 협업 요약. 상세 진행 내역은 BrandCollabProgress
@@ -1351,9 +1354,19 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                   제품 협찬형에는 리스트업이 없다(지원자만 받는다). 빈 명단을 띄워 두면
                   "담당자가 아직 안 올려 줬나"로 읽혀 오지 않을 명단을 기다리게 된다. */}
               {/* 도구 모드: 브랜드가 인스타 프로필 링크로 인플루언서를 직접 추가한다(리스트업 · 엑셀 없음). */}
+              {/* 픽스폴리오 담당자가 올린 리스트업 — 있을 때만 보인다. 선정하면 아래 목록과 진행사항에 들어간다. */}
+              {CAMPAIGN_TOOL_MODE && (
+                <PicksfolioListupSection
+                  key={`pl-${selectedCampaign.id}`}
+                  campaignId={selectedCampaign.id}
+                  onNotify={notify}
+                  onSelected={() => setAdderVersion((v) => v + 1)}
+                  onOpenProgress={mode.hasWorkroom ? () => setDetailTab('progress') : undefined}
+                />
+              )}
               {CAMPAIGN_TOOL_MODE && (
                 <CampaignInfluencerAdder
-                  key={`adder-${selectedCampaign.id}`}
+                  key={`adder-${selectedCampaign.id}-${adderVersion}`}
                   campaignId={selectedCampaign.id}
                   businessUsername={selectedCampaign.business_username || ''}
                   onNotify={notify}

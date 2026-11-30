@@ -30,6 +30,8 @@ type Row = {
   recentMedia?: { permalink: string; type: string; imageUrl: string; likes: number | null; comments: number | null; views: number | null }[];
   /** 단계별 입력 링크의 토큰(shipping · plan · video · upload). 건너뛴 단계는 없다. */
   links?: Record<string, string>;
+  /** 픽스폴리오 리스트업으로 선정 — 정산은 픽스폴리오가 받는다. */
+  viaListup?: boolean;
 };
 
 type Entry = { key: string; url: string; name: string; fee: string; error: string };
@@ -385,6 +387,9 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                         {`@${row.handle}`}
                       </a>
                       <p className="text-sm font-bold text-slate-500 truncate">{row.name || '이름 없음'}</p>
+                      {row.viaListup && (
+                        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-600 text-[11px] font-black">픽스폴리오 리스트업 · 픽스폴리오 정산</span>
+                      )}
                     </div>
                   </div>
 

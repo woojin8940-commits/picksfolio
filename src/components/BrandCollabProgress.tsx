@@ -177,6 +177,8 @@ type CollabRow = {
    * 직접 보내고 "지급 완료"만 누른다 — paidAt 이 그 표시다.
    */
   selfManaged?: boolean;
+  /** 픽스폴리오 리스트업으로 선정 — 정산은 픽스폴리오가 받는다. */
+  viaPicksfolioListup?: boolean;
   instagramHandle?: string;
   /** 브랜드가 추가할 때 적은 이름. */
   influencerName?: string;
@@ -841,7 +843,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
       }
       const now = new Date().toISOString();
       setCollabs(prev => prev.map(c => (
-        c.campaignId === campaignId && c.selfManaged && c.uploadConfirmedAt && !c.paidAt && c.status !== 'cancelled'
+        c.campaignId === campaignId && c.selfManaged && !c.viaPicksfolioListup && c.uploadConfirmedAt && !c.paidAt && c.status !== 'cancelled'
           ? { ...c, paidAt: now }
           : c
       )));
@@ -1563,7 +1565,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                   </div>
                   {/* 마지막 칸: 업로드 확인이 끝난 사람을 한 번에 지급 완료로(직접 운영 캠페인). */}
                   {column.terminal && !isManager && campaignId && (() => {
-                    const unpaid = cards.filter(({ collab }) => collab.selfManaged && collab.uploadConfirmedAt && !collab.paidAt).length;
+                    const unpaid = cards.filter(({ collab }) => collab.selfManaged && !collab.viaPicksfolioListup && collab.uploadConfirmedAt && !collab.paidAt).length;
                     if (!cards.some(({ collab }) => collab.selfManaged)) return null;
                     return (
                       <div className="px-2 pt-2">
@@ -1726,6 +1728,14 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                                 >
                                   {column.reviewLabel || '확인하기'}
                                 </button>
+                              </div>
+                            ) : column.terminal && collab.selfManaged && collab.viaPicksfolioListup && !isManager ? (
+                              /* 픽스폴리오 리스트업 인플루언서: 정산은 픽스폴리오가 받아 지급한다. */
+                              <div className="px-2.5 pb-2.5">
+                                <p className="text-[12.5px] font-bold text-slate-500 mb-1.5 truncate">
+                                  {Number(collab.fee || 0) > 0 ? formatKoreanWon(collab.fee) : '광고비 협의'}
+                                </p>
+                                <p className="w-full px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-black text-center">픽스폴리오 정산</p>
                               </div>
                             ) : column.terminal && collab.selfManaged && !isManager ? (
                               /* 직접 운영하는 협업: 브랜드가 인플루언서에게 직접 보내고 여기서 끝낸다. */

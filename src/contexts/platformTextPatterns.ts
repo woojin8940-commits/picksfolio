@@ -2968,4 +2968,20 @@ export const platformTextPatterns = [
     "source": "^총 (\\d+)명 · (.+)$",
     "replacement": "$1 total · $2"
   },
+  {
+    "source": "^픽스폴리오 리스트업 (\\d+)명$",
+    "replacement": "PICKSFOLIO listup · $1"
+  },
+  {
+    "source": "^선정 (\\d+)명 · 픽스폴리오 정산 예정$",
+    "replacement": "$1 selected · to settle with PICKSFOLIO"
+  },
+  {
+    "source": "^(.+) 님을 선정할까요\\? 선정하면 진행사항에 추가되고, 정산은 픽스폴리오가 한 번에 진행해요\\.$",
+    "replacement": "Select $1? They'll be added to Progress, and PICKSFOLIO handles the payout in one go."
+  },
+  {
+    "source": "^(.+) 님을 선정했어요\\. 진행사항에서 이어서 진행해 주세요\\.$",
+    "replacement": "$1 selected. Continue in Progress."
+  },
 ] as const;

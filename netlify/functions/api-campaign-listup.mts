@@ -11,6 +11,8 @@ import { newId, norm } from "./_shared/collab-workflow.mts";
 import { withCampaignLock } from "./_shared/campaign-recruit.mts";
 import { ownsCampaign } from "./_shared/campaign-owner.mts";
 import { isManagerListupMode } from "./_shared/reward-mode.mts";
+import { CAMPAIGN_TOOL_MODE } from "./_shared/campaign-tool-mode.mts";
+import { addInfluencer } from "./_shared/tool-collab.mts";
 import { influencerAccountsOf } from "./_shared/influencer-accounts.mts";
 import { refreshStaleChannelImages, resyncStaleChannels } from "./_shared/instagram-metrics.mts";
 import {
@@ -534,7 +536,8 @@ export default async (req: Request, context: Context) => {
       }
       // 제품 협찬형은 지원자만 받는다. 브랜드 화면에 리스트업 자리가 없으므로 여기서
       // 후보가 올라가면 아무도 보지 못하는 명단이 쌓인다.
-      if (!isManagerListupMode(campaign.reward_mode)) {
+      // 도구 모드에서는 브랜드가 요청한 리스트업이라 방식과 무관하게 받는다.
+      if (!CAMPAIGN_TOOL_MODE && !isManagerListupMode(campaign.reward_mode)) {
         return Response.json(
           {
             error: "제품 협찬형 캠페인은 지원자만 받습니다. 리스트업 없이 지원자 명단에서 골라 주세요.",
@@ -550,7 +553,8 @@ export default async (req: Request, context: Context) => {
         SELECT 1 FROM campaign_listups WHERE campaign_id = ${campaignId} LIMIT 1
       `) as any[];
       const firstListup = existingListups.length === 0;
-      if (firstListup) {
+      // 도구 모드는 캠페인 · 선정 한도가 없다.
+      if (firstListup && !CAMPAIGN_TOOL_MODE) {
         const quota = await checkCampaignQuota(String(campaign.business_username || ""), campaignId);
         if (!quota.ok) return Response.json({ error: quota.error, code: quota.code }, { status: quota.status });
       }
@@ -797,6 +801,46 @@ export default async (req: Request, context: Context) => {
           );
         }
         return Response.json({ success: true, listup: await reload(viewer) });
+      }
+
+      // --- 도구 모드: 브랜드가 픽스폴리오 리스트업 후보를 바로 선정 ---------------
+      //
+      // 담당자 제안 · 수락을 거치지 않고, 브랜드가 직접 운영하는 협업(self_managed)을 바로 만든다.
+      // 진행은 다른 인플루언서와 똑같이 진행사항에서 하고, 정산은 픽스폴리오가 한 번에 받는다
+      // (campaign_collabs.via_picksfolio_listup).
+      if (action === "tool_select") {
+        if (!CAMPAIGN_TOOL_MODE) return Response.json({ error: "지금은 쓸 수 없는 기능이에요." }, { status: 409 });
+        const auth = await requireAccountOwner(req, String(campaign.business_username || ""));
+        if (!auth.ok) return auth.response;
+        if (!ownsCampaign(auth, campaign.owner_member)) {
+          return Response.json({ error: "이 캠페인 담당자만 할 수 있어요.", code: "CAMPAIGN_NOT_ASSIGNED" }, { status: 403 });
+        }
+        if (listup.collab_id) {
+          const live = (await db.sql`SELECT status FROM campaign_collabs WHERE id = ${listup.collab_id}`) as any[];
+          if (live[0] && live[0].status !== "cancelled") return Response.json({ success: true, collabId: listup.collab_id, listup: await reload("brand") });
+        }
+        const snap = (listup.snapshot && typeof listup.snapshot === "object" ? listup.snapshot : {}) as any;
+        const channel = (await db.sql`
+          SELECT instagram_handle FROM creator_channels WHERE username = ${norm(listup.influencer_username)} LIMIT 1
+        `) as any[];
+        const handle = String(channel[0]?.instagram_handle || snap.instagramHandle || "").replace(/^@/, "").trim();
+        if (!handle) return Response.json({ error: "이 인플루언서의 인스타 계정을 확인하지 못했어요. 픽스폴리오 담당자에게 알려 주세요." }, { status: 409 });
+        const added = await addInfluencer(db, campaign, auth, {
+          profileUrl: handle,
+          name: String(snap.name || ""),
+          fee: Number(listup.quoted_fee || 0) + Number(listup.quoted_second_use_fee || 0),
+        });
+        if (!added.ok || !added.collabId) {
+          return Response.json({ error: added.error || "선정하지 못했어요. 잠시 후 다시 시도해 주세요." }, { status: added.status || 500 });
+        }
+        await db.sql`UPDATE campaign_collabs SET via_picksfolio_listup = TRUE, updated_at = NOW() WHERE id = ${added.collabId}`;
+        await db.sql`
+          UPDATE campaign_listups
+          SET brand_decision = 'pick', brand_decided_at = NOW(), outreach_status = 'accepted',
+              responded_at = COALESCE(responded_at, NOW()), collab_id = ${added.collabId}, updated_at = NOW()
+          WHERE id = ${id}
+        `;
+        return Response.json({ success: true, collabId: added.collabId, listup: await reload("brand") });
       }
 
       // --- 담당자 메모 -----------------------------------------------------

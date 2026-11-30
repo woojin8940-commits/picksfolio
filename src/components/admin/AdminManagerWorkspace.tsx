@@ -25,9 +25,10 @@ const TABS: { key: WorkTab; label: string; hint: string }[] = [
   { key: 'influencers', label: '인플루언서 명부', hint: '카테고리별 전체 명부' },
 ];
 
-const AdminManagerWorkspace: React.FC = () => {
+/** initialCampaignId — 다른 탭(리스트업 요청)에서 특정 캠페인을 바로 열 때. */
+const AdminManagerWorkspace: React.FC<{ initialCampaignId?: string }> = ({ initialCampaignId = '' }) => {
   const [tab, setTab] = useState<WorkTab>('campaigns');
-  const [openCampaignId, setOpenCampaignId] = useState('');
+  const [openCampaignId, setOpenCampaignId] = useState(initialCampaignId);
   // 서버가 이 운영자를 어떤 담당자 아이디로 보는지. "내 담당" 판정이 이 값과 맞아야 한다.
   const [managerUsername, setManagerUsername] = useState('');
   const [authError, setAuthError] = useState('');

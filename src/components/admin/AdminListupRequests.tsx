@@ -31,7 +31,7 @@ const criteriaLines = (c: any): [string, string][] => {
   ] as [string, string][]).filter(([, v]) => v);
 };
 
-const AdminListupRequests: React.FC<{ token: string }> = ({ token }) => {
+const AdminListupRequests: React.FC<{ token: string; onOpenCampaign?: (campaignId: string) => void }> = ({ token, onOpenCampaign }) => {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -116,6 +116,18 @@ const AdminListupRequests: React.FC<{ token: string }> = ({ token }) => {
                       <span className={`px-1.5 py-0.5 rounded text-[12px] font-black ${STATUS_STYLE[st]}`}>{STATUS_LABEL[st]}</span>
                     </div>
                     <p className="text-[12.5px] font-bold text-slate-700 mt-0.5 break-keep">{r.campaignTitle || r.campaignId}</p>
+                    {onOpenCampaign && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (st === 'new') void save(r.id, { status: 'working' });
+                          onOpenCampaign(r.campaignId);
+                        }}
+                        className="mt-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[12px] font-black"
+                      >
+                        캠페인 열어 리스트업하기 →
+                      </button>
+                    )}
                     <p className="text-[12px] text-slate-400 font-bold mt-0.5">{`${new Date(r.createdAt).toLocaleString('ko-KR')} · ${r.requestedBy}`}</p>
                     <dl className="mt-2 grid grid-cols-[84px_1fr] gap-x-2 gap-y-0.5 text-[12.5px]">
                       {criteriaLines(r.criteria).map(([k, v]) => (

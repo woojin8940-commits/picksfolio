@@ -1154,6 +1154,7 @@ export default async (req: Request, context: Context) => {
           uploadUrl: row.upload_url || "",
           adCode: row.ad_code || "",
           selfManaged: row.self_managed === true,
+          viaPicksfolioListup: row.via_picksfolio_listup === true,
           instagramHandle: row.instagram_handle || "",
           influencerName: row.influencer_name || "",
           paidAt: row.paid_at || null,
@@ -1412,6 +1413,7 @@ export default async (req: Request, context: Context) => {
           managerUsername: collab.manager_username,
           /** 브랜드가 인스타 링크로 직접 추가 · 운영하는 협업. 담당자 일을 브랜드가 한다. */
           selfManaged: collab.self_managed === true,
+          viaPicksfolioListup: collab.via_picksfolio_listup === true,
           instagramHandle: collab.instagram_handle || "",
           influencerName: collab.influencer_name || "",
           paidAt: collab.paid_at || null,
@@ -1448,7 +1450,7 @@ export default async (req: Request, context: Context) => {
           // 화면을 열자마자 링크가 보이도록, 아직 없으면 여기서 만든다.
           payoutLink:
             String(((await stageLinksP) as any[]).find((l) => String(l.stage) === "payout")?.token || "") ||
-            (collab.self_managed === true && (role === "brand" || role === "manager") && collab.status !== "cancelled"
+            (collab.self_managed === true && collab.via_picksfolio_listup !== true && (role === "brand" || role === "manager") && collab.status !== "cancelled"
               ? await ensurePayoutLink(db, collabId, String(collab.campaign_id || ""), caller.username).catch(() => "")
               : ""),
           payoutDocs: payoutSummary(await payoutP),
@@ -1989,6 +1991,9 @@ export default async (req: Request, context: Context) => {
       case "mark_paid": {
         if (collab.self_managed !== true || role !== "brand") {
           return jsonError("직접 운영하는 협업에서 브랜드가 처리합니다.", 403);
+        }
+        if (collab.via_picksfolio_listup === true) {
+          return jsonError("픽스폴리오 리스트업 인플루언서는 픽스폴리오가 정산해요.", 409);
         }
         const undo = (body as any).undo === true;
         if (undo) {

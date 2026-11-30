@@ -2624,7 +2624,15 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
     </div>
 
     {/* 정산 정보는 진행 단계가 아니다 — 단계 상자 밖에 따로 둬서 지금 단계의 링크로 읽히지 않게 한다. */}
-    {selfRun && (
+    {selfRun && collab.viaPicksfolioListup === true && (
+      <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 px-4 py-3.5">
+        <p className="text-sm font-black text-slate-900">픽스폴리오 리스트업 인플루언서</p>
+        <p className="text-[12.5px] font-bold text-slate-500 mt-0.5 break-keep">
+          정산은 픽스폴리오가 진행해요. 정산 서류를 따로 받거나 인플루언서에게 직접 보내지 않아도 되고, 캠페인 정산 때 픽스폴리오에 한 번에 보내 주시면 돼요.
+        </p>
+      </div>
+    )}
+    {selfRun && collab.viaPicksfolioListup !== true && (
       <PayoutPanel
         collabId={collabId}
         token={String(collab.payoutLink || '')}
