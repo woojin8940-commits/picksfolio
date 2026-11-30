@@ -8174,4 +8174,12 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "등급마다 팀원 좌석이 포함되어 있어요(스타터 1석 · 스탠다드 3석 · 프로 5석). 좌석은 따로 추가 구매할 수 없고, 팀원이 더 필요하면 등급을 올려 주세요.": "Each plan includes team seats (Starter 1 · Standard 3 · Pro 5). Seats can't be bought separately — upgrade if you need more members.",
   "팀원 좌석 추가 판매는 종료됐어요. 팀원이 더 필요하면 멤버십 등급을 올려 주세요.": "Extra team seats are no longer sold. Upgrade your plan if you need more members.",
   "내리려는 등급에 포함된 팀원 좌석보다 지금 쓰는 좌석이 많아요. 팀원 계정이나 대기 중인 초대를 정리한 뒤 내려 주세요.": "You're using more seats than the lower plan includes. Remove members or pending invites before downgrading.",
+  "리스트업 요청 목록": "Listup requests",
+  "전달 완료로 표시": "Mark delivered",
+  "처리할 요청": "To handle",
+  "리스트업하기 →": "List up →",
+  "명단 다시 보기 →": "View list →",
+  "아래에서 가입한 인플루언서를 검색해 명단에 올리고 광고비를 정해 주세요.": "Search registered influencers below, add them to the list and set the fee.",
+  "올린 후보는 브랜드 캠페인 화면의 \"픽스폴리오 리스트업\" 칸에 바로 보이고, 브랜드가 선정하면 진행사항으로 넘어가요.": "Added candidates appear in the brand's \"PICKSFOLIO listup\" section; once selected they move to Progress.",
+  "브랜드가 캠페인 상세에서 보낸 리스트업 요청입니다. 카드의 '리스트업하기'를 누르면 바로 그 캠페인 작업대가 열리고, 가입한 인플루언서를 검색해 명단에 올리면 브랜드 화면의 '픽스폴리오 리스트업' 칸에 나타납니다.": "Listup requests brands sent from their campaign page. Click 'List up' on a card to open that campaign's workspace, then search registered influencers and add them — they appear in the brand's 'PICKSFOLIO listup' section.",
 };

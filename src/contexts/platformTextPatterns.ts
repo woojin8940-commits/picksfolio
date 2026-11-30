@@ -3020,4 +3020,16 @@ export const platformTextPatterns = [
     "source": "^관리자 1 \\+ 팀원 (\\d+) \\+ 예전 추가 (\\d+)$",
     "replacement": "Admin 1 + members $1 + legacy $2"
   },
+  {
+    "source": "^명단 (\\d+)명$",
+    "replacement": "Listed $1"
+  },
+  {
+    "source": "^새 요청 (\\d+)건$",
+    "replacement": "$1 new"
+  },
+  {
+    "source": "^(.+) (\\d+)월 (\\d+)일 요청$",
+    "replacement": "$1 · requested $2/$3"
+  },
 ] as const;

@@ -3036,4 +3036,16 @@ export const platformTextPatternsJa = [
     "source": "^관리자 1 \\+ 팀원 (\\d+) \\+ 예전 추가 (\\d+)$",
     "replacement": "管理者1 + メンバー$1 + 以前の追加$2"
   },
+  {
+    "source": "^명단 (\\d+)명$",
+    "replacement": "名簿 $1名"
+  },
+  {
+    "source": "^새 요청 (\\d+)건$",
+    "replacement": "新規 $1件"
+  },
+  {
+    "source": "^(.+) (\\d+)월 (\\d+)일 요청$",
+    "replacement": "$1・$2月$3日依頼"
+  },
 ] as const;

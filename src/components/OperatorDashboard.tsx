@@ -131,8 +131,6 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<OperatorTab>('overview');
-  /** 리스트업 요청에서 '캠페인 열어 리스트업하기'로 넘어온 캠페인. */
-  const [listupCampaignId, setListupCampaignId] = useState('');
   // 새로고침을 누를 때마다 바뀌어 홈의 "지금 처리할 일" 건수를 다시 센다.
   const [refreshKey, setRefreshKey] = useState(0);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -833,7 +831,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                   title="인플루언서 배정 · 진행 · 담당자 화면과 같은 작업대"
                   body="담당자 대시보드와 같은 화면입니다. 캠페인을 맡고, 지원자와 등록 인플루언서 풀에서 후보를 명단에 올려 단가를 정하고, 브랜드가 고른 후보에게 제안해 협업을 시작합니다. 시작된 협업의 진행 · 검수 · 인사이트 · 정산도 캠페인 안에서 그대로 처리합니다."
                 />
-                <AdminManagerWorkspace key={listupCampaignId || 'all'} initialCampaignId={listupCampaignId} />
+                <AdminManagerWorkspace />
               </div>
             )
             : <EmptyTabState message="아직 데이터가 없습니다." subMessage="관리자 인증이 완료되면 인플루언서 리스트업이 표시됩니다." />
@@ -937,9 +935,9 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
               <div className="space-y-4">
                 <TabIntro
                   title="인플루언서 리스트업 요청"
-                  body="브랜드가 캠페인 상세에서 '인플루언서 리스트업 요청'으로 보낸 조건입니다. 조건에 맞는 인플루언서를 찾아 전달한 뒤 상태를 '리스트업 중' 또는 '전달 완료'로 바꾸고 메모를 남겨 두면, 아직 손대지 않은 요청만 추려 볼 수 있습니다."
+                  body="브랜드가 캠페인 상세에서 보낸 리스트업 요청입니다. 카드의 '리스트업하기'를 누르면 바로 그 캠페인 작업대가 열리고, 가입한 인플루언서를 검색해 명단에 올리면 브랜드 화면의 '픽스폴리오 리스트업' 칸에 나타납니다."
                 />
-                <AdminListupRequests token={adminToken} onOpenCampaign={(id) => { setListupCampaignId(id); setActiveTab('listup'); }} />
+                <AdminListupRequests token={adminToken} />
               </div>
             )
             : <EmptyTabState message="아직 데이터가 없습니다." subMessage="관리자 인증이 완료되면 요청 목록이 표시됩니다." />
