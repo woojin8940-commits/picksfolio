@@ -19,16 +19,14 @@ const STATUS_STYLE: Record<Status, string> = {
   cancelled: 'bg-slate-100 text-slate-500',
 };
 
+const TIER_LABEL: [string, string][] = [['nano', '나노'], ['micro', '마이크로'], ['macro', '매크로'], ['mega', '메가']];
+
 const criteriaLines = (c: any): [string, string][] => {
-  const join = (v: unknown) => (Array.isArray(v) && v.length ? v.join(', ') : '');
+  const tiers = TIER_LABEL.filter(([k]) => Number(c?.tiers?.[k]) > 0).map(([k, l]) => `${l} ${c.tiers[k]}명`).join(' · ');
   return ([
-    ['인원', c?.count ? `${c.count}명` : ''],
-    ['카테고리', join(c?.categories)],
-    ['팔로워', join(c?.followers)],
-    ['성별', c?.gender || ''],
-    ['연령대', join(c?.ages) || '무관'],
-    ['형식', c?.format || ''],
-    ['1인 희망 단가', c?.budget || ''],
+    ['인원', c?.count ? `총 ${c.count}명` : ''],
+    ['등급별', tiers],
+    ['예산', c?.budget || ''],
     ['희망일', c?.dueDate || ''],
   ] as [string, string][]).filter(([, v]) => v);
 };

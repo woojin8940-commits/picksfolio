@@ -2952,4 +2952,12 @@ export const platformTextPatterns = [
     "source": "^(\\d+)월 (\\d+)일 요청 · (\\d+)명$",
     "replacement": "Requested $1/$2 · $3"
   },
+  {
+    "source": "^총 (\\d+)명$",
+    "replacement": "$1 total"
+  },
+  {
+    "source": "^(.+) (줄이기|늘리기)$",
+    "replacement": "$1 $2"
+  },
 ] as const;

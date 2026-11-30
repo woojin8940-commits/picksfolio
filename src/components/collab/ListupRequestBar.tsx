@@ -8,12 +8,14 @@ import { apiService } from '../../services/apiService';
  * 버튼을 누르면 작은 창에서 원하는 조건을 고르고 요청한다. 요청은 운영자 콘솔에 쌓인다.
  */
 
-const CATEGORIES = ['뷰티', '패션', '푸드', '육아', '리빙', '여행', '운동 · 헬스', '반려동물', '테크 · IT', '기타'];
-const FOLLOWERS = ['1천~1만', '1만~5만', '5만~10만', '10만~50만', '50만 이상'];
-const GENDER = ['무관', '여성', '남성'];
-const AGES = ['10대', '20대', '30대', '40대 이상'];
-const FORMAT = ['상관없음', '릴스', '피드'];
-const COUNTS = [5, 10, 20, 30];
+/** 팔로워 등급. 서버(api-listup-requests)와 짝이다. */
+const TIERS: { key: 'nano' | 'micro' | 'macro' | 'mega'; label: string; range: string }[] = [
+  { key: 'nano', label: '나노', range: '팔로워 1천~1만' },
+  { key: 'micro', label: '마이크로', range: '팔로워 1만~10만' },
+  { key: 'macro', label: '매크로', range: '팔로워 10만~100만' },
+  { key: 'mega', label: '메가', range: '팔로워 100만 이상' },
+];
+type TierKey = (typeof TIERS)[number]['key'];
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   new: { label: '요청 접수', cls: 'bg-blue-50 text-blue-700' },
@@ -27,28 +29,6 @@ const dateText = (v: string) => {
   return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일`;
 };
 
-const Chip: React.FC<{ on: boolean; onClick: () => void; children: React.ReactNode }> = ({ on, onClick, children }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className={`px-3 py-1.5 rounded-lg text-[13px] font-black border transition-colors ${
-      on ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-    }`}
-  >
-    {children}
-  </button>
-);
-
-const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({ label, hint, children }) => (
-  <div>
-    <p className="text-[13px] font-black text-slate-800 mb-1.5">
-      {label}
-      {hint && <span className="ml-1.5 text-[12px] font-bold text-slate-400">{hint}</span>}
-    </p>
-    <div className="flex flex-wrap gap-1.5">{children}</div>
-  </div>
-);
-
 const ListupRequestBar: React.FC<{
   campaignId: string;
   onNotify: (m: string, t?: 'success' | 'error') => void;
@@ -58,13 +38,7 @@ const ListupRequestBar: React.FC<{
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const [count, setCount] = useState(10);
-  const [countCustom, setCountCustom] = useState('');
-  const [categories, setCategories] = useState<string[]>([]);
-  const [followers, setFollowers] = useState<string[]>([]);
-  const [gender, setGender] = useState('무관');
-  const [ages, setAges] = useState<string[]>([]);
-  const [format, setFormat] = useState('상관없음');
+  const [tiers, setTiers] = useState<Record<TierKey, number>>({ nano: 0, micro: 0, macro: 0, mega: 0 });
   const [budget, setBudget] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [note, setNote] = useState('');
@@ -84,23 +58,15 @@ const ListupRequestBar: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
-    set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-
   const latest = requests[0];
-  const finalCount = countCustom ? Math.floor(Number(countCustom)) : count;
+  const total = TIERS.reduce((n, t) => n + tiers[t.key], 0);
+  const setTier = (k: TierKey, v: number) => setTiers((p) => ({ ...p, [k]: Math.max(0, Math.min(100, Math.floor(v) || 0)) }));
 
   const submit = async () => {
     setError('');
-    if (!finalCount || finalCount < 1) return setError('원하는 인원을 골라 주세요.');
-    if (!categories.length) return setError('카테고리를 하나 이상 골라 주세요.');
-    if (!followers.length) return setError('팔로워 규모를 하나 이상 골라 주세요.');
+    if (total < 1) return setError('등급별 인원을 한 명 이상 정해 주세요.');
     setSaving(true);
-    const res = await apiService.createListupRequest(
-      campaignId,
-      { count: finalCount, categories, followers, gender, ages, format, budget: budget.trim(), dueDate },
-      note.trim(),
-    );
+    const res = await apiService.createListupRequest(campaignId, { tiers, budget: budget.trim(), dueDate }, note.trim());
     setSaving(false);
     if (res.error || !res.request) return setError(res.error || '요청하지 못했어요.');
     setRequests((r) => [res.request, ...r]);
@@ -150,41 +116,42 @@ const ListupRequestBar: React.FC<{
             </div>
 
             <div className="px-5 py-4 space-y-4">
-              <Field label="원하는 인원 *">
-                {COUNTS.map((n) => (
-                  <Chip key={n} on={!countCustom && count === n} onClick={() => { setCount(n); setCountCustom(''); }}>{`${n}명`}</Chip>
-                ))}
-                <input
-                  value={countCustom}
-                  onChange={(e) => setCountCustom(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                  inputMode="numeric"
-                  placeholder="직접 입력"
-                  className="w-24 px-3 py-1.5 rounded-lg border border-slate-200 text-[13px] font-bold"
-                />
-              </Field>
-              <Field label="카테고리 *" hint="여러 개 선택">
-                {CATEGORIES.map((v) => <Chip key={v} on={categories.includes(v)} onClick={() => toggle(categories, setCategories, v)}>{v}</Chip>)}
-              </Field>
-              <Field label="팔로워 규모 *" hint="여러 개 선택">
-                {FOLLOWERS.map((v) => <Chip key={v} on={followers.includes(v)} onClick={() => toggle(followers, setFollowers, v)}>{v}</Chip>)}
-              </Field>
-              <Field label="성별">
-                {GENDER.map((v) => <Chip key={v} on={gender === v} onClick={() => setGender(v)}>{v}</Chip>)}
-              </Field>
-              <Field label="연령대" hint="여러 개 선택 · 선택하지 않으면 무관">
-                {AGES.map((v) => <Chip key={v} on={ages.includes(v)} onClick={() => toggle(ages, setAges, v)}>{v}</Chip>)}
-              </Field>
-              <Field label="콘텐츠 형식">
-                {FORMAT.map((v) => <Chip key={v} on={format === v} onClick={() => setFormat(v)}>{v}</Chip>)}
-              </Field>
+              <div>
+                <p className="text-[13px] font-black text-slate-800 mb-1.5">
+                  등급별 인원 *
+                  <span className="ml-1.5 text-[12px] font-bold text-slate-400">{`총 ${total}명`}</span>
+                </p>
+                <div className="space-y-2">
+                  {TIERS.map((t) => (
+                    <div key={t.key} className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 ${tiers[t.key] > 0 ? 'border-indigo-300 bg-indigo-50/50' : 'border-slate-200'}`}>
+                      <p className="min-w-0 text-[13px] font-black text-slate-900">
+                        {t.label}
+                        <span className="ml-2 text-[12px] font-bold text-slate-400">{t.range}</span>
+                      </p>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button type="button" onClick={() => setTier(t.key, tiers[t.key] - 1)} className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 font-black" aria-label={`${t.label} 줄이기`}>−</button>
+                        <input
+                          value={tiers[t.key] ? String(tiers[t.key]) : ''}
+                          onChange={(e) => setTier(t.key, Number(e.target.value.replace(/\D/g, '')))}
+                          inputMode="numeric"
+                          placeholder="0"
+                          className="w-12 h-8 rounded-lg border border-slate-200 bg-white text-slate-900 text-center text-[14px] font-black"
+                        />
+                        <button type="button" onClick={() => setTier(t.key, tiers[t.key] + 1)} className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 font-black" aria-label={`${t.label} 늘리기`}>+</button>
+                        <span className="text-[12px] font-bold text-slate-400">명</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <p className="text-[13px] font-black text-slate-800 mb-1.5">1인 희망 단가</p>
+                  <p className="text-[13px] font-black text-slate-800 mb-1.5">총 예산</p>
                   <input
                     value={budget}
                     onChange={(e) => setBudget(e.target.value.slice(0, 60))}
-                    placeholder="예: 30만~50만 원"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-[13px] font-bold"
+                    placeholder="예: 500만 원"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-[13px] font-bold"
                   />
                 </div>
                 <div>
@@ -193,7 +160,7 @@ const ListupRequestBar: React.FC<{
                     type="date"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-[13px] font-bold"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-[13px] font-bold"
                   />
                 </div>
               </div>
@@ -203,8 +170,8 @@ const ListupRequestBar: React.FC<{
                   value={note}
                   onChange={(e) => setNote(e.target.value.slice(0, 2000))}
                   rows={3}
-                  placeholder="예: 20대 직장인 팔로워가 많은 계정, 참고 계정 @example"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-[13px] font-medium resize-none"
+                  placeholder="예: 20대 여성 팔로워가 많은 계정, 참고 계정 @example"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-[13px] font-medium resize-none"
                 />
               </div>
               {error && <p className="text-[13px] font-bold text-red-600">{error}</p>}

@@ -18,30 +18,16 @@ const STATUSES = ["new", "working", "done", "cancelled"] as const;
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const clip = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f<>]/g, "").trim().slice(0, n);
 
-const OPTIONS = {
-  categories: ["뷰티", "패션", "푸드", "육아", "리빙", "여행", "운동 · 헬스", "반려동물", "테크 · IT", "기타"],
-  followers: ["1천~1만", "1만~5만", "5만~10만", "10만~50만", "50만 이상"],
-  gender: ["무관", "여성", "남성"],
-  ages: ["10대", "20대", "30대", "40대 이상"],
-  format: ["상관없음", "릴스", "피드"],
-};
+/** 팔로워 등급. 화면(ListupRequestBar)과 짝이다. */
+const TIERS = ["nano", "micro", "macro", "mega"] as const;
 
 function cleanCriteria(raw: any) {
   const c = raw && typeof raw === "object" ? raw : {};
-  const pick = (list: string[], v: unknown) => (Array.isArray(v) ? v.map(String).filter((x) => list.includes(x)).slice(0, list.length) : []);
-  const one = (list: string[], v: unknown) => (list.includes(String(v)) ? String(v) : list[0]);
-  const count = Math.max(1, Math.min(200, Math.floor(Number(c.count) || 0)));
+  const t = c.tiers && typeof c.tiers === "object" ? c.tiers : {};
+  const tiers = Object.fromEntries(TIERS.map((k) => [k, Math.max(0, Math.min(100, Math.floor(Number(t[k]) || 0)))])) as Record<(typeof TIERS)[number], number>;
+  const count = TIERS.reduce((n, k) => n + tiers[k], 0);
   const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(String(c.dueDate || "")) ? String(c.dueDate) : "";
-  return {
-    count,
-    categories: pick(OPTIONS.categories, c.categories),
-    followers: pick(OPTIONS.followers, c.followers),
-    gender: one(OPTIONS.gender, c.gender),
-    ages: pick(OPTIONS.ages, c.ages),
-    format: one(OPTIONS.format, c.format),
-    budget: clip(c.budget, 60),
-    dueDate,
-  };
+  return { count, tiers, budget: clip(c.budget, 60), dueDate };
 }
 
 const shape = (r: any) => ({
@@ -107,7 +93,7 @@ export default async (req: Request) => {
       const c = await brandCampaign(db, account, id);
       if (!c) return json({ error: "이 캠페인에는 요청할 수 없어요." }, 403);
       const criteria = cleanCriteria(body.criteria);
-      if (!Number(body?.criteria?.count)) return json({ error: "원하는 인원을 골라 주세요." }, 400);
+      if (!criteria.count) return json({ error: "등급별 인원을 한 명 이상 정해 주세요." }, 400);
       const note = clip(body.note, 2000);
       const by = account.memberUsername ? `${account.username}/${account.memberUsername}` : String(account.username || "");
       const rows = (await db.sql`

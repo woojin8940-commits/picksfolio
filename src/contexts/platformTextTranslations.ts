@@ -8094,4 +8094,13 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "브랜드가 캠페인 상세에서 '인플루언서 리스트업 요청'으로 보낸 조건입니다. 조건에 맞는 인플루언서를 찾아 전달한 뒤 상태를 '리스트업 중' 또는 '전달 완료'로 바꾸고 메모를 남겨 두면, 아직 손대지 않은 요청만 추려 볼 수 있습니다.": "Criteria brands sent via 'Request influencer listup' on the campaign page. After finding and sending matching influencers, set the status to 'In progress' or 'Delivered' and leave a memo so only untouched requests remain.",
   "인원": "Creators",
   "희망일": "Wanted by",
+  "등급별 인원 *": "Creators by tier *",
+  "팔로워 1천~1만": "1K–10K followers",
+  "팔로워 1만~10만": "10K–100K followers",
+  "팔로워 10만~100만": "100K–1M followers",
+  "팔로워 100만 이상": "1M+ followers",
+  "예: 500만 원": "e.g. 5M KRW",
+  "등급별": "By tier",
+  "등급별 인원을 한 명 이상 정해 주세요.": "Set at least one creator in a tier.",
+  "예: 20대 여성 팔로워가 많은 계정, 참고 계정 @example": "e.g. accounts with many female followers in their 20s, reference @example",
 };
