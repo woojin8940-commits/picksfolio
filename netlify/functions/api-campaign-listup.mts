@@ -119,7 +119,8 @@ const shapeCampaign = (c: any) => ({
   rewardMode: c.reward_mode || "paid",
   // 이 캠페인에 담당자 리스트업이 붙는지. 담당자 화면이 이 값으로 후보 등록 자리를
   // 감춘다 — 서버가 어차피 막으므로, 눌러 본 뒤에 거절당하는 일이 없게 한다.
-  managerListup: isManagerListupMode(c.reward_mode),
+  // 도구 모드에서는 브랜드가 리스트업을 요청하면 방식과 무관하게 명단을 올린다.
+  managerListup: CAMPAIGN_TOOL_MODE || isManagerListupMode(c.reward_mode),
   // 규모별 모집 인원. 'nano:10,micro:3' 형태 그대로 넘겨 화면에서 풀어 읽는다.
   tierCounts: c.tier_counts || "",
   packageTier: c.package_tier || "full",
