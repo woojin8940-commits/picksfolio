@@ -7888,4 +7888,6 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "수정 요청 내용": "Revision notes",
   "재제출 기한": "Resubmission deadline",
   "업로드 정보": "Upload info",
+  "클린본": "Clean file",
+  "메타 부스팅": "Boost on Meta",
 };
