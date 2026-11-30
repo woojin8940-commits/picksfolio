@@ -56,13 +56,15 @@ import {
 type BoardRole = 'influencer' | 'brand' | 'manager';
 
 /** 단계 입력 링크 한 줄 — 링크 주소 · 복사 · 열어 보기. */
-const StageLinkRow: React.FC<{ token: string; stage: string; label: string; onNotify: (m: string, t?: 'success' | 'error') => void }> = ({ token, stage, label, onNotify }) => {
+const StageLinkRow: React.FC<{ token: string; stage: string; done?: boolean; label: string; onNotify: (m: string, t?: 'success' | 'error') => void }> = ({ token, stage, done, label, onNotify }) => {
   // ?s= 는 카톡 등 미리보기가 단계 이미지를 바로 고르게 하는 표시다(입력 화면은 쓰지 않는다).
   const url = `${window.location.origin}/w/${token}?s=${stage}`;
   return (
     <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50/50 px-3 py-2.5">
       <p className="text-[12.5px] font-black text-blue-700">{`${label} 입력 링크`}</p>
-      <p className="text-[12.5px] text-slate-500 font-medium mt-0.5">인플루언서 · 고객사에게 보내면 가입 없이 이 단계를 입력하고 확인할 수 있어요.</p>
+      <p className="text-[12.5px] text-slate-500 font-medium mt-0.5">
+        {done ? '완료된 단계예요. 링크를 열면 입력한 내용을 다시 볼 수 있어요.' : '인플루언서 · 고객사에게 보내면 가입 없이 이 단계를 입력하고 확인할 수 있어요.'}
+      </p>
       <div className="mt-2 flex items-center gap-1.5">
         <input readOnly value={url} onFocus={(e) => e.target.select()} className="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-slate-600" />
         <button
@@ -2572,11 +2574,12 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
               <div className="px-4 pt-2 pb-4">
                 {renderStep(s.key)}
                 {/* 이 단계의 입력 링크. 인플루언서 · 고객사에게 보내면 가입 없이 이 단계를 채운다. */}
-                {selfRun && collab.stageLinks?.[s.key] && !s.done && (
+                {selfRun && collab.stageLinks?.[s.key] && (
                   <StageLinkRow
                     token={String(collab.stageLinks[s.key])}
                     stage={s.key}
-                    label={({ shipping: '배송', plan: '기획안', video: '영상 초안', upload: '업로드' } as Record<string, string>)[s.key] || s.title}
+                    done={!!s.done}
+                    label={({ shipping: '배송 정보', plan: '기획안', video: '영상 초안', upload: '업로드 정보' } as Record<string, string>)[s.key] || s.title}
                     onNotify={onNotify}
                   />
                 )}
