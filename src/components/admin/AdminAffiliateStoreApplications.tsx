@@ -66,9 +66,9 @@ const AdminAffiliateStoreApplications: React.FC<{ token: string }> = ({ token })
       <div className="flex items-end justify-between gap-2 flex-wrap">
         <div>
           <h3 className="text-sm font-black text-slate-900">어필리에이트 입점 신청</h3>
-          <p className="text-[10px] font-bold text-slate-400 mt-0.5">승인한 브랜드는 어필리에이트 메뉴에서 상품을 등록할 수 있습니다.</p>
+          <p className="text-[12px] font-bold text-slate-400 mt-0.5">승인한 브랜드는 어필리에이트 메뉴에서 상품을 등록할 수 있습니다.</p>
         </div>
-        <button onClick={load} className="px-3 py-1.5 rounded-lg bg-slate-100 text-[11px] font-black text-slate-600 hover:bg-slate-200">새로고침</button>
+        <button onClick={load} className="px-3 py-1.5 rounded-lg bg-slate-100 text-[12.5px] font-black text-slate-600 hover:bg-slate-200">새로고침</button>
       </div>
 
       <div className="flex gap-1.5 flex-wrap">
@@ -76,7 +76,7 @@ const AdminAffiliateStoreApplications: React.FC<{ token: string }> = ({ token })
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-black ${filter === f ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500'}`}
+            className={`px-3 py-1.5 rounded-lg text-[12.5px] font-black ${filter === f ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500'}`}
           >
             {f === 'all' ? '전체' : STATUS_LABEL[f]} {counts[f]}
           </button>
@@ -97,9 +97,9 @@ const AdminAffiliateStoreApplications: React.FC<{ token: string }> = ({ token })
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="text-base font-black text-slate-900">{r.brandName}</p>
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
+                    <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${STATUS_STYLE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">계정 biz/{r.businessUsername} · 신청 {dateTime(r.createdAt)}{r.reviewedAt ? ` · 처리 ${dateTime(r.reviewedAt)}` : ''}</p>
+                  <p className="text-[12.5px] text-slate-400 mt-0.5">계정 biz/{r.businessUsername} · 신청 {dateTime(r.createdAt)}{r.reviewedAt ? ` · 처리 ${dateTime(r.reviewedAt)}` : ''}</p>
                 </div>
                 <div className="flex gap-1.5">
                   {r.status !== 'approved' && (
@@ -113,32 +113,32 @@ const AdminAffiliateStoreApplications: React.FC<{ token: string }> = ({ token })
 
               <div className="grid md:grid-cols-3 gap-3 mt-4 text-xs">
                 <div className="bg-slate-50 rounded-xl p-3 space-y-1">
-                  <p className="text-[10px] font-black text-slate-400">사업자</p>
+                  <p className="text-[12px] font-black text-slate-400">사업자</p>
                   <p className="font-bold text-slate-800">{r.businessName}</p>
                   <p className="text-slate-600">{bizNo(r.businessNumber)}</p>
                   {r.ceoName && <p className="text-slate-600">대표 {r.ceoName}</p>}
                   <p className="text-slate-600">통신판매업 {r.mailOrderNumber || '미등록'}</p>
                 </div>
                 <div className="bg-slate-50 rounded-xl p-3 space-y-1">
-                  <p className="text-[10px] font-black text-slate-400">브랜드</p>
+                  <p className="text-[12px] font-black text-slate-400">브랜드</p>
                   <a href={r.channelUrl} target="_blank" rel="noreferrer" className="block font-bold text-blue-600 truncate">{r.channelUrl}</a>
                   <p className="text-slate-600 truncate">문의 링크 {r.inquiryUrl ? <a href={r.inquiryUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 font-bold">{r.inquiryUrl}</a> : '미등록'}</p>
                   <div className="flex flex-wrap gap-1">
-                    {r.categories.map(c => <span key={c} className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-600">{c}</span>)}
+                    {r.categories.map(c => <span key={c} className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[12px] font-bold text-slate-600">{c}</span>)}
                   </div>
                 </div>
                 <div className="bg-slate-50 rounded-xl p-3 space-y-1">
-                  <p className="text-[10px] font-black text-slate-400">담당자</p>
+                  <p className="text-[12px] font-black text-slate-400">담당자</p>
                   <p className="font-bold text-slate-800">{r.contactName}{r.contactPosition ? ` · ${r.contactPosition}` : ''}</p>
                   <p className="text-slate-600">{formatPhone(r.contactPhone)}</p>
                   <p className="text-slate-600 break-all">{r.contactEmail}</p>
                 </div>
               </div>
               {r.status === 'rejected' && r.rejectReason && (
-                <p className="mt-3 text-[11px] text-red-500 bg-red-50 rounded-lg px-3 py-2">반려 사유: {r.rejectReason}</p>
+                <p className="mt-3 text-[12.5px] text-red-500 bg-red-50 rounded-lg px-3 py-2">반려 사유: {r.rejectReason}</p>
               )}
               {r.status === 'approved' && (
-                <p className="mt-3 text-[11px] text-slate-500">등록 상품 {r.productCount || 0}개</p>
+                <p className="mt-3 text-[12.5px] text-slate-500">등록 상품 {r.productCount || 0}개</p>
               )}
             </div>
           ))}

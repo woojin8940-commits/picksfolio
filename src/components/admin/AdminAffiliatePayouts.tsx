@@ -126,7 +126,7 @@ const AdminAffiliatePayouts: React.FC<{ token: string }> = ({ token }) => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div className="bg-white rounded-2xl border border-slate-100 p-4 space-y-2">
           <p className="text-sm font-black text-slate-900">이체용 파일 (CSV)</p>
-          <p className="text-[11px] text-slate-500">지급 대기 중인 신청 · 은행, 계좌번호 전체, 예금주, 금액(인플루언서는 실지급액)</p>
+          <p className="text-[12.5px] text-slate-500">지급 대기 중인 신청 · 은행, 계좌번호 전체, 예금주, 금액(인플루언서는 실지급액)</p>
           <div className="flex gap-2">
             <select value={csvDate} onChange={e => setCsvDate(e.target.value)} className="flex-1 h-9 px-2 rounded-lg border border-slate-200 text-xs font-bold">
               {dates.map(d => <option key={d} value={d}>{scheduleText(d)}</option>)}
@@ -138,7 +138,7 @@ const AdminAffiliatePayouts: React.FC<{ token: string }> = ({ token }) => {
         </div>
         <div className="bg-white rounded-2xl border border-slate-100 p-4 space-y-2">
           <p className="text-sm font-black text-slate-900">원천징수 신고용 파일 (CSV)</p>
-          <p className="text-[11px] text-slate-500">지급 완료월 기준 인플루언서 · 실명, 주민등록번호, 지급 총액, 소득세, 지방소득세, 지급일</p>
+          <p className="text-[12.5px] text-slate-500">지급 완료월 기준 인플루언서 · 실명, 주민등록번호, 지급 총액, 소득세, 지방소득세, 지급일</p>
           <div className="flex gap-2">
             <input type="month" value={csvMonth} onChange={e => setCsvMonth(e.target.value)} className="flex-1 h-9 px-2 rounded-lg border border-slate-200 text-xs font-bold" />
             <button disabled={busy === 'withholding' || !csvMonth} onClick={() => download('withholding')} className="h-9 px-3 rounded-lg bg-slate-900 text-white text-xs font-black flex items-center gap-1 disabled:opacity-50">
@@ -150,7 +150,7 @@ const AdminAffiliatePayouts: React.FC<{ token: string }> = ({ token }) => {
           <p className="text-sm font-black text-slate-900">최소 신청 금액</p>
           <div className="grid grid-cols-2 gap-2">
             {([['minInfluencer', '인플루언서(원천징수 전)'], ['minBrand', '브랜드']] as const).map(([k, label]) => (
-              <label key={k} className="text-[11px] font-bold text-slate-500">
+              <label key={k} className="text-[12.5px] font-bold text-slate-500">
                 {label}
                 <input value={mins[k]} onChange={e => setMins(m => ({ ...m, [k]: e.target.value.replace(/\D/g, '') }))} inputMode="numeric" className="mt-1 w-full h-9 px-2 rounded-lg border border-slate-200 text-xs font-black text-right" />
               </label>
@@ -165,7 +165,7 @@ const AdminAffiliatePayouts: React.FC<{ token: string }> = ({ token }) => {
           {(['influencer', 'brand'] as const).map(p => (
             <button key={p} onClick={() => setParty(p)} className={`h-9 px-4 rounded-lg text-xs font-black ${party === p ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>
               {p === 'brand' ? '브랜드' : '인플루언서'}
-              {(data.waiting[p] || 0) > 0 && <span className="ml-1 bg-red-500 text-white text-[9px] px-1.5 rounded-full">{data.waiting[p]}</span>}
+              {(data.waiting[p] || 0) > 0 && <span className="ml-1 bg-red-500 text-white text-[11px] px-1.5 rounded-full">{data.waiting[p]}</span>}
             </button>
           ))}
         </div>
@@ -180,7 +180,7 @@ const AdminAffiliatePayouts: React.FC<{ token: string }> = ({ token }) => {
           <option value="">전체 지급 예정일</option>
           {dates.map(d => <option key={d} value={d}>{scheduleText(d)}</option>)}
         </select>
-        <span className="text-[11px] text-slate-500 font-bold">
+        <span className="text-[12.5px] text-slate-500 font-bold">
           {data.requests.length}건 · {party === 'influencer' ? `총액 ${won(total.gross)} · 실지급 ${won(total.net)}` : won(total.net)}
         </span>
       </div>
@@ -194,25 +194,25 @@ const AdminAffiliatePayouts: React.FC<{ token: string }> = ({ token }) => {
               <PayoutRequestCard r={r} showParty loadDetails={(id, kind, cursorId) => affiliatePayoutService.adminRequestDetails(token, id, kind, cursorId)} actions={
                 <>
                   {r.partyType === 'influencer' && (
-                    <button disabled={busy === `rrn:${r.id}`} onClick={() => viewRrn(r)} className="h-8 px-3 rounded-lg border border-slate-200 text-[11px] font-black text-slate-600 disabled:opacity-50">
+                    <button disabled={busy === `rrn:${r.id}`} onClick={() => viewRrn(r)} className="h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 disabled:opacity-50">
                       {rrn[r.party] ? '주민번호 숨기기' : '주민번호 보기'}
                     </button>
                   )}
                   {r.partyType === 'brand' && (
-                    <button disabled={busy === `bb:${r.id}`} onClick={() => viewBankbook(r)} className="h-8 px-3 rounded-lg border border-slate-200 text-[11px] font-black text-slate-600 disabled:opacity-50">통장 사본</button>
+                    <button disabled={busy === `bb:${r.id}`} onClick={() => viewBankbook(r)} className="h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 disabled:opacity-50">통장 사본</button>
                   )}
                   {r.status === 'requested' && (
                     <>
-                      <button disabled={busy === r.id} onClick={() => reject(r)} className="h-8 px-3 rounded-lg border border-red-200 text-[11px] font-black text-red-500 disabled:opacity-50">반려</button>
-                      <button disabled={busy === r.id} onClick={() => markPaid(r)} className="h-8 px-3 rounded-lg bg-blue-600 text-white text-[11px] font-black disabled:opacity-50">지급 완료</button>
+                      <button disabled={busy === r.id} onClick={() => reject(r)} className="h-8 px-3 rounded-lg border border-red-200 text-[12.5px] font-black text-red-500 disabled:opacity-50">반려</button>
+                      <button disabled={busy === r.id} onClick={() => markPaid(r)} className="h-8 px-3 rounded-lg bg-blue-600 text-white text-[12.5px] font-black disabled:opacity-50">지급 완료</button>
                     </>
                   )}
                 </>
               } />
               {rrn[r.party] && (
-                <p className="mt-1 ml-2 text-[11px] font-bold text-slate-700">주민등록번호: <span className="font-mono">{rrn[r.party]}</span> <span className="text-slate-400">(열람 기록됨)</span></p>
+                <p className="mt-1 ml-2 text-[12.5px] font-bold text-slate-700">주민등록번호: <span className="font-mono">{rrn[r.party]}</span> <span className="text-slate-400">(열람 기록됨)</span></p>
               )}
-              {r.status === 'paid' && <p className="mt-1 ml-2 text-[10px] text-slate-400">처리자 {r.paidBy} · {r.paidDate}</p>}
+              {r.status === 'paid' && <p className="mt-1 ml-2 text-[12px] text-slate-400">처리자 {r.paidBy} · {r.paidDate}</p>}
             </div>
           ))}
         </div>

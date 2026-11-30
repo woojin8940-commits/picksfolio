@@ -99,31 +99,31 @@ const ManagerCampaignInfluencers: React.FC<Props> = ({ campaignId, isBarter, onN
             <span className="text-[12px] font-black text-slate-900 truncate">
               @{m.instagramHandle || username}
             </span>
-            <span className={`px-2 py-0.5 rounded-md text-[10px] font-black flex-shrink-0 ${status.cls}`}>
+            <span className={`px-2 py-0.5 rounded-md text-[12px] font-black flex-shrink-0 ${status.cls}`}>
               {status.label}
             </span>
             {String(row.source || 'apply') === 'listup' && (
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-indigo-50 text-indigo-600 flex-shrink-0">
+              <span className="px-2 py-0.5 rounded-md text-[12px] font-black bg-indigo-50 text-indigo-600 flex-shrink-0">
                 명단 제안
               </span>
             )}
             {canOpen && (
-              <span className="ml-auto text-[10px] font-black text-blue-600 flex-shrink-0">
+              <span className="ml-auto text-[12px] font-black text-blue-600 flex-shrink-0">
                 {on ? '연락처 닫기 ▲' : '연락처 보기 ▼'}
               </span>
             )}
           </div>
           <div className="flex items-center gap-x-2.5 gap-y-0.5 flex-wrap mt-1">
             {m.categories && (
-              <span className="text-[10px] font-bold text-slate-400 truncate max-w-[9rem]">
+              <span className="text-[12px] font-bold text-slate-400 truncate max-w-[9rem]">
                 {m.categories}
               </span>
             )}
-            <span className="text-[10px] font-black text-slate-400">
+            <span className="text-[12px] font-black text-slate-400">
               팔로워 <span className="text-slate-700">{formatCountKo(m.followers || 0)}</span>
             </span>
             {(m.avgViews || 0) > 0 && (
-              <span className="text-[10px] font-black text-slate-400">
+              <span className="text-[12px] font-black text-slate-400">
                 평균 조회수 <span className="text-slate-700">{formatCountKo(m.avgViews || 0)}</span>
               </span>
             )}
@@ -156,18 +156,18 @@ const ManagerCampaignInfluencers: React.FC<Props> = ({ campaignId, isBarter, onN
                   <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
                 </svg>
                 <span className="text-xs text-slate-800 font-bold break-all">{igLink}</span>
-                <span className="ml-auto text-[10px] text-slate-400 font-bold flex-shrink-0">인스타 프로필</span>
+                <span className="ml-auto text-[12px] text-slate-400 font-bold flex-shrink-0">인스타 프로필</span>
               </a>
             ) : (
-              <p className="text-[11px] text-slate-400 font-medium">
+              <p className="text-[12.5px] text-slate-400 font-medium">
                 인스타 프로필 링크가 없습니다. 계정(@{m.instagramHandle || username})으로 직접 찾아 주세요.
               </p>
             )}
             {/* 지원할 때 적어 낸 말. 연락하기 전에 읽어야 하는 내용이다. */}
             {String(row.message || '').trim() && (
               <div className="bg-slate-50 rounded-lg px-3 py-2.5">
-                <p className="text-[10px] text-slate-400 font-black">지원 메시지</p>
-                <p className="text-[11px] text-slate-600 font-medium whitespace-pre-wrap mt-0.5">
+                <p className="text-[12px] text-slate-400 font-black">지원 메시지</p>
+                <p className="text-[12.5px] text-slate-600 font-medium whitespace-pre-wrap mt-0.5">
                   {row.message}
                 </p>
               </div>
@@ -183,7 +183,7 @@ const ManagerCampaignInfluencers: React.FC<Props> = ({ campaignId, isBarter, onN
       <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 flex-wrap">
         <div className="min-w-0">
           <h4 className="text-sm font-black text-slate-900">선정된 인플루언서 ({accepted.length})</h4>
-          <p className="text-[10px] text-slate-400 font-medium mt-0.5 break-keep">
+          <p className="text-[12px] text-slate-400 font-medium mt-0.5 break-keep">
             {isBarter
               ? '브랜드가 수락한 인플루언서입니다. 제품 발송과 일정은 브랜드가 직접 연락해 진행하고, 담당자는 막힌 곳만 돕습니다.'
               : '브랜드가 수락한 인플루언서입니다. 수락한 분을 눌러 연락처를 확인하고 조건과 일정을 정리해 주세요.'}
@@ -193,7 +193,7 @@ const ManagerCampaignInfluencers: React.FC<Props> = ({ campaignId, isBarter, onN
           type="button"
           onClick={() => void load()}
           disabled={loading}
-          className="px-2.5 py-1.5 rounded-lg text-[10px] font-black bg-slate-100 text-slate-500 hover:bg-slate-200 disabled:opacity-40 flex-shrink-0"
+          className="px-2.5 py-1.5 rounded-lg text-[12px] font-black bg-slate-100 text-slate-500 hover:bg-slate-200 disabled:opacity-40 flex-shrink-0"
         >
           새로 읽기
         </button>
@@ -201,16 +201,16 @@ const ManagerCampaignInfluencers: React.FC<Props> = ({ campaignId, isBarter, onN
 
       <div className="p-3 space-y-2 bg-slate-50/60">
         {loading ? (
-          <p className="text-[11px] text-slate-400 font-bold text-center py-6">지원자를 불러오는 중...</p>
+          <p className="text-[12.5px] text-slate-400 font-bold text-center py-6">지원자를 불러오는 중...</p>
         ) : accepted.length === 0 && pending.length === 0 ? (
-          <p className="text-[11px] text-slate-400 font-bold text-center py-6">
+          <p className="text-[12.5px] text-slate-400 font-bold text-center py-6">
             아직 지원자가 없습니다. 모집 마감일까지 캠페인 협업 목록에 노출됩니다.
           </p>
         ) : (
           <>
             {accepted.map(renderRow)}
             {accepted.length === 0 && (
-              <p className="text-[11px] text-slate-400 font-bold text-center py-4">
+              <p className="text-[12.5px] text-slate-400 font-bold text-center py-4">
                 아직 브랜드가 수락한 인플루언서가 없습니다.
               </p>
             )}
@@ -219,7 +219,7 @@ const ManagerCampaignInfluencers: React.FC<Props> = ({ campaignId, isBarter, onN
                 {/* 검토 대기는 참고로만 둔다. 수락은 브랜드가 하고, 연락처는 수락된
                     사람만 펼쳐진다 — 아직 결정되지 않은 사람에게 담당자가 먼저
                     연락하면 브랜드의 선택을 앞질러 버린다. */}
-                <p className="text-[10px] font-black text-slate-400 pt-2 px-0.5">
+                <p className="text-[12px] font-black text-slate-400 pt-2 px-0.5">
                   브랜드 검토 대기 {pending.length}명
                 </p>
                 {pending.map(renderRow)}

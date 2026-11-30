@@ -128,7 +128,7 @@ const AdminBrandDeckRequests: React.FC<Props> = ({ token }) => {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             <h3 className="text-base font-black text-slate-900">브랜드 신청자</h3>
-            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-black text-blue-600">
+            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[12px] font-black text-blue-600">
               새 신청 {counts.new}건
             </span>
           </div>
@@ -137,21 +137,21 @@ const AdminBrandDeckRequests: React.FC<Props> = ({ token }) => {
               href="/brand-deck"
               target="_blank"
               rel="noreferrer"
-              className="px-3 py-1.5 rounded-lg text-[11px] font-black text-slate-500 bg-slate-100 hover:bg-slate-200"
+              className="px-3 py-1.5 rounded-lg text-[12.5px] font-black text-slate-500 bg-slate-100 hover:bg-slate-200"
             >
               신청 페이지 열기
             </a>
             <button
               onClick={downloadCsv}
               disabled={visible.length === 0}
-              className="px-3 py-1.5 rounded-lg text-[11px] font-black text-slate-500 bg-slate-100 hover:bg-slate-200 disabled:opacity-40"
+              className="px-3 py-1.5 rounded-lg text-[12.5px] font-black text-slate-500 bg-slate-100 hover:bg-slate-200 disabled:opacity-40"
             >
               CSV 다운로드
             </button>
             <button
               onClick={load}
               disabled={loading}
-              className="px-3 py-1.5 rounded-lg text-[11px] font-black text-white bg-slate-900 hover:bg-slate-700 disabled:opacity-40"
+              className="px-3 py-1.5 rounded-lg text-[12.5px] font-black text-white bg-slate-900 hover:bg-slate-700 disabled:opacity-40"
             >
               새로고침
             </button>
@@ -163,7 +163,7 @@ const AdminBrandDeckRequests: React.FC<Props> = ({ token }) => {
             <button
               key={key}
               onClick={() => setFilter(key)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-black ${
+              className={`px-3 py-1.5 rounded-lg text-[12.5px] font-black ${
                 filter === key ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
               }`}
             >
@@ -174,25 +174,25 @@ const AdminBrandDeckRequests: React.FC<Props> = ({ token }) => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="회사 · 담당자 · 연락처 · 이메일 · 메모 검색"
-            className="ml-auto w-full sm:w-64 text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400"
+            className="ml-auto w-full sm:w-64 text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400"
           />
         </div>
 
         {error && (
-          <p className="mt-3 text-[11px] font-bold text-red-500 bg-red-50 rounded-lg px-3 py-2">{error}</p>
+          <p className="mt-3 text-[12.5px] font-bold text-red-500 bg-red-50 rounded-lg px-3 py-2">{error}</p>
         )}
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
         {loading ? (
-          <p className="text-[11px] text-slate-400 font-bold text-center py-10">신청자 목록을 불러오는 중...</p>
+          <p className="text-[12.5px] text-slate-400 font-bold text-center py-10">신청자 목록을 불러오는 중...</p>
         ) : visible.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <p className="text-sm text-slate-500 font-black">
               {items.length === 0 ? '아직 신청한 브랜드가 없습니다.' : '조건에 맞는 신청이 없습니다.'}
             </p>
             {items.length === 0 && (
-              <p className="mt-1 text-[11px] font-medium text-slate-400">
+              <p className="mt-1 text-[12.5px] font-medium text-slate-400">
                 신청 페이지(/brand-deck)로 들어온 서비스 소개서 신청이 여기에 쌓입니다.
               </p>
             )}
@@ -207,7 +207,7 @@ const AdminBrandDeckRequests: React.FC<Props> = ({ token }) => {
                   <div className="min-w-0 md:w-72 flex-shrink-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <p className="text-[13px] font-black text-slate-900">{r.company}</p>
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-black ${STATUS_STYLE[r.status]}`}>
+                      <span className={`px-1.5 py-0.5 rounded text-[12px] font-black ${STATUS_STYLE[r.status]}`}>
                         {STATUS_LABEL[r.status]}
                       </span>
                     </div>
@@ -223,11 +223,11 @@ const AdminBrandDeckRequests: React.FC<Props> = ({ token }) => {
                     </a>
                     <a
                       href={`mailto:${r.email}`}
-                      className="block text-[11px] font-bold text-blue-600 hover:underline truncate"
+                      className="block text-[12.5px] font-bold text-blue-600 hover:underline truncate"
                     >
                       {r.email}
                     </a>
-                    <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+                    <p className="text-[12px] text-slate-400 font-bold mt-0.5">
                       {new Date(r.created_at).toLocaleString('ko-KR')}
                     </p>
                   </div>
@@ -238,7 +238,7 @@ const AdminBrandDeckRequests: React.FC<Props> = ({ token }) => {
                       onChange={(e) => setMemos((prev) => ({ ...prev, [r.id]: e.target.value }))}
                       placeholder="상담 메모 (예: 10/24 소개서 발송, 뷰티 브랜드, 다음 주 미팅)"
                       rows={2}
-                      className="w-full text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400 resize-y"
+                      className="w-full text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400 resize-y"
                     />
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {(['new', 'sent', 'done'] as Status[]).map((s) => (
@@ -246,7 +246,7 @@ const AdminBrandDeckRequests: React.FC<Props> = ({ token }) => {
                           key={s}
                           onClick={() => save(r.id, { status: s })}
                           disabled={busyId === r.id || r.status === s}
-                          className={`px-2.5 py-1 rounded-lg text-[10px] font-black disabled:cursor-default ${
+                          className={`px-2.5 py-1 rounded-lg text-[12px] font-black disabled:cursor-default ${
                             r.status === s ? STATUS_STYLE[s] : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                           } ${busyId === r.id ? 'opacity-40' : ''}`}
                         >
@@ -257,7 +257,7 @@ const AdminBrandDeckRequests: React.FC<Props> = ({ token }) => {
                         <button
                           onClick={() => save(r.id, { memo: memoDraft })}
                           disabled={busyId === r.id}
-                          className="ml-auto px-3 py-1 rounded-lg text-[10px] font-black text-white bg-slate-900 hover:bg-slate-700 disabled:opacity-40"
+                          className="ml-auto px-3 py-1 rounded-lg text-[12px] font-black text-white bg-slate-900 hover:bg-slate-700 disabled:opacity-40"
                         >
                           메모 저장
                         </button>

@@ -42,29 +42,29 @@ const AdminGrowthCards: React.FC<Props> = ({ token }) => {
       <h3 className="font-black text-slate-900 mb-3">성장 지표</h3>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="bg-slate-50 p-3 rounded-xl">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">신규 인플루언서 (오늘)</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">신규 인플루언서 (오늘)</p>
           <p className="text-xl font-black text-slate-900">{data.newInfluencers.today}</p>
         </div>
         <div className="bg-slate-50 p-3 rounded-xl">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">신규 (7일)</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">신규 (7일)</p>
           <p className="text-xl font-black text-blue-600">{data.newInfluencers.last7d}</p>
         </div>
         <div className="bg-slate-50 p-3 rounded-xl">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">신규 (30일)</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">신규 (30일)</p>
           <p className="text-xl font-black text-indigo-600">{data.newInfluencers.last30d}</p>
         </div>
         <div className="bg-slate-50 p-3 rounded-xl">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">DAU</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">DAU</p>
           <p className="text-xl font-black text-rose-500">{data.activity.dau}</p>
         </div>
         <div className="bg-slate-50 p-3 rounded-xl">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">WAU / MAU</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">WAU / MAU</p>
           <p className="text-xl font-black text-amber-600">{data.activity.wau} / {data.activity.mau}</p>
         </div>
         <div className="bg-slate-50 p-3 rounded-xl">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">제안 승낙률 (30일)</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">제안 승낙률 (30일)</p>
           <p className="text-xl font-black text-green-600">{data.acceptance.last30d}%</p>
-          <p className="text-[10px] font-bold text-slate-400">전체 {data.acceptance.overall}%</p>
+          <p className="text-[12px] font-bold text-slate-400">전체 {data.acceptance.overall}%</p>
         </div>
       </div>
     </div>

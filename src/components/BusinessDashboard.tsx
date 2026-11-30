@@ -271,13 +271,13 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
-        return <span className="px-2.5 py-1 bg-amber-100 text-amber-700 text-[10px] font-black rounded-lg">{isEn ? 'Pending' : '대기중'}</span>;
+        return <span className="px-2.5 py-1 bg-amber-100 text-amber-700 text-[12px] font-black rounded-lg">{isEn ? 'Pending' : '대기중'}</span>;
       case 'accepted':
-        return <span className="px-2.5 py-1 bg-green-100 text-green-700 text-[10px] font-black rounded-lg">{isEn ? 'Accepted' : '수락됨'}</span>;
+        return <span className="px-2.5 py-1 bg-green-100 text-green-700 text-[12px] font-black rounded-lg">{isEn ? 'Accepted' : '수락됨'}</span>;
       case 'rejected':
-        return <span className="px-2.5 py-1 bg-red-100 text-red-700 text-[10px] font-black rounded-lg">{isEn ? 'Declined' : '거절됨'}</span>;
+        return <span className="px-2.5 py-1 bg-red-100 text-red-700 text-[12px] font-black rounded-lg">{isEn ? 'Declined' : '거절됨'}</span>;
       case 'completed':
-        return <span className="px-2.5 py-1 bg-blue-100 text-blue-700 text-[10px] font-black rounded-lg">{isEn ? 'Completed' : '완료'}</span>;
+        return <span className="px-2.5 py-1 bg-blue-100 text-blue-700 text-[12px] font-black rounded-lg">{isEn ? 'Completed' : '완료'}</span>;
       default:
         return null;
     }
@@ -286,10 +286,10 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
   const getDaysLeft = (endDate: string) => {
     if (!endDate) return null;
     const diff = Math.ceil((new Date(endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-    if (diff < 0) return <span className="text-red-500 font-black text-[10px]">{isEn ? 'Closed' : '마감됨'}</span>;
-    if (diff === 0) return <span className="text-red-500 font-black text-[10px]">D-Day</span>;
-    if (diff <= 3) return <span className="text-orange-500 font-black text-[10px]">D-{diff}</span>;
-    return <span className="text-slate-400 font-bold text-[10px]">D-{diff}</span>;
+    if (diff < 0) return <span className="text-red-500 font-black text-[12px]">{isEn ? 'Closed' : '마감됨'}</span>;
+    if (diff === 0) return <span className="text-red-500 font-black text-[12px]">D-Day</span>;
+    if (diff <= 3) return <span className="text-orange-500 font-black text-[12px]">D-{diff}</span>;
+    return <span className="text-slate-400 font-bold text-[12px]">D-{diff}</span>;
   };
 
   const renderProposalCard = (proposal: BusinessProposal) => (
@@ -309,16 +309,16 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
             {getDaysLeft(proposal.end_date)}
           </div>
           <h4 className="font-black text-slate-900 text-sm md:text-base truncate">{proposal.title}</h4>
-          <p className="text-slate-400 text-[10px] md:text-xs font-bold mt-0.5">
+          <p className="text-slate-400 text-[12px] md:text-xs font-bold mt-0.5">
             {proposal.company_name} · {proposal.contact_person}
           </p>
         </div>
         <div className="text-right shrink-0">
           <p className="font-black text-blue-600 text-sm md:text-base">{formatFee(proposal.fee)}</p>
           {proposal.revenue_share != null && proposal.revenue_share > 0 && (
-            <p className="text-[10px] font-bold text-slate-400">+{proposal.revenue_share}% {isEn ? 'Share' : '배분'}</p>
+            <p className="text-[12px] font-bold text-slate-400">+{proposal.revenue_share}% {isEn ? 'Share' : '배분'}</p>
           )}
-          <p className="text-[9px] font-bold text-slate-300 mt-0.5">
+          <p className="text-[11px] font-bold text-slate-300 mt-0.5">
             {formatDate(proposal.start_date)} ~ {formatDate(proposal.end_date)}
           </p>
         </div>
@@ -335,49 +335,49 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
           <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-100">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[9px] font-black text-blue-400 uppercase tracking-widest">{isEn ? 'Proposed Fee' : '제안 금액'}</p>
+                <p className="text-[11px] font-black text-blue-400 uppercase tracking-widest">{isEn ? 'Proposed Fee' : '제안 금액'}</p>
                 <p className="text-xl font-black text-blue-700 mt-0.5">{formatFee(proposal.fee)}</p>
               </div>
               {proposal.revenue_share != null && proposal.revenue_share > 0 && (
                 <div className="text-right">
-                  <p className="text-[9px] font-black text-blue-400 uppercase tracking-widest">{isEn ? 'Revenue Share' : '수익 배분'}</p>
+                  <p className="text-[11px] font-black text-blue-400 uppercase tracking-widest">{isEn ? 'Revenue Share' : '수익 배분'}</p>
                   <p className="text-xl font-black text-blue-700 mt-0.5">{proposal.revenue_share}%</p>
                 </div>
               )}
               <div className="text-right">
-                <p className="text-[9px] font-black text-blue-400 uppercase tracking-widest">{isEn ? 'Schedule' : '일정'}</p>
+                <p className="text-[11px] font-black text-blue-400 uppercase tracking-widest">{isEn ? 'Schedule' : '일정'}</p>
                 <p className="text-xs font-bold text-blue-600 mt-0.5">{formatDate(proposal.start_date)} ~ {formatDate(proposal.end_date)}</p>
               </div>
             </div>
           </div>
 
           <div>
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">{isEn ? 'Details' : '상세 내용'}</p>
+            <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest mb-1.5">{isEn ? 'Details' : '상세 내용'}</p>
             <p className="text-sm text-slate-700 font-medium leading-relaxed whitespace-pre-wrap">{proposal.content}</p>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="bg-slate-50 rounded-xl p-3">
-              <p className="text-[9px] font-black text-slate-400 uppercase">{isEn ? 'Company' : '회사명'}</p>
+              <p className="text-[11px] font-black text-slate-400 uppercase">{isEn ? 'Company' : '회사명'}</p>
               <p className="text-xs font-bold text-slate-900 mt-0.5">{proposal.company_name}</p>
             </div>
             <div className="bg-slate-50 rounded-xl p-3">
-              <p className="text-[9px] font-black text-slate-400 uppercase">{isEn ? 'Contact Person' : '담당자'}</p>
+              <p className="text-[11px] font-black text-slate-400 uppercase">{isEn ? 'Contact Person' : '담당자'}</p>
               <p className="text-xs font-bold text-slate-900 mt-0.5">{proposal.contact_person}</p>
             </div>
             <div className="bg-slate-50 rounded-xl p-3">
-              <p className="text-[9px] font-black text-slate-400 uppercase">{isEn ? 'Email' : '이메일'}</p>
+              <p className="text-[11px] font-black text-slate-400 uppercase">{isEn ? 'Email' : '이메일'}</p>
               <p className="text-xs font-bold text-slate-900 mt-0.5 truncate">{proposal.contact_email}</p>
             </div>
             <div className="bg-slate-50 rounded-xl p-3">
-              <p className="text-[9px] font-black text-slate-400 uppercase">{isEn ? 'Phone' : '연락처'}</p>
+              <p className="text-[11px] font-black text-slate-400 uppercase">{isEn ? 'Phone' : '연락처'}</p>
               <p className="text-xs font-bold text-slate-900 mt-0.5">{formatPhone(proposal.contact_phone) || '-'}</p>
             </div>
           </div>
 
           {proposal.reference_links && proposal.reference_links.length > 0 && (
             <div>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">{isEn ? 'Reference Links' : '레퍼런스 링크'}</p>
+              <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest mb-1.5">{isEn ? 'Reference Links' : '레퍼런스 링크'}</p>
               <div className="space-y-1">
                 {proposal.reference_links.map((link, idx) => (
                   <a
@@ -396,7 +396,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
 
           {proposal.attachments && proposal.attachments.length > 0 && (
             <div>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">{isEn ? 'Attachments' : '첨부 파일'}</p>
+              <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest mb-1.5">{isEn ? 'Attachments' : '첨부 파일'}</p>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 {proposal.attachments.map((url, idx) => {
                   const ext = url.split('.').pop()?.toLowerCase() || '';
@@ -413,8 +413,8 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
                         <span className="text-lg">
                           {isImage ? '🖼️' : ext === 'pdf' ? '📄' : ['doc', 'docx'].includes(ext) ? '📝' : ['xls', 'xlsx'].includes(ext) ? '📊' : ['ppt', 'pptx'].includes(ext) ? '📑' : ext === 'zip' ? '📦' : '📎'}
                         </span>
-                        <span className="text-[10px] font-black text-slate-500">{fileLabel[ext] || ext.toUpperCase()}</span>
-                        <span className="text-[9px] font-medium text-slate-400 max-w-full px-2 truncate">{fileName}</span>
+                        <span className="text-[12px] font-black text-slate-500">{fileLabel[ext] || ext.toUpperCase()}</span>
+                        <span className="text-[11px] font-medium text-slate-400 max-w-full px-2 truncate">{fileName}</span>
                       </div>
                     </a>
                   );
@@ -423,7 +423,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
             </div>
           )}
 
-          <p className="text-[9px] text-slate-300 font-bold">
+          <p className="text-[11px] text-slate-300 font-bold">
             {isEn ? 'Received: ' : '접수일: '}{formatDate(proposal.created_at)}
             {proposal.updated_at && ` · ${isEn ? 'Updated: ' : '업데이트: '}${formatDate(proposal.updated_at)}`}
           </p>
@@ -449,7 +449,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
 
           {/* 수락 전 문의는 제안서에 적힌 브랜드 연락처로 한다. 협업 타임라인은 없어졌다. */}
           {proposal.status === 'pending' && (
-            <p className="text-[11px] text-slate-400 font-bold pt-1">
+            <p className="text-[12.5px] text-slate-400 font-bold pt-1">
               {isEn
                 ? 'Questions before accepting? Contact the brand using the details above.'
                 : '수락 전에 궁금한 점은 위 브랜드 연락처로 문의해 주세요.'}
@@ -458,7 +458,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
 
           {(proposal.status === 'accepted' || proposal.status === 'completed') && proposal.influencer_kakao_id && (
             <div className="px-3 py-2.5 bg-green-50 rounded-xl border border-green-100">
-              <p className="text-[10px] font-black text-green-500 uppercase tracking-widest mb-1">{isEn ? 'Contact shared with the brand' : '브랜드에게 전달한 연락처'}</p>
+              <p className="text-[12px] font-black text-green-500 uppercase tracking-widest mb-1">{isEn ? 'Contact shared with the brand' : '브랜드에게 전달한 연락처'}</p>
               <p className="text-sm text-green-800 font-bold">
                 {isEn ? 'KakaoTalk ID' : '카카오톡 아이디'} {proposal.influencer_kakao_id}
                 {proposal.influencer_phone && ` · ${formatPhone(proposal.influencer_phone)}`}
@@ -468,7 +468,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
 
           {proposal.status === 'rejected' && proposal.rejection_reason && (
             <div className="pt-2 px-3 py-2.5 bg-red-50 rounded-xl border border-red-100">
-              <p className="text-[10px] font-black text-red-400 uppercase tracking-widest mb-1">{isEn ? 'Decline Reason' : '거절 사유'}</p>
+              <p className="text-[12px] font-black text-red-400 uppercase tracking-widest mb-1">{isEn ? 'Decline Reason' : '거절 사유'}</p>
               <p className="text-sm text-red-700 font-medium">{proposal.rejection_reason}</p>
             </div>
           )}
@@ -500,12 +500,12 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
           <p className="text-slate-400 text-xs md:text-sm font-bold mt-1">
             {isEn ? 'Manage collaboration proposals received from brands' : '브랜드로부터 받은 협업 제안을 관리합니다'}
             {pendingCount > 0 && (
-              <span className="ml-2 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-[10px] font-black">
+              <span className="ml-2 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-[12px] font-black">
                 {pendingCount} {isEn ? 'New' : '새 제안'}
               </span>
             )}
           </p>
-          <p className="text-slate-300 text-[10px] md:text-xs font-bold mt-1">
+          <p className="text-slate-300 text-[12px] md:text-xs font-bold mt-1">
             {isEn
               ? 'Unanswered proposals past their start date are hidden automatically; accepted ones stay here, and declined proposals appear under "Declined".'
               : '답하지 않은 채 시작일이 지난 제안은 자동으로 숨겨지고, 수락한 제안은 계속 남습니다. 거절한 제안은 \'거절됨\'에서만 볼 수 있습니다'}
@@ -538,7 +538,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
               : 'border-slate-100 bg-white shadow-sm hover:border-slate-200'
           }`}
         >
-          <p className="text-[8px] md:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{isEn ? 'All' : '전체'}</p>
+          <p className="text-[10px] md:text-[12px] font-black text-slate-400 uppercase tracking-widest mb-1">{isEn ? 'All' : '전체'}</p>
           <p className="text-base md:text-2xl font-black text-slate-900">{totalCount}<span className="text-xs md:text-sm font-bold">{isEn ? ' items' : '건'}</span></p>
         </button>
         <button
@@ -549,7 +549,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
               : 'border-slate-100 bg-white shadow-sm hover:border-slate-200'
           }`}
         >
-          <p className="text-[8px] md:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{isEn ? 'Pending' : '대기중'}</p>
+          <p className="text-[10px] md:text-[12px] font-black text-slate-400 uppercase tracking-widest mb-1">{isEn ? 'Pending' : '대기중'}</p>
           <p className="text-base md:text-2xl font-black text-amber-600">{pendingCount}<span className="text-xs md:text-sm font-bold">{isEn ? ' items' : '건'}</span></p>
         </button>
         <button
@@ -560,7 +560,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
               : 'border-slate-100 bg-white shadow-sm hover:border-slate-200'
           }`}
         >
-          <p className="text-[8px] md:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{isEn ? 'Accepted' : '수락됨'}</p>
+          <p className="text-[10px] md:text-[12px] font-black text-slate-400 uppercase tracking-widest mb-1">{isEn ? 'Accepted' : '수락됨'}</p>
           <p className="text-base md:text-2xl font-black text-green-600">{acceptedCount}<span className="text-xs md:text-sm font-bold">{isEn ? ' items' : '건'}</span></p>
         </button>
         <button
@@ -571,7 +571,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
               : 'border-slate-100 bg-white shadow-sm hover:border-slate-200'
           }`}
         >
-          <p className="text-[8px] md:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{isEn ? 'Declined' : '거절됨'}</p>
+          <p className="text-[10px] md:text-[12px] font-black text-slate-400 uppercase tracking-widest mb-1">{isEn ? 'Declined' : '거절됨'}</p>
           <p className="text-base md:text-2xl font-black text-red-500">{rejectedCount}<span className="text-xs md:text-sm font-bold">{isEn ? ' items' : '건'}</span></p>
         </button>
       </div>
@@ -585,7 +585,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
               </svg>
             </div>
             <div>
-              <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">
+              <p className="text-[12px] font-black text-blue-400 uppercase tracking-widest">
                 {statusFilter === 'pending'
                   ? (isEn ? 'Pending Total' : '대기중 총 금액')
                   : statusFilter === 'accepted'
@@ -666,7 +666,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
               <div className="flex items-center gap-3 mb-3">
                 <h3 className="text-sm font-black text-slate-700">{monthLabel}</h3>
                 <div className="flex-1 h-px bg-slate-100" />
-                <span className="text-[10px] font-black text-slate-400">{monthProposals.length}{isEn ? ' items · ' : '건 · '}{formatFee(monthProposals.reduce((s, p) => s + p.fee, 0))}</span>
+                <span className="text-[12px] font-black text-slate-400">{monthProposals.length}{isEn ? ' items · ' : '건 · '}{formatFee(monthProposals.reduce((s, p) => s + p.fee, 0))}</span>
               </div>
               <div className="space-y-3">
                 {monthProposals.map(proposal => renderProposalCard(proposal))}
@@ -691,7 +691,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
                 ? 'The brand will reach you on KakaoTalk with the contact below.'
                 : '수락하면 아래 연락처로 브랜드가 카카오톡으로 연락드려요.'}
             </p>
-            <label className="block text-[11px] font-black text-slate-500 mb-1">{isEn ? 'KakaoTalk ID' : '카카오톡 아이디'}</label>
+            <label className="block text-[12.5px] font-black text-slate-500 mb-1">{isEn ? 'KakaoTalk ID' : '카카오톡 아이디'}</label>
             <input
               value={shareKakaoId}
               onChange={e => setShareKakaoId(e.target.value)}
@@ -700,7 +700,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
               autoComplete="off"
               className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:border-green-500 mb-3"
             />
-            <label className="block text-[11px] font-black text-slate-500 mb-1">{isEn ? 'Mobile number' : '휴대폰 번호'}</label>
+            <label className="block text-[12.5px] font-black text-slate-500 mb-1">{isEn ? 'Mobile number' : '휴대폰 번호'}</label>
             <input
               value={sharePhone}
               onChange={e => setSharePhone(e.target.value)}
@@ -710,7 +710,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
               className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:border-green-500 mb-1"
             />
             {sharePhone.trim() && !isValidPhone(sharePhone) && (
-              <p className="text-[11px] font-bold text-red-500 mb-2">{isEn ? 'Please enter a valid mobile number.' : '휴대폰 번호를 정확히 입력해 주세요.'}</p>
+              <p className="text-[12.5px] font-bold text-red-500 mb-2">{isEn ? 'Please enter a valid mobile number.' : '휴대폰 번호를 정확히 입력해 주세요.'}</p>
             )}
             <label className="flex items-start gap-2 mt-3 mb-4 cursor-pointer">
               <input
@@ -760,7 +760,7 @@ const BusinessDashboard: React.FC<BusinessDashboardProps> = ({ userName }) => {
                   key={preset}
                   type="button"
                   onClick={() => setRejectionReason(preset)}
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black transition-all ${
+                  className={`px-2.5 py-1.5 rounded-lg text-[12.5px] font-black transition-all ${
                     rejectionReason === preset
                       ? 'bg-slate-900 text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'

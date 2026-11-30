@@ -382,11 +382,11 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
         {!locked && step.status === 'revision' && latestFeedbacks.length > 0 && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
             <p className="text-sm font-black text-amber-900">{`브랜드 피드백 ${latestFeedbacks.length}건`}</p>
-            <p className="text-[11px] font-bold text-amber-700 mt-0.5">아래 내용을 반영해 수정한 뒤 수정 완료를 눌러 주세요.</p>
+            <p className="text-[12.5px] font-bold text-amber-700 mt-0.5">아래 내용을 반영해 수정한 뒤 수정 완료를 눌러 주세요.</p>
             <ul className="mt-2.5 space-y-2">
               {latestFeedbacks.map((f) => (
                 <li key={f.id} className="rounded-lg bg-white border border-amber-100 px-3 py-2">
-                  <p className="text-[11px] font-black text-amber-700">{feedbackLabel(f.anchor)}</p>
+                  <p className="text-[12.5px] font-black text-amber-700">{feedbackLabel(f.anchor)}</p>
                   <p className="text-sm text-slate-800 whitespace-pre-wrap mt-0.5">{f.body}</p>
                 </li>
               ))}
@@ -487,7 +487,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                     className={`${INPUT} mt-2 ${postcodeFailed ? '' : 'cursor-pointer bg-slate-50'}`}
                   />
                   <input id="link-ship-detail" value={ship.address2} onChange={(e) => setShip({ ...ship, address2: e.target.value.slice(0, 300) })} placeholder="상세 주소 (동 · 호수)" className={`${INPUT} mt-2`} />
-                  {postcodeFailed && <p className="text-[11px] text-amber-600 font-bold mt-1">주소 검색을 불러오지 못했어요. 직접 입력해 주세요.</p>}
+                  {postcodeFailed && <p className="text-[12.5px] text-amber-600 font-bold mt-1">주소 검색을 불러오지 못했어요. 직접 입력해 주세요.</p>}
                 </div>
                 <div>
                   <label className={LABEL}>요청 사항</label>
@@ -522,7 +522,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-black text-slate-900">{`장면 ${i + 1}`}</p>
                       {scenes.length > 1 && (
-                        <button type="button" onClick={() => setScenes(scenes.filter((_, j) => j !== i))} className="text-[11px] font-black text-slate-400 hover:text-red-500">
+                        <button type="button" onClick={() => setScenes(scenes.filter((_, j) => j !== i))} className="text-[12.5px] font-black text-slate-400 hover:text-red-500">
                           삭제
                         </button>
                       )}
@@ -558,7 +558,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                 <div>
                   <label className={LABEL}>본문 캡션</label>
                   <textarea value={caption} onChange={(e) => setCaption(e.target.value.slice(0, 2200))} rows={5} className={INPUT} placeholder="게시물에 쓸 본문 · 해시태그" />
-                  <p className="text-[11px] text-slate-400 font-bold mt-1 text-right">{`${caption.length} / 2,200`}</p>
+                  <p className="text-[12.5px] text-slate-400 font-bold mt-1 text-right">{`${caption.length} / 2,200`}</p>
                 </div>
               </>
             ) : (
@@ -570,7 +570,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                 <div>
                   <label className={LABEL}>파트너십 코드 *</label>
                   <input value={adCode} onChange={(e) => setAdCode(e.target.value.slice(0, 500))} placeholder="게시물 설정 → 파트너십 광고 코드" className={INPUT} />
-                  <p className="text-[11px] text-slate-400 font-medium mt-1">도달 · 저장 · 공유 성과 집계에 사용돼요. 꼭 입력해 주세요.</p>
+                  <p className="text-[12.5px] text-slate-400 font-medium mt-1">도달 · 저장 · 공유 성과 집계에 사용돼요. 꼭 입력해 주세요.</p>
                 </div>
               </>
             )}
@@ -673,7 +673,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
           </div>
         )}
 
-        <p className="text-center text-[11px] text-slate-300 font-bold pt-2">Picksfolio</p>
+        <p className="text-center text-[12.5px] text-slate-300 font-bold pt-2">Picksfolio</p>
       </div>
 
       {toast && (
@@ -726,7 +726,7 @@ const VersionCard: React.FC<{ v: Version; feedbacks: Feedback[]; highlight?: boo
   <div className={`rounded-xl border px-3 py-2.5 ${highlight ? 'border-blue-100 bg-blue-50/30' : 'border-slate-100'}`}>
     <div className="flex items-center justify-between gap-2">
       <span className="text-xs font-black text-slate-900">{`v${v.version} · ${v.by}`}</span>
-      <span className="text-[11px] font-bold text-slate-400">{timeText(v.at)}</span>
+      <span className="text-[12.5px] font-bold text-slate-400">{timeText(v.at)}</span>
     </div>
     {v.body && <p className="text-sm text-slate-700 whitespace-pre-wrap mt-1.5">{v.body}</p>}
     {v.fileUrl && (
@@ -741,22 +741,22 @@ const VersionCard: React.FC<{ v: Version; feedbacks: Feedback[]; highlight?: boo
       <div className="mt-2 space-y-2">
         {v.link && (
           <div>
-            <p className="text-[11px] font-black text-slate-400 mb-1">게시물 링크</p>
+            <p className="text-[12.5px] font-black text-slate-400 mb-1">게시물 링크</p>
             <div className="flex items-center gap-2 rounded-lg bg-slate-50 border border-slate-100 px-3 py-2">
               <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-700">{v.link}</span>
-              <a href={v.link} target="_blank" rel="noopener noreferrer" className="flex-shrink-0 text-[11px] font-black text-blue-600">열기</a>
+              <a href={v.link} target="_blank" rel="noopener noreferrer" className="flex-shrink-0 text-[12.5px] font-black text-blue-600">열기</a>
             </div>
           </div>
         )}
         {v.adCode && (
           <div>
-            <p className="text-[11px] font-black text-slate-400 mb-1">파트너십 코드</p>
+            <p className="text-[12.5px] font-black text-slate-400 mb-1">파트너십 코드</p>
             <div className="flex items-center gap-2 rounded-lg bg-slate-50 border border-slate-100 px-3 py-2">
               <span className="min-w-0 flex-1 truncate font-mono text-xs text-slate-700">{v.adCode}</span>
               <button
                 type="button"
                 onClick={() => { void navigator.clipboard?.writeText(v.adCode).catch(() => undefined); }}
-                className="flex-shrink-0 text-[11px] font-black text-blue-600"
+                className="flex-shrink-0 text-[12.5px] font-black text-blue-600"
               >
                 복사
               </button>

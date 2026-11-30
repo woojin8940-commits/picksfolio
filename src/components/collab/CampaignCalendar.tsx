@@ -157,7 +157,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
           {(scope === 'mine' ? LEGEND : LEGEND.filter((l) => l.type === 'upload')).map((l) => (
-            <span key={l.type} className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">
+            <span key={l.type} className="inline-flex items-center gap-1 text-[12.5px] font-bold text-slate-500">
               <span className={`w-2 h-2 rounded-full ${TYPE_DOT[l.type]}`} />
               {l.label}
             </span>
@@ -165,7 +165,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
         </div>
       </div>
       {scope === 'company' && (
-        <p className="text-[11px] text-slate-400 font-medium">회사 전체는 모든 캠페인의 업로드 기간만 보여요.</p>
+        <p className="text-[12.5px] text-slate-400 font-medium">회사 전체는 모든 캠페인의 업로드 기간만 보여요.</p>
       )}
 
       {error ? (
@@ -184,7 +184,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                 <button
                   type="button"
                   onClick={() => setMonth({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 })}
-                  className="px-2 py-0.5 rounded-md border border-slate-200 text-[11px] font-black text-slate-500"
+                  className="px-2 py-0.5 rounded-md border border-slate-200 text-[12.5px] font-black text-slate-500"
                 >
                   오늘
                 </button>
@@ -193,7 +193,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
             </div>
             <div className="grid grid-cols-7 gap-px bg-slate-100 rounded-xl overflow-hidden border border-slate-100">
               {WEEK.map((w, i) => (
-                <div key={w} className={`bg-slate-50 text-center text-[11px] font-black py-1.5 ${i === 0 ? 'text-red-400' : i === 6 ? 'text-blue-400' : 'text-slate-400'}`}>{w}</div>
+                <div key={w} className={`bg-slate-50 text-center text-[12.5px] font-black py-1.5 ${i === 0 ? 'text-red-400' : i === 6 ? 'text-blue-400' : 'text-slate-400'}`}>{w}</div>
               ))}
               {cells.map((d, i) => {
                 if (!d) return <div key={`e${i}`} className="bg-white min-h-[56px] md:min-h-[92px]" />;
@@ -207,7 +207,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                     onClick={() => setPicked(active ? '' : d)}
                     className={`bg-white min-h-[56px] md:min-h-[92px] p-1 text-left align-top flex flex-col gap-0.5 hover:bg-slate-50 ${active ? 'ring-2 ring-inset ring-slate-900' : ''}`}
                   >
-                    <span className={`text-[11px] font-black w-5 h-5 flex items-center justify-center rounded-full ${isToday ? 'bg-slate-900 text-white' : 'text-slate-500'}`}>
+                    <span className={`text-[12.5px] font-black w-5 h-5 flex items-center justify-center rounded-full ${isToday ? 'bg-slate-900 text-white' : 'text-slate-500'}`}>
                       {Number(d.slice(8, 10))}
                     </span>
                     {/* 좁은 화면은 점만, 넓은 화면은 이름까지 */}
@@ -220,12 +220,12 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                       {list.slice(0, 3).map((e, k) => (
                         <span
                           key={k}
-                          className={`block truncate rounded px-1 py-0.5 text-[10px] font-black ${e.done ? 'bg-slate-50 text-slate-300 line-through' : TYPE_STYLE[e.type]}`}
+                          className={`block truncate rounded px-1 py-0.5 text-[12px] font-black ${e.done ? 'bg-slate-50 text-slate-300 line-through' : TYPE_STYLE[e.type]}`}
                         >
                           {scope === 'company' ? e.campaignTitle || '제목 없는 캠페인' : `${e.label} @${e.handle}`}
                         </span>
                       ))}
-                      {list.length > 3 && <span className="text-[10px] font-bold text-slate-400 px-1">{`외 ${list.length - 3}건`}</span>}
+                      {list.length > 3 && <span className="text-[12px] font-bold text-slate-400 px-1">{`외 ${list.length - 3}건`}</span>}
                     </span>
                   </button>
                 );
@@ -242,23 +242,23 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                   <ul className="space-y-1.5">
                     {pickedEvents.map((e, k) => (
                       <li key={k} className="flex items-center gap-2">
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${TYPE_STYLE[e.type]}`}>{e.label}</span>
+                        <span className={`px-1.5 py-0.5 rounded text-[12px] font-black shrink-0 ${TYPE_STYLE[e.type]}`}>{e.label}</span>
                         {scope === 'company' ? (
                           <>
                             <span className="text-xs font-black text-slate-800 truncate flex-1 min-w-0">{e.campaignTitle || '제목 없는 캠페인'}</span>
-                            {e.ownerName && <span className="text-[11px] text-slate-400 font-bold shrink-0">{e.ownerName}</span>}
+                            {e.ownerName && <span className="text-[12.5px] text-slate-400 font-bold shrink-0">{e.ownerName}</span>}
                           </>
                         ) : (
                           <>
                             <span className="text-xs font-black text-slate-800 truncate">{`@${e.handle}`}</span>
                             <span className="text-xs text-slate-400 font-bold truncate flex-1 min-w-0">{e.campaignTitle}</span>
-                            <span className={`text-[10px] font-black shrink-0 ${e.done ? 'text-emerald-600' : e.submitted ? 'text-amber-600' : 'text-slate-400'}`}>
+                            <span className={`text-[12px] font-black shrink-0 ${e.done ? 'text-emerald-600' : e.submitted ? 'text-amber-600' : 'text-slate-400'}`}>
                               {e.done ? (e.type === 'settle' ? '지급 완료' : '완료') : e.submitted ? '확인 대기' : '대기'}
                             </span>
                           </>
                         )}
                         {e.mine && (
-                          <button type="button" onClick={() => openBoard(e.campaignId)} className="text-[11px] font-black text-blue-600 shrink-0">열기</button>
+                          <button type="button" onClick={() => openBoard(e.campaignId)} className="text-[12.5px] font-black text-blue-600 shrink-0">열기</button>
                         )}
                       </li>
                     ))}
@@ -272,7 +272,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
           {scope === 'mine' && (
           <div className="bg-white rounded-2xl border border-slate-100 p-4">
             <p className="text-sm font-black text-slate-900">{`미제출 ${overdue.length}`}</p>
-            <p className="text-[11px] text-slate-400 font-medium mt-0.5">입력 마감일이 지났는데 아직 안 낸 단계예요.</p>
+            <p className="text-[12.5px] text-slate-400 font-medium mt-0.5">입력 마감일이 지났는데 아직 안 낸 단계예요.</p>
             {overdue.length === 0 && !loading ? (
               <p className="text-xs text-slate-400 font-bold text-center py-8">미제출이 없어요</p>
             ) : (
@@ -293,11 +293,11 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                               )}
                               <div className="min-w-0 flex-1">
                                 <p className="text-xs font-black text-slate-900 truncate">{`@${m.handle}`}</p>
-                                <p className="text-[11px] text-slate-400 font-bold truncate">{m.campaignTitle}</p>
+                                <p className="text-[12.5px] text-slate-400 font-bold truncate">{m.campaignTitle}</p>
                               </div>
                               <div className="text-right shrink-0">
-                                <p className="text-[11px] font-black text-slate-700">{m.label}</p>
-                                <p className={`text-[10px] font-black ${left < 0 ? 'text-red-600' : left <= 3 ? 'text-amber-600' : 'text-slate-400'}`}>
+                                <p className="text-[12.5px] font-black text-slate-700">{m.label}</p>
+                                <p className={`text-[12px] font-black ${left < 0 ? 'text-red-600' : left <= 3 ? 'text-amber-600' : 'text-slate-400'}`}>
                                   {left < 0 ? `${-left}일 지남` : left === 0 ? '오늘 마감' : `${dateText(m.due)} · ${left}일 남음`}
                                 </p>
                               </div>
@@ -305,7 +305,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                             <button
                               type="button"
                               onClick={() => openBoard(m.campaignId)}
-                              className="mt-2 w-full py-1.5 rounded-lg border border-slate-200 text-[11px] font-black text-slate-600 hover:border-slate-400"
+                              className="mt-2 w-full py-1.5 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 hover:border-slate-400"
                             >
                               진행 보드 열기
                             </button>

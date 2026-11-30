@@ -138,7 +138,7 @@ const LinkChip: React.FC<{ label: string; url: string }> = ({ label, url }) => {
   const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold hover:bg-blue-50 hover:text-blue-600 transition-colors">
+      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[12.5px] font-bold hover:bg-blue-50 hover:text-blue-600 transition-colors">
       {label}
       <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
     </a>
@@ -316,7 +316,7 @@ const AdminCollabDirectory: React.FC<Props> = ({ token }) => {
               </button>
             ))}
             {infSort === 'insight' && (
-              <span className="text-[10px] font-bold text-slate-400">{INSIGHT_HINT}</span>
+              <span className="text-[12px] font-bold text-slate-400">{INSIGHT_HINT}</span>
             )}
           </div>
 
@@ -346,7 +346,7 @@ const AdminCollabDirectory: React.FC<Props> = ({ token }) => {
             <div className="flex gap-1.5 flex-wrap">
               <button
                 onClick={() => setActiveCategory('all')}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-black transition-all ${activeCategory === 'all' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500 hover:bg-slate-50'}`}
+                className={`px-3 py-1.5 rounded-full text-[12.5px] font-black transition-all ${activeCategory === 'all' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500 hover:bg-slate-50'}`}
               >
                 전체 분야
               </button>
@@ -354,7 +354,7 @@ const AdminCollabDirectory: React.FC<Props> = ({ token }) => {
                 <button
                   key={c.name}
                   onClick={() => setActiveCategory(activeCategory === c.name ? 'all' : c.name)}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-black transition-all ${activeCategory === c.name ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500 hover:bg-slate-50'}`}
+                  className={`px-3 py-1.5 rounded-full text-[12.5px] font-black transition-all ${activeCategory === c.name ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500 hover:bg-slate-50'}`}
                 >
                   {c.name} {c.count}
                 </button>
@@ -362,7 +362,7 @@ const AdminCollabDirectory: React.FC<Props> = ({ token }) => {
               {categoryFacets.untagged > 0 && (
                 <button
                   onClick={() => setActiveCategory(activeCategory === '__none__' ? 'all' : '__none__')}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-black transition-all ${activeCategory === '__none__' ? 'bg-amber-500 text-white' : 'bg-amber-50 border border-amber-100 text-amber-600 hover:bg-amber-100'}`}
+                  className={`px-3 py-1.5 rounded-full text-[12.5px] font-black transition-all ${activeCategory === '__none__' ? 'bg-amber-500 text-white' : 'bg-amber-50 border border-amber-100 text-amber-600 hover:bg-amber-100'}`}
                 >
                   분야 미입력 {categoryFacets.untagged}
                 </button>
@@ -390,19 +390,19 @@ const AdminCollabDirectory: React.FC<Props> = ({ token }) => {
                       </p>
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 text-[11px] font-black whitespace-nowrap">
+                      <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 text-[12.5px] font-black whitespace-nowrap">
                         {tierOf(it.follower_count).label}
                       </span>
                       {/* 인사이트 점수. 지표가 없으면 0 점이 아니라 '집계 전'이다 —
                           성과가 나쁜 계정과 아직 연동하지 않은 계정은 운영자가 해야
                           할 일이 전혀 다르다. */}
                       {insight ? (
-                        <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black whitespace-nowrap ${insightGrade(insight.score).cls}`}>
+                        <span className={`px-2 py-0.5 rounded-lg text-[12px] font-black whitespace-nowrap ${insightGrade(insight.score).cls}`}>
                           인사이트 {insight.score} · {insightGrade(insight.score).label}
                           {!insight.verified && ' (자기입력)'}
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-400 text-[10px] font-black whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-400 text-[12px] font-black whitespace-nowrap">
                           인사이트 집계 전
                         </span>
                       )}
@@ -425,13 +425,13 @@ const AdminCollabDirectory: React.FC<Props> = ({ token }) => {
                     ) : (
                       <>
                         <span className="text-lg font-black text-slate-900">{fmtFollowers(it.follower_count)}</span>
-                        <span className="text-[11px] text-slate-400 font-bold">팔로워</span>
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-black ${it.follower_source === 'meta_api' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
+                        <span className="text-[12.5px] text-slate-400 font-bold">팔로워</span>
+                        <span className={`px-1.5 py-0.5 rounded text-[12px] font-black ${it.follower_source === 'meta_api' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
                           {it.follower_source === 'meta_api' ? 'Meta 확인' : '수기입력'}
                         </span>
                         <button
                           onClick={() => { setEditingId(it.id); setEditValue(String(it.follower_count || '')); }}
-                          className="text-[11px] text-blue-500 font-bold hover:underline ml-1"
+                          className="text-[12.5px] text-blue-500 font-bold hover:underline ml-1"
                         >
                           수정
                         </button>
@@ -454,7 +454,7 @@ const AdminCollabDirectory: React.FC<Props> = ({ token }) => {
                         <button
                           key={tag}
                           onClick={() => setActiveCategory(activeCategory === tag ? 'all' : tag)}
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-black transition-colors ${activeCategory === tag ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
+                          className={`px-2 py-0.5 rounded-md text-[12px] font-black transition-colors ${activeCategory === tag ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
                         >
                           {tag}
                         </button>
@@ -465,8 +465,8 @@ const AdminCollabDirectory: React.FC<Props> = ({ token }) => {
                   <div className="mb-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Instagram Meta 데이터</p>
-                        <p className="mt-0.5 text-[10px] font-bold text-slate-500">
+                        <p className="text-[12px] font-black uppercase tracking-wider text-slate-400">Instagram Meta 데이터</p>
+                        <p className="mt-0.5 text-[12px] font-bold text-slate-500">
                           {it.instagram_connected
                             ? `최근 동기화 ${fmtDate(it.instagram_synced_at || '') || '완료'}`
                             : '지원자의 Meta 계정 연동이 필요합니다.'}
@@ -475,7 +475,7 @@ const AdminCollabDirectory: React.FC<Props> = ({ token }) => {
                       <button
                         onClick={() => syncInstagram(it)}
                         disabled={syncingId === it.id}
-                        className="rounded-lg bg-slate-900 px-3 py-1.5 text-[10px] font-black text-white transition-colors hover:bg-blue-600 disabled:opacity-50"
+                        className="rounded-lg bg-slate-900 px-3 py-1.5 text-[12px] font-black text-white transition-colors hover:bg-blue-600 disabled:opacity-50"
                       >
                         {syncingId === it.id ? '동기화 중...' : 'Meta 새로고침'}
                       </button>
@@ -491,7 +491,7 @@ const AdminCollabDirectory: React.FC<Props> = ({ token }) => {
                     {/* 점수를 그대로 믿으라고 하지 않는다. 무엇으로 계산했는지
                         같은 카드에 남겨 두면 운영자가 직접 판단할 수 있다. */}
                     {insight && (
-                      <p className="mt-2 text-[10px] font-bold text-slate-400">
+                      <p className="mt-2 text-[12px] font-bold text-slate-400">
                         조회율 {insight.viewRate}% · 반응률 {insight.engagementRate}%
                         {insight.trendPercent !== null && ` · 동향 ${insight.trendPercent > 0 ? '+' : ''}${insight.trendPercent}%`}
                       </p>
@@ -511,11 +511,11 @@ const AdminCollabDirectory: React.FC<Props> = ({ token }) => {
                               {reel.thumbnailUrl ? (
                                 <img src={reel.thumbnailUrl} alt={`최근 릴스 ${index + 1}`} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
                               ) : (
-                                <div className="flex h-full items-center justify-center text-[10px] font-black text-slate-400">REELS</div>
+                                <div className="flex h-full items-center justify-center text-[12px] font-black text-slate-400">REELS</div>
                               )}
                             </div>
                             <div className="p-2">
-                              <p className="text-[10px] font-black text-slate-700">
+                              <p className="text-[12px] font-black text-slate-700">
                                 {reel.views ? `조회 ${reel.views.toLocaleString()}` : '조회수 집계 전'}
                               </p>
                             </div>
@@ -568,7 +568,7 @@ const AdminCollabDirectory: React.FC<Props> = ({ token }) => {
                       <p className="text-xs text-slate-400 font-medium">{formatContact(it.contact) || '연락처 없음'}</p>
                     </div>
                     {it.budget > 0 && (
-                      <span className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-black whitespace-nowrap">
+                      <span className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[12.5px] font-black whitespace-nowrap">
                         예산 {formatKoreanWon(it.budget)}
                       </span>
                     )}
@@ -610,7 +610,7 @@ const Info: React.FC<{ label: string; value: string }> = ({ label, value }) => (
 
 const Metric: React.FC<{ label: string; value: number }> = ({ label, value }) => (
   <div className="rounded-lg bg-white px-2.5 py-2">
-    <p className="text-[9px] font-black text-slate-400">{label}</p>
+    <p className="text-[11px] font-black text-slate-400">{label}</p>
     <p className="mt-0.5 text-sm font-black text-slate-800">{Number(value || 0).toLocaleString()}</p>
   </div>
 );
@@ -621,7 +621,7 @@ const TrendMetric: React.FC<{ value: number | null }> = ({ value }) => {
   const negative = available && value < 0;
   return (
     <div className="rounded-lg bg-white px-2.5 py-2">
-      <p className="text-[9px] font-black text-slate-400">최근 릴스 동향</p>
+      <p className="text-[11px] font-black text-slate-400">최근 릴스 동향</p>
       <p className={`mt-0.5 text-sm font-black ${positive ? 'text-emerald-600' : negative ? 'text-rose-500' : 'text-slate-500'}`}>
         {available ? `${positive ? '+' : ''}${value}%` : '데이터 부족'}
       </p>

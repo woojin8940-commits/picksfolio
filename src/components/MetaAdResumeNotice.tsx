@@ -15,9 +15,9 @@ const MetaAdResumeNotice: React.FC<{ record: MetaAdRecord }> = ({ record }) => {
         {stopped ? `'${stopped.label}' 단계에서 멈춘 광고입니다` : '다 만들지 못한 광고입니다'}
       </p>
       {record.error && (
-        <p className="text-[11px] text-rose-600 font-medium mt-1 leading-relaxed break-words">{record.error}</p>
+        <p className="text-[12.5px] text-rose-600 font-medium mt-1 leading-relaxed break-words">{record.error}</p>
       )}
-      <p className="text-[10px] text-rose-500 font-bold mt-1.5 leading-relaxed">
+      <p className="text-[12px] text-rose-500 font-bold mt-1.5 leading-relaxed">
         저장된 설정을 채워 두었습니다. 확인하거나 고친 뒤 아래 버튼을 누르면 이 설정으로 다시 만듭니다.
       </p>
     </div>

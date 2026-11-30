@@ -54,7 +54,7 @@ const SectionShell: React.FC<{
         </div>
         <div className="min-w-0">
           <h3 className="text-base md:text-lg font-black text-slate-900">{title}</h3>
-          <p className="text-[11px] md:text-xs text-slate-500 font-medium leading-relaxed mt-0.5">{desc}</p>
+          <p className="text-[12.5px] md:text-xs text-slate-500 font-medium leading-relaxed mt-0.5">{desc}</p>
         </div>
       </div>
       {right}
@@ -65,7 +65,7 @@ const SectionShell: React.FC<{
 
 const HintBox: React.FC<{ tone?: 'info' | 'warn'; children: React.ReactNode }> = ({ tone = 'info', children }) => (
   <div
-    className={`rounded-2xl px-4 py-3 text-[11px] md:text-xs font-medium leading-relaxed ${
+    className={`rounded-2xl px-4 py-3 text-[12.5px] md:text-xs font-medium leading-relaxed ${
       tone === 'warn'
         ? 'bg-amber-50 border border-amber-200 text-amber-800'
         : 'bg-slate-50 border border-slate-200 text-slate-600'
@@ -217,22 +217,22 @@ export const DmSendStatusSection: React.FC<{ userName: string; sendSpeed: number
       <div className="grid grid-cols-3 gap-2">
         {items.map((it) => (
           <div key={it.label} className="rounded-2xl border border-slate-100 bg-slate-50/60 p-3">
-            <span className={`inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[10px] md:text-[11px] font-black ${it.tone}`}>
+            <span className={`inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[12px] md:text-[12.5px] font-black ${it.tone}`}>
               {it.icon} {it.label}
             </span>
             <p className="mt-1.5 text-lg md:text-xl font-black text-slate-900">
               {it.value == null ? '–' : `${it.value.toLocaleString()}건`}
             </p>
-            <p className="text-[10px] md:text-[11px] font-bold text-slate-400 leading-tight">{stats ? it.sub : '\u00a0'}</p>
+            <p className="text-[12px] md:text-[12.5px] font-bold text-slate-400 leading-tight">{stats ? it.sub : '\u00a0'}</p>
           </div>
         ))}
       </div>
       {error && (
-        <p className="mt-2 flex items-start gap-1.5 text-[11px] font-bold text-amber-700">
+        <p className="mt-2 flex items-start gap-1.5 text-[12.5px] font-bold text-amber-700">
           <AlertCircle size={12} className="mt-0.5 shrink-0" /> {error}
         </p>
       )}
-      <p className="mt-2 text-[10px] md:text-[11px] font-medium text-slate-400 leading-relaxed">
+      <p className="mt-2 text-[12px] md:text-[12.5px] font-medium text-slate-400 leading-relaxed">
         답글 + DM 합산 · 오늘은 한국 시간 자정부터 · 대기 건수는 발송 속도 한도 때문에 차례를 기다리는 댓글 반응이에요.
       </p>
     </section>
@@ -289,9 +289,9 @@ export const DmSendSpeedSection: React.FC<SpeedProps> = ({ userName, value, onCh
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-sm md:text-base font-black text-slate-900">
               답글/DM 발송 속도
-              <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-black ${tier.tone}`}>{tier.label}</span>
+              <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[12px] font-black ${tier.tone}`}>{tier.label}</span>
             </p>
-            <p className="text-[11px] md:text-xs text-slate-500 font-medium leading-relaxed mt-0.5">
+            <p className="text-[12.5px] md:text-xs text-slate-500 font-medium leading-relaxed mt-0.5">
               답글·DM 이 짧은 시간에 몰리면 메타가 스팸으로 판단할 수 있어요. 시간당 발송량을 넘지 않도록 자동으로 조절합니다.
             </p>
           </div>
@@ -308,7 +308,7 @@ export const DmSendSpeedSection: React.FC<SpeedProps> = ({ userName, value, onCh
             className="w-[72px] rounded-xl border border-slate-200 px-2 py-1.5 text-right text-sm font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
             aria-label="시간당 발송량 (답글 + DM)"
           />
-          <span className="text-[11px] font-bold text-slate-500">건/ 시간당</span>
+          <span className="text-[12.5px] font-bold text-slate-500">건/ 시간당</span>
           {dirty && (
             <button
               type="button"
@@ -342,7 +342,7 @@ export const DmSendSpeedSection: React.FC<SpeedProps> = ({ userName, value, onCh
             />
           ))}
         </div>
-        <div className="mt-1.5 flex text-[10px] md:text-[11px] font-bold">
+        <div className="mt-1.5 flex text-[12px] md:text-[12.5px] font-bold">
           {segments.map((sg) => (
             <span
               key={sg.label}
@@ -355,11 +355,11 @@ export const DmSendSpeedSection: React.FC<SpeedProps> = ({ userName, value, onCh
         </div>
       </div>
 
-      <div className={`mt-3 rounded-2xl border px-3.5 py-2.5 text-[11px] md:text-xs font-medium leading-relaxed ${tier.tone}`}>
+      <div className={`mt-3 rounded-2xl border px-3.5 py-2.5 text-[12.5px] md:text-xs font-medium leading-relaxed ${tier.tone}`}>
         <b>{tier.label} ({tier.range})</b> — {tier.desc}
         <span className="opacity-80"> 댓글이 달리는 대로 바로 나가고, 한 시간에 {draft}건을 넘으면 남은 발송은 잠시 기다려요.</span>
       </div>
-      <p className="mt-2 text-[10px] md:text-[11px] font-medium text-slate-400 leading-relaxed">
+      <p className="mt-2 text-[12px] md:text-[12.5px] font-medium text-slate-400 leading-relaxed">
         답글 + DM 합산 기준 · 한도를 넘은 발송은 버려지지 않고 다음 시간에 순서대로 나가요 · 기본값 시간당 {DM_SEND_SPEED_DEFAULT}건
       </p>
     </section>
@@ -464,7 +464,7 @@ export const DmFaqSection: React.FC<FaqProps> = ({
           items.map((f, i) => (
             <div key={f.id} className="rounded-2xl border border-slate-200 p-3.5">
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[11px] font-black text-slate-400">질문 {i + 1}</span>
+                <span className="text-[12.5px] font-black text-slate-400">질문 {i + 1}</span>
                 <button
                   type="button"
                   onClick={() => setDraft({ ...draft, items: items.filter((x) => x.id !== f.id) })}
@@ -508,12 +508,12 @@ export const DmFaqSection: React.FC<FaqProps> = ({
 
       {/* 실제로 DM 창에 올라갔는지 — 저장만으로는 알 수 없는 정보다. */}
       {draft.syncError ? (
-        <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-[11px] md:text-xs font-bold text-red-700 leading-relaxed mb-3">
+        <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-[12.5px] md:text-xs font-bold text-red-700 leading-relaxed mb-3">
           <AlertCircle size={13} className="inline mr-1 -mt-0.5" />
           인스타그램에 등록하지 못했어요: {draft.syncError}
         </div>
       ) : draft.syncedAt ? (
-        <p className="text-[11px] font-bold text-emerald-600 mb-3">
+        <p className="text-[12.5px] font-bold text-emerald-600 mb-3">
           <Check size={12} className="inline mr-1 -mt-0.5" />
           {fmtDateTime(draft.syncedAt)}에 인스타그램에 등록했어요.
         </p>
@@ -665,7 +665,7 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
             disabled={!entitled || saving}
           />
         ) : (
-          <span className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-black text-amber-700">
+          <span className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[12.5px] font-black text-amber-700">
             오픈 준비 중
           </span>
         )
@@ -674,7 +674,7 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
       {/* 처음 보는 인플루언서를 위한 한눈 안내. */}
       <div className="rounded-2xl bg-pink-50/50 border border-pink-100 p-4 mb-4">
         <p className="text-xs font-black text-slate-800 mb-1">이런 기능이에요</p>
-        <p className="text-[11px] font-bold text-pink-600 mb-3">픽스폴리오에서 진행하는 공구(어필리에이트 상품)에서만 작동해요.</p>
+        <p className="text-[12.5px] font-bold text-pink-600 mb-3">픽스폴리오에서 진행하는 공구(어필리에이트 상품)에서만 작동해요.</p>
         <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           {[
             { t: '고객이 버튼을 눌러요', d: 'DM 창에 [🛍️ 공구 상품 문의] 버튼이 생겨요. 누르면 픽스폴리오에서 진행 중인 공구 상품이 버튼으로 떠요.' },
@@ -682,15 +682,15 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
             { t: '어려운 건 넘겨드려요', d: 'AI가 답하기 어려운 질문은 직접 확인하도록 넘겨드려요. 직접 답장하면 AI는 바로 멈춰요.' },
           ].map((step, i) => (
             <li key={step.t} className="flex gap-2.5 sm:flex-col sm:gap-1.5">
-              <span className="shrink-0 w-5 h-5 rounded-full bg-pink-500 text-white text-[10px] font-black flex items-center justify-center">{i + 1}</span>
+              <span className="shrink-0 w-5 h-5 rounded-full bg-pink-500 text-white text-[12px] font-black flex items-center justify-center">{i + 1}</span>
               <div>
                 <p className="text-xs font-black text-slate-900">{step.t}</p>
-                <p className="text-[11px] text-slate-500 font-medium leading-relaxed mt-0.5">{step.d}</p>
+                <p className="text-[12.5px] text-slate-500 font-medium leading-relaxed mt-0.5">{step.d}</p>
               </div>
             </li>
           ))}
         </ol>
-        <p className="text-[10px] text-slate-400 font-medium mt-3 leading-relaxed">
+        <p className="text-[12px] text-slate-400 font-medium mt-3 leading-relaxed">
           다른 곳에서 진행하는 공구 문의는 AI가 "직접 확인하고 답변드릴게요"라고 한 번만 안내하고 넘겨드려요. 버튼으로 시작한 대화만 AI가 읽고, 일반 DM은 지금처럼 그대로 받아요. 공구를 열 때 스토리에 "DM 창 메뉴(☰)에서 공구 문의를 눌러 주세요"라고 한 번 알려 주면 더 많이 써요.
         </p>
       </div>
@@ -704,7 +704,7 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
           ].map((s) => (
             <div key={s.label} className="rounded-2xl border border-slate-100 bg-slate-50/60 py-3 text-center">
               <p className="text-lg font-black text-slate-900">{s.value.toLocaleString('ko-KR')}</p>
-              <p className="text-[10px] text-slate-400 font-bold">{s.label}</p>
+              <p className="text-[12px] text-slate-400 font-bold">{s.label}</p>
             </div>
           ))}
         </div>
@@ -727,16 +727,16 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
                       {h.name || (h.handle ? `@${h.handle}` : '고객')}
                       {h.handle && h.name && <span className="text-slate-400 font-bold"> @{h.handle}</span>}
                     </p>
-                    <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+                    <p className="text-[12px] text-slate-400 font-bold mt-0.5">
                       {HANDOFF_REASON[h.reason] || '직접 확인 필요'}{h.productName ? ` · ${h.productName}` : ''} · {fmtDateTime(h.at)}
                     </p>
-                    {h.question && <p className="text-[11px] text-slate-600 font-medium mt-1 line-clamp-2">"{h.question}"</p>}
+                    {h.question && <p className="text-[12.5px] text-slate-600 font-medium mt-1 line-clamp-2">"{h.question}"</p>}
                   </div>
                   <button
                     type="button"
                     onClick={() => void resume(h.igsid)}
                     disabled={resuming === h.igsid}
-                    className="shrink-0 h-8 px-2.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-black hover:bg-slate-200 disabled:opacity-50"
+                    className="shrink-0 h-8 px-2.5 rounded-lg bg-slate-100 text-slate-700 text-[12.5px] font-black hover:bg-slate-200 disabled:opacity-50"
                   >
                     {resuming === h.igsid ? <Loader2 size={12} className="animate-spin" /> : h.aiActive ? '확인 완료' : 'AI에게 다시 맡기기'}
                   </button>
@@ -744,7 +744,7 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
               </div>
             ))}
           </div>
-          <p className="text-[10px] text-slate-400 font-medium mt-2">
+          <p className="text-[12px] text-slate-400 font-medium mt-2">
             AI가 답하지 못한 질문만 여기 모여요. 그 대화의 다른 질문에는 AI가 계속 답하고, 인스타그램 앱에서 직접 답장하면 그때 AI가 멈춰요. 72시간이 지나면 목록에서 사라져요.
           </p>
         </div>
@@ -752,10 +752,10 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
 
       {/* DM 창 미리보기 — 첫 화면 버튼과 고정 메뉴. */}
       <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 mb-4">
-        <p className="text-[11px] font-black text-slate-400 mb-2.5">고객 DM 창에 이렇게 보여요</p>
+        <p className="text-[12.5px] font-black text-slate-400 mb-2.5">고객 DM 창에 이렇게 보여요</p>
         <div className="flex flex-col items-center gap-1.5 mb-3">
           {previewButtons.length === 0 ? (
-            <p className="text-[11px] font-bold text-slate-400 py-2">상담원을 켜면 첫 칸에 상담 버튼이 올라가요</p>
+            <p className="text-[12.5px] font-bold text-slate-400 py-2">상담원을 켜면 첫 칸에 상담 버튼이 올라가요</p>
           ) : (
             previewButtons.map((label, i) => (
               <span
@@ -773,10 +773,10 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
         </div>
         <div className="flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2">
           <span className="text-slate-400 text-sm leading-none">☰</span>
-          <span className="text-[11px] font-bold text-slate-500">고정 메뉴</span>
-          <span className="ml-auto text-[11px] font-black text-slate-700">{draft.enabled ? AI_CONSULT_BUTTON_LABEL : '없음'}</span>
+          <span className="text-[12.5px] font-bold text-slate-500">고정 메뉴</span>
+          <span className="ml-auto text-[12.5px] font-black text-slate-700">{draft.enabled ? AI_CONSULT_BUTTON_LABEL : '없음'}</span>
         </div>
-        <p className="text-[10px] text-slate-400 font-medium leading-relaxed mt-2">
+        <p className="text-[12px] text-slate-400 font-medium leading-relaxed mt-2">
           첫 화면 버튼은 처음 대화하는 고객에게, 고정 메뉴(입력칸 옆 ☰)는 이미 대화한 고객에게도 항상 보여요. 고객이 DM을 보내면 첫 답장(인사말 · 키워드 답장) 아래에도 버튼이 붙어요. 대화 중에는 붙지 않고, 처음 DM이거나 하루 넘게 쉬었다가 다시 온 DM에만 붙어요. 설정한 답장이 없으면 기본 인사와 함께 보내요.
         </p>
       </div>
@@ -796,7 +796,7 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
             </button>
           ))}
         </div>
-        <p className="text-[11px] text-slate-500 font-medium">
+        <p className="text-[12.5px] text-slate-500 font-medium">
           예) {AI_TONES.find((t) => t.key === draft.tone)?.sample}
         </p>
       </div>
@@ -812,7 +812,7 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
           placeholder="예) 공구 문의 주셔서 감사해요! 궁금한 상품을 골라 주세요 😊"
           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 resize-none"
         />
-        <p className="text-[10px] text-slate-400 font-medium mt-1">
+        <p className="text-[12px] text-slate-400 font-medium mt-1">
           비워 두면 기본 인사가 나가요. 상품 버튼 바로 위에 붙고, AI가 답한다는 안내도 함께 나가요.
         </p>
       </div>
@@ -823,13 +823,13 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
           지금 상담하는 공구 상품 {products && products.length > 0 && <span className="text-pink-600">{products.length}</span>}
         </p>
         {products === null ? (
-          <div className="flex items-center gap-2 text-[11px] text-slate-400 font-bold py-2">
+          <div className="flex items-center gap-2 text-[12.5px] text-slate-400 font-bold py-2">
             <Loader2 size={13} className="animate-spin" /> 불러오는 중
           </div>
         ) : products.length === 0 ? (
           <div className="text-center py-5 border border-dashed border-slate-200 rounded-2xl bg-slate-50/60">
             <p className="text-slate-500 font-bold text-xs">지금 진행 중인 공구가 없어요</p>
-            <p className="text-[10px] text-slate-400 font-medium mt-1">고객이 버튼을 누르면 "지금 진행 중인 공구가 없어요 🙏"로 안내돼요.</p>
+            <p className="text-[12px] text-slate-400 font-medium mt-1">고객이 버튼을 누르면 "지금 진행 중인 공구가 없어요 🙏"로 안내돼요.</p>
           </div>
         ) : (
           <div className="space-y-1.5">
@@ -842,11 +842,11 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
                 )}
                 <div className="min-w-0">
                   <p className="text-xs font-black text-slate-900 truncate">{p.productName || '상품'}</p>
-                  {p.brandName && <p className="text-[10px] text-slate-400 font-bold truncate">{p.brandName}</p>}
+                  {p.brandName && <p className="text-[12px] text-slate-400 font-bold truncate">{p.brandName}</p>}
                 </div>
               </div>
             ))}
-            <p className="text-[10px] text-slate-400 font-medium pt-1">
+            <p className="text-[12px] text-slate-400 font-medium pt-1">
               픽스폴리오 어필리에이트에서 진행 중인 상품만 상담해요. 판매 기간이 끝나면 버튼에서 자동으로 빠져요.
             </p>
           </div>
@@ -858,12 +858,12 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
       </div>
 
       {draft.syncError ? (
-        <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-[11px] md:text-xs font-bold text-red-700 leading-relaxed mb-3">
+        <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-[12.5px] md:text-xs font-bold text-red-700 leading-relaxed mb-3">
           <AlertCircle size={13} className="inline mr-1 -mt-0.5" />
           인스타그램에 등록하지 못했어요: {draft.syncError}
         </div>
       ) : draft.syncedAt && draft.enabled ? (
-        <p className="text-[11px] font-bold text-emerald-600 mb-3">
+        <p className="text-[12.5px] font-bold text-emerald-600 mb-3">
           <Check size={12} className="inline mr-1 -mt-0.5" />
           {fmtDateTime(draft.syncedAt)}에 DM 창에 상담 버튼을 올렸어요.
         </p>
@@ -1016,7 +1016,7 @@ export const DmTriggerSection: React.FC<TriggerProps> = ({
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="min-w-0">
             <h4 className="text-sm font-black text-slate-900">첫 인사말</h4>
-            <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+            <p className="text-[12.5px] text-slate-500 font-medium mt-0.5">
               처음 DM을 보낸 사람, 그리고 24시간 넘게 대화가 없다가 다시 DM을 보낸 사람에게 자동으로 보내요.
             </p>
           </div>
@@ -1035,7 +1035,7 @@ export const DmTriggerSection: React.FC<TriggerProps> = ({
           placeholder="예) 안녕하세요! 문의 주셔서 감사합니다 😊 궁금한 점을 남겨주시면 순서대로 답변드릴게요."
           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 resize-none mb-3"
         />
-        <p className="text-[10px] text-slate-400 font-medium leading-relaxed">
+        <p className="text-[12px] text-slate-400 font-medium leading-relaxed">
           대화 중에는 다시 보내지 않아요. 하루 넘게 조용했던 대화가 다시 시작되면 공구 문의일 수 있어서 한 번 더 보내요.
         </p>
       </div>
@@ -1044,7 +1044,7 @@ export const DmTriggerSection: React.FC<TriggerProps> = ({
       <div className="mb-4">
         <div className="flex items-center justify-between gap-2 mb-2.5">
           <h4 className="text-sm font-black text-slate-900">키워드 자동 답장</h4>
-          <span className="text-[11px] font-black text-slate-400">{replies.length}개</span>
+          <span className="text-[12.5px] font-black text-slate-400">{replies.length}개</span>
         </div>
 
         <div className="space-y-3">

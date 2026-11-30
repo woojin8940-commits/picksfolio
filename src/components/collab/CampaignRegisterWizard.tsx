@@ -175,7 +175,7 @@ const ScheduleDateRow: React.FC<{
     <div className="flex items-center justify-between gap-2 mb-1.5">
       <span className="text-xs font-black text-slate-700">{enabled ? `${label} *` : label}</span>
       {onToggle && (
-        <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 cursor-pointer select-none">
+        <label className="flex items-center gap-1.5 text-[12.5px] font-bold text-slate-500 cursor-pointer select-none">
           <input type="checkbox" checked={!enabled} onChange={(e) => onToggle(!e.target.checked)} />
           이 단계 없음
         </label>
@@ -184,7 +184,7 @@ const ScheduleDateRow: React.FC<{
     {enabled ? (
       <input type="date" value={value} onChange={(e) => onChange(e.target.value)} className={INPUT} />
     ) : (
-      <p className="text-[11px] text-slate-400 font-medium bg-slate-50 rounded-xl px-4 py-3">이 캠페인은 이 단계 없이 진행해요.</p>
+      <p className="text-[12.5px] text-slate-400 font-medium bg-slate-50 rounded-xl px-4 py-3">이 캠페인은 이 단계 없이 진행해요.</p>
     )}
   </div>
 );
@@ -869,12 +869,12 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
             {steps.length}단계만 채우면 담당자가 이어서 진행합니다. 제목과 지원 조건은 적으신 내용으로 자동 정리됩니다.
           </p>
           {gateText && (
-            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] font-bold text-amber-800 flex items-center justify-between gap-2 flex-wrap">
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12.5px] font-bold text-amber-800 flex items-center justify-between gap-2 flex-wrap">
               <span>{gateText}</span>
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('navigate-membership'))}
-                className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-[11px] font-black text-amber-800"
+                className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-[12.5px] font-black text-amber-800"
               >
                 멤버십 보기
               </button>
@@ -889,21 +889,21 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                 작성하던 캠페인이 있습니다
                 {savedDraft.product_name ? ` · ${savedDraft.product_name}` : ''}
               </p>
-              <p className="text-[11px] text-blue-700 font-medium mt-1 leading-relaxed">
+              <p className="text-[12.5px] text-blue-700 font-medium mt-1 leading-relaxed">
                 이어서 작성하거나, 지금 화면(빈 폼)에서 새로 시작하실 수 있습니다.
               </p>
               <div className="flex items-center gap-2 mt-3">
                 <button
                   type="button"
                   onClick={restoreDraft}
-                  className="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-[11px] font-black hover:bg-blue-700"
+                  className="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-[12.5px] font-black hover:bg-blue-700"
                 >
                   이어서 작성
                 </button>
                 <button
                   type="button"
                   onClick={() => setSavedDraft(null)}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-blue-700 text-[11px] font-black hover:bg-blue-100"
+                  className="px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-blue-700 text-[12.5px] font-black hover:bg-blue-100"
                 >
                   새로 시작
                 </button>
@@ -916,13 +916,13 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
               <React.Fragment key={s.key}>
                 <button type="button" onClick={() => goTo(i)} className="flex items-center gap-2 flex-shrink-0 group">
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black transition-colors ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-black transition-colors ${
                       i === step ? 'bg-slate-900 text-white' : i < step ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'
                     }`}
                   >
                     {i < step ? '✓' : i + 1}
                   </span>
-                  <span className={`text-[11px] font-black whitespace-nowrap ${i === step ? 'text-slate-900' : 'text-slate-400 group-hover:text-slate-600'}`}>
+                  <span className={`text-[12.5px] font-black whitespace-nowrap ${i === step ? 'text-slate-900' : 'text-slate-400 group-hover:text-slate-600'}`}>
                     {s.label}
                   </span>
                 </button>
@@ -966,7 +966,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     {thumbnailPreview ? (
                       <img src={thumbnailPreview} alt="" className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-[10px] font-black text-slate-300">이미지</span>
+                      <span className="text-[12px] font-black text-slate-300">이미지</span>
                     )}
                   </div>
                   <div>
@@ -978,7 +978,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     >
                       {uploadingImage ? '업로드 중...' : thumbnailPreview ? '이미지 변경' : '이미지 선택'}
                     </button>
-                    <p className="text-[11px] text-slate-400 font-medium mt-1.5">JPG · PNG · 5MB 이하</p>
+                    <p className="text-[12.5px] text-slate-400 font-medium mt-1.5">JPG · PNG · 5MB 이하</p>
                   </div>
                   <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                 </div>
@@ -991,7 +991,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     <ul className="space-y-1.5 mb-3">
                       {guideFiles.map((f, i) => (
                         <li key={`${f.url}-${i}`} className="flex items-center gap-2 rounded-xl bg-white border border-slate-100 px-3 py-2">
-                          <span className="text-[10px] font-black text-slate-400 flex-shrink-0">
+                          <span className="text-[12px] font-black text-slate-400 flex-shrink-0">
                             {/pdf/i.test(f.mimeType || f.name) ? 'PDF' : '이미지'}
                           </span>
                           <a href={f.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 text-xs font-bold text-slate-700 truncate hover:underline">
@@ -1000,7 +1000,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                           <button
                             type="button"
                             onClick={() => setGuideFiles(prev => prev.filter((_, j) => j !== i))}
-                            className="text-[11px] font-black text-slate-400 hover:text-red-500 flex-shrink-0"
+                            className="text-[12.5px] font-black text-slate-400 hover:text-red-500 flex-shrink-0"
                           >
                             삭제
                           </button>
@@ -1017,7 +1017,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     >
                       {guideUploading ? '올리는 중...' : guideFiles.length ? '파일 더 올리기' : '가이드 파일 올리기'}
                     </button>
-                    <p className="text-[11px] text-slate-400 font-medium">PDF · 이미지 · 선택 사항이에요. 나중에 진행사항에서 올려도 돼요.</p>
+                    <p className="text-[12.5px] text-slate-400 font-medium">PDF · 이미지 · 선택 사항이에요. 나중에 진행사항에서 올려도 돼요.</p>
                   </div>
                   <input
                     ref={guideInputRef}
@@ -1062,7 +1062,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   className={INPUT}
                   placeholder="제품의 특징과 꼭 강조하고 싶은 점을 적어 주세요."
                 />
-                <p className="text-[11px] text-slate-400 font-medium mt-1 text-right">
+                <p className="text-[12.5px] text-slate-400 font-medium mt-1 text-right">
                   {form.description.length}/1,000
                 </p>
               </div>
@@ -1089,7 +1089,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                         />
                         <span className="text-sm font-black text-slate-900">{p.label}</span>
                       </span>
-                      <span className="block text-[11px] text-slate-400 font-medium mt-1 pl-6">{p.hint}</span>
+                      <span className="block text-[12.5px] text-slate-400 font-medium mt-1 pl-6">{p.hint}</span>
                     </button>
                   ))}
                 </div>
@@ -1113,7 +1113,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div>
                     <p className="text-xs font-black text-slate-900">캠페인 담당자 *</p>
-                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                    <p className="text-[12.5px] text-slate-500 font-medium mt-0.5">
                       이 캠페인 진행 중 픽스폴리오 담당자가 연락할 분입니다. 제품 발송,
                       촬영 일정, 2차 활용처럼 브리프로 답이 안 나오는 건을 여기로 확인합니다.
                     </p>
@@ -1127,7 +1127,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                         contact_phone: formatPhoneInput(lastContact.phone),
                         contact_email: lastContact.email || prev.contact_email,
                       }))}
-                      className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-[11px] font-black text-slate-600 hover:border-slate-500 flex-shrink-0"
+                      className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-[12.5px] font-black text-slate-600 hover:border-slate-500 flex-shrink-0"
                     >
                       지난 캠페인과 동일
                     </button>
@@ -1167,7 +1167,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     className={INPUT}
                     placeholder="manager@brand.com"
                   />
-                  <p className="text-[11px] text-slate-400 font-medium mt-1.5">
+                  <p className="text-[12.5px] text-slate-400 font-medium mt-1.5">
                     계약서 · 세금계산서 · 정산 안내가 이 주소로 갑니다.
                   </p>
                 </div>
@@ -1195,15 +1195,15 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                           active ? 'border-slate-900 bg-slate-50' : 'border-slate-100 hover:border-slate-300'
                         }`}
                       >
-                        <span className="inline-block px-1.5 py-0.5 rounded-full bg-slate-900 text-white text-[9px] font-black">
+                        <span className="inline-block px-1.5 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-black">
                           {m.tagline}
                         </span>
                         <p className="text-[13px] font-black text-slate-900 mt-1.5">{m.label}</p>
-                        <p className="text-[10px] text-slate-500 font-medium mt-1 leading-snug">
+                        <p className="text-[12px] text-slate-500 font-medium mt-1 leading-snug">
                           {m.lines[0]}<br />{m.lines[1]}
                         </p>
                         {/* 지원을 받는 방식인지 아닌지가 이후 단계를 바꾼다. 고르기 전에 알려 준다. */}
-                        <p className="text-[9px] font-black text-slate-400 mt-1.5 leading-snug">
+                        <p className="text-[11px] font-black text-slate-400 mt-1.5 leading-snug">
                           {m.openApply && m.managerListup
                             ? '목록에 노출해 지원을 받고 · 담당자도 후보를 리스트업'
                             : m.openApply ? '캠페인 협업 목록에 노출 · 인플루언서가 직접 지원' : '목록에 노출하지 않고 담당자가 후보를 리스트업'}
@@ -1219,29 +1219,29 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   내걸지 않고, 무엇이 대신 일어나는지만 적는다. */}
               {!mode.hasWorkroom ? (
                 <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4">
-                  <p className="text-[11px] font-black text-slate-700">{mode.label} 진행 방법</p>
-                  <p className="text-[11px] text-slate-500 font-medium mt-1.5 leading-relaxed break-keep">
+                  <p className="text-[12.5px] font-black text-slate-700">{mode.label} 진행 방법</p>
+                  <p className="text-[12.5px] text-slate-500 font-medium mt-1.5 leading-relaxed break-keep">
                     지원자를 수락하면 픽스폴리오 담당자가 배정되어 브랜드와 인플루언서 양쪽에
                     직접 연락해 조건과 일정을 정리합니다. 화면에서 단계를 하나씩 눌러 진행하지
                     않아도 됩니다.
                   </p>
-                  <p className="text-[11px] text-slate-400 font-medium mt-1.5">{mode.secondUseNote}</p>
+                  <p className="text-[12.5px] text-slate-400 font-medium mt-1.5">{mode.secondUseNote}</p>
                 </div>
               ) : (
               <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4">
-                <p className="text-[11px] font-black text-slate-700 mb-3">{mode.label} 진행 단계</p>
+                <p className="text-[12.5px] font-black text-slate-700 mb-3">{mode.label} 진행 단계</p>
                 <div className="flex items-center gap-1 overflow-x-auto pb-1">
                   {stageMarks.map((s, i) => (
                     <React.Fragment key={s.label}>
                       <div className="flex flex-col items-center gap-1.5 flex-shrink-0 w-[76px]">
                         <span
-                          className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black ${
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-[12.5px] font-black ${
                             s.included ? 'bg-slate-900 text-white' : 'bg-white text-slate-300 border border-slate-200'
                           }`}
                         >
                           {s.included ? '✓' : '—'}
                         </span>
-                        <span className={`text-[10px] font-black text-center leading-tight ${s.included ? 'text-slate-700' : 'text-slate-300'}`}>
+                        <span className={`text-[12px] font-black text-center leading-tight ${s.included ? 'text-slate-700' : 'text-slate-300'}`}>
                           {s.label}
                         </span>
                       </div>
@@ -1249,7 +1249,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     </React.Fragment>
                   ))}
                 </div>
-                <p className="text-[11px] text-slate-400 font-medium mt-2">
+                <p className="text-[12.5px] text-slate-400 font-medium mt-2">
                   {mode.secondUseNote} · 제외된 단계는 협업에도 생기지 않습니다.
                 </p>
               </div>
@@ -1265,7 +1265,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   ))}
                 </div>
                 {/* 유튜브·틱톡은 산출물 규격과 검수 기준이 달라 아직 받지 않는다. */}
-                <p className="text-[11px] text-slate-400 font-medium mt-1.5">
+                <p className="text-[12.5px] text-slate-400 font-medium mt-1.5">
                   현재는 인스타그램 캠페인만 진행합니다.
                 </p>
               </div>
@@ -1294,7 +1294,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                         <span className={`block text-xs font-black ${active ? 'text-white' : 'text-slate-700'}`}>
                           {f.label}
                         </span>
-                        <span className={`block text-[11px] font-medium mt-0.5 leading-relaxed break-keep ${active ? 'text-white/60' : 'text-slate-400'}`}>
+                        <span className={`block text-[12.5px] font-medium mt-0.5 leading-relaxed break-keep ${active ? 'text-white/60' : 'text-slate-400'}`}>
                           {f.hint}
                         </span>
                       </button>
@@ -1318,7 +1318,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     />
                     <span className="text-sm font-black text-slate-500">원</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 font-medium mt-1.5">
+                  <p className="text-[12.5px] text-slate-400 font-medium mt-1.5">
                     쓸 수 있는 총액을 적어 주세요. 담당자가 이 예산 안에서 후보를 리스트업합니다.
                   </p>
                 </div>
@@ -1336,7 +1336,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     />
                     <span className="text-sm font-black text-slate-500">명</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 font-medium mt-1.5">
+                  <p className="text-[12.5px] text-slate-400 font-medium mt-1.5">
                     {isBarter
                       ? '제품을 협찬할 인플루언서 수입니다. 지원자 중에서 이 인원만큼 골라 진행합니다.'
                       : '함께 판매할 인플루언서 수입니다. 지원자 중에서 이 인원만큼 골라 진행합니다.'}
@@ -1362,7 +1362,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     />
                     <span className="text-sm font-black text-slate-500">%</span>
                   </div>
-                  <p className={`text-[11px] font-medium mt-1.5 ${badCommission && form.commission_rate ? 'text-rose-500 font-black' : 'text-slate-400'}`}>
+                  <p className={`text-[12.5px] font-medium mt-1.5 ${badCommission && form.commission_rate ? 'text-rose-500 font-black' : 'text-slate-400'}`}>
                     판매 금액에서 인플루언서에게 지급할 비율입니다. {COMMISSION_RANGE.min}% ~ {COMMISSION_RANGE.max}% 사이로 적어 주세요.
                     <br />
                     <span className="text-blue-600 font-black">입력하신 % 안에 픽스폴리오 수수료 5%가 포함됩니다.</span>
@@ -1389,7 +1389,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                       />
                       <span className="text-sm font-black text-slate-500">원</span>
                     </div>
-                    <p className="text-[11px] text-slate-400 font-medium mt-1.5">평소 판매하는 정가입니다.</p>
+                    <p className="text-[12.5px] text-slate-400 font-medium mt-1.5">평소 판매하는 정가입니다.</p>
                   </div>
                   <div>
                     <label className={LABEL}>인플루언서 진행 가격 *</label>
@@ -1404,7 +1404,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                       />
                       <span className="text-sm font-black text-slate-500">원</span>
                     </div>
-                    <p className={`text-[11px] font-medium mt-1.5 ${badSalePrice ? 'text-rose-500 font-black' : 'text-slate-400'}`}>
+                    <p className={`text-[12.5px] font-medium mt-1.5 ${badSalePrice ? 'text-rose-500 font-black' : 'text-slate-400'}`}>
                       {badSalePrice
                         ? '진행 가격은 상품 가격보다 높을 수 없습니다.'
                         : discountRate > 0
@@ -1428,7 +1428,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                       setForm(p => ({ ...p, recruit_from: nextFrom, recruit_to: nextTo }))
                     }
                   />
-                  <p className="text-[11px] text-slate-400 font-medium mt-1.5 leading-relaxed break-keep">
+                  <p className="text-[12.5px] text-slate-400 font-medium mt-1.5 leading-relaxed break-keep">
                     마감일까지 캠페인 협업 목록에 노출되고 인플루언서가 지원할 수 있습니다.
                     마감일이 지나면 목록에서 자동으로 내려가고 지원도 닫힙니다.
                   </p>
@@ -1439,7 +1439,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                 <div className="space-y-4">
                   <div>
                     <label className={LABEL}>진행 일정 *</label>
-                    <p className="text-[11px] text-slate-400 font-medium leading-relaxed break-keep">
+                    <p className="text-[12.5px] text-slate-400 font-medium leading-relaxed break-keep">
                       정한 날짜가 인플루언서별 단계 마감일이 되고, 캠페인 캘린더에 그대로 나와요. 특정 인플루언서만 일정이 다르면 진행 보드에서 따로 바꿀 수 있어요.
                     </p>
                   </div>
@@ -1447,7 +1447,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1.5">
                       <span className="text-xs font-black text-slate-700">제품 배송</span>
-                      <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 cursor-pointer select-none">
+                      <label className="flex items-center gap-1.5 text-[12.5px] font-bold text-slate-500 cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={!form.shipping_required}
@@ -1456,7 +1456,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                         배송 없음
                       </label>
                     </div>
-                    <p className="text-[11px] text-slate-400 font-medium bg-slate-50 rounded-xl px-4 py-3">
+                    <p className="text-[12.5px] text-slate-400 font-medium bg-slate-50 rounded-xl px-4 py-3">
                       {form.shipping_required
                         ? '인플루언서가 배송지를 남기면 송장을 입력해 발송해요. 발송하면 기획안 단계가 열려요.'
                         : '배송 단계 없이 기획안부터 시작해요.'}
@@ -1485,7 +1485,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                         setForm(p => ({ ...p, upload_from: nextFrom, upload_to: nextTo }))
                       }
                     />
-                    <p className="text-[11px] text-slate-400 font-medium mt-1.5 break-keep">마감일까지 올리면 돼요. 마감일을 고르지 않으면 시작일이 마감이에요.</p>
+                    <p className="text-[12.5px] text-slate-400 font-medium mt-1.5 break-keep">마감일까지 올리면 돼요. 마감일을 고르지 않으면 시작일이 마감이에요.</p>
                   </div>
                   <ScheduleDateRow
                     label="정산 예정일"
@@ -1510,7 +1510,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                       : '예) 세면대에 제품을 놓고 찍은 사진 한 장과 텍스처 클로즈업을 함께 올려 주세요.'
                   }
                 />
-                <p className="text-[11px] text-slate-400 font-medium mt-1 text-right">
+                <p className="text-[12.5px] text-slate-400 font-medium mt-1 text-right">
                   {form.video_concept.length}/500
                 </p>
               </div>
@@ -1568,7 +1568,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                       >
                         <span className="text-lg">{o.icon}</span>
                         <p className="text-sm font-black text-slate-900 mt-1">{o.label}</p>
-                        <p className="text-[11px] text-slate-500 font-medium mt-1 leading-relaxed">
+                        <p className="text-[12.5px] text-slate-500 font-medium mt-1 leading-relaxed">
                           {o.lines[0]}<br />{o.lines[1]}
                         </p>
                       </button>
@@ -1586,7 +1586,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   className={INPUT}
                   placeholder="예) 민감성 피부로 고민하는 20대 후반 직장인"
                 />
-                <p className="text-[11px] text-slate-400 font-medium mt-1">
+                <p className="text-[12.5px] text-slate-400 font-medium mt-1">
                   제품을 쓸 사람을 적어 주세요. 인플루언서 조건과 함께 담당자에게 전달됩니다.
                 </p>
               </div>
@@ -1604,7 +1604,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
 
               <div>
                 <label className={LABEL}>함께하고 싶은 인플루언서 <span className="text-slate-400 font-bold">(선택)</span></label>
-                <p className="text-[11px] text-blue-600 font-bold mb-2 leading-relaxed">
+                <p className="text-[12.5px] text-blue-600 font-bold mb-2 leading-relaxed">
                   픽스폴리오 리스트업과 별개로, 진행을 원하는 인플루언서가 있다면 알려 주세요. 담당자가 직접 연락해 리스트업에 올려 드리고, 캠페인당 2명까지는 선정 인원에서 빼 드려요.
                 </p>
                 <textarea
@@ -1659,19 +1659,19 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <div className="flex items-center justify-between">
             <p className="text-xs font-black text-slate-900">{steps[step]?.label}</p>
-            <span className="text-[10px] font-black text-slate-400">{step + 1} / {steps.length}</span>
+            <span className="text-[12px] font-black text-slate-400">{step + 1} / {steps.length}</span>
           </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5">{steps[step]?.hint}</p>
+          <p className="text-[12.5px] text-slate-400 font-medium mt-0.5">{steps[step]?.hint}</p>
 
           <div className="mt-4 space-y-1.5">
             {(fieldStates[stepKey] || []).map(f => (
               <div key={f.label} className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-slate-500 truncate">
+                <span className="text-[12.5px] font-bold text-slate-500 truncate">
                   {f.label}
                   {f.required && <span className="text-rose-400 ml-0.5">*</span>}
                 </span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-black flex-shrink-0 ${
+                  className={`px-2 py-0.5 rounded-full text-[12px] font-black flex-shrink-0 ${
                     f.done
                       ? 'bg-emerald-50 text-emerald-600'
                       : f.required
@@ -1686,16 +1686,16 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
           </div>
 
           {!editing && savedAt && (
-            <p className="text-[10px] font-black text-emerald-600 mt-4">✓ 자동 저장됨 · {savedAt}</p>
+            <p className="text-[12px] font-black text-emerald-600 mt-4">✓ 자동 저장됨 · {savedAt}</p>
           )}
         </div>
 
         {/* 지금까지 고른 것으로 정해진 조건. 인원을 배분하면 바로 바뀐다. */}
         {step >= 1 && (
           <div className="bg-slate-900 rounded-2xl p-5 text-white">
-            <p className="text-[11px] font-black text-white/60">현재 설정</p>
+            <p className="text-[12.5px] font-black text-white/60">현재 설정</p>
             <p className="text-sm font-black mt-2">{mode.label}</p>
-            <div className="mt-3 space-y-1.5 text-[11px] font-bold">
+            <div className="mt-3 space-y-1.5 text-[12.5px] font-bold">
               {!picksInfluencer && (
                 <div className="flex items-center justify-between">
                   <span className="text-white/50">{mode.headcountLabel}</span>
@@ -1775,7 +1775,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         {stepKey === 'influencer' && (
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
             <p className="text-xs font-black text-slate-900">담당자에게 전달되는 조건</p>
-            <p className="text-[11px] text-slate-500 font-medium mt-2 leading-relaxed">
+            <p className="text-[12.5px] text-slate-500 font-medium mt-2 leading-relaxed">
               등록하시면 담당자가 아래 조건으로 후보를 찾아 리스트업해 드립니다.
               보시고 마음에 드는 후보만 남기면 됩니다.
             </p>
@@ -1788,7 +1788,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
               ]
                 .filter(Boolean)
                 .map((label, i) => (
-                  <span key={`${label}-${i}`} className="px-2 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-black">
+                  <span key={`${label}-${i}`} className="px-2 py-1 rounded-full bg-slate-100 text-slate-600 text-[12px] font-black">
                     {label}
                   </span>
                 ))}
@@ -1809,10 +1809,10 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                 `지원자 목록에서 함께할 분을 ${mode.headcountLabel}만큼 고르시면 담당자가 협업을 만들어 드립니다.`,
               ].map((line, i) => (
                 <li key={i} className="flex gap-2">
-                  <span className="w-4 h-4 rounded-full bg-slate-900 text-white text-[9px] font-black flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <span className="w-4 h-4 rounded-full bg-slate-900 text-white text-[11px] font-black flex items-center justify-center flex-shrink-0 mt-0.5">
                     {i + 1}
                   </span>
-                  <span className="text-[11px] text-slate-500 font-medium leading-relaxed">{line}</span>
+                  <span className="text-[12.5px] text-slate-500 font-medium leading-relaxed">{line}</span>
                 </li>
               ))}
             </ol>
@@ -1820,9 +1820,9 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         )}
 
         <div className="bg-amber-50 rounded-2xl border border-amber-100 p-5">
-          <p className="text-[11px] font-black text-amber-700">작성 Tip</p>
+          <p className="text-[12.5px] font-black text-amber-700">작성 Tip</p>
           <p className="text-xs font-black text-amber-900 mt-2">{TIPS[stepKey].title}</p>
-          <p className="text-[11px] text-amber-700 font-medium mt-1.5 leading-relaxed">{TIPS[stepKey].body}</p>
+          <p className="text-[12.5px] text-amber-700 font-medium mt-1.5 leading-relaxed">{TIPS[stepKey].body}</p>
         </div>
       </aside>
     </div>

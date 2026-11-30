@@ -31,7 +31,7 @@ export const MediaThumb: React.FC<{
   if (!url || brokenSrc === url) {
     return (
       <div className={`${className} bg-slate-100 flex items-center justify-center`}>
-        {label ? <span className="text-[10px] text-slate-300 font-bold">{label}</span> : null}
+        {label ? <span className="text-[12px] text-slate-300 font-bold">{label}</span> : null}
       </div>
     );
   }

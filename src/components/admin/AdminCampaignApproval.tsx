@@ -189,7 +189,7 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
             <button
               key={f.key}
               onClick={() => setFilterStatus(f.key)}
-              className={`px-3 py-1.5 rounded-lg font-black text-[11px] transition-all flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg font-black text-[12.5px] transition-all flex items-center gap-1.5 ${
                 filterStatus === f.key
                   ? 'bg-slate-900 text-white'
                   : 'bg-white text-slate-400 border border-slate-200 hover:border-slate-300'
@@ -197,7 +197,7 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
             >
               {f.label}
               {f.key === 'pending_approval' && filterStatus !== 'pending_approval' && pendingCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded text-[9px] bg-orange-500 text-white">{pendingCount}</span>
+                <span className="px-1.5 py-0.5 rounded text-[11px] bg-orange-500 text-white">{pendingCount}</span>
               )}
             </button>
           ))}
@@ -207,12 +207,12 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="캠페인 · 브랜드 · 담당자 검색"
-            className="text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 w-52 focus:outline-none focus:border-blue-400"
+            className="text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 w-52 focus:outline-none focus:border-blue-400"
           />
-          <span className="text-[11px] font-bold text-slate-400">{visible.length}건</span>
+          <span className="text-[12.5px] font-bold text-slate-400">{visible.length}건</span>
           <button
             onClick={fetchCampaigns}
-            className="px-2.5 py-1.5 bg-slate-100 rounded-lg text-[10px] font-black text-slate-500 hover:bg-slate-200"
+            className="px-2.5 py-1.5 bg-slate-100 rounded-lg text-[12px] font-black text-slate-500 hover:bg-slate-200"
           >
             새로고침
           </button>
@@ -233,7 +233,7 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
           {/* 열 제목. 숫자 열은 오른쪽 정렬해 자릿수를 눈으로 비교할 수 있게 둔다. */}
           <div className="hidden lg:grid grid-cols-[minmax(0,3fr)_86px_minmax(0,1.3fr)_74px_92px_minmax(0,1fr)_84px_150px] gap-2 px-3 py-2 bg-slate-50 border-b border-slate-100">
             {['캠페인 / 브랜드', '유형', '단가 · 예산', '모집', '기간', '담당자', '상태', ''].map((h, i) => (
-              <div key={i} className={`text-[9px] font-black text-slate-400 uppercase tracking-widest ${i === 3 || i === 2 ? 'text-right' : ''}`}>
+              <div key={i} className={`text-[11px] font-black text-slate-400 uppercase tracking-widest ${i === 3 || i === 2 ? 'text-right' : ''}`}>
                 {h}
               </div>
             ))}
@@ -262,7 +262,7 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
                       >
                         {c.title}
                       </button>
-                      <p className="text-[10px] font-bold text-slate-400 truncate">
+                      <p className="text-[12px] font-bold text-slate-400 truncate">
                         {c.brand_name ? `${c.brand_name} · ` : ''}@{c.business_username}
                         {c.category ? ` · ${categoryLabel(c.category)}` : ''}
                       </p>
@@ -271,48 +271,48 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
 
                   {/* 유형 */}
                   <div className="hidden lg:block">
-                    <p className="text-[10px] font-black text-slate-600 truncate">{typeLabel(c.type)}</p>
-                    <p className="text-[9px] font-bold text-slate-300 truncate">{rewardLabel(c.reward_type)}</p>
+                    <p className="text-[12px] font-black text-slate-600 truncate">{typeLabel(c.type)}</p>
+                    <p className="text-[11px] font-bold text-slate-300 truncate">{rewardLabel(c.reward_type)}</p>
                   </div>
 
                   {/* 단가 · 예산 */}
                   <div className="hidden lg:block text-right">
-                    <p className="text-[11px] font-black text-blue-600 truncate">
+                    <p className="text-[12.5px] font-black text-blue-600 truncate">
                       {rewardValue(c.reward_amount)}
                     </p>
-                    <p className="text-[9px] font-bold text-slate-400 truncate">
+                    <p className="text-[11px] font-bold text-slate-400 truncate">
                       {c.budget_krw ? `예산 ${formatKRW(c.budget_krw)}` : c.seeding_count ? `시딩 ${c.seeding_count}건` : '예산 미정'}
                     </p>
                   </div>
 
                   {/* 모집 / 지원 */}
                   <div className="hidden lg:block text-right">
-                    <p className="text-[11px] font-black text-slate-700">
+                    <p className="text-[12.5px] font-black text-slate-700">
                       {c.application_count}
                       <span className="text-slate-300">/{c.max_applicants > 0 ? c.max_applicants : '∞'}</span>
                     </p>
-                    <p className="text-[9px] font-bold text-slate-300">지원/모집</p>
+                    <p className="text-[11px] font-bold text-slate-300">지원/모집</p>
                   </div>
 
                   {/* 기간 */}
                   <div className="hidden lg:block">
-                    <p className="text-[10px] font-bold text-slate-600 whitespace-nowrap">
+                    <p className="text-[12px] font-bold text-slate-600 whitespace-nowrap">
                       {formatDate(c.start_date)}~{formatDate(c.end_date)}
                     </p>
                     {days && (
-                      <p className={`text-[9px] font-black ${days === '마감' ? 'text-slate-300' : 'text-rose-500'}`}>{days}</p>
+                      <p className={`text-[11px] font-black ${days === '마감' ? 'text-slate-300' : 'text-rose-500'}`}>{days}</p>
                     )}
                   </div>
 
                   {/* 담당자 */}
                   <div className="hidden lg:block min-w-0">
                     {c.manager_username ? (
-                      <p className="text-[10px] font-black text-slate-700 truncate">@{c.manager_username}</p>
+                      <p className="text-[12px] font-black text-slate-700 truncate">@{c.manager_username}</p>
                     ) : (
                       <button
                         onClick={() => handleAssignManager(c.id)}
                         disabled={busy}
-                        className="text-[10px] font-black text-amber-600 hover:underline disabled:opacity-50"
+                        className="text-[12px] font-black text-amber-600 hover:underline disabled:opacity-50"
                       >
                         미배정 · 배정
                       </button>
@@ -321,7 +321,7 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
 
                   {/* 상태 */}
                   <div className="hidden lg:block">
-                    <span className={`${status.cls} px-1.5 py-0.5 rounded text-[9px] font-black whitespace-nowrap`}>
+                    <span className={`${status.cls} px-1.5 py-0.5 rounded text-[11px] font-black whitespace-nowrap`}>
                       {status.label}
                     </span>
                   </div>
@@ -330,10 +330,10 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
                   <div className="flex items-center justify-end gap-1 mt-1.5 lg:mt-0">
                     {/* 모바일에서는 열이 접히므로 핵심 값을 액션 옆에 함께 적는다. */}
                     <div className="lg:hidden flex-1 min-w-0">
-                      <p className="text-[10px] font-black text-blue-600 truncate">
+                      <p className="text-[12px] font-black text-blue-600 truncate">
                         {rewardValue(c.reward_amount)} · 지원 {c.application_count}
                       </p>
-                      <p className="text-[9px] font-bold text-slate-400 truncate">
+                      <p className="text-[11px] font-bold text-slate-400 truncate">
                         {status.label} · {c.manager_username ? `@${c.manager_username}` : '담당 미배정'}
                       </p>
                     </div>
@@ -342,27 +342,27 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
                         <button
                           onClick={() => handleApprove(c.id)}
                           disabled={busy}
-                          className="px-2.5 py-1.5 bg-green-600 hover:bg-green-500 text-white rounded-lg text-[10px] font-black disabled:opacity-50"
+                          className="px-2.5 py-1.5 bg-green-600 hover:bg-green-500 text-white rounded-lg text-[12px] font-black disabled:opacity-50"
                         >
                           {busy ? '처리중' : '승인'}
                         </button>
                         <button
                           onClick={() => { setRejectingId(rejecting ? null : c.id); setRejectReason(''); }}
                           disabled={busy}
-                          className="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-[10px] font-black disabled:opacity-50"
+                          className="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-[12px] font-black disabled:opacity-50"
                         >
                           거절
                         </button>
                       </>
                     ) : (
-                      <span className="text-[9px] font-bold text-slate-300 whitespace-nowrap">
+                      <span className="text-[11px] font-bold text-slate-300 whitespace-nowrap">
                         {c.listed_count ? `명단 ${c.listed_count}` : ''}
                         {c.accepted_count ? ` · 수락 ${c.accepted_count}` : ''}
                       </span>
                     )}
                     <button
                       onClick={() => setDetailId(c.id)}
-                      className="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-black"
+                      className="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[12px] font-black"
                     >
                       상세
                     </button>
@@ -375,19 +375,19 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
                         placeholder="거절 사유 (비즈니스에게 전달됩니다)"
-                        className="flex-1 text-[11px] font-medium bg-white border border-red-200 rounded-md px-2 py-1.5 focus:outline-none focus:border-red-400"
+                        className="flex-1 text-[12.5px] font-medium bg-white border border-red-200 rounded-md px-2 py-1.5 focus:outline-none focus:border-red-400"
                         autoFocus
                       />
                       <button
                         onClick={() => handleReject(c.id)}
                         disabled={busy}
-                        className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-md text-[10px] font-black disabled:opacity-50"
+                        className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-md text-[12px] font-black disabled:opacity-50"
                       >
                         {busy ? '처리중' : '거절 확인'}
                       </button>
                       <button
                         onClick={() => { setRejectingId(null); setRejectReason(''); }}
-                        className="px-2 py-1.5 bg-white text-slate-500 rounded-md text-[10px] font-black border border-slate-200"
+                        className="px-2 py-1.5 bg-white text-slate-500 rounded-md text-[12px] font-black border border-slate-200"
                       >
                         취소
                       </button>
@@ -410,12 +410,12 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
             <div className="flex items-start justify-between gap-3 p-4 border-b border-slate-100">
               <div className="min-w-0">
                 <p className="text-sm font-black text-slate-900">{detail.title}</p>
-                <p className="text-[11px] font-bold text-slate-400 mt-0.5">
+                <p className="text-[12.5px] font-bold text-slate-400 mt-0.5">
                   {detail.brand_name ? `${detail.brand_name} · ` : ''}@{detail.business_username}
                   {detail.category ? ` · ${categoryLabel(detail.category)}` : ''}
                 </p>
               </div>
-              <button onClick={() => setDetailId(null)} className="shrink-0 px-2.5 py-1.5 bg-slate-100 rounded-lg text-[10px] font-black text-slate-500 hover:bg-slate-200">
+              <button onClick={() => setDetailId(null)} className="shrink-0 px-2.5 py-1.5 bg-slate-100 rounded-lg text-[12px] font-black text-slate-500 hover:bg-slate-200">
                 닫기
               </button>
             </div>
@@ -433,8 +433,8 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
                   { k: '접수일', v: formatDate(detail.created_at) },
                 ].map(item => (
                   <div key={item.k} className="bg-slate-50 rounded-lg p-2.5">
-                    <p className="text-[9px] font-black text-slate-400 uppercase">{item.k}</p>
-                    <p className="text-[11px] font-bold text-slate-900 truncate">{item.v}</p>
+                    <p className="text-[11px] font-black text-slate-400 uppercase">{item.k}</p>
+                    <p className="text-[12.5px] font-bold text-slate-900 truncate">{item.v}</p>
                   </div>
                 ))}
               </div>
@@ -445,21 +445,21 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
 
               {detail.description && (
                 <div>
-                  <p className="text-[9px] font-black text-slate-400 uppercase mb-1">캠페인 설명</p>
+                  <p className="text-[11px] font-black text-slate-400 uppercase mb-1">캠페인 설명</p>
                   <p className="text-[12px] text-slate-600 font-medium whitespace-pre-wrap">{detail.description}</p>
                 </div>
               )}
 
               {detail.requirements && (
                 <div>
-                  <p className="text-[9px] font-black text-slate-400 uppercase mb-1">지원 조건</p>
+                  <p className="text-[11px] font-black text-slate-400 uppercase mb-1">지원 조건</p>
                   <p className="text-[12px] text-slate-600 font-medium whitespace-pre-wrap">{detail.requirements}</p>
                 </div>
               )}
 
               {detail.status === 'admin_rejected' && detail.admin_rejected_reason && (
                 <div className="bg-red-50 border border-red-100 rounded-xl p-3">
-                  <p className="text-[9px] font-black text-red-400 uppercase mb-1">거절 사유</p>
+                  <p className="text-[11px] font-black text-red-400 uppercase mb-1">거절 사유</p>
                   <p className="text-[12px] text-red-700 font-medium">{detail.admin_rejected_reason}</p>
                 </div>
               )}
@@ -470,13 +470,13 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
                 <>
                   <button
                     onClick={() => { handleApprove(detail.id); setDetailId(null); }}
-                    className="px-3 py-2 bg-green-600 hover:bg-green-500 text-white rounded-lg text-[11px] font-black"
+                    className="px-3 py-2 bg-green-600 hover:bg-green-500 text-white rounded-lg text-[12.5px] font-black"
                   >
                     승인
                   </button>
                   <button
                     onClick={() => { setRejectingId(detail.id); setDetailId(null); }}
-                    className="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-[11px] font-black"
+                    className="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-[12.5px] font-black"
                   >
                     거절 사유 입력
                   </button>
@@ -485,7 +485,7 @@ const AdminCampaignApproval: React.FC<AdminCampaignApprovalProps> = ({ token }) 
               {detail.status !== 'pending_approval' && (
                 <button
                   onClick={() => { handleAssignManager(detail.id); setDetailId(null); }}
-                  className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[11px] font-black"
+                  className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[12.5px] font-black"
                 >
                   내 담당으로 배정
                 </button>

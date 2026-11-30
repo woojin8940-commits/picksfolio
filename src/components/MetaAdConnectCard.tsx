@@ -88,12 +88,12 @@ const PermissionRow: React.FC<{ permission: MetaPermission }> = ({ permission })
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-[12px] font-black text-slate-900">{permission.label}</span>
           {/* 심사에서 쓰는 권한 이름을 같이 적는다 — 메타 앱 설정 화면과 같은 말이어야 한다. */}
-          <span className="text-[10px] font-bold text-slate-400 break-all">{permission.scope}</span>
+          <span className="text-[12px] font-bold text-slate-400 break-all">{permission.scope}</span>
         </div>
-        <p className="text-[10px] text-slate-400 font-medium mt-0.5">{permission.purpose}</p>
+        <p className="text-[12px] text-slate-400 font-medium mt-0.5">{permission.purpose}</p>
       </div>
       <span
-        className={`px-1.5 py-0.5 rounded text-[10px] font-black flex-shrink-0 ${
+        className={`px-1.5 py-0.5 rounded text-[12px] font-black flex-shrink-0 ${
           approved
             ? 'bg-emerald-50 text-emerald-600'
             : declined
@@ -118,8 +118,8 @@ const DiagnosisRow: React.FC<{ label: string; ok: boolean; detail: string }> = (
       className={`w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5 ${ok ? 'bg-emerald-500' : 'bg-rose-400'}`}
     />
     <div className="min-w-0 flex-1">
-      <span className="text-[11px] font-black text-slate-700">{label}</span>
-      <p className="text-[10px] text-slate-400 font-medium mt-0.5 break-words">{detail}</p>
+      <span className="text-[12.5px] font-black text-slate-700">{label}</span>
+      <p className="text-[12px] text-slate-400 font-medium mt-0.5 break-words">{detail}</p>
     </div>
   </li>
 );
@@ -137,8 +137,8 @@ const DiagnosisBlock: React.FC<{ diagnosis: MetaAdDiagnosis }> = ({ diagnosis })
     p?.ok ? `${p.count ?? 0}${unit} 조회됨` : p?.error || '조회하지 못했습니다.';
   return (
     <div className="mt-4">
-      <p className="text-[11px] font-black text-slate-500">연동 진단 결과</p>
-      <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+      <p className="text-[12.5px] font-black text-slate-500">연동 진단 결과</p>
+      <p className="text-[12px] text-slate-400 font-medium mt-0.5">
         연동할 때 Meta에 실제로 물어본 결과입니다. 액세스 토큰은 저장하지 않습니다.
       </p>
       <ul className="mt-2 rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden bg-slate-50/50">
@@ -159,7 +159,7 @@ const DiagnosisBlock: React.FC<{ diagnosis: MetaAdDiagnosis }> = ({ diagnosis })
         />
       </ul>
       {diagnosis.declined?.length > 0 && (
-        <p className="text-[10px] text-rose-500 font-bold mt-2 leading-relaxed">
+        <p className="text-[12px] text-rose-500 font-bold mt-2 leading-relaxed">
           동의 화면에서 꺼진 권한이 있습니다: {diagnosis.declined.join(', ')} · '다시 연동하기'를
           누르면 그 권한을 한 번 더 물어봅니다.
         </p>
@@ -192,7 +192,7 @@ const MetaAdConnectCard: React.FC<MetaAdConnectCardProps> = ({
         <p className="text-[12px] font-black text-blue-800">
           연동하면 Meta Marketing API로 실제 광고를 만들고 조회합니다
         </p>
-        <p className="text-[11px] text-blue-700 font-medium mt-1 leading-relaxed">
+        <p className="text-[12.5px] text-blue-700 font-medium mt-1 leading-relaxed">
           집행하기를 누르면 선택한 광고 계정에 캠페인 · 광고 세트 · 소재 · 광고가 만들어지고, 광고 상태와
           지표는 Meta에서 바로 읽어 옵니다. 관리하는 페이스북 페이지 목록과 게시물 반응도 함께 불러옵니다.
         </p>
@@ -212,14 +212,14 @@ const MetaAdConnectCard: React.FC<MetaAdConnectCardProps> = ({
           </span>
           <p className="text-[14px] md:text-base font-black text-slate-900">Meta 계정이 연동되었습니다</p>
         </div>
-        <p className="text-[11px] text-slate-400 font-bold mt-1.5">
+        <p className="text-[12.5px] text-slate-400 font-bold mt-1.5">
           {metaUserName || 'Meta 계정'}
           {connectedAt && ` · ${formatConnectedAt(connectedAt)} 연동`}
         </p>
 
         <div className="mt-4">
-          <p className="text-[11px] font-black text-slate-500">광고 계정 선택</p>
-          <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+          <p className="text-[12.5px] font-black text-slate-500">광고 계정 선택</p>
+          <p className="text-[12px] text-slate-400 font-medium mt-0.5">
             광고 현황과 부스팅 집행이 여기서 고른 계정을 기준으로 동작합니다.
           </p>
           {accounts.length === 0 ? (
@@ -230,10 +230,10 @@ const MetaAdConnectCard: React.FC<MetaAdConnectCardProps> = ({
               모두 이 결과로 나타난다 — 아래 진단 결과에 이유가 적힌다.)
             */
             <div className="mt-2 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3">
-              <p className="text-[11px] font-black text-slate-600">
+              <p className="text-[12.5px] font-black text-slate-600">
                 {diagnosis?.accounts?.length ? '원화(KRW) 광고 계정만 사용할 수 있습니다' : '이 Meta 계정에서 접근할 수 있는 광고 계정이 없습니다'}
               </p>
-              <p className="text-[10px] text-slate-400 font-medium mt-1 leading-relaxed">
+              <p className="text-[12px] text-slate-400 font-medium mt-1 leading-relaxed">
                 {diagnosis?.accounts?.length
                   ? '연결된 계정은 원화 계정이 아닙니다. 원화(KRW) 광고 계정에 접근할 수 있는 Meta 계정으로 다시 연동해 주세요.'
                   : "광고 계정 권한이 있는 Meta 계정으로 다시 연동하거나, 광고 계정 접근 권한을 준 뒤 '다시 연동하기'를 눌러 주세요."}
@@ -264,12 +264,12 @@ const MetaAdConnectCard: React.FC<MetaAdConnectCardProps> = ({
                       <span className="block text-[12px] font-black text-slate-900 truncate">
                         {account.name}
                       </span>
-                      <span className="block text-[10px] text-slate-400 font-medium mt-0.5 truncate">
+                      <span className="block text-[12px] text-slate-400 font-medium mt-0.5 truncate">
                         {account.businessName} · {account.id}
                         {account.currency && ` · ${account.currency}`}
                       </span>
                     </span>
-                    {on && <span className="text-[10px] font-black text-blue-600 flex-shrink-0">선택됨</span>}
+                    {on && <span className="text-[12px] font-black text-blue-600 flex-shrink-0">선택됨</span>}
                   </button>
                 );
               })}
@@ -310,7 +310,7 @@ const MetaAdConnectCard: React.FC<MetaAdConnectCardProps> = ({
           </button>
         </div>
         {/* 저장한 토큰이 없으므로 해제는 이쪽 기록을 지우는 일이다. 그 범위를 적어 둔다. */}
-        <p className="text-[10px] text-slate-400 font-medium mt-2 leading-relaxed">
+        <p className="text-[12px] text-slate-400 font-medium mt-2 leading-relaxed">
           연동 해제는 픽스폴리오에 남은 연동 기록을 지웁니다. Meta 쪽 앱 권한까지 회수하려면
           Facebook 설정 &gt; 비즈니스 통합에서 앱을 삭제해 주세요.
         </p>
@@ -337,7 +337,7 @@ const MetaAdConnectCard: React.FC<MetaAdConnectCardProps> = ({
           {connecting ? 'Meta로 이동 중...' : 'Meta 계정 연동하기'}
         </button>
         {/* 버튼을 누르면 어디로 가는지 미리 적는다 — 페이스북 로그인 창이 뜨는 것이 정상이다. */}
-        <p className="text-[10px] text-slate-400 font-medium mt-2 leading-relaxed max-w-xs mx-auto">
+        <p className="text-[12px] text-slate-400 font-medium mt-2 leading-relaxed max-w-xs mx-auto">
           Facebook 로그인 창이 열리고 광고 관리·광고 조회·비즈니스 관리 권한에 대한 동의를
           요청합니다.
         </p>
@@ -345,11 +345,11 @@ const MetaAdConnectCard: React.FC<MetaAdConnectCardProps> = ({
     )}
 
     {error && (
-      <p className="mt-3 text-[11px] font-bold text-rose-500 text-center leading-relaxed">{error}</p>
+      <p className="mt-3 text-[12.5px] font-bold text-rose-500 text-center leading-relaxed">{error}</p>
     )}
 
     <div className="mt-5">
-      <p className="text-[11px] font-black text-slate-500">연동에 필요한 권한</p>
+      <p className="text-[12.5px] font-black text-slate-500">연동에 필요한 권한</p>
       <ul className="mt-2 rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
         {permissions.map((permission) => (
           <PermissionRow key={permission.scope} permission={permission} />

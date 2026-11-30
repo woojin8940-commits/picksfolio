@@ -149,9 +149,9 @@ const AdminCommerceCampaigns: React.FC<Props> = ({ token, onNewCountChange }) =>
             </button>
             <h3 className="text-sm font-black text-slate-900 truncate flex-1">{c?.title || '캠페인'}</h3>
             {c && isClosed(c) ? (
-              <span className="bg-slate-400 text-white px-2.5 py-1 rounded-full text-[10px] font-black flex-shrink-0">마감</span>
+              <span className="bg-slate-400 text-white px-2.5 py-1 rounded-full text-[12px] font-black flex-shrink-0">마감</span>
             ) : deadline ? (
-              <span className={`${deadline.urgent ? 'bg-rose-500' : 'bg-slate-900'} text-white px-2.5 py-1 rounded-full text-[10px] font-black flex-shrink-0`}>
+              <span className={`${deadline.urgent ? 'bg-rose-500' : 'bg-slate-900'} text-white px-2.5 py-1 rounded-full text-[12px] font-black flex-shrink-0`}>
                 {deadline.label}
               </span>
             ) : null}
@@ -166,9 +166,9 @@ const AdminCommerceCampaigns: React.FC<Props> = ({ token, onNewCountChange }) =>
                   <div className="w-full h-full bg-gradient-to-br from-blue-50 via-indigo-50 to-slate-50" />
                 )}
                 <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
-                  <span className="bg-blue-600 text-white px-2.5 py-0.5 rounded-full text-[10px] font-black shadow">커머스</span>
+                  <span className="bg-blue-600 text-white px-2.5 py-0.5 rounded-full text-[12px] font-black shadow">커머스</span>
                   {c.category && (
-                    <span className="bg-white/90 text-slate-700 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm">
+                    <span className="bg-white/90 text-slate-700 px-2.5 py-0.5 rounded-full text-[12px] font-bold shadow-sm">
                       {CATEGORY_LABELS[c.category] || c.category}
                     </span>
                   )}
@@ -199,7 +199,7 @@ const AdminCommerceCampaigns: React.FC<Props> = ({ token, onNewCountChange }) =>
                 )}
                 {/* 브랜드가 등록 때 적은 상품 링크. 담당자는 이 상품을 보고 수수료와 조건을 조율한다. */}
                 <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
-                  <p className="text-[10px] text-slate-400 font-black">상품 링크</p>
+                  <p className="text-[12px] text-slate-400 font-black">상품 링크</p>
                   {c.product_url ? (
                     <a
                       href={c.product_url}
@@ -235,10 +235,10 @@ const AdminCommerceCampaigns: React.FC<Props> = ({ token, onNewCountChange }) =>
               브랜드가 선정한 인플루언서 <span className="text-blue-600">{selectedRows.length}</span>
             </h3>
             {newRows.length > 0 && (
-              <span className="bg-rose-500 text-white px-2.5 py-1 rounded-full text-[10px] font-black">새 선정 {newRows.length}</span>
+              <span className="bg-rose-500 text-white px-2.5 py-1 rounded-full text-[12px] font-black">새 선정 {newRows.length}</span>
             )}
           </div>
-          <p className="text-[11px] text-slate-400 font-medium mb-4">
+          <p className="text-[12.5px] text-slate-400 font-medium mb-4">
             선정된 분께 연락해 판매 기간 · 수수료 · 일정을 조율해 주세요. 연락처는 선정된 인플루언서만 보입니다.
           </p>
           {applicantsLoading ? (
@@ -248,7 +248,7 @@ const AdminCommerceCampaigns: React.FC<Props> = ({ token, onNewCountChange }) =>
           ) : selectedRows.length === 0 ? (
             <div className="py-10 text-center bg-slate-50 rounded-xl">
               <p className="text-sm font-black text-slate-500">아직 브랜드가 선정한 지원자가 없습니다</p>
-              <p className="text-[11px] text-slate-400 font-medium mt-1">브랜드가 지원자를 수락하면 여기와 탭 알림에 표시됩니다.</p>
+              <p className="text-[12.5px] text-slate-400 font-medium mt-1">브랜드가 지원자를 수락하면 여기와 탭 알림에 표시됩니다.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -260,9 +260,9 @@ const AdminCommerceCampaigns: React.FC<Props> = ({ token, onNewCountChange }) =>
                   badges={
                     <>
                       {a.is_new && (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-rose-50 text-rose-600">새 선정</span>
+                        <span className="px-2 py-0.5 rounded-md text-[12px] font-black bg-rose-50 text-rose-600">새 선정</span>
                       )}
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-blue-50 text-blue-600">
+                      <span className="px-2 py-0.5 rounded-md text-[12px] font-black bg-blue-50 text-blue-600">
                         {a.decided_by_role === 'brand' ? '브랜드 선정' : '담당자 선정'}
                       </span>
                     </>
@@ -281,14 +281,14 @@ const AdminCommerceCampaigns: React.FC<Props> = ({ token, onNewCountChange }) =>
             <h3 className="text-base font-black text-slate-900 mb-1">
               선정 전 지원자 <span className="text-slate-400">{otherRows.length}</span>
             </h3>
-            <p className="text-[11px] text-slate-400 font-medium mb-4">브랜드가 아직 고르지 않은 지원자입니다.</p>
+            <p className="text-[12.5px] text-slate-400 font-medium mb-4">브랜드가 아직 고르지 않은 지원자입니다.</p>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {otherRows.map(a => (
                 <InfluencerCandidateCard
                   key={a.id}
                   data={applicantData(a)}
                   badges={
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-slate-100 text-slate-500">
+                    <span className="px-2 py-0.5 rounded-md text-[12px] font-black bg-slate-100 text-slate-500">
                       {a.status === 'rejected' ? '미선정' : a.brand_preference === 'pass' ? '브랜드 보류' : '검토 중'}
                     </span>
                   }
@@ -305,7 +305,7 @@ const AdminCommerceCampaigns: React.FC<Props> = ({ token, onNewCountChange }) =>
             className="w-full flex items-center justify-between text-sm font-black text-slate-700"
           >
             담당자 리스트업
-            <span className="text-[11px] text-slate-400">{showListup ? '접기' : '열기'}</span>
+            <span className="text-[12.5px] text-slate-400">{showListup ? '접기' : '열기'}</span>
           </button>
         </div>
         {showListup && <ListupWorkspace campaignId={selectedId} token={token} />}
@@ -424,20 +424,20 @@ const AdminCommerceCampaigns: React.FC<Props> = ({ token, onNewCountChange }) =>
                     </div>
                   )}
                   <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                    <span className="bg-white/90 backdrop-blur-sm text-blue-700 px-2 py-0.5 rounded-lg text-[10px] font-black shadow-sm">
+                    <span className="bg-white/90 backdrop-blur-sm text-blue-700 px-2 py-0.5 rounded-lg text-[12px] font-black shadow-sm">
                       커머스
                     </span>
                     {deadline && (
-                      <span className={`${deadline.urgent ? 'bg-rose-500' : 'bg-slate-900/85'} text-white px-2 py-0.5 rounded-lg text-[10px] font-black shadow-sm`}>
+                      <span className={`${deadline.urgent ? 'bg-rose-500' : 'bg-slate-900/85'} text-white px-2 py-0.5 rounded-lg text-[12px] font-black shadow-sm`}>
                         {deadline.label}
                       </span>
                     )}
                   </div>
                   <div className="absolute top-2.5 right-2.5">
                     {fresh > 0 ? (
-                      <span className="bg-rose-500 text-white px-2 py-0.5 rounded-lg text-[10px] font-black shadow-sm animate-pulse">새 선정 {fresh}</span>
+                      <span className="bg-rose-500 text-white px-2 py-0.5 rounded-lg text-[12px] font-black shadow-sm animate-pulse">새 선정 {fresh}</span>
                     ) : selectedCount > 0 ? (
-                      <span className="bg-blue-500 text-white px-2 py-0.5 rounded-lg text-[10px] font-black shadow-sm">선정 {selectedCount}명</span>
+                      <span className="bg-blue-500 text-white px-2 py-0.5 rounded-lg text-[12px] font-black shadow-sm">선정 {selectedCount}명</span>
                     ) : null}
                   </div>
                 </div>
@@ -445,12 +445,12 @@ const AdminCommerceCampaigns: React.FC<Props> = ({ token, onNewCountChange }) =>
                 <div className="p-2.5 md:p-3">
                   <div className="flex items-center gap-1.5 mb-1">
                     {c.brand_name && (
-                      <span className="text-[10px] text-slate-400 font-bold truncate">{c.brand_name}</span>
+                      <span className="text-[12px] text-slate-400 font-bold truncate">{c.brand_name}</span>
                     )}
                     {c.category && (
                       <>
                         <span className="text-slate-200">·</span>
-                        <span className="text-[10px] text-slate-400 font-medium truncate">{CATEGORY_LABELS[c.category] || c.category}</span>
+                        <span className="text-[12px] text-slate-400 font-medium truncate">{CATEGORY_LABELS[c.category] || c.category}</span>
                       </>
                     )}
                   </div>
@@ -459,11 +459,11 @@ const AdminCommerceCampaigns: React.FC<Props> = ({ token, onNewCountChange }) =>
                   </h3>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-black text-rose-500">{rate > 0 ? `수수료 ${rate}%` : '수수료 미입력'}</span>
-                    <span className="text-[10px] text-slate-400 font-bold whitespace-nowrap">
+                    <span className="text-[12px] text-slate-400 font-bold whitespace-nowrap">
                       {headcount > 0 ? `${applied}/${headcount}명` : `${applied}명 지원`}{selectedCount > 0 ? ` · 선정 ${selectedCount}` : ''}
                     </span>
                   </div>
-                  <p className="text-[10px] text-slate-400 font-medium mt-1 truncate">
+                  <p className="text-[12px] text-slate-400 font-medium mt-1 truncate">
                     {c.manager_username ? `담당 @${c.manager_username}` : '담당자 없음'}
                   </p>
                   {c.product_url && (
@@ -472,7 +472,7 @@ const AdminCommerceCampaigns: React.FC<Props> = ({ token, onNewCountChange }) =>
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={e => e.stopPropagation()}
-                      className="block text-[10px] font-black text-blue-600 hover:underline mt-0.5 truncate"
+                      className="block text-[12px] font-black text-blue-600 hover:underline mt-0.5 truncate"
                     >
                       상품 링크 ↗
                     </a>
@@ -497,15 +497,15 @@ const applicantData = (a: any) => ({
 /** 지원서에 적힌 내용과 선정 시각. 담당자가 연락하기 전에 읽는 자리다. */
 const ApplicationInfo: React.FC<{ a: any }> = ({ a }) => (
   <div className="bg-slate-50 rounded-lg px-3 py-2 space-y-1">
-    <p className="text-[11px] text-slate-500 font-bold">
+    <p className="text-[12.5px] text-slate-500 font-bold">
       @{a.applicant_username}
       {a.decided_at ? ` · 선정 ${String(a.decided_at).slice(0, 16).replace('T', ' ')}` : ''}
     </p>
-    {a.contact && <p className="text-[11px] text-slate-700 font-bold">지원서 연락처 {a.contact}</p>}
-    {a.message && <p className="text-[11px] text-slate-600 font-medium whitespace-pre-line line-clamp-3">"{a.message}"</p>}
+    {a.contact && <p className="text-[12.5px] text-slate-700 font-bold">지원서 연락처 {a.contact}</p>}
+    {a.message && <p className="text-[12.5px] text-slate-600 font-medium whitespace-pre-line line-clamp-3">"{a.message}"</p>}
     <div className="flex flex-wrap gap-x-3">
       {[a.instagram_url, a.youtube_naver_url, a.portfolio_url].filter(Boolean).map((link: string) => (
-        <a key={link} href={link} target="_blank" rel="noopener noreferrer" className="text-[11px] font-black text-blue-600 hover:underline truncate max-w-full">
+        <a key={link} href={link} target="_blank" rel="noopener noreferrer" className="text-[12.5px] font-black text-blue-600 hover:underline truncate max-w-full">
           {link.replace(/^https?:\/\//, '')}
         </a>
       ))}
@@ -515,7 +515,7 @@ const ApplicationInfo: React.FC<{ a: any }> = ({ a }) => (
 
 const InfoTile: React.FC<{ label: string; value: string; accent?: boolean }> = ({ label, value, accent }) => (
   <div className={`rounded-xl px-3 py-2.5 ${accent ? 'bg-gradient-to-r from-blue-50 to-pink-50 border border-blue-100' : 'bg-slate-50'}`}>
-    <p className="text-[10px] text-slate-400 font-black">{label}</p>
+    <p className="text-[12px] text-slate-400 font-black">{label}</p>
     <p className={`text-sm font-black mt-0.5 truncate ${accent ? 'text-blue-700' : 'text-slate-900'}`}>{value}</p>
   </div>
 );

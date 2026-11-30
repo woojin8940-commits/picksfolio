@@ -222,19 +222,19 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
     <div className="bg-white rounded-2xl border border-slate-100 shadow-sm">
       <div className="px-4 md:px-5 py-4 border-b border-slate-100">
         <h3 className="text-base font-black text-slate-900">담당자 추천 인플루언서</h3>
-        <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+        <p className="text-[12.5px] text-slate-400 font-medium mt-0.5">
           픽스폴리오 담당자가 캠페인에 맞는 인플루언서를 찾아 올린 조합입니다. 함께하고 싶은 분을
           리스트에 담아 주시면 담당자가 일정·가이드·단가를 들고 직접 제안합니다.
         </p>
         <div className="mt-3">
           <BrandQuotaBanner quota={brandQuota} viewer="brand" onOpenMembership={() => window.dispatchEvent(new CustomEvent('navigate-membership'))} />
           {overQuota && (
-            <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] font-bold text-amber-800 flex items-center justify-between gap-2 flex-wrap">
+            <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12.5px] font-bold text-amber-800 flex items-center justify-between gap-2 flex-wrap">
               <span>{overQuotaText(overQuota)}</span>
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('navigate-membership'))}
-                className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-[11px] font-black text-amber-800"
+                className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-[12.5px] font-black text-amber-800"
               >
                 멤버십 보기
               </button>
@@ -246,7 +246,7 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
       {candidates.length === 0 ? (
         <div className="p-8 text-center">
           <p className="text-sm text-slate-400 font-bold">아직 올라온 추천이 없습니다.</p>
-          <p className="text-[11px] text-slate-400 font-medium mt-1">
+          <p className="text-[12.5px] text-slate-400 font-medium mt-1">
             담당자가 캠페인 내용을 확인하고 어울리는 인플루언서를 찾아 이 자리에 올립니다.
           </p>
         </div>
@@ -309,17 +309,17 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                           {snap.instagramHandle ? `@${snap.instagramHandle}` : '비공개'}
                         </span>
                         {c.brandRequested && (
-                          <span className="px-1.5 py-0.5 rounded bg-violet-50 text-violet-600 text-[10px] font-black whitespace-nowrap">
+                          <span className="px-1.5 py-0.5 rounded bg-violet-50 text-violet-600 text-[12px] font-black whitespace-nowrap">
                             요청하신 인플루언서
                           </span>
                         )}
                       </div>
                       {line && (
-                        <p className="text-[11px] text-slate-400 font-bold truncate mt-0.5">{line}</p>
+                        <p className="text-[12.5px] text-slate-400 font-bold truncate mt-0.5">{line}</p>
                       )}
                       {outreach.label && (
                         <span
-                          className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-black ${outreach.cls}`}
+                          className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[12px] font-black ${outreach.cls}`}
                         >
                           {outreach.label}
                         </span>
@@ -350,7 +350,7 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
 
                   {/* 인플루언서 연락처는 브랜드에 공개하지 않는다 — 연락은 픽스폴리오 담당자가 맡는다. */}
                   {locked && (
-                    <p className="mt-2 text-[10px] font-bold text-slate-400">인플루언서 연락은 픽스폴리오 담당자가 맡아요.</p>
+                    <p className="mt-2 text-[12px] font-bold text-slate-400">인플루언서 연락은 픽스폴리오 담당자가 맡아요.</p>
                   )}
 
                   {/* 릴스 세 칸이 카드에서 가장 큰 자리를 차지한다.
@@ -378,12 +378,12 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                   {media.length > 0 && (
                     <div className="mt-3">
                       <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <p className="text-[10px] text-slate-400 font-black">
+                        <p className="text-[12px] text-slate-400 font-black">
                           {reelSlots > 0 ? `최근 릴스 ${reelSlots}편` : '최근 게시물'}
                         </p>
                         {trend && trend.percent !== null && (
                           <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-black ${trendTone(trend.percent).cls}`}
+                            className={`px-1.5 py-0.5 rounded text-[12px] font-black ${trendTone(trend.percent).cls}`}
                           >
                             {trendTone(trend.percent).label} {trend.percent > 0 ? '+' : ''}
                             {trend.percent}%
@@ -412,7 +412,7 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                                 '비공개'라 적으면 값을 숨긴 계정으로 잘못 읽힌다. */}
                             {slot.isReel && (
                               <span
-                                className="absolute bottom-1.5 left-1.5 right-1.5 px-1.5 py-1 rounded-lg bg-black/55 text-white text-[10px] md:text-[11px] font-black text-center truncate"
+                                className="absolute bottom-1.5 left-1.5 right-1.5 px-1.5 py-1 rounded-lg bg-black/55 text-white text-[12px] md:text-[12.5px] font-black text-center truncate"
                                 title={slot.views ? `조회 ${formatNumberWithCommas(slot.views)}` : '조회수 비공개'}
                               >
                                 {slot.views ? `조회 ${formatCountKo(slot.views)}` : '조회수 비공개'}
@@ -428,7 +428,7 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                       안에 숨겨 두면 브랜드는 그 이유를 못 보고 숫자만으로 거른다. */}
                   {c.managerNote && (
                     <div className="mt-3 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
-                      <p className="text-[10px] text-slate-400 font-black mb-0.5">추천 이유</p>
+                      <p className="text-[12px] text-slate-400 font-black mb-0.5">추천 이유</p>
                       <p className="text-[12px] text-slate-600 font-medium whitespace-pre-wrap leading-relaxed">
                         {c.managerNote}
                       </p>
@@ -441,7 +441,7 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                       끝난다. */}
                   <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg px-3 py-2 mt-3">
                     <div className="min-w-0">
-                      <p className="text-[10px] text-slate-400 font-black">팔로워</p>
+                      <p className="text-[12px] text-slate-400 font-black">팔로워</p>
                       <p
                         className="text-[17px] md:text-[19px] text-blue-600 font-black truncate"
                         title={snap.followers ? formatNumberWithCommas(snap.followers) : ''}
@@ -450,7 +450,7 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                       </p>
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[10px] text-slate-400 font-black">평균 조회수</p>
+                      <p className="text-[12px] text-slate-400 font-black">평균 조회수</p>
                       <p
                         className="text-[17px] md:text-[19px] text-blue-600 font-black truncate"
                         title={snap.avgViews ? formatNumberWithCommas(snap.avgViews) : ''}
@@ -458,11 +458,11 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                         {snap.avgViews ? formatCountKo(snap.avgViews) : '—'}
                       </p>
                       {snap.reelsCount > 0 && (
-                        <p className="text-[10px] text-slate-400 font-bold truncate">{`릴스 ${snap.reelsCount}편 기준`}</p>
+                        <p className="text-[12px] text-slate-400 font-bold truncate">{`릴스 ${snap.reelsCount}편 기준`}</p>
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[10px] text-slate-400 font-black">광고비</p>
+                      <p className="text-[12px] text-slate-400 font-black">광고비</p>
                       {/* 값을 자르지 않는다. "1억2,000만원"처럼 자릿수가 커질수록 문자열이
                           길어지는데, 브랜드가 이 카드에서 마지막으로 확인하는 값이 이것이라
                           말줄임으로 끊기면 카드를 열어 봐야 알 수 있게 된다. */}
@@ -470,7 +470,7 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                         {c.quotedFee ? formatKoreanWon(c.quotedFee) : '협의'}
                       </p>
                       {c.quotedSecondUseFee > 0 && (
-                        <p className="text-[10px] text-slate-400 font-bold break-keep leading-snug">
+                        <p className="text-[12px] text-slate-400 font-bold break-keep leading-snug">
                           2차 활용 {formatKoreanWon(c.quotedSecondUseFee)}
                         </p>
                       )}
@@ -489,7 +489,7 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                         })
                       }
                       aria-expanded={open}
-                      className="mt-2 inline-flex items-center gap-1 text-[10px] font-black text-slate-400 hover:text-slate-600"
+                      className="mt-2 inline-flex items-center gap-1 text-[12px] font-black text-slate-400 hover:text-slate-600"
                     >
                       {open ? '접기' : '자세히 보기'}
                       <svg
@@ -507,7 +507,7 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                     <div className="mt-2 space-y-3">
                       {allReels.length > 0 &&
                         (trend ? (
-                          <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
+                          <p className="text-[12.5px] text-slate-500 font-medium leading-relaxed">
                             최근 {formatNumberWithCommas(trend.recent)}회
                             {trend.previous > 0 ? ` ← 이전 ${formatNumberWithCommas(trend.previous)}회` : ''}
                             {' · '}최고 {formatNumberWithCommas(trend.best)} / 최저{' '}
@@ -516,12 +516,12 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                           </p>
                         ) : (
                           // 조회수 권한을 못 받은 계정. "0회"로 적으면 아무도 안 본 영상이 된다.
-                          <p className="text-[11px] text-slate-500 font-medium">조회수 비공개 · 동향 집계 전</p>
+                          <p className="text-[12.5px] text-slate-500 font-medium">조회수 비공개 · 동향 집계 전</p>
                         ))}
 
                       {feed.length > 0 && (
                         <div>
-                          <p className="text-[10px] text-slate-400 font-black mb-1.5">최근 피드 {feed.length}개</p>
+                          <p className="text-[12px] text-slate-400 font-black mb-1.5">최근 피드 {feed.length}개</p>
                           {/* 아홉 칸을 한 줄에 늘어놓으면 칸 하나가 손톱만 해진다.
                               세 줄로 나눠 그림을 알아볼 수 있는 크기로 키운다. */}
                           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -550,7 +550,7 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                       놓인 카드의 버튼 높이가 어긋나면 훑으면서 누르기 어렵다. */}
                   <div className="mt-auto pt-3 border-t border-slate-100">
                     {locked ? (
-                      <p className="text-[11px] text-emerald-600 font-bold text-center py-1.5">
+                      <p className="text-[12.5px] text-emerald-600 font-bold text-center py-1.5">
                         협업이 시작됐습니다. 진행 상황은 아래 협업 현황에서 확인하실 수 있습니다.
                       </p>
                     ) : (
@@ -579,12 +579,12 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
           <div className="sticky bottom-[calc(136px+env(safe-area-inset-bottom,0px))] md:bottom-16 z-10 bg-slate-900 text-white px-4 md:px-5 py-3 rounded-b-2xl">
             {due > 0 && (
               <div className="flex items-center justify-between gap-3 pb-2.5 mb-2.5 border-b border-white/10">
-                <p className="text-[11px] text-white/60 font-bold truncate">
+                <p className="text-[12.5px] text-white/60 font-bold truncate">
                   {expired
                     ? '확정 기한이 지났습니다. 담당자에게 기한 연장을 요청해 주세요.'
                     : '제한 시간이 지나면 이 추천 조합은 사라져요 ⌛'}
                 </p>
-                <p className="text-[11px] font-black flex-shrink-0">
+                <p className="text-[12.5px] font-black flex-shrink-0">
                   <span className="text-white/60 font-bold mr-1.5">캠페인 확정까지 남은 시간</span>
                   <span className={expired ? 'text-red-400' : 'text-white'}>
                     {formatRemaining(remaining)}
@@ -595,16 +595,16 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
 
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] text-white/60 font-bold">
+                <p className="text-[12.5px] text-white/60 font-bold">
                   선택한 인플루언서{' '}
                   <span className="text-white font-black">{selected.size}명</span>
                 </p>
                 {overQuota && (
-                  <p className="text-[11px] text-amber-300 font-bold">
+                  <p className="text-[12.5px] text-amber-300 font-bold">
                     {`남은 선정 한도보다 ${overQuota.over}명 많이 골랐어요`}
                   </p>
                 )}
-                <p className="text-[11px] text-white/60 font-bold">
+                <p className="text-[12.5px] text-white/60 font-bold">
                   총 금액{' '}
                   <span className="text-white font-black">
                     {formatNumberWithCommas(totalFee)}원

@@ -111,7 +111,7 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <h3 className="text-base font-black text-slate-900">인플루언서 명부</h3>
-            <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+            <p className="text-[12.5px] text-slate-400 font-medium mt-0.5">
               픽스폴리오에 등록된 인플루언서 {formatNumberWithCommas(influencers.length)}명
               {category ? ` · ${category}` : ''}
               {` · ${SORTS.find((s) => s.key === sort)?.label}`}
@@ -126,11 +126,11 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
                 if (!e.nativeEvent.isComposing && e.key === 'Enter') setSubmitted(query.trim());
               }}
               placeholder="계정 · 이름 · 카테고리 · 소개 검색"
-              className="text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 w-56 focus:outline-none focus:border-blue-400"
+              className="text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 w-56 focus:outline-none focus:border-blue-400"
             />
             <button
               onClick={() => setSubmitted(query.trim())}
-              className="px-3 py-2 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700"
+              className="px-3 py-2 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700"
             >
               검색
             </button>
@@ -140,7 +140,7 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
         <div className="flex flex-wrap gap-1.5 mt-3">
           <button
             onClick={() => setCategory('')}
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
+            className={`px-2.5 py-1 rounded-lg text-[12px] font-black ${
               category === '' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
             }`}
           >
@@ -150,7 +150,7 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
             <button
               key={c.name}
               onClick={() => setCategory(category === c.name ? '' : c.name)}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
+              className={`px-2.5 py-1 rounded-lg text-[12px] font-black ${
                 category === c.name
                   ? 'bg-slate-900 text-white'
                   : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
@@ -164,12 +164,12 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
         {/* 보기 순서. 카테고리 칩과 줄을 나눠 둔다 — 같은 줄에 섞으면 둘 다 필터로
             읽혀서 카테고리를 고른 줄 알고 순서를 누른다. */}
         <div className="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2.5 border-t border-slate-100">
-          <span className="text-[10px] text-slate-400 font-black mr-0.5">정렬</span>
+          <span className="text-[12px] text-slate-400 font-black mr-0.5">정렬</span>
           {SORTS.map((s) => (
             <button
               key={s.key}
               onClick={() => setSort(s.key)}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
+              className={`px-2.5 py-1 rounded-lg text-[12px] font-black ${
                 sort === s.key
                   ? 'bg-blue-600 text-white'
                   : 'bg-white border border-slate-200 text-slate-500 hover:border-slate-300'
@@ -189,7 +189,7 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
       ) : sorted.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center">
           <p className="text-sm text-slate-500 font-black">해당하는 인플루언서가 없습니다.</p>
-          <p className="mt-1 text-[11px] font-medium text-slate-400">
+          <p className="mt-1 text-[12.5px] font-medium text-slate-400">
             검색어를 바꾸거나 카테고리를 풀어 보세요.
           </p>
         </div>
@@ -215,7 +215,7 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
                     <p className="text-sm font-black text-slate-900 truncate">
                       @{p.instagramHandle || p.username}
                     </p>
-                    <p className="text-[11px] text-slate-400 font-bold truncate">
+                    <p className="text-[12.5px] text-slate-400 font-bold truncate">
                       {[
                         p.name || '',
                         p.instagramHandle && p.instagramHandle !== p.username
@@ -226,7 +226,7 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
                         .join(' · ') || `@${p.username}`}
                     </p>
                   </div>
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-black flex-shrink-0 ${source.cls}`}>
+                  <span className={`px-1.5 py-0.5 rounded text-[12px] font-black flex-shrink-0 ${source.cls}`}>
                     {source.label}
                   </span>
                 </div>
@@ -237,36 +237,36 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
                     tags.map((tag: string) => (
                       <span
                         key={tag}
-                        className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-black"
+                        className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[12px] font-black"
                       >
                         {tag}
                       </span>
                     ))
                   ) : (
-                    <span className="text-[10px] text-slate-300 font-bold">카테고리 미등록</span>
+                    <span className="text-[12px] text-slate-300 font-bold">카테고리 미등록</span>
                   )}
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg px-3 py-2.5 mt-3">
                   <div className="min-w-0">
-                    <p className="text-[9px] text-slate-400 font-black">팔로워</p>
+                    <p className="text-[11px] text-slate-400 font-black">팔로워</p>
                     <p className="text-[13px] text-slate-900 font-black truncate">
                       {p.followers ? formatNumberWithCommas(p.followers) : '—'}
                     </p>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[9px] text-slate-400 font-black">평균 조회수</p>
+                    <p className="text-[11px] text-slate-400 font-black">평균 조회수</p>
                     <p className="text-[13px] text-slate-900 font-black truncate">
                       {p.avgViews ? formatNumberWithCommas(p.avgViews) : '—'}
                     </p>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[9px] text-slate-400 font-black">진행 중</p>
+                    <p className="text-[11px] text-slate-400 font-black">진행 중</p>
                     <p className="text-[13px] text-slate-900 font-black truncate">
                       {p.runningCollabs}건
                     </p>
                     {/* 완료 건수는 있는 사람만 적히지만, 자리는 늘 잡아 둔다. */}
-                    <p className="text-[10px] text-slate-400 font-bold min-h-[14px]">
+                    <p className="text-[12px] text-slate-400 font-bold min-h-[14px]">
                       {p.completedCollabs > 0 ? `완료 ${p.completedCollabs}` : ''}
                     </p>
                   </div>
@@ -283,7 +283,7 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
                       />
                     ) : (
                       <div className="w-full aspect-[9/16] rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-center">
-                        <span className="text-[10px] text-slate-300 font-bold">{r ? '영상' : '—'}</span>
+                        <span className="text-[12px] text-slate-300 font-bold">{r ? '영상' : '—'}</span>
                       </div>
                     );
                     return r?.permalink ? (
@@ -306,7 +306,7 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
                 <div className="mt-auto pt-3">
                   <button
                     onClick={() => setOpenUser(open ? '' : p.username)}
-                    className="w-full py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black hover:bg-slate-200"
+                    className="w-full py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[12px] font-black hover:bg-slate-200"
                   >
                     자세히
                   </button>
@@ -322,17 +322,17 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
                       </p>
                       <button
                         onClick={() => setOpenUser('')}
-                        className="px-2 py-1 bg-slate-100 text-slate-500 rounded-lg text-[10px] font-black hover:bg-slate-200 flex-shrink-0"
+                        className="px-2 py-1 bg-slate-100 text-slate-500 rounded-lg text-[12px] font-black hover:bg-slate-200 flex-shrink-0"
                       >
                         접기
                       </button>
                     </div>
                     <div className="mt-2.5 space-y-1.5 border-t border-slate-100 pt-2.5">
                       {p.intro && (
-                        <p className="text-[11px] text-slate-600 font-medium whitespace-pre-wrap">{p.intro}</p>
+                        <p className="text-[12.5px] text-slate-600 font-medium whitespace-pre-wrap">{p.intro}</p>
                       )}
                       {(p.adPrice || p.shortPrice || p.postPrice) && (
-                        <p className="text-[11px] text-slate-500 font-bold">
+                        <p className="text-[12.5px] text-slate-500 font-bold">
                           {[
                             p.adPrice ? `광고 ${p.adPrice}` : '',
                             p.shortPrice ? `숏폼 ${p.shortPrice}` : '',
@@ -343,10 +343,10 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
                         </p>
                       )}
                       {p.contact && (
-                        <p className="text-[11px] text-slate-500 font-bold">연락처 {formatContact(p.contact)}</p>
+                        <p className="text-[12.5px] text-slate-500 font-bold">연락처 {formatContact(p.contact)}</p>
                       )}
                       {p.note && (
-                        <p className="text-[11px] text-slate-500 font-medium whitespace-pre-wrap">
+                        <p className="text-[12.5px] text-slate-500 font-medium whitespace-pre-wrap">
                           등록서 메모: {p.note}
                         </p>
                       )}
@@ -355,13 +355,13 @@ const ManagerInfluencerDirectory: React.FC<ManagerInfluencerDirectoryProps> = ({
                           href={p.instagramUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block text-[11px] text-blue-600 font-bold hover:underline break-all"
+                          className="block text-[12.5px] text-blue-600 font-bold hover:underline break-all"
                         >
                           {p.instagramUrl}
                         </a>
                       )}
                       {!p.registered && (
-                        <p className="text-[11px] text-amber-600 font-bold">
+                        <p className="text-[12.5px] text-amber-600 font-bold">
                           채널 지표를 직접 등록하지 않은 계정입니다. 숫자는 등록서에 적힌 값입니다.
                         </p>
                       )}

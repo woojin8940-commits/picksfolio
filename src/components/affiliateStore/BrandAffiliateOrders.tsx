@@ -306,28 +306,28 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
     const deliverLocked = !!o.deliverableAt && new Date(o.deliverableAt).getTime() > now;
     return (
       <div className="flex justify-end items-center gap-1.5 mt-3 flex-wrap">
-        {o.status === 'paid' && <button disabled={busy === o.id} onClick={() => quick('prepare', o)} className="h-8 px-3 rounded-lg border border-slate-200 text-slate-600 text-[11px] font-black">배송 준비</button>}
+        {o.status === 'paid' && <button disabled={busy === o.id} onClick={() => quick('prepare', o)} className="h-8 px-3 rounded-lg border border-slate-200 text-slate-600 text-[12.5px] font-black">배송 준비</button>}
         {(o.status === 'paid' || o.status === 'preparing') && (
           <>
-            <button onClick={() => openDialog('cancel', o)} className="h-8 px-3 rounded-lg border border-slate-200 text-red-500 text-[11px] font-black">주문 취소</button>
-            <button onClick={() => openDialog('ship', o)} className="h-8 px-3 rounded-lg bg-blue-600 text-white text-[11px] font-black">송장 입력 · 발송</button>
+            <button onClick={() => openDialog('cancel', o)} className="h-8 px-3 rounded-lg border border-slate-200 text-red-500 text-[12.5px] font-black">주문 취소</button>
+            <button onClick={() => openDialog('ship', o)} className="h-8 px-3 rounded-lg bg-blue-600 text-white text-[12.5px] font-black">송장 입력 · 발송</button>
           </>
         )}
         {o.status === 'shipped' && (
           <>
-            <button onClick={() => openDialog('ship', o)} className="h-8 px-3 rounded-lg border border-slate-200 text-slate-600 text-[11px] font-black">송장 수정</button>
-            {deliverLocked && <span className="text-[10px] text-slate-400">송장 입력 후 하루가 지나면 배송 완료로 바꿀 수 있어요({dt(o.deliverableAt)}부터)</span>}
-            <button disabled={busy === o.id || deliverLocked} onClick={() => quick('deliver', o)} className="h-8 px-3 rounded-lg bg-emerald-600 text-white text-[11px] font-black disabled:opacity-40">배송 완료</button>
+            <button onClick={() => openDialog('ship', o)} className="h-8 px-3 rounded-lg border border-slate-200 text-slate-600 text-[12.5px] font-black">송장 수정</button>
+            {deliverLocked && <span className="text-[12px] text-slate-400">송장 입력 후 하루가 지나면 배송 완료로 바꿀 수 있어요({dt(o.deliverableAt)}부터)</span>}
+            <button disabled={busy === o.id || deliverLocked} onClick={() => quick('deliver', o)} className="h-8 px-3 rounded-lg bg-emerald-600 text-white text-[12.5px] font-black disabled:opacity-40">배송 완료</button>
           </>
         )}
         {ret?.status === 'requested' && o.status === 'return_requested' && (
           <>
-            <button onClick={() => openDialog('reject', o)} className="h-8 px-3 rounded-lg border border-slate-200 text-slate-600 text-[11px] font-black">반품 거절</button>
-            <button onClick={() => openDialog('approve', o)} className="h-8 px-3 rounded-lg bg-orange-500 text-white text-[11px] font-black">반품 승인</button>
+            <button onClick={() => openDialog('reject', o)} className="h-8 px-3 rounded-lg border border-slate-200 text-slate-600 text-[12.5px] font-black">반품 거절</button>
+            <button onClick={() => openDialog('approve', o)} className="h-8 px-3 rounded-lg bg-orange-500 text-white text-[12.5px] font-black">반품 승인</button>
           </>
         )}
         {ret?.status === 'approved' && o.status === 'return_requested' && (
-          <button disabled={busy === o.id} onClick={() => openDialog('refund', o)} className="h-8 px-3 rounded-lg bg-red-500 text-white text-[11px] font-black">환불 처리</button>
+          <button disabled={busy === o.id} onClick={() => openDialog('refund', o)} className="h-8 px-3 rounded-lg bg-red-500 text-white text-[12.5px] font-black">환불 처리</button>
         )}
       </div>
     );
@@ -338,24 +338,24 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
                   <div className="flex items-start justify-between gap-3 flex-wrap">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`text-[10px] font-black px-2 py-0.5 rounded ${STYLE[o.status]}`}>{ORDER_STATUS_LABEL[o.status]}</span>
+                        <span className={`text-[12px] font-black px-2 py-0.5 rounded ${STYLE[o.status]}`}>{ORDER_STATUS_LABEL[o.status]}</span>
                         {o.status === 'cancelled' && o.cancelledBy && (
-                          <span className={`text-[10px] font-black px-2 py-0.5 rounded ${CANCEL_BY_STYLE[o.cancelledBy] || 'bg-slate-100 text-slate-500'}`}>{CANCEL_BY[o.cancelledBy] || o.cancelledBy}</span>
+                          <span className={`text-[12px] font-black px-2 py-0.5 rounded ${CANCEL_BY_STYLE[o.cancelledBy] || 'bg-slate-100 text-slate-500'}`}>{CANCEL_BY[o.cancelledBy] || o.cancelledBy}</span>
                         )}
-                        {o.returnRequest && <span className="text-[10px] font-black px-2 py-0.5 rounded bg-orange-50 text-orange-600">{RETURN_LABEL[o.returnRequest.status]}</span>}
-                        {o.isNew && <span className="text-[9px] font-black text-red-500">NEW</span>}
+                        {o.returnRequest && <span className="text-[12px] font-black px-2 py-0.5 rounded bg-orange-50 text-orange-600">{RETURN_LABEL[o.returnRequest.status]}</span>}
+                        {o.isNew && <span className="text-[11px] font-black text-red-500">NEW</span>}
                       </div>
                       <p className="text-sm font-black text-slate-900 mt-1 truncate">{o.productName}{o.optionName ? ` · ${o.optionName}` : ''} × {o.quantity}</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">{dt(o.paidAt || o.createdAt)} · {o.id}</p>
+                      <p className="text-[12.5px] text-slate-400 mt-0.5">{dt(o.paidAt || o.createdAt)} · {o.id}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-black text-slate-900">{won(o.totalAmount)}</p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[12.5px] text-slate-400">
                         <a href={`/${o.influencerUsername}`} target="_blank" rel="noreferrer" className="font-bold text-blue-600">@{o.influencerUsername}</a>{' '}
                         수수료 {o.commissionStatus === 'cancelled' ? <s>{won(o.commissionAmount)}</s> : won(o.commissionAmount)}
                       </p>
                       {o.commissionStatus && (
-                        <p className="text-[10px] mt-0.5">
+                        <p className="text-[12px] mt-0.5">
                           <span className={`font-black px-1.5 py-0.5 rounded ${COMMISSION_STATUS_STYLE[o.commissionStatus]}`}>{COMMISSION_STATUS_LABEL[o.commissionStatus]}</span>
                         </p>
                       )}
@@ -364,24 +364,24 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
 
                   {/* 주문별 정산 내역. 수수료율은 주문 시점에 고정된 값이다. */}
                   {o.settlement && (
-                    <div className={`mt-3 grid grid-cols-2 md:grid-cols-5 gap-1.5 text-[11px] rounded-xl p-2.5 ${o.settlement.included ? 'bg-blue-50/50' : 'bg-slate-50 text-slate-400'}`}>
-                      <div><p className="text-slate-400">결제 금액</p><p className="font-black">{won(o.settlement.payment)}</p><p className="text-[10px] text-slate-400">상품 {won(o.settlement.product)} + 배송 {won(o.settlement.shipping)}</p></div>
-                      <div><p className="text-slate-400">인플루언서 수수료</p><p className="font-black">−{won(o.settlement.commission)}</p><p className="text-[10px] text-slate-400">상품 금액의 {o.commissionRate}%</p></div>
-                      <div><p className="text-slate-400">PG 수수료(결제 금액 기준, 배송비 포함)</p><p className="font-black">−{won(o.settlement.pgFee)}</p><p className="text-[10px] text-slate-400">{o.payMethod === 'KAKAOPAY' ? '카카오페이' : '카드'} {o.pgRate}% · 배송비 포함</p></div>
-                      <div><p className="text-slate-400">플랫폼 수수료</p><p className="font-black">−{won(o.settlement.platformFee)}</p><p className="text-[10px] text-slate-400">상품 금액의 {o.platformRate}%</p></div>
-                      <div><p className="text-slate-400">정산 예정액</p><p className={`font-black ${o.settlement.included ? 'text-blue-700' : ''}`}>{won(o.settlement.amount)}</p><p className="text-[10px] text-slate-400">{!o.settlement.included ? '취소 · 환불로 정산 제외' : o.settlement.partialRefund ? `반품 환불 ${won(o.settlement.partialRefund)} 제외 · 남은 배송비 정산` : ''}</p></div>
+                    <div className={`mt-3 grid grid-cols-2 md:grid-cols-5 gap-1.5 text-[12.5px] rounded-xl p-2.5 ${o.settlement.included ? 'bg-blue-50/50' : 'bg-slate-50 text-slate-400'}`}>
+                      <div><p className="text-slate-400">결제 금액</p><p className="font-black">{won(o.settlement.payment)}</p><p className="text-[12px] text-slate-400">상품 {won(o.settlement.product)} + 배송 {won(o.settlement.shipping)}</p></div>
+                      <div><p className="text-slate-400">인플루언서 수수료</p><p className="font-black">−{won(o.settlement.commission)}</p><p className="text-[12px] text-slate-400">상품 금액의 {o.commissionRate}%</p></div>
+                      <div><p className="text-slate-400">PG 수수료(결제 금액 기준, 배송비 포함)</p><p className="font-black">−{won(o.settlement.pgFee)}</p><p className="text-[12px] text-slate-400">{o.payMethod === 'KAKAOPAY' ? '카카오페이' : '카드'} {o.pgRate}% · 배송비 포함</p></div>
+                      <div><p className="text-slate-400">플랫폼 수수료</p><p className="font-black">−{won(o.settlement.platformFee)}</p><p className="text-[12px] text-slate-400">상품 금액의 {o.platformRate}%</p></div>
+                      <div><p className="text-slate-400">정산 예정액</p><p className={`font-black ${o.settlement.included ? 'text-blue-700' : ''}`}>{won(o.settlement.amount)}</p><p className="text-[12px] text-slate-400">{!o.settlement.included ? '취소 · 환불로 정산 제외' : o.settlement.partialRefund ? `반품 환불 ${won(o.settlement.partialRefund)} 제외 · 남은 배송비 정산` : ''}</p></div>
                     </div>
                   )}
 
                   <div className="grid md:grid-cols-2 gap-2 mt-3 text-xs">
                     <div className="bg-slate-50 rounded-xl p-3 space-y-0.5">
-                      <p className="text-[10px] font-black text-slate-400">받는 분</p>
+                      <p className="text-[12px] font-black text-slate-400">받는 분</p>
                       <p className="font-bold text-slate-800">{o.recipientName} · {o.recipientPhone}</p>
                       <p className="text-slate-600">{o.postcode ? `(${o.postcode}) ` : ''}{o.address1} {o.address2}</p>
                       {o.deliveryMemo && <p className="text-slate-500">메모: {o.deliveryMemo}</p>}
                     </div>
                     <div className="bg-slate-50 rounded-xl p-3 space-y-0.5">
-                      <p className="text-[10px] font-black text-slate-400">주문자</p>
+                      <p className="text-[12px] font-black text-slate-400">주문자</p>
                       <p className="font-bold text-slate-800">{o.buyerName} · {o.buyerPhone}</p>
                       {o.trackingNumber && (
                         <p className="text-slate-600 pt-1">송장 {o.trackingCompany} {o.trackingNumber} {o.trackingUrl && <a href={o.trackingUrl} target="_blank" rel="noreferrer" className="text-blue-600 font-bold">조회</a>}</p>
@@ -389,7 +389,7 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
                       {o.status === 'cancelled' && <p className="text-red-500 pt-1">취소 사유: {o.cancelReason}{o.cancelMemo ? ` · ${o.cancelMemo}` : ''} · 환불 {won(o.refundAmount || 0)}</p>}
                     </div>
                   </div>
-                  {o.returnRequest && <p className="mt-2 text-[11px] font-bold text-orange-600">반품 내용과 처리는 '취소·반품 현황' 탭에서 확인해 주세요.</p>}
+                  {o.returnRequest && <p className="mt-2 text-[12.5px] font-bold text-orange-600">반품 내용과 처리는 '취소·반품 현황' 탭에서 확인해 주세요.</p>}
                   {actions(o)}
                 </div>
   );
@@ -408,14 +408,14 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
               { label: '플랫폼 수수료', value: -sum.platformFee, cls: 'text-slate-600' },
             ].map(c => (
               <div key={c.label} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-                <p className="text-[10px] font-black text-slate-400">{c.label}</p>
+                <p className="text-[12px] font-black text-slate-400">{c.label}</p>
                 <p className={`text-base md:text-lg font-black ${c.cls}`}>{c.value < 0 ? `−${won(-c.value)}` : won(c.value)}</p>
               </div>
             ))}
             <div className="bg-slate-900 rounded-2xl shadow-sm p-4 text-white col-span-2 md:col-span-1">
-              <p className="text-[10px] font-black text-slate-300">정산 예정액</p>
+              <p className="text-[12px] font-black text-slate-300">정산 예정액</p>
               <p className="text-base md:text-lg font-black">{won(sum.amount)}</p>
-              <p className="text-[9px] text-slate-400 mt-0.5">구매확정분 {won(sum.confirmedAmount)} · 취소 제외</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">구매확정분 {won(sum.confirmedAmount)} · 취소 제외</p>
             </div>
           </div>
         ) : (
@@ -423,7 +423,7 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
             {CLAIM_FILTERS.map(f => {
               const n = claimCounts[f.key];
               return (
-                <button key={f.key} onClick={() => setClaimFilter(f.key)} className={`px-3 py-1.5 rounded-lg text-[11px] font-black ${claimFilter === f.key ? 'bg-slate-900 text-white' : f.key === 'action' && n > 0 ? 'bg-orange-50 border border-orange-200 text-orange-600' : 'bg-white border border-slate-200 text-slate-500'}`}>
+                <button key={f.key} onClick={() => setClaimFilter(f.key)} className={`px-3 py-1.5 rounded-lg text-[12.5px] font-black ${claimFilter === f.key ? 'bg-slate-900 text-white' : f.key === 'action' && n > 0 ? 'bg-orange-50 border border-orange-200 text-orange-600' : 'bg-white border border-slate-200 text-slate-500'}`}>
                   {f.label} {n}
                 </button>
               );
@@ -433,15 +433,15 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
         <div className="relative">
           <button onClick={openNotis} className="relative w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center" aria-label="알림">
             <Bell className="w-4 h-4 text-slate-600" />
-            {unread > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center">{unread}</span>}
+            {unread > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[11px] font-black flex items-center justify-center">{unread}</span>}
           </button>
           {notiOpen && (
             <div className="absolute right-0 top-12 w-72 max-h-80 overflow-y-auto bg-white rounded-2xl border border-slate-100 shadow-xl z-30 divide-y divide-slate-50">
               {notifications.length === 0 ? <p className="p-4 text-xs text-slate-400">알림이 없어요</p> : notifications.map(n => (
                 <div key={n.id} className="p-3">
                   <p className={`text-xs ${n.read_at ? 'text-slate-600' : 'font-black text-slate-900'}`}>{n.title}</p>
-                  {n.body && <p className="text-[11px] text-slate-500 mt-0.5">{n.body}</p>}
-                  <p className="text-[10px] text-slate-300 mt-0.5">{dt(n.created_at)}</p>
+                  {n.body && <p className="text-[12.5px] text-slate-500 mt-0.5">{n.body}</p>}
+                  <p className="text-[12px] text-slate-300 mt-0.5">{dt(n.created_at)}</p>
                 </div>
               ))}
             </div>
@@ -455,7 +455,7 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
             {FILTERS.map(f => {
               const n = orderCounts[f.key];
               return (
-                <button key={f.key} onClick={() => setFilter(f.key)} className={`px-3 py-1.5 rounded-lg text-[11px] font-black ${filter === f.key ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500'}`}>
+                <button key={f.key} onClick={() => setFilter(f.key)} className={`px-3 py-1.5 rounded-lg text-[12.5px] font-black ${filter === f.key ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500'}`}>
                   {f.label} {n}
                 </button>
               );
@@ -468,20 +468,20 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
               value={sort}
               onChange={e => setSort(e.target.value as BrandOrderSort)}
               aria-label="정렬"
-              className="h-8 pl-2 pr-7 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-600"
+              className="h-8 pl-2 pr-7 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-600"
             >
               {BRAND_ORDER_SORTS.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>
             <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
-              <button onClick={() => setDensity('compact')} className={`h-7 px-2.5 rounded-md text-[11px] font-black flex items-center gap-1 ${density === 'compact' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}><List className="w-3.5 h-3.5" />간단히</button>
-              <button onClick={() => setDensity('detail')} className={`h-7 px-2.5 rounded-md text-[11px] font-black flex items-center gap-1 ${density === 'detail' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}><Rows3 className="w-3.5 h-3.5" />자세히</button>
+              <button onClick={() => setDensity('compact')} className={`h-7 px-2.5 rounded-md text-[12.5px] font-black flex items-center gap-1 ${density === 'compact' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}><List className="w-3.5 h-3.5" />간단히</button>
+              <button onClick={() => setDensity('detail')} className={`h-7 px-2.5 rounded-md text-[12.5px] font-black flex items-center gap-1 ${density === 'detail' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}><Rows3 className="w-3.5 h-3.5" />자세히</button>
             </div>
             </div>
             <div className="flex gap-1.5">
-              <button disabled={exporting} onClick={() => { void exportExcel(); }} className="h-8 px-3 rounded-lg bg-white border border-slate-200 text-[11px] font-black text-slate-600 flex items-center gap-1.5 disabled:opacity-50">
+              <button disabled={exporting} onClick={() => { void exportExcel(); }} className="h-8 px-3 rounded-lg bg-white border border-slate-200 text-[12.5px] font-black text-slate-600 flex items-center gap-1.5 disabled:opacity-50">
                 {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}엑셀 다운로드
               </button>
-              <button onClick={() => setBulkOpen(true)} className="h-8 px-3 rounded-lg bg-emerald-600 text-white text-[11px] font-black flex items-center gap-1.5">
+              <button onClick={() => setBulkOpen(true)} className="h-8 px-3 rounded-lg bg-emerald-600 text-white text-[12.5px] font-black flex items-center gap-1.5">
                 <FileSpreadsheet className="w-3.5 h-3.5" />엑셀로 송장 일괄 등록
               </button>
             </div>
@@ -491,7 +491,7 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
             const picked = visible.filter(o => selected.has(o.id));
             const payable = picked.filter(o => o.status === 'paid').map(o => o.id);
             return (
-              <div className="sticky top-2 z-20 mb-2 flex items-center gap-2 flex-wrap rounded-xl bg-slate-900 text-white px-3 py-2 text-[11px] shadow-lg">
+              <div className="sticky top-2 z-20 mb-2 flex items-center gap-2 flex-wrap rounded-xl bg-slate-900 text-white px-3 py-2 text-[12.5px] shadow-lg">
                 <span className="font-black">{picked.length}건 선택</span>
                 <button disabled={bulkBusy || payable.length === 0} onClick={() => { void bulkPrepare(payable); }} className="h-7 px-2.5 rounded-md bg-white text-slate-900 font-black disabled:opacity-40 flex items-center gap-1">
                   {bulkBusy && <Loader2 className="w-3 h-3 animate-spin" />}배송 준비로 변경{payable.length ? ` ${payable.length}건` : ''}
@@ -513,7 +513,7 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
             <>
               {density === 'compact' && (
                 <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                  <div className="hidden md:grid grid-cols-[28px_minmax(0,1fr)_110px_90px_120px_130px_20px] gap-2 items-center px-3 py-2 bg-slate-50 text-[10px] font-black text-slate-400">
+                  <div className="hidden md:grid grid-cols-[28px_minmax(0,1fr)_110px_90px_120px_130px_20px] gap-2 items-center px-3 py-2 bg-slate-50 text-[12px] font-black text-slate-400">
                     <input type="checkbox" aria-label="전체 선택" checked={visible.length > 0 && visible.every(o => selected.has(o.id))} onChange={e => setSelected(e.target.checked ? new Set(visible.map(o => o.id)) : new Set())} className="w-3.5 h-3.5" />
                     <span>상품 · 주문번호</span><span>받는 분</span><span className="text-right">결제 금액</span><span>주문일시</span><span className="text-right">처리</span><span />
                   </div>
@@ -533,12 +533,12 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
                             />
                             <button onClick={toggle} className="min-w-0 text-left">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className={`shrink-0 text-[9px] font-black px-1.5 py-0.5 rounded ${STYLE[o.status]}`}>{ORDER_STATUS_LABEL[o.status]}</span>
-                                {o.isNew && <span className="shrink-0 text-[9px] font-black text-red-500">NEW</span>}
-                                {o.returnRequest && <span className="shrink-0 text-[9px] font-black text-orange-600">반품</span>}
+                                <span className={`shrink-0 text-[11px] font-black px-1.5 py-0.5 rounded ${STYLE[o.status]}`}>{ORDER_STATUS_LABEL[o.status]}</span>
+                                {o.isNew && <span className="shrink-0 text-[11px] font-black text-red-500">NEW</span>}
+                                {o.returnRequest && <span className="shrink-0 text-[11px] font-black text-orange-600">반품</span>}
                                 <span className="text-xs font-black text-slate-900 truncate">{o.productName}{o.optionName ? ` · ${o.optionName}` : ''} × {o.quantity}</span>
                               </div>
-                              <p className="text-[10px] text-slate-400 truncate">
+                              <p className="text-[12px] text-slate-400 truncate">
                                 {o.id}
                                 <span className="md:hidden"> · {o.recipientName} · {won(o.totalAmount)}</span>
                                 {o.trackingNumber ? ` · ${o.trackingCompany} ${o.trackingNumber}` : ''}
@@ -546,11 +546,11 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
                             </button>
                             <span className="hidden md:block text-xs text-slate-700 truncate">{o.recipientName}</span>
                             <span className="hidden md:block text-xs font-black text-slate-900 text-right">{won(o.totalAmount)}</span>
-                            <span className="hidden md:block text-[11px] text-slate-400">{dt(o.paidAt || o.createdAt)}</span>
+                            <span className="hidden md:block text-[12.5px] text-slate-400">{dt(o.paidAt || o.createdAt)}</span>
                             <div className="flex justify-end">
-                              {o.status === 'paid' && <button disabled={busy === o.id} onClick={() => quick('prepare', o)} className="h-7 px-2.5 rounded-md border border-slate-200 text-slate-600 text-[10px] font-black whitespace-nowrap">배송 준비</button>}
-                              {o.status === 'preparing' && <button onClick={() => openDialog('ship', o)} className="h-7 px-2.5 rounded-md bg-blue-600 text-white text-[10px] font-black whitespace-nowrap">송장 입력</button>}
-                              {o.status === 'shipped' && <button disabled={busy === o.id || (!!o.deliverableAt && new Date(o.deliverableAt).getTime() > now)} onClick={() => quick('deliver', o)} className="h-7 px-2.5 rounded-md bg-emerald-600 text-white text-[10px] font-black whitespace-nowrap disabled:opacity-40">배송 완료</button>}
+                              {o.status === 'paid' && <button disabled={busy === o.id} onClick={() => quick('prepare', o)} className="h-7 px-2.5 rounded-md border border-slate-200 text-slate-600 text-[12px] font-black whitespace-nowrap">배송 준비</button>}
+                              {o.status === 'preparing' && <button onClick={() => openDialog('ship', o)} className="h-7 px-2.5 rounded-md bg-blue-600 text-white text-[12px] font-black whitespace-nowrap">송장 입력</button>}
+                              {o.status === 'shipped' && <button disabled={busy === o.id || (!!o.deliverableAt && new Date(o.deliverableAt).getTime() > now)} onClick={() => quick('deliver', o)} className="h-7 px-2.5 rounded-md bg-emerald-600 text-white text-[12px] font-black whitespace-nowrap disabled:opacity-40">배송 완료</button>}
                             </div>
                             <button onClick={toggle} aria-label={open ? '접기' : '펼치기'} className="text-slate-400"><ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} /></button>
                           </div>
@@ -587,19 +587,19 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {ret
-                          ? <span className="text-[10px] font-black px-2 py-0.5 rounded bg-orange-50 text-orange-600">반품</span>
-                          : <span className={`text-[10px] font-black px-2 py-0.5 rounded ${CANCEL_BY_STYLE[o.cancelledBy || ''] || 'bg-slate-100 text-slate-500'}`}>{CANCEL_BY[o.cancelledBy || ''] || '주문취소'}</span>}
-                        {ret && <span className={`text-[10px] font-black px-2 py-0.5 rounded ${ret.status === 'rejected' ? 'bg-red-50 text-red-500' : 'bg-white border border-orange-200 text-orange-600'}`}>{RETURN_LABEL[ret.status]}</span>}
-                        {ret && o.status === 'cancelled' && o.cancelledBy === 'operator' && <span className="text-[10px] font-black px-2 py-0.5 rounded bg-violet-50 text-violet-600">운영자 환불</span>}
-                        {needs && <span className="text-[9px] font-black text-red-500">처리 필요</span>}
+                          ? <span className="text-[12px] font-black px-2 py-0.5 rounded bg-orange-50 text-orange-600">반품</span>
+                          : <span className={`text-[12px] font-black px-2 py-0.5 rounded ${CANCEL_BY_STYLE[o.cancelledBy || ''] || 'bg-slate-100 text-slate-500'}`}>{CANCEL_BY[o.cancelledBy || ''] || '주문취소'}</span>}
+                        {ret && <span className={`text-[12px] font-black px-2 py-0.5 rounded ${ret.status === 'rejected' ? 'bg-red-50 text-red-500' : 'bg-white border border-orange-200 text-orange-600'}`}>{RETURN_LABEL[ret.status]}</span>}
+                        {ret && o.status === 'cancelled' && o.cancelledBy === 'operator' && <span className="text-[12px] font-black px-2 py-0.5 rounded bg-violet-50 text-violet-600">운영자 환불</span>}
+                        {needs && <span className="text-[11px] font-black text-red-500">처리 필요</span>}
                       </div>
                       <p className="text-sm font-black text-slate-900 mt-1 truncate">{o.productName}{o.optionName ? ` · ${o.optionName}` : ''} × {o.quantity}</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">구매자 {o.buyerName} · 신청일 {dt(claimDate(o))} · {o.id}</p>
+                      <p className="text-[12.5px] text-slate-400 mt-0.5">구매자 {o.buyerName} · 신청일 {dt(claimDate(o))} · {o.id}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-black text-slate-900">{won(o.totalAmount)}</p>
                       {o.status === 'cancelled' && (
-                        <p className="text-[11px] text-red-500 font-bold">환불 {won(o.refundAmount || 0)}{(o.refundAmount || 0) < o.totalAmount ? ' (부분)' : ''}</p>
+                        <p className="text-[12.5px] text-red-500 font-bold">환불 {won(o.refundAmount || 0)}{(o.refundAmount || 0) < o.totalAmount ? ' (부분)' : ''}</p>
                       )}
                     </div>
                   </div>
@@ -612,7 +612,7 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
                           const on = i <= stepIdx;
                           return (
                             <React.Fragment key={label}>
-                              <span className={`text-[10px] font-black px-2 py-0.5 rounded ${rejectedHere ? 'bg-red-500 text-white' : on ? 'bg-orange-500 text-white' : 'bg-white text-slate-300 border border-slate-100'}`}>{rejectedHere ? '거절' : label}</span>
+                              <span className={`text-[12px] font-black px-2 py-0.5 rounded ${rejectedHere ? 'bg-red-500 text-white' : on ? 'bg-orange-500 text-white' : 'bg-white text-slate-300 border border-slate-100'}`}>{rejectedHere ? '거절' : label}</span>
                               {i < RETURN_STEPS.length - 1 && !(ret.status === 'rejected' && i >= 1) && <span className={`flex-1 h-0.5 mx-1 ${i < stepIdx ? 'bg-orange-400' : 'bg-slate-200'}`} />}
                             </React.Fragment>
                           );
@@ -625,7 +625,7 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
                       {ret.status === 'approved' && <p className="text-slate-600">주문 배송지({o.recipientName} · {o.address1} {o.address2})로 상품을 회수한 뒤 "환불 처리"를 눌러 주세요.</p>}
                       {ret.status === 'refunded' && <p className="text-slate-600">환불 {won(ret.refundAmount || o.refundAmount || 0)}{(ret.shippingDeduction || 0) > 0 ? ` · 배송비 ${won(ret.shippingDeduction || 0)} 환불 안 함(PG 수수료 뺀 금액 정산)` : ''} · {dt(ret.refundedAt)}</p>}
                       {ret.status === 'rejected' && <p className="text-red-500">반품 거절{ret.rejectReason ? ` · 사유: ${ret.rejectReason}` : ''} · {dt(ret.decidedAt)}</p>}
-                      {ret.status === 'approved' && <p className="text-[11px] text-slate-400">승인한 반품은 거절로 바꿀 수 없어요. 회수에 문제가 있으면 구매자에게 직접 연락하거나 픽스폴리오 고객센터로 문의해 주세요.</p>}
+                      {ret.status === 'approved' && <p className="text-[12.5px] text-slate-400">승인한 반품은 거절로 바꿀 수 없어요. 회수에 문제가 있으면 구매자에게 직접 연락하거나 픽스폴리오 고객센터로 문의해 주세요.</p>}
                     </div>
                   ) : (
                     <div className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
@@ -678,19 +678,19 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
                   {COURIERS.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
                 <input value={f2} onChange={e => setF2(e.target.value)} placeholder="송장번호" className="mt-2 w-full h-11 px-3 rounded-xl border border-slate-200 text-sm" maxLength={60} />
-                <p className="text-[11px] text-slate-400 mt-2">송장을 입력하면 구매자는 주문취소 대신 반품을 요청할 수 있어요. '배송 완료'는 송장 입력 후 하루가 지나야 누를 수 있어요.</p>
+                <p className="text-[12.5px] text-slate-400 mt-2">송장을 입력하면 구매자는 주문취소 대신 반품을 요청할 수 있어요. '배송 완료'는 송장 입력 후 하루가 지나야 누를 수 있어요.</p>
               </>
             )}
             {dialog.kind === 'approve' && (
               <>
                 <p className="mt-4 text-sm text-slate-700 leading-relaxed">승인하면 주문 배송지로 상품을 회수해 주세요. 회수 후 환불 처리를 눌러야 구매자에게 환불돼요.</p>
-                <p className="text-[11px] text-slate-400 mt-2">승인한 뒤에는 거절로 바꿀 수 없어요.</p>
+                <p className="text-[12.5px] text-slate-400 mt-2">승인한 뒤에는 거절로 바꿀 수 없어요.</p>
               </>
             )}
             {dialog.kind === 'reject' && (
               <>
                 <textarea value={f1} onChange={e => setF1(e.target.value)} placeholder="거절 사유 (선택, 적으면 구매자에게 보입니다)" className="mt-4 w-full min-h-[90px] p-3 rounded-xl border border-slate-200 text-sm" maxLength={500} />
-                <p className="text-[11px] text-slate-400 mt-2">거절하면 반품 가능 기간과 구매확정 기준일이 거절 시점부터 다시 계산돼요.</p>
+                <p className="text-[12.5px] text-slate-400 mt-2">거절하면 반품 가능 기간과 구매확정 기준일이 거절 시점부터 다시 계산돼요.</p>
               </>
             )}
             {dialog.kind === 'cancel' && (
@@ -700,7 +700,7 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
                   {['재고 부족', '배송 불가 지역', '구매자 요청', '기타'].map(r => <option key={r} value={r}>{r}</option>)}
                 </select>
                 <input value={f2} onChange={e => setF2(e.target.value)} placeholder="메모 (선택)" className="mt-2 w-full h-11 px-3 rounded-xl border border-slate-200 text-sm" maxLength={500} />
-                <p className="text-[11px] text-slate-400 mt-2">결제가 즉시 전액 취소되고 재고가 복구되며 인플루언서 수수료도 취소됩니다.</p>
+                <p className="text-[12.5px] text-slate-400 mt-2">결제가 즉시 전액 취소되고 재고가 복구되며 인플루언서 수수료도 취소됩니다.</p>
               </>
             )}
             {dialog.kind === 'refund' && (
@@ -711,8 +711,8 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
                   <span>환불 금액(상품 금액)</span>
                   <span className="text-slate-900">{won(productAmount(dialog.order))}</span>
                 </div>
-                <p className="text-[11px] text-slate-400">인플루언서 수수료 · 이용료는 0원이 되고, 환불하지 않은 배송비에서 PG 수수료만 빼고 정산돼요.</p>
-                <p className="text-[11px] text-slate-400">상품 회수를 마친 뒤 눌러 주세요. 결제가 바로 취소(환불)되고 재고가 복구됩니다.</p>
+                <p className="text-[12.5px] text-slate-400">인플루언서 수수료 · 이용료는 0원이 되고, 환불하지 않은 배송비에서 PG 수수료만 빼고 정산돼요.</p>
+                <p className="text-[12.5px] text-slate-400">상품 회수를 마친 뒤 눌러 주세요. 결제가 바로 취소(환불)되고 재고가 복구됩니다.</p>
               </div>
             )}
             {dialogError && <p className="text-xs font-bold text-red-500 mt-2">{dialogError}</p>}

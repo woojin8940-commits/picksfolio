@@ -169,7 +169,7 @@ const CompanyUpcomingCampaigns: React.FC<Props> = ({ businessUsername, categoryL
                   <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                     {renderStatus ? renderStatus(c.status) : null}
                   </div>
-                  <span className="absolute bottom-2.5 left-2.5 max-w-[calc(100%-20px)] truncate px-2 py-0.5 rounded-lg bg-white/90 backdrop-blur-sm text-violet-600 text-[11px] font-black shadow-sm">
+                  <span className="absolute bottom-2.5 left-2.5 max-w-[calc(100%-20px)] truncate px-2 py-0.5 rounded-lg bg-white/90 backdrop-blur-sm text-violet-600 text-[12.5px] font-black shadow-sm">
                     {`담당자: ${c.ownerName}`}
                   </span>
                 </div>
@@ -190,18 +190,18 @@ const CompanyUpcomingCampaigns: React.FC<Props> = ({ businessUsername, categoryL
                   <div className="flex items-center justify-between gap-2">
                     {totalFee > 0 ? (
                       <span className="text-sm font-black text-slate-900 truncate">
-                        <span className="text-[10px] text-slate-400 font-black mr-1">진행 합계</span>
+                        <span className="text-[12px] text-slate-400 font-black mr-1">진행 합계</span>
                         {formatKoreanWon(totalFee)}
                       </span>
                     ) : (c.budgetKrw || 0) > 0 ? (
                       <span className="text-sm font-black text-blue-600 truncate">
-                        <span className="text-[10px] text-slate-400 font-black mr-1">총 예산</span>
+                        <span className="text-[12px] text-slate-400 font-black mr-1">총 예산</span>
                         {formatKoreanWon(c.budgetKrw || 0)}
                       </span>
                     ) : <span />}
                     <span className="text-xs text-slate-400 font-bold whitespace-nowrap">{`진행 예정 ${pending}명`}</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 font-bold mt-1">{`업로드 기간 ${periodText(c.uploadFrom, c.uploadTo)}`}</p>
+                  <p className="text-[12.5px] text-slate-400 font-bold mt-1">{`업로드 기간 ${periodText(c.uploadFrom, c.uploadTo)}`}</p>
 
                   {shown.length > 0 && (
                     <ul className="mt-2 pt-2 border-t border-slate-100 space-y-1.5">
@@ -215,16 +215,16 @@ const CompanyUpcomingCampaigns: React.FC<Props> = ({ businessUsername, categoryL
                           <span className="text-[12px] font-bold text-slate-800 truncate flex-1 min-w-0">
                             {i.instagramHandle ? `@${i.instagramHandle.replace(/^@/, '')}` : i.username}
                           </span>
-                          <span className="text-[11px] font-black text-slate-900 whitespace-nowrap">
+                          <span className="text-[12.5px] font-black text-slate-900 whitespace-nowrap">
                             {i.feeKrw && i.feeKrw > 0 ? formatKoreanWon(i.feeKrw) : '단가 미정'}
                           </span>
-                          <span className={`text-[10px] font-black whitespace-nowrap ${i.uploaded ? 'text-emerald-600' : 'text-slate-500'}`}>
+                          <span className={`text-[12px] font-black whitespace-nowrap ${i.uploaded ? 'text-emerald-600' : 'text-slate-500'}`}>
                             {i.uploaded ? '업로드 완료' : i.uploadDue ? dateText(i.uploadDue) : '일정 미정'}
                           </span>
                         </li>
                       ))}
                       {sorted.length > shown.length && (
-                        <li className="text-[11px] text-slate-400 font-bold">{`외 ${sorted.length - shown.length}명`}</li>
+                        <li className="text-[12.5px] text-slate-400 font-bold">{`외 ${sorted.length - shown.length}명`}</li>
                       )}
                     </ul>
                   )}

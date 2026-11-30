@@ -82,7 +82,7 @@ const Card: React.FC<{ title: string; count?: number; children: React.ReactNode;
       <h3 className="text-sm font-black text-slate-900">{title}</h3>
       {count !== undefined && (
         <span
-          className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+          className={`px-2 py-0.5 rounded-md text-[12px] font-black ${
             count > 0 ? TONE_BADGE[tone] || TONE_BADGE.slate : 'bg-slate-100 text-slate-400'
           }`}
         >
@@ -308,13 +308,13 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
           </button>
           <label className="flex items-center gap-1.5 ml-2 cursor-pointer">
             <input type="checkbox" checked={mineOnly} onChange={e => setMineOnly(e.target.checked)} className="accent-slate-900" />
-            <span className="text-[11px] font-bold text-slate-500">내 담당만</span>
+            <span className="text-[12.5px] font-bold text-slate-500">내 담당만</span>
           </label>
           {/* 리스트업 화면은 자체 새로고침을 갖고 있어서 여기 버튼을 걸지 않는다. */}
           {view !== 'listup' && (
             <button
               onClick={() => (view === 'queue' ? loadQueue() : loadCollabs())}
-              className="ml-auto text-[11px] text-slate-400 font-bold hover:text-slate-700"
+              className="ml-auto text-[12.5px] text-slate-400 font-bold hover:text-slate-700"
             >
               새로고침
             </button>
@@ -330,14 +330,14 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
             { label: '미전달 의견', value: counts.brand_feedback_open ?? 0, warn: true },
           ].map(s => (
             <div key={s.label} className="bg-slate-50 rounded-xl px-3 py-2.5">
-              <p className="text-[10px] text-slate-400 font-bold">{s.label}</p>
+              <p className="text-[12px] text-slate-400 font-bold">{s.label}</p>
               <p className={`text-lg font-black ${s.warn && s.value > 0 ? 'text-amber-600' : 'text-slate-900'}`}>{s.value}</p>
             </div>
           ))}
         </div>
 
         {queue.manager && (
-          <p className="text-[10px] text-slate-400 font-bold mt-3">담당자 계정: @{queue.manager}</p>
+          <p className="text-[12px] text-slate-400 font-bold mt-3">담당자 계정: @{queue.manager}</p>
         )}
       </div>
 
@@ -377,14 +377,14 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                     <div key={c.id} className="flex items-center justify-between gap-3 border border-slate-100 rounded-xl px-3 py-2">
                       <div className="min-w-0">
                         <p className="text-xs font-black text-slate-900 truncate">{c.title}</p>
-                        <p className="text-[10px] text-slate-400 font-bold">
+                        <p className="text-[12px] text-slate-400 font-bold">
                           {c.brandName} · 지원 {c.applicationCount}명 · 마감 {c.endDate || '-'}
                         </p>
                       </div>
                       <button
                         onClick={() => assignCampaignManager(c.id)}
                         disabled={busy}
-                        className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700 disabled:opacity-40 flex-shrink-0"
+                        className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700 disabled:opacity-40 flex-shrink-0"
                       >
                         내 담당으로
                       </button>
@@ -407,38 +407,38 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs font-black text-slate-900">@{a.applicantUsername}</span>
                             {a.brandPreference === 'shortlist' && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-blue-600 text-white">브랜드 추천</span>
+                              <span className="px-1.5 py-0.5 rounded text-[11px] font-black bg-blue-600 text-white">브랜드 추천</span>
                             )}
                             {a.brandPreference === 'pass' && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-slate-200 text-slate-500">브랜드 보류</span>
+                              <span className="px-1.5 py-0.5 rounded text-[11px] font-black bg-slate-200 text-slate-500">브랜드 보류</span>
                             )}
                             {!a.managerUsername && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-50 text-amber-600">담당자 미배정</span>
+                              <span className="px-1.5 py-0.5 rounded text-[11px] font-black bg-amber-50 text-amber-600">담당자 미배정</span>
                             )}
                             {/* 제품 협찬형·공동구매는 브랜드가 직접 수락한다. 담당자가
                                 대신 눌러 버리면 브랜드가 고르는 중인 사람을 앞질러
                                 결정하게 되므로, 누구를 기다리는 줄인지 표시해 둔다. */}
                             {a.selectionBy === 'brand' && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-violet-50 text-violet-600">브랜드 수락 대기</span>
+                              <span className="px-1.5 py-0.5 rounded text-[11px] font-black bg-violet-50 text-violet-600">브랜드 수락 대기</span>
                             )}
                           </div>
-                          <p className="text-[11px] text-slate-500 font-bold truncate mt-0.5">
+                          <p className="text-[12.5px] text-slate-500 font-bold truncate mt-0.5">
                             {a.campaignTitle} · {a.brandName}
                           </p>
                           {a.message && (
-                            <p className="text-[11px] text-slate-500 font-medium mt-1 whitespace-pre-wrap line-clamp-3">{a.message}</p>
+                            <p className="text-[12.5px] text-slate-500 font-medium mt-1 whitespace-pre-wrap line-clamp-3">{a.message}</p>
                           )}
                           {a.brandPreferenceNote && (
-                            <p className="text-[11px] text-blue-600 font-medium mt-1">브랜드 메모: {a.brandPreferenceNote}</p>
+                            <p className="text-[12.5px] text-blue-600 font-medium mt-1">브랜드 메모: {a.brandPreferenceNote}</p>
                           )}
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
-                            {a.contact && <span className="text-[10px] text-slate-400 font-bold">{a.contact}</span>}
+                            {a.contact && <span className="text-[12px] text-slate-400 font-bold">{a.contact}</span>}
                             {a.portfolioUrl && (
                               <a
                                 href={a.portfolioUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[10px] text-blue-500 font-bold hover:underline"
+                                className="text-[12px] text-blue-500 font-bold hover:underline"
                               >
                                 포트폴리오
                               </a>
@@ -451,7 +451,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                           <button
                             onClick={() => decide(a.id, 'accepted')}
                             disabled={busy}
-                            className={`px-3 py-1.5 rounded-lg text-[10px] font-black disabled:opacity-40 ${
+                            className={`px-3 py-1.5 rounded-lg text-[12px] font-black disabled:opacity-40 ${
                               a.selectionBy === 'brand'
                                 ? 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                                 : 'bg-blue-600 text-white hover:bg-blue-500'
@@ -462,7 +462,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                           <button
                             onClick={() => decide(a.id, 'rejected')}
                             disabled={busy}
-                            className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-lg text-[10px] font-black hover:bg-slate-200 disabled:opacity-40"
+                            className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-lg text-[12px] font-black hover:bg-slate-200 disabled:opacity-40"
                           >
                             거절
                           </button>
@@ -479,13 +479,13 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                         return (
                           <div className="mt-2 pt-2 border-t border-slate-100">
                             <div className="flex items-center justify-between gap-2 mb-1">
-                              <p className="text-[10px] text-slate-400 font-black">
+                              <p className="text-[12px] text-slate-400 font-black">
                                 추천 이유 <span className="text-slate-300 font-bold">· 브랜드에게 그대로 보입니다</span>
                               </p>
                               <button
                                 onClick={() => saveApplicantNote(a.id, value)}
                                 disabled={applicantNoteSaving === a.id || !dirty}
-                                className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-slate-900 text-white hover:bg-slate-700 disabled:opacity-30 flex-shrink-0"
+                                className="px-2.5 py-1 rounded-lg text-[12px] font-black bg-slate-900 text-white hover:bg-slate-700 disabled:opacity-30 flex-shrink-0"
                               >
                                 {applicantNoteSaving === a.id
                                   ? '저장 중...'
@@ -501,7 +501,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                               }
                               rows={2}
                               placeholder="예: 클렌징 이후 마무리된 피부 표현이 가능한 순한 성분 제품 소구에 어울리는 인플루언서입니다."
-                              className="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-[11px] font-medium text-slate-700 focus:outline-none focus:border-slate-400 resize-none"
+                              className="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-[12.5px] font-medium text-slate-700 focus:outline-none focus:border-slate-400 resize-none"
                             />
                           </div>
                         );
@@ -527,13 +527,13 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                         <p className="text-xs font-black text-slate-900 truncate">
                           {s.stageTitle} · @{s.creatorUsername}
                         </p>
-                        <p className="text-[10px] text-slate-400 font-bold truncate">
+                        <p className="text-[12px] text-slate-400 font-bold truncate">
                           {s.campaignTitle} · 제출 {s.submittedAt ? new Date(s.submittedAt).toLocaleDateString('ko-KR') : '-'}
                         </p>
                       </div>
                       <button
                         onClick={() => openCollab(s.collabId)}
-                        className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700 flex-shrink-0"
+                        className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700 flex-shrink-0"
                       >
                         검수하기
                       </button>
@@ -558,13 +558,13 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                         <p className="text-xs font-black text-slate-900 truncate">
                           {s.stageTitle} · @{s.creatorUsername}
                         </p>
-                        <p className="text-[10px] text-red-500 font-bold">
+                        <p className="text-[12px] text-red-500 font-bold">
                           마감 {s.dueDate} · {s.daysLate}일 경과 · {OWNER_LABEL[s.ownerRole] || s.ownerRole} 차례
                         </p>
                       </div>
                       <button
                         onClick={() => openCollab(s.collabId)}
-                        className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700 flex-shrink-0"
+                        className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700 flex-shrink-0"
                       >
                         열기
                       </button>
@@ -599,31 +599,31 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
                           <span className="text-sm font-black text-slate-900 truncate">{c.campaignTitle}</span>
-                          <span className="text-[10px] text-slate-400 font-bold">
+                          <span className="text-[12px] text-slate-400 font-bold">
                             @{c.creatorUsername} ↔ {c.companyName || c.businessUsername}
                           </span>
                           {!c.managerUsername && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-50 text-amber-600">담당자 미배정</span>
+                            <span className="px-1.5 py-0.5 rounded text-[11px] font-black bg-amber-50 text-amber-600">담당자 미배정</span>
                           )}
                           {c.status === 'completed' && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-50 text-emerald-600">완료</span>
+                            <span className="px-1.5 py-0.5 rounded text-[11px] font-black bg-emerald-50 text-emerald-600">완료</span>
                           )}
                           {c.status === 'cancelled' && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-red-50 text-red-600">취소</span>
+                            <span className="px-1.5 py-0.5 rounded text-[11px] font-black bg-red-50 text-red-600">취소</span>
                           )}
                           {/* 일정 체크가 끝나지 않은 협업은 당사자 캘린더에 아직
                               안 보인다 — 목록에서 바로 눈에 띄어야 한다. */}
                           {c.status !== 'cancelled' && !c.scheduleConfirmedAt && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-50 text-amber-600">일정 미체크</span>
+                            <span className="px-1.5 py-0.5 rounded text-[11px] font-black bg-amber-50 text-amber-600">일정 미체크</span>
                           )}
                           {c.scheduleConfirmedAt && c.scheduleStart && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-teal-50 text-teal-600">
+                            <span className="px-1.5 py-0.5 rounded text-[11px] font-black bg-teal-50 text-teal-600">
                               일정 {c.scheduleStart}
                               {c.scheduleEnd ? `~${c.scheduleEnd}` : ''}
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-500 font-bold">
+                        <p className="text-[12.5px] text-slate-500 font-bold">
                           {c.currentStageTitle || '-'}
                           {c.currentStageOwner && ` · ${OWNER_LABEL[c.currentStageOwner] || c.currentStageOwner} 차례`}
                           {c.dueDate && ` · 마감 ${c.dueDate}`}
@@ -635,7 +635,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                       <div className="flex gap-1.5 flex-shrink-0">
                         <button
                           onClick={() => openCollab(c.id)}
-                          className="px-2.5 py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700"
+                          className="px-2.5 py-1.5 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700"
                         >
                           {isOpen ? '접기' : '관리'}
                         </button>
@@ -670,14 +670,14 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                           {/* 조건 확정 */}
                           <div className="bg-white rounded-xl border border-slate-100 p-4">
                             <div className="flex items-center justify-between mb-3">
-                              <p className="text-[9px] text-slate-400 font-black uppercase">협업 조건</p>
-                              <span className={`text-[10px] font-black ${detail.terms?.lockedAt ? 'text-emerald-600' : 'text-amber-600'}`}>
+                              <p className="text-[11px] text-slate-400 font-black uppercase">협업 조건</p>
+                              <span className={`text-[12px] font-black ${detail.terms?.lockedAt ? 'text-emerald-600' : 'text-amber-600'}`}>
                                 {detail.terms?.lockedAt ? '확정됨' : '미확정'}
                               </span>
                             </div>
                             <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                               <label className="block">
-                                <span className="text-[10px] text-slate-400 font-bold">
+                                <span className="text-[12px] text-slate-400 font-bold">
                                   {detail.collab?.campaignType === 'group_buy' ? '판매 수수료 정산액 (원)' : '보수 (원)'}
                                 </span>
                                 <input
@@ -689,7 +689,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                 />
                               </label>
                               <label className="block">
-                                <span className="text-[10px] text-slate-400 font-bold">구성안 마감</span>
+                                <span className="text-[12px] text-slate-400 font-bold">구성안 마감</span>
                                 <input
                                   type="date"
                                   value={terms.scriptDue}
@@ -698,7 +698,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                 />
                               </label>
                               <label className="block">
-                                <span className="text-[10px] text-slate-400 font-bold">콘텐츠 마감</span>
+                                <span className="text-[12px] text-slate-400 font-bold">콘텐츠 마감</span>
                                 <input
                                   type="date"
                                   value={terms.contentDue}
@@ -707,7 +707,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                 />
                               </label>
                               <label className="block">
-                                <span className="text-[10px] text-slate-400 font-bold">업로드 마감</span>
+                                <span className="text-[12px] text-slate-400 font-bold">업로드 마감</span>
                                 <input
                                   type="date"
                                   value={terms.uploadDue}
@@ -716,7 +716,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                 />
                               </label>
                               <label className="block md:col-span-2">
-                                <span className="text-[10px] text-slate-400 font-bold">가이드 링크</span>
+                                <span className="text-[12px] text-slate-400 font-bold">가이드 링크</span>
                                 <input
                                   type="url"
                                   value={terms.guideUrl}
@@ -738,7 +738,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                 파일을 담당자가 바꾸면 브랜드가 무엇이 전달됐는지 모른다. */}
                             {Array.isArray(detail.guideline?.files) && detail.guideline.files.length > 0 && (
                               <div className="mt-2 space-y-1">
-                                <p className="text-[10px] text-slate-400 font-bold">브랜드가 올린 가이드라인</p>
+                                <p className="text-[12px] text-slate-400 font-bold">브랜드가 올린 가이드라인</p>
                                 {detail.guideline.files.map((f: any) => (
                                   <a
                                     key={f.url}
@@ -747,21 +747,21 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                     rel="noopener noreferrer"
                                     className="flex items-center gap-2 rounded-lg border border-slate-100 px-2.5 py-1.5 hover:border-blue-200 hover:bg-blue-50/40 transition-colors"
                                   >
-                                    <span className="min-w-0 flex-1 text-[11px] font-bold text-slate-700 truncate">{f.name}</span>
-                                    <span className="text-[10px] font-black text-blue-600 flex-shrink-0">열기</span>
+                                    <span className="min-w-0 flex-1 text-[12.5px] font-bold text-slate-700 truncate">{f.name}</span>
+                                    <span className="text-[12px] font-black text-blue-600 flex-shrink-0">열기</span>
                                   </a>
                                 ))}
                               </div>
                             )}
                             {detail.terms?.fee > 0 ? (
-                              <p className="text-[10px] text-slate-400 font-bold mt-2">
+                              <p className="text-[12px] text-slate-400 font-bold mt-2">
                                 정산 예정 금액 {formatKoreanWon(detail.terms.fee)}
                               </p>
                             ) : (
                               /* 금액을 넣기 전까지 인플루언서·브랜드 정산 화면에는
                                  "협의중"으로만 표시된다. 특히 공동구매는 등록 때 금액이
                                  정해지지 않아, 이 칸이 곧 정산 예정 금액이다. */
-                              <p className="text-[10px] text-amber-600 font-bold mt-2">
+                              <p className="text-[12px] text-amber-600 font-bold mt-2">
                                 금액을 저장하면 인플루언서 정산 예정 금액에 바로 표시됩니다. 저장 전에는 양쪽 모두 "협의중"으로 보입니다.
                               </p>
                             )}
@@ -781,7 +781,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                   }).then(r => r && notify('조건을 저장했습니다.'))
                                 }
                                 disabled={busy}
-                                className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black hover:bg-slate-200 disabled:opacity-40"
+                                className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[12px] font-black hover:bg-slate-200 disabled:opacity-40"
                               >
                                 저장
                               </button>
@@ -801,7 +801,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                   }).then(r => r && notify('조건을 확정했습니다. 양쪽에 알림이 발송됩니다.'))
                                 }
                                 disabled={busy}
-                                className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-500 disabled:opacity-40"
+                                className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-[12px] font-black hover:bg-blue-500 disabled:opacity-40"
                               >
                                 확정하고 알리기
                               </button>
@@ -813,19 +813,19 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                               업로드까지 몇 주 동안 인플루언서 캘린더가 비어 있다. */}
                           <div className="bg-white rounded-xl border border-slate-100 p-4">
                             <div className="flex items-center justify-between mb-1">
-                              <p className="text-[9px] text-slate-400 font-black uppercase">협업 내역 일정</p>
-                              <span className={`text-[10px] font-black ${detail.collab?.scheduleConfirmedAt ? 'text-emerald-600' : 'text-amber-600'}`}>
+                              <p className="text-[11px] text-slate-400 font-black uppercase">협업 내역 일정</p>
+                              <span className={`text-[12px] font-black ${detail.collab?.scheduleConfirmedAt ? 'text-emerald-600' : 'text-amber-600'}`}>
                                 {detail.collab?.scheduleConfirmedAt ? '체크됨' : '미체크'}
                               </span>
                             </div>
-                            <p className="text-[10px] text-slate-400 font-bold mb-3">
+                            <p className="text-[12px] text-slate-400 font-bold mb-3">
                               {detail.collab?.scheduleConfirmedAt
                                 ? `${detail.collab.scheduleStart || '미정'}${detail.collab.scheduleEnd ? ` ~ ${detail.collab.scheduleEnd}` : ''} · ${detail.collab.scheduleConfirmedBy || '담당자'} 확인`
                                 : '체크하면 인플루언서의 협업 현황(협업 내역 · 캘린더)에 일정으로 올라갑니다.'}
                             </p>
                             <div className="grid grid-cols-2 gap-2">
                               <label className="block">
-                                <span className="text-[10px] text-slate-400 font-bold">협업 시작일</span>
+                                <span className="text-[12px] text-slate-400 font-bold">협업 시작일</span>
                                 <input
                                   type="date"
                                   value={collabSchedule.startDate}
@@ -834,7 +834,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                 />
                               </label>
                               <label className="block">
-                                <span className="text-[10px] text-slate-400 font-bold">협업 종료일</span>
+                                <span className="text-[12px] text-slate-400 font-bold">협업 종료일</span>
                                 <input
                                   type="date"
                                   value={collabSchedule.endDate}
@@ -867,7 +867,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                   )
                                 }
                                 disabled={busy || !collabSchedule.startDate}
-                                className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-[10px] font-black hover:bg-emerald-500 disabled:opacity-40"
+                                className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-[12px] font-black hover:bg-emerald-500 disabled:opacity-40"
                               >
                                 {detail.collab?.scheduleConfirmedAt ? '일정 다시 체크' : '일정 체크하고 협업 내역에 올리기'}
                               </button>
@@ -886,19 +886,19 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                             return (
                               <div className="bg-white rounded-xl border border-slate-100 p-4">
                                 <div className="flex items-center justify-between mb-1">
-                                  <p className="text-[9px] text-slate-400 font-black uppercase">정산</p>
-                                  <span className={`text-[10px] font-black ${paid ? 'text-emerald-600' : stl.payoutDate ? 'text-blue-600' : 'text-amber-600'}`}>
+                                  <p className="text-[11px] text-slate-400 font-black uppercase">정산</p>
+                                  <span className={`text-[12px] font-black ${paid ? 'text-emerald-600' : stl.payoutDate ? 'text-blue-600' : 'text-amber-600'}`}>
                                     {paid ? '지급 완료' : stl.payoutDate ? `지급 예정 ${stl.payoutDate}` : stl.submitted ? '지급일 미정' : '서류 미제출'}
                                   </span>
                                 </div>
-                                <p className="text-[10px] text-slate-400 font-bold mb-3">
+                                <p className="text-[12px] text-slate-400 font-bold mb-3">
                                   {fee > 0
                                     ? `정산 금액 ${fee.toLocaleString('ko-KR')}원`
                                     : '확정 보수가 없습니다. 조건에 금액을 저장하면 정산 금액이 잡힙니다.'}
                                 </p>
 
                                 <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5 space-y-1.5">
-                                  <p className="text-[10px] font-black text-slate-400">인플루언서 제출 서류</p>
+                                  <p className="text-[12px] font-black text-slate-400">인플루언서 제출 서류</p>
                                   {stl.submitted ? (
                                     <>
                                       {stl.idCardUrl ? (
@@ -906,12 +906,12 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                           href={stl.idCardUrl}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="block text-[11px] font-black text-blue-600 hover:underline break-all"
+                                          className="block text-[12.5px] font-black text-blue-600 hover:underline break-all"
                                         >
                                           신분증 사본 열기 · {stl.idCardName || '파일'}
                                         </a>
                                       ) : (
-                                        <p className="text-[11px] font-bold text-amber-600">신분증 사본이 없습니다.</p>
+                                        <p className="text-[12.5px] font-bold text-amber-600">신분증 사본이 없습니다.</p>
                                       )}
                                       <p className="text-xs font-bold text-slate-800">
                                         {stl.bankName} · {stl.accountHolder}
@@ -920,12 +920,12 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                         <code className="text-xs font-bold text-slate-800 break-all">{stl.accountNumber}</code>
                                         <button
                                           onClick={() => void copyText(String(stl.accountNumber || ''))}
-                                          className="text-[10px] font-black text-blue-600 flex-shrink-0"
+                                          className="text-[12px] font-black text-blue-600 flex-shrink-0"
                                         >
                                           복사
                                         </button>
                                       </div>
-                                      <p className="text-[10px] font-bold text-slate-400">
+                                      <p className="text-[12px] font-bold text-slate-400">
                                         {stl.reviewedAt ? `확인 완료 · ${stl.reviewedBy || '담당자'}` : '아직 확인하지 않았습니다.'}
                                       </p>
                                     </>
@@ -938,7 +938,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
 
                                 <div className="grid grid-cols-2 gap-2 mt-2">
                                   <label className="block">
-                                    <span className="text-[10px] text-slate-400 font-bold">지급일</span>
+                                    <span className="text-[12px] text-slate-400 font-bold">지급일</span>
                                     <input
                                       type="date"
                                       value={payout.date}
@@ -947,7 +947,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                     />
                                   </label>
                                   <label className="block">
-                                    <span className="text-[10px] text-slate-400 font-bold">메모 (선택)</span>
+                                    <span className="text-[12px] text-slate-400 font-bold">메모 (선택)</span>
                                     <input
                                       type="text"
                                       value={payout.memo}
@@ -957,7 +957,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                     />
                                   </label>
                                 </div>
-                                <p className="text-[10px] text-slate-400 font-bold mt-2">
+                                <p className="text-[12px] text-slate-400 font-bold mt-2">
                                   저장하면 인플루언서의 정산금 화면과 협업 현황 캘린더에 그 날짜가 그대로 올라갑니다.
                                 </p>
                                 <div className="flex justify-end gap-1.5 mt-2">
@@ -969,7 +969,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                       }).then(r => r && notify('지급일을 저장했습니다. 인플루언서에게 표시됩니다.'))
                                     }
                                     disabled={busy || !payout.date}
-                                    className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-500 disabled:opacity-40"
+                                    className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-[12px] font-black hover:bg-blue-500 disabled:opacity-40"
                                   >
                                     {stl.payoutDate ? '지급일 다시 저장' : '지급일 저장하고 알리기'}
                                   </button>
@@ -981,7 +981,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                         )
                                       }
                                       disabled={busy}
-                                      className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-[10px] font-black hover:bg-emerald-500 disabled:opacity-40"
+                                      className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-[12px] font-black hover:bg-emerald-500 disabled:opacity-40"
                                     >
                                       지급 완료 처리
                                     </button>
@@ -993,7 +993,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
 
                           {/* 단계 · 검수 */}
                           <div>
-                            <p className="text-[9px] text-slate-400 font-black uppercase mb-2">단계 검수</p>
+                            <p className="text-[11px] text-slate-400 font-black uppercase mb-2">단계 검수</p>
                             <div className="space-y-1.5">
                               {(detail.stages || []).map((s: any) => {
                                 const sb = STAGE_STATUS_LABEL[s.status] || { label: s.status, cls: 'bg-slate-100 text-slate-500' };
@@ -1002,16 +1002,16 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                   <div key={s.id} className="bg-white rounded-lg border border-slate-100 px-3 py-2">
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-2 min-w-0">
-                                        <span className="text-[10px] text-slate-300 font-black w-4">{s.seq}</span>
+                                        <span className="text-[12px] text-slate-300 font-black w-4">{s.seq}</span>
                                         <span className="text-xs text-slate-800 font-bold truncate">{s.title}</span>
-                                        <span className={`px-1.5 py-0.5 rounded text-[9px] font-black ${sb.cls}`}>{sb.label}</span>
-                                        <span className="text-[9px] text-slate-400 font-bold">
+                                        <span className={`px-1.5 py-0.5 rounded text-[11px] font-black ${sb.cls}`}>{sb.label}</span>
+                                        <span className="text-[11px] text-slate-400 font-bold">
                                           {OWNER_LABEL[s.ownerRole] || s.ownerRole}
                                         </span>
                                       </div>
                                       <div className="flex items-center gap-1.5 flex-shrink-0">
                                         <span
-                                          className={`text-[10px] font-bold ${
+                                          className={`text-[12px] font-bold ${
                                             (s.daysLeft ?? 1) < 0 && s.status !== 'done' ? 'text-red-500' : 'text-slate-400'
                                           }`}
                                         >
@@ -1032,7 +1032,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                                 })
                                               }
                                               disabled={busy}
-                                              className="px-2 py-1 bg-emerald-600 text-white rounded text-[9px] font-black hover:bg-emerald-500 disabled:opacity-40"
+                                              className="px-2 py-1 bg-emerald-600 text-white rounded text-[11px] font-black hover:bg-emerald-500 disabled:opacity-40"
                                             >
                                               승인
                                             </button>
@@ -1044,7 +1044,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                                   )
                                                 }
                                                 disabled={busy}
-                                                className="px-2 py-1 bg-orange-500 text-white rounded text-[9px] font-black hover:bg-orange-400 disabled:opacity-40"
+                                                className="px-2 py-1 bg-orange-500 text-white rounded text-[11px] font-black hover:bg-orange-400 disabled:opacity-40"
                                               >
                                                 수정요청
                                               </button>
@@ -1062,14 +1062,14 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                               value={reviewNote}
                               onChange={e => setReviewNote(e.target.value)}
                               placeholder="검수 메모 (승인 · 수정요청에 함께 기록됩니다)"
-                              className="w-full mt-2 text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400"
+                              className="w-full mt-2 text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400"
                             />
                           </div>
 
                           {/* 제출물 */}
                           {(detail.deliverables || []).length > 0 && (
                             <div>
-                              <p className="text-[9px] text-slate-400 font-black uppercase mb-2">제출물</p>
+                              <p className="text-[11px] text-slate-400 font-black uppercase mb-2">제출물</p>
                               <div className="space-y-2">
                                 {detail.deliverables.map((d: any) => {
                                   const scenes = normalizeScenes(d.payload?.scenes);
@@ -1079,14 +1079,14 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                       <span className="text-xs text-slate-800 font-black">
                                         {(detail.stages || []).find((s: any) => s.stageKey === d.stageKey)?.title || d.stageKey}
                                       </span>
-                                      <span className="text-[10px] text-slate-400 font-bold">v{d.version}</span>
-                                      <span className="text-[10px] text-slate-400 font-bold">
+                                      <span className="text-[12px] text-slate-400 font-bold">v{d.version}</span>
+                                      <span className="text-[12px] text-slate-400 font-bold">
                                         {DELIVERABLE_STATUS_LABEL[d.status] || d.status}
                                       </span>
                                       {['script', 'content', 'plan', 'video'].includes(d.kind) && (
                                         <button
                                           onClick={() => setReviewTarget(d.kind === 'script' || d.kind === 'plan' ? 'script' : 'content')}
-                                          className="ml-auto px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700"
+                                          className="ml-auto px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700"
                                         >
                                           {d.kind === 'script' ? '대본 검수' : d.kind === 'plan' ? '기획안 검수' : '영상 검수'}
                                         </button>
@@ -1096,13 +1096,13 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                       <div className="space-y-1.5">
                                         {scenes.map((scene, i) => (
                                           <div key={i} className="border-l-2 border-slate-100 pl-2.5">
-                                            <p className="text-[10px] text-slate-400 font-black"># {i + 1}</p>
+                                            <p className="text-[12px] text-slate-400 font-black"># {i + 1}</p>
                                             <p className="text-xs text-slate-700 font-medium whitespace-pre-wrap">{scene.visual}</p>
                                             {scene.subtitle && (
-                                              <p className="text-[11px] text-slate-500 font-medium">자막 · {scene.subtitle}</p>
+                                              <p className="text-[12.5px] text-slate-500 font-medium">자막 · {scene.subtitle}</p>
                                             )}
                                             {scene.narration && (
-                                              <p className="text-[11px] text-slate-500 font-medium">나레이션 · {scene.narration}</p>
+                                              <p className="text-[12.5px] text-slate-500 font-medium">나레이션 · {scene.narration}</p>
                                             )}
                                           </div>
                                         ))}
@@ -1123,7 +1123,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                       </a>
                                     ))}
                                     {d.payload?.adCode && (
-                                      <p className="text-[11px] text-slate-500 font-bold mt-1">표기: {d.payload.adCode}</p>
+                                      <p className="text-[12.5px] text-slate-500 font-bold mt-1">표기: {d.payload.adCode}</p>
                                     )}
                                   </div>
                                   );
@@ -1152,31 +1152,31 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                           {/* 피드백 · 전달 */}
                           {(detail.feedbacks || []).length > 0 && (
                             <div>
-                              <p className="text-[9px] text-slate-400 font-black uppercase mb-2">피드백</p>
+                              <p className="text-[11px] text-slate-400 font-black uppercase mb-2">피드백</p>
                               <div className="space-y-2">
                                 {detail.feedbacks.map((f: any) => {
                                   const anchor = parseAnchor(f.anchor);
                                   return (
                                   <div key={f.id} className="bg-white rounded-lg border border-slate-100 p-3">
                                     <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                      <span className="text-[10px] font-black text-slate-500">
+                                      <span className="text-[12px] font-black text-slate-500">
                                         {f.authorType === 'brand' ? '브랜드' : f.authorType === 'manager' ? '담당자' : '인플루언서'}
                                       </span>
                                       {anchor.kind !== 'whole' && (
-                                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] text-slate-600 font-black">
+                                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[12px] text-slate-600 font-black">
                                           {anchor.label}
                                         </span>
                                       )}
                                       {f.stageKey && (
-                                        <span className="text-[10px] text-slate-300 font-bold">
+                                        <span className="text-[12px] text-slate-300 font-bold">
                                           {(detail.stages || []).find((s: any) => s.stageKey === f.stageKey)?.title || f.stageKey}
                                         </span>
                                       )}
-                                      <span className="text-[10px] text-slate-400 font-bold">
+                                      <span className="text-[12px] text-slate-400 font-bold">
                                         {FEEDBACK_STATUS_LABEL[f.status] || f.status}
                                       </span>
                                       {!f.visibleToInfluencer && (
-                                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-50 text-amber-600">
+                                        <span className="px-1.5 py-0.5 rounded text-[11px] font-black bg-amber-50 text-amber-600">
                                           미전달 (담당자만 봄)
                                         </span>
                                       )}
@@ -1184,7 +1184,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                     <p className="text-xs text-slate-700 font-medium whitespace-pre-wrap">{f.body}</p>
                                     {/* relayed 의 처리 메모는 전달 기록용 내부 문자열이라 굳이 보이지 않는다 */}
                                     {f.resolutionNote && f.status !== 'relayed' && (
-                                      <p className="text-[11px] text-slate-500 font-medium mt-1">처리: {f.resolutionNote}</p>
+                                      <p className="text-[12.5px] text-slate-500 font-medium mt-1">처리: {f.resolutionNote}</p>
                                     )}
 
                                     {/* 브랜드 원문은 담당자가 다듬어 전달한다 */}
@@ -1194,7 +1194,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                           value={relayText[f.id] ?? f.body}
                                           onChange={e => setRelayText(p => ({ ...p, [f.id]: e.target.value }))}
                                           rows={2}
-                                          className="w-full text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 resize-none focus:outline-none focus:border-blue-400"
+                                          className="w-full text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 resize-none focus:outline-none focus:border-blue-400"
                                         />
                                         <div className="flex justify-end">
                                           <button
@@ -1205,7 +1205,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                               }).then(r => r && notify('인플루언서에게 전달했습니다.'))
                                             }
                                             disabled={busy}
-                                            className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-500 disabled:opacity-40"
+                                            className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[12px] font-black hover:bg-blue-500 disabled:opacity-40"
                                           >
                                             다듬어 전달
                                           </button>
@@ -1222,8 +1222,8 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                           {/* 일정 변경 · 취소 */}
                           <div className="bg-white rounded-xl border border-slate-100 p-4">
                             <div className="flex items-center justify-between mb-2">
-                              <p className="text-[9px] text-slate-400 font-black uppercase">일정 변경</p>
-                              <span className="text-[10px] text-slate-400 font-bold">
+                              <p className="text-[11px] text-slate-400 font-black uppercase">일정 변경</p>
+                              <span className="text-[12px] text-slate-400 font-bold">
                                 남은 횟수 {detail.scheduleChangeRemaining ?? 0}회
                               </span>
                             </div>
@@ -1231,7 +1231,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                               <select
                                 value={scheduleForm.stageKey}
                                 onChange={e => setScheduleForm(p => ({ ...p, stageKey: e.target.value }))}
-                                className="text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5"
+                                className="text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5"
                               >
                                 <option value="">단계 선택</option>
                                 {(detail.stages || []).map((s: any) => (
@@ -1244,14 +1244,14 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                 type="date"
                                 value={scheduleForm.nextDue}
                                 onChange={e => setScheduleForm(p => ({ ...p, nextDue: e.target.value }))}
-                                className="text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5"
+                                className="text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5"
                               />
                               <input
                                 type="text"
                                 value={scheduleForm.reason}
                                 onChange={e => setScheduleForm(p => ({ ...p, reason: e.target.value }))}
                                 placeholder="변경 사유"
-                                className="text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5"
+                                className="text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5"
                               />
                             </div>
                             <div className="flex justify-between items-center mt-2">
@@ -1262,7 +1262,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                   act(c.id, 'cancel', { reason }).then(r => r && notify('협업을 취소했습니다.'));
                                 }}
                                 disabled={busy || c.status !== 'in_progress'}
-                                className="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-[10px] font-black hover:bg-red-100 disabled:opacity-40"
+                                className="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-[12px] font-black hover:bg-red-100 disabled:opacity-40"
                               >
                                 협업 취소
                               </button>
@@ -1271,7 +1271,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                   <button
                                     onClick={() => act(c.id, 'assign_manager').then(r => r && notify('내 담당으로 배정했습니다.'))}
                                     disabled={busy}
-                                    className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black hover:bg-slate-200 disabled:opacity-40"
+                                    className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[12px] font-black hover:bg-slate-200 disabled:opacity-40"
                                   >
                                     내 담당으로
                                   </button>
@@ -1289,7 +1289,7 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                                     })
                                   }
                                   disabled={busy || !scheduleForm.stageKey || !scheduleForm.nextDue}
-                                  className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700 disabled:opacity-40"
+                                  className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700 disabled:opacity-40"
                                 >
                                   마감일 변경
                                 </button>
@@ -1300,14 +1300,14 @@ const AdminCollabManagerConsole: React.FC<AdminCollabManagerConsoleProps> = ({ t
                           {/* 진행 기록 */}
                           {(detail.events || []).length > 0 && (
                             <div>
-                              <p className="text-[9px] text-slate-400 font-black uppercase mb-2">진행 기록</p>
+                              <p className="text-[11px] text-slate-400 font-black uppercase mb-2">진행 기록</p>
                               <div className="space-y-1">
                                 {detail.events.slice(0, 12).map((e: any) => (
                                   <div key={e.id} className="flex items-center gap-2">
-                                    <span className="text-[10px] text-slate-300 font-bold flex-shrink-0">
+                                    <span className="text-[12px] text-slate-300 font-bold flex-shrink-0">
                                       {new Date(e.createdAt).toLocaleString('ko-KR')}
                                     </span>
-                                    <span className="text-[11px] text-slate-600 font-medium truncate">{e.summary}</span>
+                                    <span className="text-[12.5px] text-slate-600 font-medium truncate">{e.summary}</span>
                                   </div>
                                 ))}
                               </div>

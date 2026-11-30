@@ -58,11 +58,11 @@ const AdminCampaignListup: React.FC<AdminCampaignListupProps> = ({ token }) => {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h3 className="text-base font-black text-slate-900">리스트업</h3>
-              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-black text-blue-600">
+              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[12px] font-black text-blue-600">
                 승인 캠페인 {campaigns.length}건
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+            <p className="text-[12.5px] text-slate-400 font-medium mt-0.5">
               캠페인을 고르면 후보 풀에서 명단을 만들고, 브랜드가 고른 후보에게 조건을 담아 제안합니다.
               제품 협찬형은 지원자만 받으므로 목록에 없습니다.
             </p>
@@ -70,7 +70,7 @@ const AdminCampaignListup: React.FC<AdminCampaignListupProps> = ({ token }) => {
           <select
             value={campaignId}
             onChange={(e) => setCampaignId(e.target.value)}
-            className="text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400 max-w-full"
+            className="text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-400 max-w-full"
           >
             <option value="">캠페인 선택...</option>
             {campaigns.map((c) => (
@@ -84,20 +84,20 @@ const AdminCampaignListup: React.FC<AdminCampaignListupProps> = ({ token }) => {
 
         {selected && (
           <div className="mt-3 bg-slate-50 rounded-xl px-4 py-3 flex flex-wrap gap-x-5 gap-y-1">
-            <span className="text-[11px] text-slate-600 font-bold">
+            <span className="text-[12.5px] text-slate-600 font-bold">
               진행 방식 {rewardModeOf(selected.reward_mode).label}
             </span>
-            <span className="text-[11px] text-slate-600 font-bold">
+            <span className="text-[12.5px] text-slate-600 font-bold">
               보상 {selected.reward_amount ? formatKoreanWon(selected.reward_amount) : '미정'}
             </span>
             {selected.upload_channel && (
-              <span className="text-[11px] text-slate-500 font-bold">채널 {selected.upload_channel}</span>
+              <span className="text-[12.5px] text-slate-500 font-bold">채널 {selected.upload_channel}</span>
             )}
             {selected.content_format && (
-              <span className="text-[11px] text-slate-500 font-bold">형식 {contentFormatLabel(selected.content_format)}</span>
+              <span className="text-[12.5px] text-slate-500 font-bold">형식 {contentFormatLabel(selected.content_format)}</span>
             )}
             {selected.upload_from && (
-              <span className="text-[11px] text-slate-500 font-bold">
+              <span className="text-[12.5px] text-slate-500 font-bold">
                 희망 게시 {selected.upload_from}
                 {selected.upload_to ? ` ~ ${selected.upload_to}` : ''}
               </span>
@@ -111,7 +111,7 @@ const AdminCampaignListup: React.FC<AdminCampaignListupProps> = ({ token }) => {
           <p className="text-sm text-slate-500 font-black">
             {campaigns.length > 0 ? '승인된 캠페인을 먼저 선택해 주세요.' : '리스트업할 승인 캠페인이 없습니다.'}
           </p>
-          <p className="mt-1 text-[11px] font-medium text-slate-400">
+          <p className="mt-1 text-[12.5px] font-medium text-slate-400">
             {campaigns.length > 0
               ? '담당자가 없는 캠페인은 목록 위쪽에 표시됩니다.'
               : '광고비 지급형·커머스형 캠페인을 승인하면 이 목록에 올라옵니다.'}

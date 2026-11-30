@@ -375,7 +375,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <div>
             <p className="text-sm font-black text-slate-900">{resume ? '멈춘 광고 이어서 만들기' : '직접 소재 업로드'}</p>
-            <p className="text-[11px] text-slate-400 font-bold mt-0.5">
+            <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">
               {resume ? '설정을 확인하고 고친 뒤 다시 만듭니다' : '브랜드가 가진 영상·이미지로 광고를 만듭니다'}
             </p>
           </div>
@@ -410,7 +410,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                     </>
                   )}
                 </p>
-                <p className="text-[11px] text-blue-600 font-bold mt-3 leading-relaxed">
+                <p className="text-[12.5px] text-blue-600 font-bold mt-3 leading-relaxed">
                   {startPaused
                     ? '일시중지 상태로 만들어 노출·과금은 시작되지 않습니다. 광고 현황에서 재개할 수 있습니다.'
                     : 'Meta 광고 검토가 끝나면 노출이 시작됩니다. 검토 상태는 광고 현황에 Meta가 알려 주는 그대로 표시됩니다.'}
@@ -421,7 +421,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                 <p className="text-sm font-black text-slate-900">
                   {runError ? '광고를 만드는 중 멈췄습니다' : 'Meta에 광고를 만드는 중'}
                 </p>
-                <p className="text-[11px] text-slate-400 font-bold mt-0.5">
+                <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">
                   창을 닫아도 만들어진 단계는 남습니다. 광고 현황에서 이어서 만들 수 있습니다.
                 </p>
               </div>
@@ -437,8 +437,8 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
 
             {runError && !submitting && (
               <div className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5">
-                <p className="text-[11px] font-black text-rose-700">Meta 응답</p>
-                <p className="text-[11px] text-rose-600 font-medium mt-0.5 leading-relaxed break-words">{runError}</p>
+                <p className="text-[12.5px] font-black text-rose-700">Meta 응답</p>
+                <p className="text-[12.5px] text-rose-600 font-medium mt-0.5 leading-relaxed break-words">{runError}</p>
               </div>
             )}
 
@@ -488,7 +488,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                       role="radio"
                       aria-checked={objective === o.value}
                       onClick={() => pickObjective(o.value)}
-                      className={`py-2 rounded-xl text-[11px] font-black border transition-colors ${
+                      className={`py-2 rounded-xl text-[12.5px] font-black border transition-colors ${
                         objective === o.value
                           ? 'bg-slate-900 border-slate-900 text-white'
                           : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
@@ -504,7 +504,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
               {objectiveNotice && (
                 <div className="bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3">
                   <p className="text-[12px] font-black text-blue-800">{objectiveNotice.title}</p>
-                  <p className="text-[11px] text-blue-600 font-medium mt-1 leading-relaxed">
+                  <p className="text-[12.5px] text-blue-600 font-medium mt-1 leading-relaxed">
                     {objectiveNotice.body}
                   </p>
                 </div>
@@ -532,7 +532,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="text-[12px] font-black text-slate-900 break-all leading-snug">{file.name}</p>
-                      <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+                      <p className="text-[12px] text-slate-400 font-bold mt-0.5">
                         {isVideo ? '영상' : '이미지'}
                         {formatFileSize(file.size) ? ` · ${formatFileSize(file.size)}` : ''}
                       </p>
@@ -540,7 +540,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[10px] font-black text-slate-500 hover:bg-slate-50 transition-colors"
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[12px] font-black text-slate-500 hover:bg-slate-50 transition-colors"
                         >
                           파일 바꾸기
                         </button>
@@ -548,7 +548,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                           type="button"
                           onClick={clearFile}
                           aria-label="소재 삭제"
-                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[10px] font-black text-slate-400 hover:bg-slate-50 transition-colors flex items-center gap-1"
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[12px] font-black text-slate-400 hover:bg-slate-50 transition-colors flex items-center gap-1"
                         >
                           <Trash2 className="w-3 h-3" />
                           삭제
@@ -567,18 +567,18 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                       />
                     ) : (
                       <div className="w-20 aspect-[9/16] rounded-xl bg-slate-200 flex-shrink-0 flex items-center justify-center">
-                        <span className="text-[9px] text-slate-400 font-black">소재</span>
+                        <span className="text-[11px] text-slate-400 font-black">소재</span>
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="text-[12px] font-black text-slate-900 leading-snug">이전에 올린 소재를 그대로 씁니다</p>
-                      <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+                      <p className="text-[12px] text-slate-400 font-bold mt-0.5">
                         {resume.creativeKind === 'video' ? '영상' : '이미지'} · Meta 광고 계정에 올라가 있음
                       </p>
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="mt-2 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[10px] font-black text-slate-500 hover:bg-slate-50 transition-colors"
+                        className="mt-2 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[12px] font-black text-slate-500 hover:bg-slate-50 transition-colors"
                       >
                         파일 바꾸기
                       </button>
@@ -603,7 +603,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                     <p className="text-[12px] font-black text-slate-600 mt-2">
                       영상 또는 이미지를 끌어다 놓으세요
                     </p>
-                    <p className="text-[10px] text-slate-400 font-bold mt-1">
+                    <p className="text-[12px] text-slate-400 font-bold mt-1">
                       눌러서 파일을 고를 수도 있습니다 · mp4 · jpg · png
                     </p>
                   </button>
@@ -615,7 +615,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                   className="hidden"
                   onChange={(e) => takeFile(e.target.files?.[0] || null)}
                 />
-                <p className="text-[10px] text-slate-400 font-medium mt-1.5 leading-relaxed">
+                <p className="text-[12px] text-slate-400 font-medium mt-1.5 leading-relaxed">
                   집행하기를 누르면 이 파일이 선택한 Meta 광고 계정에 소재로 올라갑니다.
                 </p>
               </div>
@@ -630,7 +630,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                   placeholder="예: 여름 신상 원피스 30% 할인"
                   className={inputCls}
                 />
-                <p className="text-[10px] text-slate-400 font-bold mt-1">
+                <p className="text-[12px] text-slate-400 font-bold mt-1">
                   소재 아래 굵게 보이는 한 줄입니다 · {headline.length}/40
                 </p>
               </div>
@@ -646,7 +646,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                   placeholder="소재와 함께 보여 줄 설명을 적어 주세요."
                   className={`${inputCls} leading-relaxed resize-none`}
                 />
-                <p className="text-[10px] text-slate-400 font-bold mt-1">{bodyText.length}/300</p>
+                <p className="text-[12px] text-slate-400 font-bold mt-1">{bodyText.length}/300</p>
               </div>
 
               <div>
@@ -664,7 +664,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                   </select>
                   <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
-                <p className="text-[10px] text-slate-400 font-bold mt-1">
+                <p className="text-[12px] text-slate-400 font-bold mt-1">
                   {findObjective(objective)?.label} 목적에 맞는 문구가 위에 있습니다
                   {ctaOptions[0].value !== cta ? ` · 추천 ${ctaOptions[0].label}` : ''}
                 </p>
@@ -681,7 +681,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                   placeholder="https://brand.co.kr/summer"
                   className={inputCls}
                 />
-                <p className="text-[10px] text-slate-400 font-bold mt-1">
+                <p className="text-[12px] text-slate-400 font-bold mt-1">
                   '{ctaLabel(cta)}' 를 누르면 가는 주소입니다. 필수입니다.
                 </p>
               </div>
@@ -698,7 +698,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                     onRetry={pagesState.refresh}
                   />
                 )}
-                <p className="text-[10px] text-slate-400 font-bold mt-1">
+                <p className="text-[12px] text-slate-400 font-bold mt-1">
                   연동한 Meta 계정이 관리하는 페이스북 페이지입니다. 이 페이지 이름으로 광고가 보입니다
                   {account ? ` · ${account.name} 계정으로 집행` : ''}
                 </p>
@@ -706,10 +706,10 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
 
               {!account && (
                 <div className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2.5">
-                  <p className="text-[11px] font-black text-amber-800">
+                  <p className="text-[12.5px] font-black text-amber-800">
                     Meta 광고 계정이 아직 정해지지 않았습니다
                   </p>
-                  <p className="text-[10px] text-amber-700 font-medium mt-0.5 leading-relaxed">
+                  <p className="text-[12px] text-amber-700 font-medium mt-0.5 leading-relaxed">
                     광고 현황에서 Meta 계정을 연동하고 광고 계정을 고르면 이 창에서 바로 집행할 수 있습니다.
                   </p>
                 </div>
@@ -742,7 +742,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                         </select>
                         <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
-                      <p className="text-[10px] text-slate-400 font-bold mt-1">
+                      <p className="text-[12px] text-slate-400 font-bold mt-1">
                         이 이벤트가 일어날 사람에게 노출하고, 광고 현황의 '결과'도 이 이벤트로 셉니다
                       </p>
                     </div>
@@ -757,9 +757,9 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
             </div>
 
             <div className="border-t border-slate-100 px-5 py-4 bg-white">
-              {error && <p className="text-[11px] text-rose-500 font-black mb-2">{error}</p>}
+              {error && <p className="text-[12.5px] text-rose-500 font-black mb-2">{error}</p>}
               {account && !page && !submitting && (
-                <p className="text-[11px] text-blue-600 font-black mb-2">광고 페이지를 선택해 주세요</p>
+                <p className="text-[12.5px] text-blue-600 font-black mb-2">광고 페이지를 선택해 주세요</p>
               )}
               <button
                 type="button"
@@ -770,7 +770,7 @@ const AdCreateModal: React.FC<AdCreateModalProps> = ({ open, onClose, account, u
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {submitting ? '집행 중' : resume?.pendingStep && resume.pendingStep !== 'resume' ? '생성 결과 다시 확인' : resume ? '이 설정으로 이어서 만들기' : '집행하기'}
               </button>
-              <p className="text-[10px] text-slate-400 font-medium mt-2 text-center leading-relaxed">
+              <p className="text-[12px] text-slate-400 font-medium mt-2 text-center leading-relaxed">
                 {resume
                   ? '멈출 때까지 만들어 둔 캠페인은 지우고, 이 설정으로 캠페인부터 다시 만듭니다.'
                   : startPaused

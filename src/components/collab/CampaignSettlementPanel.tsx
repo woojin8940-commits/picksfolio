@@ -76,27 +76,27 @@ const CampaignSettlementPanel: React.FC<CampaignSettlementPanelProps> = ({
     <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-          <p className="text-[10px] font-black text-slate-400">확정 보수</p>
+          <p className="text-[12px] font-black text-slate-400">확정 보수</p>
           <p className="text-lg font-black text-slate-900 mt-1">
             {feeKrw > 0 ? formatKoreanWon(feeKrw) : '협의 중'}
           </p>
         </div>
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-          <p className="text-[10px] font-black text-slate-400">입금 예정</p>
+          <p className="text-[12px] font-black text-slate-400">입금 예정</p>
           <p className="text-lg font-black text-blue-600 mt-1">{formatKoreanWon(sum(scheduled)) || '0원'}</p>
-          <p className="text-[10px] text-slate-400 font-bold mt-0.5">{scheduled.length}건</p>
+          <p className="text-[12px] text-slate-400 font-bold mt-0.5">{scheduled.length}건</p>
         </div>
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-          <p className="text-[10px] font-black text-slate-400">입금 완료</p>
+          <p className="text-[12px] font-black text-slate-400">입금 완료</p>
           <p className="text-lg font-black text-emerald-600 mt-1">{formatKoreanWon(sum(completed)) || '0원'}</p>
-          <p className="text-[10px] text-slate-400 font-bold mt-0.5">{completed.length}건</p>
+          <p className="text-[12px] text-slate-400 font-bold mt-0.5">{completed.length}건</p>
         </div>
       </div>
 
       {rows.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-10 text-center">
           <p className="text-sm text-slate-500 font-bold">아직 정산 예정 내역이 없습니다</p>
-          <p className="text-[11px] text-slate-400 font-medium mt-1.5 leading-relaxed">
+          <p className="text-[12.5px] text-slate-400 font-medium mt-1.5 leading-relaxed">
             정산은 담당자가 업로드를 확인한 뒤 예약됩니다.<br />
             지급일은 콘텐츠를 올린 달의 다음 달 말일입니다.
           </p>
@@ -112,14 +112,14 @@ const CampaignSettlementPanel: React.FC<CampaignSettlementPanelProps> = ({
                     <span className="text-sm font-black text-slate-900 truncate">
                       {s.title || s.company_name || '캠페인 정산'}
                     </span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black flex-shrink-0 ${badge.cls}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-[12px] font-black flex-shrink-0 ${badge.cls}`}>
                       {badge.label}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 font-bold mt-0.5">
+                  <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">
                     지급 예정일 {s.scheduled_date || '미정'}
                   </p>
-                  {s.memo && <p className="text-[11px] text-slate-400 font-medium mt-1">{s.memo}</p>}
+                  {s.memo && <p className="text-[12.5px] text-slate-400 font-medium mt-1">{s.memo}</p>}
                 </div>
                 <p className="text-sm font-black text-slate-900 flex-shrink-0">
                   {s.amount_pending && !Number(s.amount || 0) ? (
@@ -136,7 +136,7 @@ const CampaignSettlementPanel: React.FC<CampaignSettlementPanelProps> = ({
         </div>
       )}
 
-      <p className="text-[11px] text-slate-400 font-medium leading-relaxed">
+      <p className="text-[12.5px] text-slate-400 font-medium leading-relaxed">
         지급일은 콘텐츠를 올린 달의 다음 달 말일입니다. 세금 신고와 관련된 공제는 지급 단계에서
         처리되며, 이 화면은 확정된 정산 금액을 그대로 보여 줍니다.
       </p>

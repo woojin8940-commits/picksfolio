@@ -77,7 +77,7 @@ const AffiliateHomeSummary: React.FC<Props> = ({ onBrowse, onMyAffiliate }) => {
               ['수수료', won(totals.commission)],
             ].map(([label, value]) => (
               <div key={label} className="rounded-xl bg-slate-50 p-3">
-                <p className="text-[10px] font-black text-slate-400">{label}</p>
+                <p className="text-[12px] font-black text-slate-400">{label}</p>
                 <p className={`text-sm md:text-lg font-black ${label === '수수료' ? 'text-blue-600' : 'text-slate-900'}`}>{value}</p>
               </div>
             ))}
@@ -90,14 +90,14 @@ const AffiliateHomeSummary: React.FC<Props> = ({ onBrowse, onMyAffiliate }) => {
                   <button key={i.id} onClick={onMyAffiliate} className="w-full flex items-center gap-3 py-2.5 text-left">
                     {i.productImage && <img src={i.productImage} alt="" className="w-10 h-10 rounded-lg object-cover bg-slate-100 shrink-0" />}
                     <div className="flex-1 min-w-0">
-                      <p className="text-[10px] font-bold text-slate-400 truncate">{i.brandName}</p>
+                      <p className="text-[12px] font-bold text-slate-400 truncate">{i.brandName}</p>
                       <p className="text-xs font-black text-slate-900 truncate">{i.productName}</p>
                     </div>
-                    <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-black bg-slate-100 text-slate-600">{s}</span>
+                    <span className="shrink-0 px-1.5 py-0.5 rounded text-[12px] font-black bg-slate-100 text-slate-600">{s}</span>
                   </button>
                 );
               })}
-              <p className="pt-2 text-[11px] text-slate-400">업로드 일정은 픽스폴리오 담당자가 연락드려 조율해요.</p>
+              <p className="pt-2 text-[12.5px] text-slate-400">업로드 일정은 픽스폴리오 담당자가 연락드려 조율해요.</p>
             </div>
           ) : items.length === 0 ? (
             <p className="mt-3 text-xs text-slate-400">아직 진행 중인 어필리에이트가 없어요. 상품을 둘러보고 판매 신청해 보세요.</p>

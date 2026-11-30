@@ -106,18 +106,18 @@ const BulkShipDialog: React.FC<Props> = ({ businessUsername, sort, onClose, onDo
             </button>
 
             <div className="mt-4">
-              <p className="text-[11px] font-black text-slate-500">택배사 코드표</p>
-              <div className="mt-1 grid grid-cols-2 sm:grid-cols-4 gap-1 text-[11px] max-h-40 overflow-y-auto">
+              <p className="text-[12.5px] font-black text-slate-500">택배사 코드표</p>
+              <div className="mt-1 grid grid-cols-2 sm:grid-cols-4 gap-1 text-[12.5px] max-h-40 overflow-y-auto">
                 {COURIER_CODES.map(c => (
                   <div key={c.code} className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 flex items-center gap-1.5">
                     <b className="text-amber-700">{c.code}</b><span className="text-slate-700 truncate">{c.name}</span>
                   </div>
                 ))}
               </div>
-              <p className="text-[10px] text-slate-400 mt-1">엑셀이 01을 1로 바꿔도 괜찮아요. 코드표에 없는 값은 오류로 알려 드려요. 코드표는 내려받은 엑셀의 두 번째 시트에도 있어요.</p>
+              <p className="text-[12px] text-slate-400 mt-1">엑셀이 01을 1로 바꿔도 괜찮아요. 코드표에 없는 값은 오류로 알려 드려요. 코드표는 내려받은 엑셀의 두 번째 시트에도 있어요.</p>
             </div>
 
-            <label className="block mt-3 text-[11px] font-black text-slate-500">택배사 코드 칸이 비어 있을 때</label>
+            <label className="block mt-3 text-[12.5px] font-black text-slate-500">택배사 코드 칸이 비어 있을 때</label>
             <select
               value={defaultCourier}
               onChange={e => { setDefaultCourier(e.target.value); if (file) void readFile(file, e.target.value); }}
@@ -141,7 +141,7 @@ const BulkShipDialog: React.FC<Props> = ({ businessUsername, sort, onClose, onDo
             >
               {busy === 'parse' ? <Loader2 className="w-6 h-6 animate-spin text-slate-400 mx-auto" /> : <FileSpreadsheet className="w-6 h-6 text-slate-400 mx-auto" />}
               <p className="text-sm font-black text-slate-700 mt-1.5">{file ? file.name : '송장을 채운 엑셀 파일 올리기'}</p>
-              <p className="text-[11px] text-slate-400">.xlsx · {file ? '다시 누르면 다른 파일을 고를 수 있어요' : '눌러서 파일 선택'}</p>
+              <p className="text-[12.5px] text-slate-400">.xlsx · {file ? '다시 누르면 다른 파일을 고를 수 있어요' : '눌러서 파일 선택'}</p>
             </button>
 
             {parsed && (
@@ -152,13 +152,13 @@ const BulkShipDialog: React.FC<Props> = ({ businessUsername, sort, onClose, onDo
                   {parsed.problems.length > 0 && <span className="px-2 py-1 rounded-lg bg-red-50 text-red-600 font-bold">확인 필요 {parsed.problems.length}건</span>}
                 </div>
                 {parsed.problems.length > 0 && (
-                  <ul className="rounded-xl bg-red-50 p-2.5 text-[11px] text-red-600 space-y-0.5 max-h-24 overflow-y-auto">
+                  <ul className="rounded-xl bg-red-50 p-2.5 text-[12.5px] text-red-600 space-y-0.5 max-h-24 overflow-y-auto">
                     {parsed.problems.map(p => <li key={p}>{p}</li>)}
                   </ul>
                 )}
                 {parsed.rows.length > 0 && (
                   <div className="rounded-xl border border-slate-100 max-h-48 overflow-y-auto">
-                    <table className="w-full text-[11px]">
+                    <table className="w-full text-[12.5px]">
                       <thead className="bg-slate-50 text-slate-400 sticky top-0">
                         <tr><th className="text-left px-2 py-1.5">행</th><th className="text-left px-2">주문번호</th><th className="text-left px-2">택배사</th><th className="text-left px-2">송장번호</th></tr>
                       </thead>
@@ -177,7 +177,7 @@ const BulkShipDialog: React.FC<Props> = ({ businessUsername, sort, onClose, onDo
             {busy === 'submit' && parsed && (
               <div className="mt-3">
                 <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-blue-600 transition-all" style={{ width: `${(progress / parsed.rows.length) * 100}%` }} /></div>
-                <p className="text-[11px] text-slate-400 mt-1">{progress} / {parsed.rows.length}건 처리 중… 창을 닫지 마세요.</p>
+                <p className="text-[12.5px] text-slate-400 mt-1">{progress} / {parsed.rows.length}건 처리 중… 창을 닫지 마세요.</p>
               </div>
             )}
             <div className="flex gap-2 mt-4">
@@ -208,7 +208,7 @@ const BulkShipDialog: React.FC<Props> = ({ businessUsername, sort, onClose, onDo
             </div>
             {results.failed.length > 0 && (
               <>
-                <ul className="rounded-xl bg-red-50 p-2.5 text-[11px] text-red-600 space-y-0.5 max-h-40 overflow-y-auto">
+                <ul className="rounded-xl bg-red-50 p-2.5 text-[12.5px] text-red-600 space-y-0.5 max-h-40 overflow-y-auto">
                   {results.failed.map(f => <li key={f.id}>{f.row}행 · {f.id}: {f.error}</li>)}
                 </ul>
                 <button onClick={() => { void downloadFailedRows(results.failed, `송장등록_실패_${stamp()}.xlsx`); }} className="w-full h-10 rounded-xl border border-slate-200 text-xs font-black text-slate-600 flex items-center justify-center gap-2">

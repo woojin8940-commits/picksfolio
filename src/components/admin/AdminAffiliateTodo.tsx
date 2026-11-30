@@ -61,7 +61,7 @@ const AdminAffiliateTodo: React.FC<Props> = ({ token, onNavigate, refreshKey, ke
       <div className="flex items-end justify-between gap-2">
         <div>
           <h3 className="text-sm font-black text-slate-900">{title || '지금 처리할 일 · 어필리에이트'}</h3>
-          <p className="text-[10px] font-bold text-slate-400 mt-0.5">
+          <p className="text-[12px] font-bold text-slate-400 mt-0.5">
             {loading ? '건수를 세는 중...' : total > 0 ? `손이 필요한 일이 ${total}건 있어요. 카드를 누르면 바로 이동해요.` : '지금 밀린 일이 없어요.'}
           </p>
         </div>
@@ -80,14 +80,14 @@ const AdminAffiliateTodo: React.FC<Props> = ({ token, onNavigate, refreshKey, ke
               }`}
             >
               <div className="flex items-center gap-1.5">
-                <span className={`w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center ${hot ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-400'}`}>{s.step}</span>
-                <p className="text-[11px] font-black text-slate-700 truncate">{s.title}</p>
+                <span className={`w-5 h-5 rounded-md text-[12px] font-black flex items-center justify-center ${hot ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-400'}`}>{s.step}</span>
+                <p className="text-[12.5px] font-black text-slate-700 truncate">{s.title}</p>
               </div>
               <p className={`text-2xl font-black mt-2 ${hot ? 'text-amber-600' : 'text-slate-300'}`}>
                 {loading ? '…' : n === undefined ? '-' : n}
-                {!loading && n !== undefined && <span className="text-[11px] font-black ml-1">{s.unit}</span>}
+                {!loading && n !== undefined && <span className="text-[12.5px] font-black ml-1">{s.unit}</span>}
               </p>
-              <p className="text-[10px] font-bold text-slate-400 mt-1 leading-snug">{n === undefined && !loading ? '불러오지 못했어요' : s.hint}</p>
+              <p className="text-[12px] font-bold text-slate-400 mt-1 leading-snug">{n === undefined && !loading ? '불러오지 못했어요' : s.hint}</p>
             </button>
           );
         })}

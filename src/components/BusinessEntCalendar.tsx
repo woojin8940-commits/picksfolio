@@ -418,7 +418,7 @@ const BusinessEntCalendar: React.FC<BusinessEntCalendarProps> = ({ businessUsern
    */
   const collabBadge = (row: CollabRow) =>
     row._collabId ? (
-      <span className="px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-600 text-[9px] font-black shrink-0">
+      <span className="px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-600 text-[11px] font-black shrink-0">
         캠페인 {row._progress ?? 0}%
       </span>
     ) : null;
@@ -498,14 +498,14 @@ const BusinessEntCalendar: React.FC<BusinessEntCalendarProps> = ({ businessUsern
 
             {/* 모바일에서는 칸에 아이디가 들어가지 않는다. 무엇을 하면 그 날의 일정을
                 읽을 수 있는지 한 줄로 밝힌다. */}
-            <p className="md:hidden px-4 pb-3 -mt-1 text-[10px] font-bold text-slate-400">
+            <p className="md:hidden px-4 pb-3 -mt-1 text-[12px] font-bold text-slate-400">
               날짜를 누르면 그날 일정이 아래에 열립니다.
             </p>
 
             {/* Weekday Headers */}
             <div className="grid grid-cols-7">
               {weekDays.map(day => (
-                <div key={day} className="p-1.5 md:p-2.5 text-center text-[11px] md:text-xs font-black text-slate-400 uppercase tracking-widest border-b border-slate-50">
+                <div key={day} className="p-1.5 md:p-2.5 text-center text-[12.5px] md:text-xs font-black text-slate-400 uppercase tracking-widest border-b border-slate-50">
                   {day}
                 </div>
               ))}
@@ -594,12 +594,12 @@ const BusinessEntCalendar: React.FC<BusinessEntCalendarProps> = ({ businessUsern
                       })}
                       {/* 막대만 보이는 모바일에서는 그 날의 건수를 적어 둔다. */}
                       {chips.length > 0 && (
-                        <p className="md:hidden text-[9px] font-black text-slate-400 leading-tight pt-0.5">
+                        <p className="md:hidden text-[11px] font-black text-slate-400 leading-tight pt-0.5">
                           {chips.length}건
                         </p>
                       )}
                       {chips.length > 3 && (
-                        <p className="hidden md:block text-[10px] font-bold text-slate-400 px-1">+{chips.length - 3}건</p>
+                        <p className="hidden md:block text-[12px] font-bold text-slate-400 px-1">+{chips.length - 3}건</p>
                       )}
                     </div>
                   </div>
@@ -642,13 +642,13 @@ const BusinessEntCalendar: React.FC<BusinessEntCalendarProps> = ({ businessUsern
                           <p className="text-xs font-bold text-slate-400">@{p.influencer_username} · {formatFee(p.fee)}</p>
                           {/* 협업 기간은 달력에서 빼는 대신 여기 한 줄로 남긴다 — 점 하나만
                               보고는 이 협업이 언제부터 돌고 있는지 알 수 없다. */}
-                          <p className="text-[10px] font-bold text-slate-300 mt-0.5">
+                          <p className="text-[12px] font-bold text-slate-300 mt-0.5">
                             협업 기간 {formatDate(p.start_date)} ~ {formatDate(p.end_date)}
                           </p>
                           {/* 이 줄이 기간짜리면 어느 기간에 걸려 나온 것인지 밝힌다 —
                               고른 날이 기간의 가운데면 "왜 이 날에 뜨나"가 안 보인다. */}
                           {ev.from !== ev.to && (
-                            <p className="text-[10px] font-bold text-blue-400 mt-0.5">
+                            <p className="text-[12px] font-bold text-blue-400 mt-0.5">
                               희망 게시 기간 {formatDate(ev.from)} ~ {formatDate(ev.to)}
                             </p>
                           )}
@@ -687,7 +687,7 @@ const BusinessEntCalendar: React.FC<BusinessEntCalendarProps> = ({ businessUsern
                       </div>
                       <div>
                         <p className="font-black text-slate-900 text-sm">{influencer}</p>
-                        <p className="text-slate-400 text-[10px] font-bold">{infProposals.length}개 협업 진행중</p>
+                        <p className="text-slate-400 text-[12px] font-bold">{infProposals.length}개 협업 진행중</p>
                       </div>
                     </div>
                     <div className="space-y-2">
@@ -702,9 +702,9 @@ const BusinessEntCalendar: React.FC<BusinessEntCalendarProps> = ({ businessUsern
                               <p className="font-bold text-slate-800 text-xs truncate">{p.title}</p>
                               {collabBadge(p)}
                             </div>
-                            <p className="text-slate-400 text-[10px] font-bold">{formatDate(p.start_date)} ~ {formatDate(p.end_date)}</p>
+                            <p className="text-slate-400 text-[12px] font-bold">{formatDate(p.start_date)} ~ {formatDate(p.end_date)}</p>
                           </div>
-                          <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black ${
+                          <span className={`px-2 py-0.5 rounded-lg text-[11px] font-black ${
                             isCollabDone(p) ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
                           }`}>
                             {isCollabDone(p) ? '완료' : '진행중'}
@@ -727,25 +727,25 @@ const BusinessEntCalendar: React.FC<BusinessEntCalendarProps> = ({ businessUsern
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-green-50 rounded-xl p-3 md:p-4 text-center">
                 <p className="text-xl md:text-2xl font-black text-green-600">{acceptedCount}</p>
-                <p className="text-[10px] md:text-xs font-bold text-green-500">진행중</p>
+                <p className="text-[12px] md:text-xs font-bold text-green-500">진행중</p>
               </div>
               <div className="bg-blue-50 rounded-xl p-3 md:p-4 text-center">
                 <p className="text-xl md:text-2xl font-black text-blue-600">{completedCount}</p>
-                <p className="text-[10px] md:text-xs font-bold text-blue-500">완료됨</p>
+                <p className="text-[12px] md:text-xs font-bold text-blue-500">완료됨</p>
               </div>
               <div className="bg-indigo-50 rounded-xl p-3 md:p-4 text-center">
                 <p className="text-xl md:text-2xl font-black text-indigo-600">{totalInfluencers}</p>
-                <p className="text-[10px] md:text-xs font-bold text-indigo-500">인플루언서</p>
+                <p className="text-[12px] md:text-xs font-bold text-indigo-500">인플루언서</p>
               </div>
               <div className="bg-blue-50 rounded-xl p-3 md:p-4 text-center">
                 <p className="text-xl md:text-2xl font-black text-blue-600">{rows.length}</p>
-                <p className="text-[10px] md:text-xs font-bold text-blue-500">총 협업</p>
+                <p className="text-[12px] md:text-xs font-bold text-blue-500">총 협업</p>
               </div>
             </div>
             {totalCollabCost > 0 && (
               <div className="mt-3 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-3 md:p-4 text-center">
                 <p className="text-lg md:text-xl font-black text-blue-700">{formatFee(totalCollabCost)}</p>
-                <p className="text-[10px] md:text-xs font-bold text-blue-500">완료 협업 총 비용</p>
+                <p className="text-[12px] md:text-xs font-bold text-blue-500">완료 협업 총 비용</p>
               </div>
             )}
           </div>
@@ -768,7 +768,7 @@ const BusinessEntCalendar: React.FC<BusinessEntCalendarProps> = ({ businessUsern
                             {daysLeft}
                           </span>
                         </div>
-                        <span className="text-[11px] font-bold text-slate-300">~{formatDate(p.endDate)}</span>
+                        <span className="text-[12.5px] font-bold text-slate-300">~{formatDate(p.endDate)}</span>
                       </div>
                       <p className="font-black text-slate-900 text-sm truncate">{p.title}</p>
                       <p className="text-xs font-bold text-slate-400 mt-0.5">@{p.influencer} · {formatFee(p.fee)}</p>
@@ -782,7 +782,7 @@ const BusinessEntCalendar: React.FC<BusinessEntCalendarProps> = ({ businessUsern
           {/* Legend — 달력이 찍는 것은 콘텐츠가 올라가는 날, 하나뿐이다. */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 md:p-6">
             <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">범례</h4>
-            <p className="text-[11px] font-bold text-slate-400 mb-3 leading-relaxed">
+            <p className="text-[12.5px] font-bold text-slate-400 mb-3 leading-relaxed">
               달력에는 인플루언서의 업로드 일정만 표시됩니다. 등록할 때 희망 게시 기간을 23~26일처럼
               범위로 적어 두면 그 기간 내내 이어서 표시되고, 콘텐츠가 올라간 뒤에는 올라간 날 하루로
               바뀝니다. 기간을 적지 않은 협업은 캠페인 종료일에 놓이고, 담당자가 업로드 마감을
@@ -819,21 +819,21 @@ const BusinessEntCalendar: React.FC<BusinessEntCalendarProps> = ({ businessUsern
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="bg-green-50 rounded-2xl p-4 text-center">
               <p className="text-xl md:text-2xl font-black text-green-600">{acceptedCount}</p>
-              <p className="text-[10px] md:text-xs font-bold text-green-500">진행중</p>
+              <p className="text-[12px] md:text-xs font-bold text-green-500">진행중</p>
             </div>
             <div className="bg-blue-50 rounded-2xl p-4 text-center">
               <p className="text-xl md:text-2xl font-black text-blue-600">{completedCount}</p>
-              <p className="text-[10px] md:text-xs font-bold text-blue-500">완료됨</p>
+              <p className="text-[12px] md:text-xs font-bold text-blue-500">완료됨</p>
             </div>
             <div className="bg-indigo-50 rounded-2xl p-4 text-center">
               <p className="text-xl md:text-2xl font-black text-indigo-600">{rows.length}</p>
-              <p className="text-[10px] md:text-xs font-bold text-indigo-500">총 협업</p>
+              <p className="text-[12px] md:text-xs font-bold text-indigo-500">총 협업</p>
             </div>
             <div className="bg-gradient-to-br from-teal-50 to-emerald-50 rounded-2xl p-4 text-center">
               <p className="text-base md:text-xl font-black text-teal-700">{formatFee(totalCollabCost)}</p>
               {/* 업체 화면에서 이 금액은 지급한 비용이다. 같은 값을 위쪽 타일에서는
                   "완료 협업 총 비용"이라 부르고 있어서 표기를 맞춘다. */}
-              <p className="text-[10px] md:text-xs font-bold text-teal-500">완료 협업 총 비용</p>
+              <p className="text-[12px] md:text-xs font-bold text-teal-500">완료 협업 총 비용</p>
             </div>
           </div>
 
@@ -867,7 +867,7 @@ const BusinessEntCalendar: React.FC<BusinessEntCalendarProps> = ({ businessUsern
                           {p.end_date && ` ~ ${formatDate(p.end_date)}`}
                           {p.fee > 0 && ` · ${formatFee(p.fee)}`}
                         </p>
-                        {p._todo && <p className="text-[10px] font-bold text-violet-500 mt-0.5 truncate">{p._todo}</p>}
+                        {p._todo && <p className="text-[12px] font-bold text-violet-500 mt-0.5 truncate">{p._todo}</p>}
                       </div>
                       <span className={`text-xs font-black shrink-0 ${isCollabDone(p) ? 'text-blue-500' : 'text-green-500'}`}>
                         {isCollabDone(p) ? '완료' : '진행중'}

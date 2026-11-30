@@ -190,7 +190,7 @@ const ProductList: React.FC<ProductListProps> = ({ taxonomy, onTaxonomy, request
         </div>
       )}
 
-      <p className="text-[11px] font-bold text-slate-400 mt-3 mb-3">
+      <p className="text-[12.5px] font-bold text-slate-400 mt-3 mb-3">
         {category ? `${category}${sub ? ` > ${sub}` : ''} · ` : ''}상품 {total.toLocaleString('ko-KR')}개
       </p>
 
@@ -212,10 +212,10 @@ const ProductList: React.FC<ProductListProps> = ({ taxonomy, onTaxonomy, request
                 <button key={p.id} onClick={() => onOpen(p)} className="text-left bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden hover:-translate-y-0.5 hover:shadow-md transition-all">
                   <div className="relative aspect-square bg-slate-100">
                     {p.imageUrls[0] && <img src={p.imageUrls[0]} alt="" className="w-full h-full object-cover" loading="lazy" />}
-                    {r && <span className={`absolute top-2 right-2 text-[10px] font-black px-2 py-1 rounded-lg ${REQUEST_STATUS_STYLE[r.status]}`}>{REQUEST_STATUS_LABEL[r.status]}</span>}
+                    {r && <span className={`absolute top-2 right-2 text-[12px] font-black px-2 py-1 rounded-lg ${REQUEST_STATUS_STYLE[r.status]}`}>{REQUEST_STATUS_LABEL[r.status]}</span>}
                   </div>
                   <div className="p-3">
-                    <p className="text-[10px] font-bold text-slate-400 truncate">
+                    <p className="text-[12px] font-bold text-slate-400 truncate">
                       {p.brandName}
                       {p.subcategory && <span className="text-slate-300"> · {p.subcategory}</span>}
                     </p>
@@ -269,7 +269,7 @@ const BrandList: React.FC<{ onOpen: (b: StoreBrand) => void }> = ({ onOpen }) =>
   return (
     <>
       <SearchBox value={query} onChange={setQuery} placeholder="브랜드명 검색" />
-      <p className="text-[11px] font-bold text-slate-400 mb-3">{q ? `'${q}' 검색 결과 ` : '입점 브랜드 '}{total.toLocaleString('ko-KR')}개</p>
+      <p className="text-[12.5px] font-bold text-slate-400 mb-3">{q ? `'${q}' 검색 결과 ` : '입점 브랜드 '}{total.toLocaleString('ko-KR')}개</p>
       {error ? (
         <p className="text-sm font-bold text-red-500 py-6">{error}</p>
       ) : loading && brands.length === 0 ? (
@@ -286,8 +286,8 @@ const BrandList: React.FC<{ onOpen: (b: StoreBrand) => void }> = ({ onOpen }) =>
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-black text-slate-900 truncate">{b.brandName}</p>
-                  <p className="text-[11px] text-slate-400 truncate">{b.categories.slice(0, 3).join(' · ') || '카테고리 미지정'}</p>
-                  <p className="text-[11px] font-bold text-blue-600 mt-0.5">판매중 상품 {b.productCount.toLocaleString('ko-KR')}개</p>
+                  <p className="text-[12.5px] text-slate-400 truncate">{b.categories.slice(0, 3).join(' · ') || '카테고리 미지정'}</p>
+                  <p className="text-[12.5px] font-bold text-blue-600 mt-0.5">판매중 상품 {b.productCount.toLocaleString('ko-KR')}개</p>
                 </div>
                 <div className="flex -space-x-2 shrink-0">
                   {b.thumbs.slice(0, 3).map((t, i) => (
@@ -364,10 +364,10 @@ const ProductDetailPage: React.FC<DetailProps> = ({
           </button>
           <h3 className="text-sm font-black text-slate-900 truncate flex-1">{detail.name}</h3>
           {stopped && detail.saleState && (
-            <span className={`px-2.5 py-1 rounded-full text-[10px] font-black shrink-0 ${SALE_STATE_STYLE[detail.saleState]}`}>{SALE_STATE_LABEL[detail.saleState]}</span>
+            <span className={`px-2.5 py-1 rounded-full text-[12px] font-black shrink-0 ${SALE_STATE_STYLE[detail.saleState]}`}>{SALE_STATE_LABEL[detail.saleState]}</span>
           )}
           {request && (
-            <span className={`px-2.5 py-1 rounded-full text-[10px] font-black shrink-0 ${REQUEST_STATUS_STYLE[request.status]}`}>{REQUEST_STATUS_LABEL[request.status]}</span>
+            <span className={`px-2.5 py-1 rounded-full text-[12px] font-black shrink-0 ${REQUEST_STATUS_STYLE[request.status]}`}>{REQUEST_STATUS_LABEL[request.status]}</span>
           )}
         </div>
       </div>
@@ -413,7 +413,7 @@ const ProductDetailPage: React.FC<DetailProps> = ({
                 >
                   <ChevronRight className="w-5 h-5 text-slate-700" />
                 </button>
-                <span className="absolute bottom-3 right-3 bg-black/55 text-white text-[10px] font-black px-2 py-1 rounded-full">{imageIndex + 1} / {images.length}</span>
+                <span className="absolute bottom-3 right-3 bg-black/55 text-white text-[12px] font-black px-2 py-1 rounded-full">{imageIndex + 1} / {images.length}</span>
               </>
             )}
           </div>
@@ -433,7 +433,7 @@ const ProductDetailPage: React.FC<DetailProps> = ({
           <div className="pt-6 pb-5 border-b border-slate-100">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-6 h-6 rounded-full bg-slate-900 flex items-center justify-center shrink-0">
-                <span className="text-[9px] font-black text-white">{(detail.brandName || '?').charAt(0).toUpperCase()}</span>
+                <span className="text-[11px] font-black text-white">{(detail.brandName || '?').charAt(0).toUpperCase()}</span>
               </div>
               <span className="text-sm text-slate-500 font-bold">{detail.brandName}</span>
               <span className="text-xs text-slate-300">·</span>
@@ -442,7 +442,7 @@ const ProductDetailPage: React.FC<DetailProps> = ({
             <h1 className="text-xl md:text-2xl font-black text-slate-900 leading-tight">{detail.name}</h1>
             {detail.summary && <p className="text-sm text-slate-500 mt-2">{detail.summary}</p>}
             {hasPeriod && (
-              <p className="inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-lg bg-slate-100 text-[11px] font-black text-slate-600">
+              <p className="inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-lg bg-slate-100 text-[12.5px] font-black text-slate-600">
                 판매기간 <span className="text-slate-900">{salePeriodText(detail.saleStartDate, detail.saleEndDate)}</span>
               </p>
             )}
@@ -454,8 +454,8 @@ const ProductDetailPage: React.FC<DetailProps> = ({
             {detail.commissionRate > 0 && (
               <div className="mt-4 rounded-2xl bg-blue-50 border border-blue-100 px-4 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-black text-blue-600">인플루언서 수수료</p>
-                  <p className="text-[11px] text-blue-500/80 mt-0.5">판매가 {won(detail.salePrice)} 기준</p>
+                  <p className="text-[12.5px] font-black text-blue-600">인플루언서 수수료</p>
+                  <p className="text-[12.5px] text-blue-500/80 mt-0.5">판매가 {won(detail.salePrice)} 기준</p>
                 </div>
                 <div className="text-right shrink-0">
                   <span className="text-xl font-black text-blue-600">{detail.commissionRate}%</span>
@@ -536,7 +536,7 @@ const ProductDetailPage: React.FC<DetailProps> = ({
               <div className="absolute left-[9px] top-2 bottom-2 w-0.5 bg-slate-200" />
               {FLOW_STEPS.map((step, i) => (
                 <li key={step.title} className="relative">
-                  <div className="absolute -left-6 top-0.5 w-[18px] h-[18px] rounded-full border-2 border-blue-500 bg-white flex items-center justify-center text-[9px] font-black text-blue-600">{i + 1}</div>
+                  <div className="absolute -left-6 top-0.5 w-[18px] h-[18px] rounded-full border-2 border-blue-500 bg-white flex items-center justify-center text-[11px] font-black text-blue-600">{i + 1}</div>
                   <p className="text-xs font-black text-slate-900">{step.title}</p>
                   <p className="text-xs text-slate-500 mt-0.5">{step.desc}</p>
                 </li>
@@ -551,11 +551,11 @@ const ProductDetailPage: React.FC<DetailProps> = ({
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-black text-slate-700">이미 판매 신청한 상품이에요</p>
                   <div className="flex gap-1.5">
-                    <span className={`px-2 py-1 rounded-md text-[11px] font-black ${REQUEST_STATUS_STYLE[request.status]}`}>{REQUEST_STATUS_LABEL[request.status]}</span>
+                    <span className={`px-2 py-1 rounded-md text-[12.5px] font-black ${REQUEST_STATUS_STYLE[request.status]}`}>{REQUEST_STATUS_LABEL[request.status]}</span>
                     {request.status === 'approved' && request.shippingStatus ? (
-                      <span className={`px-2 py-1 rounded-md text-[11px] font-black ${SHIPPING_STATUS_STYLE[request.shippingStatus]}`}>{SHIPPING_STATUS_LABEL[request.shippingStatus]}</span>
+                      <span className={`px-2 py-1 rounded-md text-[12.5px] font-black ${SHIPPING_STATUS_STYLE[request.shippingStatus]}`}>{SHIPPING_STATUS_LABEL[request.shippingStatus]}</span>
                     ) : request.status === 'approved' && request.managerStatus && (
-                      <span className={`px-2 py-1 rounded-md text-[11px] font-black ${MANAGER_STATUS_STYLE[request.managerStatus]}`}>{MANAGER_STATUS_LABEL[request.managerStatus]}</span>
+                      <span className={`px-2 py-1 rounded-md text-[12.5px] font-black ${MANAGER_STATUS_STYLE[request.managerStatus]}`}>{MANAGER_STATUS_LABEL[request.managerStatus]}</span>
                     )}
                   </div>
                 </div>
@@ -737,14 +737,14 @@ const ApplySheet: React.FC<ApplySheetProps> = ({
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-black text-slate-900 truncate">{ig.handle ? `@${ig.handle.replace(/^@/, '')}` : '연동된 계정'}</p>
-                  <p className="text-[11px] text-slate-500 font-bold">
+                  <p className="text-[12.5px] text-slate-500 font-bold">
                     {ig.followers > 0 ? `팔로워 ${ig.followers.toLocaleString('ko-KR')}명 · ` : ''}이 계정으로 지원돼요
                   </p>
                 </div>
-                <span className="px-2 py-1 rounded-md text-[10px] font-black bg-emerald-50 text-emerald-600 shrink-0">연동됨</span>
+                <span className="px-2 py-1 rounded-md text-[12px] font-black bg-emerald-50 text-emerald-600 shrink-0">연동됨</span>
               </div>
               <p className="text-xs text-slate-500 leading-relaxed">브랜드는 이 계정의 프로필과 최근 릴스 3편을 보고 함께할 크리에이터를 선정해요.</p>
-              <p className="text-[11px] text-slate-400">브랜드가 선정하면 협찬 상품 배송정보를 입력해 협업을 시작해요.</p>
+              <p className="text-[12.5px] text-slate-400">브랜드가 선정하면 협찬 상품 배송정보를 입력해 협업을 시작해요.</p>
               {!directDealAgreed && <DirectDealAgreement checked={agreeDirectDeal} onChange={setAgreeDirectDeal} />}
               {sendError && <p className="text-xs font-bold text-red-500">{sendError}</p>}
             </>
@@ -1030,7 +1030,7 @@ const AffiliateStoreBody: React.FC<CreatorAffiliateStoreProps & { mode: StoreMod
       {/* 상세를 보는 동안 목록은 숨겨 두기만 한다 — 돌아왔을 때 검색어 · 카테고리 · 더 보기가 그대로 남게. */}
       <div className={detail ? 'hidden' : ''}>
       <header className="mb-5">
-        <p className="text-[10px] font-black tracking-[0.2em] text-blue-500 uppercase mb-1">{mode === 'my' ? 'My Affiliate' : 'Affiliate'}</p>
+        <p className="text-[12px] font-black tracking-[0.2em] text-blue-500 uppercase mb-1">{mode === 'my' ? 'My Affiliate' : 'Affiliate'}</p>
         <h2 className="text-xl md:text-3xl font-black text-slate-900">{mode === 'my' ? 'MY 어필리에이트' : '어필리에이트'}</h2>
         <p className="text-xs md:text-sm text-slate-500 mt-1">
           {mode === 'my'
@@ -1132,49 +1132,49 @@ const AffiliateStoreBody: React.FC<CreatorAffiliateStoreProps & { mode: StoreMod
                 {r.productImage && <img src={r.productImage} alt="" className={`w-14 h-14 rounded-xl object-cover bg-slate-100 shrink-0 ${productStopped ? 'grayscale opacity-60' : ''}`} />}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <p className="text-[10px] font-bold text-slate-400 truncate">{r.brandName}</p>
+                    <p className="text-[12px] font-bold text-slate-400 truncate">{r.brandName}</p>
                     {r.productState && r.productState !== 'on_sale' && (
-                      <span className={`text-[9px] font-black px-1.5 py-0.5 rounded shrink-0 ${SALE_STATE_STYLE[r.productState]}`}>{SALE_STATE_LABEL[r.productState]}</span>
+                      <span className={`text-[11px] font-black px-1.5 py-0.5 rounded shrink-0 ${SALE_STATE_STYLE[r.productState]}`}>{SALE_STATE_LABEL[r.productState]}</span>
                     )}
                   </div>
                   <p className="text-sm font-black text-slate-900 truncate">{r.productName}</p>
                   {productStopped && (
-                    <p className="text-[11px] text-red-500 font-bold mt-0.5">
+                    <p className="text-[12.5px] text-red-500 font-bold mt-0.5">
                       {r.productState === 'scheduled' ? '판매기간 시작 전인 상품이에요.' : r.productState === 'ended' ? '판매기간이 끝난 상품이에요.' : '브랜드가 판매를 중지한 상품이에요.'}
                     </p>
                   )}
-                  {r.status === 'rejected' && r.brandNote && <p className="text-[11px] text-red-500 mt-0.5 line-clamp-2">반려 사유: {r.brandNote}</p>}
+                  {r.status === 'rejected' && r.brandNote && <p className="text-[12.5px] text-red-500 mt-0.5 line-clamp-2">반려 사유: {r.brandNote}</p>}
                   {r.status === 'approved' && (
                     r.shippingStatus === 'awaiting_info'
-                      ? <p className="text-[11px] text-blue-600 font-bold mt-0.5">브랜드에 선정되었어요! 배송정보를 입력하면 협업이 진행돼요.</p>
+                      ? <p className="text-[12.5px] text-blue-600 font-bold mt-0.5">브랜드에 선정되었어요! 배송정보를 입력하면 협업이 진행돼요.</p>
                       : r.shippingStatus === 'declined'
-                        ? <p className="text-[11px] text-slate-400 font-bold mt-0.5">협업을 반려했어요. 이 협업은 진행되지 않아요.</p>
+                        ? <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">협업을 반려했어요. 이 협업은 진행되지 않아요.</p>
                         : r.shippingStatus === 'shipped'
-                          ? <p className="text-[11px] text-emerald-600 font-bold mt-0.5">협찬 상품이 발송되었어요 · {r.trackingCompany} {r.trackingNumber} · MY 어필리에이트에서 전용 링크가 열렸어요.</p>
+                          ? <p className="text-[12.5px] text-emerald-600 font-bold mt-0.5">협찬 상품이 발송되었어요 · {r.trackingCompany} {r.trackingNumber} · MY 어필리에이트에서 전용 링크가 열렸어요.</p>
                           : r.shippingStatus === 'info_submitted'
-                            ? <p className="text-[11px] text-emerald-600 font-bold mt-0.5">배송정보를 보냈어요. 브랜드가 송장번호를 입력하면 전용 판매 링크가 열려요.</p>
+                            ? <p className="text-[12.5px] text-emerald-600 font-bold mt-0.5">배송정보를 보냈어요. 브랜드가 송장번호를 입력하면 전용 판매 링크가 열려요.</p>
                             : r.managerStatus === 'done'
-                              ? <p className="text-[11px] text-emerald-600 font-bold mt-0.5">브랜드에 선정되었어요! MY 어필리에이트에서 전용 링크를 받아 판매를 시작하세요.</p>
-                              : <p className="text-[11px] text-blue-600 font-bold mt-0.5">브랜드에 선정되었어요! 전용 링크를 준비하고 있어요.</p>
+                              ? <p className="text-[12.5px] text-emerald-600 font-bold mt-0.5">브랜드에 선정되었어요! MY 어필리에이트에서 전용 링크를 받아 판매를 시작하세요.</p>
+                              : <p className="text-[12.5px] text-blue-600 font-bold mt-0.5">브랜드에 선정되었어요! 전용 링크를 준비하고 있어요.</p>
                   )}
                 </div>
                 </button>
                 <div className="flex flex-col items-end gap-1.5 shrink-0">
-                  <span className={`px-2 py-1 rounded-md text-[10px] font-black ${REQUEST_STATUS_STYLE[r.status]}`}>{REQUEST_STATUS_LABEL[r.status]}</span>
+                  <span className={`px-2 py-1 rounded-md text-[12px] font-black ${REQUEST_STATUS_STYLE[r.status]}`}>{REQUEST_STATUS_LABEL[r.status]}</span>
                   {r.status === 'approved' && r.shippingStatus ? (
-                    <span className={`px-2 py-1 rounded-md text-[10px] font-black ${SHIPPING_STATUS_STYLE[r.shippingStatus]}`}>{SHIPPING_STATUS_LABEL[r.shippingStatus]}</span>
+                    <span className={`px-2 py-1 rounded-md text-[12px] font-black ${SHIPPING_STATUS_STYLE[r.shippingStatus]}`}>{SHIPPING_STATUS_LABEL[r.shippingStatus]}</span>
                   ) : r.status === 'approved' && r.managerStatus && (
-                    <span className={`px-2 py-1 rounded-md text-[10px] font-black ${MANAGER_STATUS_STYLE[r.managerStatus]}`}>{MANAGER_STATUS_LABEL[r.managerStatus]}</span>
+                    <span className={`px-2 py-1 rounded-md text-[12px] font-black ${MANAGER_STATUS_STYLE[r.managerStatus]}`}>{MANAGER_STATUS_LABEL[r.managerStatus]}</span>
                   )}
-                  {r.status === 'pending' && <button onClick={() => cancel(r)} className="text-[11px] font-bold text-slate-400 hover:text-red-500">신청 취소</button>}
+                  {r.status === 'pending' && <button onClick={() => cancel(r)} className="text-[12.5px] font-bold text-slate-400 hover:text-red-500">신청 취소</button>}
                   {r.status === 'approved' && r.shippingStatus === 'awaiting_info' && (
-                    <button onClick={() => setShippingFor(r)} className="h-8 px-3 rounded-lg bg-blue-600 text-white text-[11px] font-black">배송정보 입력</button>
+                    <button onClick={() => setShippingFor(r)} className="h-8 px-3 rounded-lg bg-blue-600 text-white text-[12.5px] font-black">배송정보 입력</button>
                   )}
                   {r.status === 'approved' && r.shippingStatus === 'info_submitted' && (
-                    <button onClick={() => setShippingFor(r)} className="text-[11px] font-bold text-slate-500 hover:text-blue-600">배송정보 수정</button>
+                    <button onClick={() => setShippingFor(r)} className="text-[12.5px] font-bold text-slate-500 hover:text-blue-600">배송정보 수정</button>
                   )}
                   {r.status === 'approved' && r.shippingStatus === 'shipped' && r.trackingUrl && (
-                    <a href={r.trackingUrl} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-blue-600 inline-flex items-center gap-0.5">배송 조회 <ExternalLink className="w-3 h-3" /></a>
+                    <a href={r.trackingUrl} target="_blank" rel="noreferrer" className="text-[12.5px] font-bold text-blue-600 inline-flex items-center gap-0.5">배송 조회 <ExternalLink className="w-3 h-3" /></a>
                   )}
                 </div>
               </div>

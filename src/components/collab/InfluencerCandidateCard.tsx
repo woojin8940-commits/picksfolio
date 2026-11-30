@@ -236,11 +236,11 @@ const Stat: React.FC<{ label: string; value: string; title?: string; hint?: stri
   hint,
 }) => (
   <div className="min-w-0">
-    <p className="text-[10px] text-slate-400 font-black uppercase truncate">{label}</p>
+    <p className="text-[12px] text-slate-400 font-black uppercase truncate">{label}</p>
     <p className="text-[17px] md:text-[19px] text-blue-600 font-black truncate" title={title}>
       {value}
     </p>
-    {hint ? <p className="text-[10px] text-slate-400 font-medium truncate">{hint}</p> : null}
+    {hint ? <p className="text-[12px] text-slate-400 font-medium truncate">{hint}</p> : null}
   </div>
 );
 
@@ -277,7 +277,7 @@ export const ContactPanel: React.FC<{ contact: any; fallbackName?: string }> = (
 
   return (
     <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-2">
-      <p className="text-[10px] text-slate-400 font-black">연락처 · 담당자만 보임</p>
+      <p className="text-[12px] text-slate-400 font-black">연락처 · 담당자만 보임</p>
 
       <div className="flex items-center gap-2">
         <svg
@@ -369,12 +369,12 @@ export const ContactPanel: React.FC<{ contact: any; fallbackName?: string }> = (
             {/* 어디에 적어 낸 값인지. 등록서와 지원서의 번호가 다를 때 어느 쪽으로
                 걸지는 담당자가 판단한다. */}
             {e?.source && (
-              <span className="text-[10px] text-slate-400 font-bold flex-shrink-0">{e.source}</span>
+              <span className="text-[12px] text-slate-400 font-bold flex-shrink-0">{e.source}</span>
             )}
             <button
               type="button"
               onClick={() => copy(value)}
-              className="ml-auto px-2 py-0.5 rounded-md text-[10px] font-black bg-slate-100 text-slate-500 hover:bg-slate-200 flex-shrink-0"
+              className="ml-auto px-2 py-0.5 rounded-md text-[12px] font-black bg-slate-100 text-slate-500 hover:bg-slate-200 flex-shrink-0"
             >
               {copied === value ? '복사됨' : '복사'}
             </button>
@@ -383,7 +383,7 @@ export const ContactPanel: React.FC<{ contact: any; fallbackName?: string }> = (
       })}
 
       {entries.length === 0 && (
-        <p className="text-[11px] text-slate-400 font-medium">
+        <p className="text-[12.5px] text-slate-400 font-medium">
           등록된 연락처가 없습니다. 인스타 DM 으로 연락해 주세요.
         </p>
       )}
@@ -581,13 +581,13 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
         </div>
         {slot.isReel ? (
           <p
-            className="text-[10px] text-slate-500 font-bold mt-1 truncate text-center"
+            className="text-[12px] text-slate-500 font-bold mt-1 truncate text-center"
             title={slot.views ? `조회 ${formatNumberWithCommas(slot.views)}` : '조회수 비공개'}
           >
             {slot.views ? `조회 ${formatCountKo(slot.views)}` : '비공개'}
           </p>
         ) : (
-          <p className="text-[10px] text-slate-300 font-bold mt-1 truncate text-center">게시물</p>
+          <p className="text-[12px] text-slate-300 font-bold mt-1 truncate text-center">게시물</p>
         )}
       </>
     );
@@ -623,12 +623,12 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
               <span className="text-sm font-black text-slate-900 truncate min-w-0" title={idLine}>
                 {idLine}
               </span>
-              <span className={`px-1.5 py-0.5 rounded text-[10px] font-black whitespace-nowrap flex-shrink-0 ${source.cls}`}>
+              <span className={`px-1.5 py-0.5 rounded text-[12px] font-black whitespace-nowrap flex-shrink-0 ${source.cls}`}>
                 {source.label}
               </span>
             </div>
             {subLine && (
-              <p className="text-[11px] text-slate-400 font-bold truncate">{subLine}</p>
+              <p className="text-[12.5px] text-slate-400 font-bold truncate">{subLine}</p>
             )}
           </div>
         </div>
@@ -646,7 +646,7 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
       {media.length > 0 && (
         <div className="mt-3">
           <div className="flex items-center justify-between gap-2 mb-1.5">
-            <p className="text-[10px] text-slate-400 font-black uppercase">
+            <p className="text-[12px] text-slate-400 font-black uppercase">
               {reelsOnly
                 ? `최근 릴스 · 숏폼 ${media.length}편`
                 : reelSlots > 0
@@ -655,7 +655,7 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
             </p>
             {trend && trend.percent !== null && (
               <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-black ${trendTone(trend.percent).cls}`}
+                className={`px-1.5 py-0.5 rounded text-[12px] font-black ${trendTone(trend.percent).cls}`}
               >
                 {trendTone(trend.percent).label} {trend.percent > 0 ? '+' : ''}
                 {trend.percent}%
@@ -674,7 +674,7 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
           펼침 안에 숨어 있으면 브랜드는 그 이유를 못 보고 숫자만으로 거른다. */}
       {note && (
         <div className="mt-3 bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
-          <p className="text-[10px] text-slate-400 font-black mb-0.5">추천 이유</p>
+          <p className="text-[12px] text-slate-400 font-black mb-0.5">추천 이유</p>
           <p className="text-[12px] text-slate-600 font-medium whitespace-pre-wrap leading-relaxed">
             {note}
           </p>
@@ -704,7 +704,7 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
             줄을 늘린다 — 단가를 못 읽으면 브랜드는 이 카드에서 결정을 못 한다. */}
         {!hidePrice && (
         <div className="mt-2 pt-2 border-t border-slate-200/70">
-          <p className="text-[10px] text-slate-400 font-black uppercase">광고비</p>
+          <p className="text-[12px] text-slate-400 font-black uppercase">광고비</p>
           {managerPrice !== undefined ? (
             Number(managerPrice?.fee || 0) > 0 ? (
               <div className="mt-0.5 space-y-0.5">
@@ -712,7 +712,7 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
                   {formatKoreanWon(Number(managerPrice?.fee || 0))}
                 </p>
                 {Number(managerPrice?.secondUseFee || 0) > 0 && (
-                  <p className="text-[11px] text-slate-500 font-bold">
+                  <p className="text-[12.5px] text-slate-500 font-bold">
                     2차 활용 {formatKoreanWon(Number(managerPrice?.secondUseFee || 0))}
                   </p>
                 )}
@@ -726,7 +726,7 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
             <div className="mt-0.5 space-y-0.5">
               {priceLines.map((p, i) => (
                 <div key={`${p.label}-${i}`} className="flex items-baseline gap-1.5">
-                  <span className="shrink-0 text-[10px] text-slate-400 font-black">{p.label}</span>
+                  <span className="shrink-0 text-[12px] text-slate-400 font-black">{p.label}</span>
                   <span
                     className={`font-black break-keep leading-snug ${
                       formatKind && !p.match
@@ -737,14 +737,14 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
                     {p.value}
                   </span>
                   {p.match && (
-                    <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[9px] font-black">
+                    <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[11px] font-black">
                       이 캠페인
                     </span>
                   )}
                 </div>
               ))}
               {formatPriceMissing && (
-                <p className="text-[10px] font-bold text-amber-600 leading-relaxed break-keep">
+                <p className="text-[12px] font-bold text-amber-600 leading-relaxed break-keep">
                   이 캠페인 형식({formatKind === 'short' ? '숏폼' : '피드 게시물'})의 단가는 등록되어 있지 않습니다. 금액을 직접 확인해 주세요.
                 </p>
               )}
@@ -760,7 +760,7 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
         <button
           onClick={() => setExpanded(v => !v)}
           aria-expanded={expanded}
-          className="mt-2 inline-flex items-center gap-1 text-[10px] font-black text-slate-400 hover:text-slate-600"
+          className="mt-2 inline-flex items-center gap-1 text-[12px] font-black text-slate-400 hover:text-slate-600"
         >
           {expanded ? '접기' : '자세히 보기'}
           <svg
@@ -779,9 +779,9 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
           {/* 그림은 이미 겉에 크게 실었으므로 여기서는 숫자로 읽는 동향만 적는다. */}
           {allReels.length > 0 && (
             <div>
-              <p className="text-[10px] text-slate-400 font-black uppercase mb-1">최근 릴스 동향</p>
+              <p className="text-[12px] text-slate-400 font-black uppercase mb-1">최근 릴스 동향</p>
               {trend ? (
-                <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
+                <p className="text-[12.5px] text-slate-500 font-medium leading-relaxed">
                   최근 {formatNumberWithCommas(trend.recent)}회
                   {trend.previous > 0 ? ` ← 이전 ${formatNumberWithCommas(trend.previous)}회` : ''}
                   {' · '}최고 {formatNumberWithCommas(trend.best)} / 최저{' '}
@@ -792,7 +792,7 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
                 </p>
               ) : (
                 // 연동은 됐지만 조회수 권한을 못 받은 계정. "0회"로 적으면 안 본 영상이 된다.
-                <p className="text-[11px] text-slate-500 font-medium">
+                <p className="text-[12.5px] text-slate-500 font-medium">
                   조회수 비공개 계정으로 동향은 집계 전입니다
                 </p>
               )}
@@ -801,7 +801,7 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
 
           {feed.length > 0 && (
             <div>
-              <p className="text-[10px] text-slate-400 font-black uppercase mb-1.5">
+              <p className="text-[12px] text-slate-400 font-black uppercase mb-1.5">
                 최근 피드 {feed.length}개
               </p>
               {/* 한 줄에 아홉 칸으로 늘어놓으면 칸 하나가 손톱만 해져 무엇이 찍혔는지
@@ -826,7 +826,7 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
           )}
 
           {m.intro && (
-            <p className="text-[11px] text-slate-600 font-medium whitespace-pre-wrap">{m.intro}</p>
+            <p className="text-[12.5px] text-slate-600 font-medium whitespace-pre-wrap">{m.intro}</p>
           )}
 
           {m.instagramUrl && (
@@ -834,7 +834,7 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
               href={m.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="block text-[11px] text-blue-600 font-bold hover:underline break-all"
+              className="block text-[12.5px] text-blue-600 font-bold hover:underline break-all"
             >
               {m.instagramUrl}
             </a>

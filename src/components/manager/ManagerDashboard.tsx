@@ -125,7 +125,7 @@ const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
             </div>
             <div className="min-w-0">
               <h1 className="text-lg font-black text-slate-900 truncate">담당자 대시보드</h1>
-              <p className="text-[10px] font-bold text-slate-400 truncate">
+              <p className="text-[12px] font-bold text-slate-400 truncate">
                 {displayName ? `${displayName} · ` : ''}@{username}
               </p>
             </div>
@@ -170,7 +170,7 @@ const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
               {t.label}
               {(t.key === 'picks' || t.key === 'campaigns') && badges[t.key] > 0 && (
                 <span
-                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
+                  className={`px-1.5 py-0.5 rounded-md text-[12px] font-black ${
                     tab === t.key ? 'bg-white/20 text-white' : 'bg-red-50 text-red-500'
                   }`}
                 >
@@ -180,7 +180,7 @@ const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
             </button>
           ))}
         </div>
-        <p className="text-[11px] font-bold text-slate-400 mb-5">{active?.hint}</p>
+        <p className="text-[12.5px] font-bold text-slate-400 mb-5">{active?.hint}</p>
 
         {tab === 'picks' && (
           <ManagerBrandPicksPanel

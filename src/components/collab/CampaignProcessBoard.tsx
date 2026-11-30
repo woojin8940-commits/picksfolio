@@ -60,16 +60,16 @@ const StageLinkRow: React.FC<{ token: string; label: string; onNotify: (m: strin
   const url = `${window.location.origin}/w/${token}`;
   return (
     <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50/50 px-3 py-2.5">
-      <p className="text-[11px] font-black text-blue-700">{`${label} 입력 링크`}</p>
-      <p className="text-[11px] text-slate-500 font-medium mt-0.5">인플루언서 · 고객사에게 보내면 가입 없이 이 단계를 입력하고 확인할 수 있어요.</p>
+      <p className="text-[12.5px] font-black text-blue-700">{`${label} 입력 링크`}</p>
+      <p className="text-[12.5px] text-slate-500 font-medium mt-0.5">인플루언서 · 고객사에게 보내면 가입 없이 이 단계를 입력하고 확인할 수 있어요.</p>
       <div className="mt-2 flex items-center gap-1.5">
-        <input readOnly value={url} onFocus={(e) => e.target.select()} className="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-slate-600" />
+        <input readOnly value={url} onFocus={(e) => e.target.select()} className="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-slate-600" />
         <button
           type="button"
           onClick={() => {
             void copyText(url).then((ok) => onNotify(ok ? `${label} 링크를 복사했어요.` : '복사하지 못했어요. 링크를 길게 눌러 복사해 주세요.', ok ? 'success' : 'error'));
           }}
-          className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-black whitespace-nowrap"
+          className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[12.5px] font-black whitespace-nowrap"
         >
           복사
         </button>
@@ -77,7 +77,7 @@ const StageLinkRow: React.FC<{ token: string; label: string; onNotify: (m: strin
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-black text-slate-600 whitespace-nowrap"
+          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-600 whitespace-nowrap"
         >
           열기
         </a>
@@ -93,7 +93,7 @@ const DueChanger: React.FC<{ current: string; busy: boolean; onChange: (nextDue:
   const changed = /^\d{4}-\d{2}-\d{2}$/.test(value) && value !== current.slice(0, 10);
   return (
     <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2">
-      <span className="text-[11px] font-black text-slate-500 whitespace-nowrap">마감일</span>
+      <span className="text-[12.5px] font-black text-slate-500 whitespace-nowrap">마감일</span>
       <input
         type="date"
         value={value}
@@ -104,7 +104,7 @@ const DueChanger: React.FC<{ current: string; busy: boolean; onChange: (nextDue:
         type="button"
         disabled={!changed || busy}
         onClick={() => void onChange(value)}
-        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-black disabled:opacity-40 whitespace-nowrap"
+        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[12.5px] font-black disabled:opacity-40 whitespace-nowrap"
       >
         변경
       </button>
@@ -206,18 +206,18 @@ const fieldCls = (value: string) =>
  *
  * 다만 휴대폰(≤768px)에서는 index.css 가 모든 입력칸의 글씨를 16px 로 못 박는다 —
  * iOS 사파리가 16px 보다 작은 칸에 커서를 놓으면 화면을 확대해 버리기 때문이다.
- * 그래서 아래 text-[11px] 는 데스크톱 값이고, 휴대폰에서 장면 칸이 커 보이는 것은
+ * 그래서 아래 text-[12.5px] 는 데스크톱 값이고, 휴대폰에서 장면 칸이 커 보이는 것은
  * 그 확대 방지 규칙 때문이다. 대신 줄간격(leading-snug)과 위아래 여백을 좁혀
  * 같은 16px 로도 장면 하나가 화면을 덜 차지하게 한다.
  */
 const sceneFieldCls = (value: string) =>
   String(value || '').trim()
-    ? 'w-full text-[11px] md:text-xs font-bold text-slate-900 border border-emerald-200 bg-emerald-50/60 rounded-lg px-2.5 py-2 focus:outline-none focus:border-emerald-400 transition-colors'
-    : 'w-full text-[11px] md:text-xs font-medium border border-slate-200 rounded-lg px-2.5 py-2 bg-white focus:outline-none focus:border-slate-400 transition-colors';
+    ? 'w-full text-[12.5px] md:text-xs font-bold text-slate-900 border border-emerald-200 bg-emerald-50/60 rounded-lg px-2.5 py-2 focus:outline-none focus:border-emerald-400 transition-colors'
+    : 'w-full text-[12.5px] md:text-xs font-medium border border-slate-200 rounded-lg px-2.5 py-2 bg-white focus:outline-none focus:border-slate-400 transition-colors';
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <label className="block">
-    <span className="block text-[10px] font-black text-slate-400 mb-1">{label}</span>
+    <span className="block text-[12px] font-black text-slate-400 mb-1">{label}</span>
     {children}
   </label>
 );
@@ -537,7 +537,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
   const renderUploadProgress = () =>
     uploadPct < 0 ? null : (
       <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2">
-        <p className="text-[10px] font-black text-blue-700">
+        <p className="text-[12px] font-black text-blue-700">
           파일 올리는 중 · {Math.round(uploadPct * 100)}%
         </p>
         <div className="mt-1.5 h-1.5 rounded-full bg-blue-100 overflow-hidden">
@@ -546,7 +546,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
             style={{ width: `${Math.max(2, Math.round(uploadPct * 100))}%` }}
           />
         </div>
-        <p className="text-[10px] font-bold text-blue-600/80 mt-1">
+        <p className="text-[12px] font-bold text-blue-600/80 mt-1">
           파일이 저장소로 바로 올라갑니다. 이 화면을 닫지 말아 주세요.
         </p>
       </div>
@@ -928,11 +928,11 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
         {rows.map((f: any) => (
           <div key={f.id} className="rounded-lg bg-amber-50/70 border border-amber-100 px-3 py-2">
             <div className="flex items-center gap-2 mb-0.5">
-              <span className="text-[10px] font-black text-amber-700">
+              <span className="text-[12px] font-black text-amber-700">
                 {f.authorType === 'brand' ? '브랜드 피드백' : '담당자 피드백'}
               </span>
-              <span className="text-[10px] text-slate-400 font-bold">{fmtDate(f.createdAt)}</span>
-              {f.status === 'applied' && <span className="text-[10px] font-black text-emerald-600">반영 완료</span>}
+              <span className="text-[12px] text-slate-400 font-bold">{fmtDate(f.createdAt)}</span>
+              {f.status === 'applied' && <span className="text-[12px] font-black text-emerald-600">반영 완료</span>}
             </div>
             <p className="text-xs text-slate-700 font-medium whitespace-pre-wrap leading-relaxed">{f.body}</p>
             {/*
@@ -945,7 +945,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
               반영 완료로 닫는다(save_step_work). 화면에 남는 버튼은 저장 하나다.
             */}
             {f.resolutionNote && String(f.status) === 'wont_apply' && (
-              <p className="text-[10px] text-slate-400 font-bold mt-1.5">미반영 사유: {f.resolutionNote}</p>
+              <p className="text-[12px] text-slate-400 font-bold mt-1.5">미반영 사유: {f.resolutionNote}</p>
             )}
           </div>
         ))}
@@ -962,7 +962,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
    */
   const renderFeedbackBox = (step: StepKey, placeholder: string, deferred = false) => (
     <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-      <p className="text-[10px] font-black text-slate-500 mb-1.5">
+      <p className="text-[12px] font-black text-slate-500 mb-1.5">
         {deferred ? '기획안 전체에 대한 피드백' : '브랜드 피드백 남기기'}
       </p>
       <AutoGrowTextarea
@@ -973,14 +973,14 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
         className={`${inputCls} resize-none`}
       />
       {!deferred && (sentStep === step && !(reply[step] || '').trim() ? (
-          <div className="mt-2 w-full px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black text-center">
+          <div className="mt-2 w-full px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-[12.5px] font-black text-center">
             ✓ 피드백 전달 완료
           </div>
         ) : (
           <button
             onClick={() => sendFeedback(step)}
             disabled={busy || !(reply[step] || '').trim()}
-            className="mt-2 w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
+            className="mt-2 w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[12.5px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
           >
             {busy ? '전달 중...' : '피드백 전달하기'}
           </button>
@@ -997,19 +997,19 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
    */
   const renderPlanFeedbackSave = () => (
     <div className="rounded-lg border border-slate-200 bg-white p-3">
-      <p className="text-[10px] font-bold text-slate-400 leading-relaxed">
+      <p className="text-[12px] font-bold text-slate-400 leading-relaxed">
         장면마다 적은 피드백과 전체 피드백이 한 번에 인플루언서에게 전달되고, 각 피드백은
         적어 둔 장면 아래에 그대로 붙습니다.
       </p>
       {sentStep === 'plan' && pendingFeedback.length === 0 ? (
-        <div className="mt-2 w-full px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black text-center">
+        <div className="mt-2 w-full px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-[12.5px] font-black text-center">
           ✓ 피드백 전달 완료
         </div>
       ) : (
         <button
           onClick={savePlanFeedback}
           disabled={busy || pendingFeedback.length === 0}
-          className="mt-2 w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
+          className="mt-2 w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[12.5px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
         >
           {busy ? '전달 중...' : '피드백 전달하기'}
         </button>
@@ -1083,12 +1083,12 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
             <svg className="w-4 h-4 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
             </svg>
-            <p className="text-[11px] font-black text-emerald-700">
+            <p className="text-[12.5px] font-black text-emerald-700">
               {doneLabel || `${stepName} 검토 완료 · 다음 단계로 넘어갔습니다`}
             </p>
           </div>
           {doneNote && (
-            <p className="text-[10px] font-bold text-emerald-700/80 mt-1 leading-relaxed pl-6">{doneNote}</p>
+            <p className="text-[12px] font-bold text-emerald-700/80 mt-1 leading-relaxed pl-6">{doneNote}</p>
           )}
         </div>
       );
@@ -1097,19 +1097,19 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
     const remaining = openFeedbackCount(step);
     return (
       <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
-        <p className="text-[11px] font-black text-emerald-800">더 이상 수정할 부분이 없나요?</p>
-        <p className="text-[10px] font-bold text-emerald-700/80 mt-0.5 leading-relaxed">
+        <p className="text-[12.5px] font-black text-emerald-800">더 이상 수정할 부분이 없나요?</p>
+        <p className="text-[12px] font-bold text-emerald-700/80 mt-0.5 leading-relaxed">
           {note || '검토를 완료하면 이 단계가 닫히고, 인플루언서에게 다음 단계가 열립니다.'}
         </p>
         {remaining > 0 && (
-          <p className="text-[10px] font-black text-amber-700 mt-1.5">
+          <p className="text-[12px] font-black text-amber-700 mt-1.5">
             전달했지만 아직 수정본이 오지 않은 피드백 {remaining}개가 남아 있습니다.
           </p>
         )}
         <button
           onClick={() => completeReview(step, stepName, note)}
           disabled={busy}
-          className="mt-2 w-full px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black hover:bg-emerald-500 disabled:opacity-40 transition-colors"
+          className="mt-2 w-full px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-[12.5px] font-black hover:bg-emerald-500 disabled:opacity-40 transition-colors"
         >
           {stepName} 검토 완료 · 다음 단계로
         </button>
@@ -1180,7 +1180,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
         />
         <label
           htmlFor={opts.id}
-          className="cursor-pointer px-3 py-2 rounded-lg border border-slate-300 bg-white text-[11px] font-black text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors"
+          className="cursor-pointer px-3 py-2 rounded-lg border border-slate-300 bg-white text-[12.5px] font-black text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors"
         >
           {opts.label}
         </label>
@@ -1188,18 +1188,18 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
           <button
             type="button"
             onClick={() => opts.onPick(null)}
-            className="text-[11px] font-black text-slate-400 hover:text-red-500 transition-colors"
+            className="text-[12.5px] font-black text-slate-400 hover:text-red-500 transition-colors"
           >
             선택 취소
           </button>
         )}
       </div>
       {opts.file ? (
-        <p className="text-[10px] font-bold text-emerald-600 break-all">
+        <p className="text-[12px] font-bold text-emerald-600 break-all">
           선택한 파일 · {opts.file.name} ({(opts.file.size / (1024 * 1024)).toFixed(1)}MB)
         </p>
       ) : (
-        opts.hint && <p className="text-[10px] font-bold text-slate-400">{opts.hint}</p>
+        opts.hint && <p className="text-[12px] font-bold text-slate-400">{opts.hint}</p>
       )}
     </div>
   );
@@ -1214,10 +1214,10 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
   const renderCaptionView = (text: string, label: string) => (
     <div className="rounded-lg border border-slate-200 bg-white p-3">
       <div className="flex items-center justify-between gap-3 mb-1.5">
-        <p className="text-[10px] font-black text-slate-400">{label}</p>
+        <p className="text-[12px] font-black text-slate-400">{label}</p>
         <button
           onClick={() => void copyToClipboard(text, '본문 캡션')}
-          className="text-[10px] font-black text-blue-600 flex-shrink-0"
+          className="text-[12px] font-black text-blue-600 flex-shrink-0"
         >
           복사
         </button>
@@ -1236,7 +1236,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
     >
       <span className="text-sm">📄</span>
       <span className="min-w-0 flex-1 text-xs font-bold text-slate-800 truncate">{name}</span>
-      <span className="text-[10px] font-black text-slate-500 flex-shrink-0">열기</span>
+      <span className="text-[12px] font-black text-slate-500 flex-shrink-0">열기</span>
     </a>
   );
 
@@ -1275,11 +1275,11 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
         className="block mx-auto w-auto max-w-full rounded-lg max-h-[60vh]"
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 flex-1 text-[11px] font-bold text-slate-500 truncate">{name}</span>
+        <span className="min-w-0 flex-1 text-[12.5px] font-bold text-slate-500 truncate">{name}</span>
         <a
           href={downloadHref(url, name)}
           download={name}
-          className="flex-shrink-0 px-2.5 py-1 rounded-lg border border-slate-200 text-[10px] font-black text-slate-600 hover:border-slate-900 hover:text-slate-900 transition-colors"
+          className="flex-shrink-0 px-2.5 py-1 rounded-lg border border-slate-200 text-[12px] font-black text-slate-600 hover:border-slate-900 hover:text-slate-900 transition-colors"
         >
           다운로드
         </a>
@@ -1307,7 +1307,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
     >
       <span className="text-sm">🎬</span>
       <span className="min-w-0 flex-1 text-xs font-bold text-slate-800 truncate">{name}</span>
-      <span className="text-[10px] font-black text-blue-600 flex-shrink-0">다운로드</span>
+      <span className="text-[12px] font-black text-blue-600 flex-shrink-0">다운로드</span>
     </a>
   );
 
@@ -1322,9 +1322,9 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
           <svg className="w-4 h-4 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
-          <p className="text-[11px] font-black text-slate-700">{blocker} 검토가 완료되면 열립니다</p>
+          <p className="text-[12.5px] font-black text-slate-700">{blocker} 검토가 완료되면 열립니다</p>
         </div>
-        <p className="text-[10px] font-bold text-slate-500 mt-1.5 leading-relaxed break-keep">
+        <p className="text-[12px] font-bold text-slate-500 mt-1.5 leading-relaxed break-keep">
           단계는 순서대로 진행합니다. {blocker} 단계에서 브랜드가 검토 완료를 누르면 이 칸이 열리고, 그때부터 {title}을(를) 낼 수 있습니다.
           {isInfluencer ? ' 지금은 앞 단계의 피드백을 반영해 다시 저장해 주세요.' : ''}
         </p>
@@ -1377,7 +1377,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                 <button
                   onClick={uploadGuide}
                   disabled={busy || !guideFile}
-                  className="w-full px-4 py-2 rounded-lg bg-slate-900 text-white text-[11px] font-black disabled:opacity-40 hover:bg-slate-700 transition-colors"
+                  className="w-full px-4 py-2 rounded-lg bg-slate-900 text-white text-[12.5px] font-black disabled:opacity-40 hover:bg-slate-700 transition-colors"
                 >
                   가이드 올리기
                 </button>
@@ -1403,7 +1403,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
             {String(shipping.status) === 'shipped' ? (
               <div className="rounded-lg bg-emerald-50 border border-emerald-100 px-3 py-2.5">
                 <p className="text-xs font-black text-emerald-700">제품이 발송됐습니다</p>
-                <p className="text-[11px] text-emerald-600 font-bold mt-0.5">
+                <p className="text-[12.5px] text-emerald-600 font-bold mt-0.5">
                   {[shipping.courier, shipping.trackingNumber].filter(Boolean).join(' ') || '송장 정보 없음'}
                   {shipping.shippedAt ? ` · ${fmtDate(shipping.shippedAt)}` : ''}
                 </p>
@@ -1413,7 +1413,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                  "이게 저장된 값인지 내가 방금 친 값인지"를 알 수 없다. */
               <div className="rounded-lg bg-emerald-50 border border-emerald-100 px-3 py-2.5">
                 <p className="text-xs font-black text-emerald-700">배송지 저장 완료 · 브랜드 발송 대기</p>
-                <p className="text-[11px] text-emerald-700 font-bold mt-0.5 leading-relaxed">
+                <p className="text-[12.5px] text-emerald-700 font-bold mt-0.5 leading-relaxed">
                   {shipping.recipient} · {formatPhone(shipping.phone)}
                   <br />
                   {[shipping.postcode && `(${shipping.postcode})`, shipping.address1, shipping.address2].filter(Boolean).join(' ')}
@@ -1452,7 +1452,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
               <button
                 type="button"
                 onClick={searchAddress}
-                className="order-2 sm:order-3 flex-none h-[38px] px-3.5 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 transition-colors flex items-center justify-center"
+                className="order-2 sm:order-3 flex-none h-[38px] px-3.5 rounded-lg bg-slate-900 text-white text-[12.5px] font-black hover:bg-slate-700 transition-colors flex items-center justify-center"
               >
                 주소 찾기
               </button>
@@ -1481,7 +1481,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
               </div>
             </div>
             {postcodeFailed && (
-              <p className="text-[10px] font-bold text-amber-600">
+              <p className="text-[12px] font-bold text-amber-600">
                 주소 검색을 열지 못했습니다. 우편번호와 주소를 직접 입력해 주세요.
               </p>
             )}
@@ -1508,7 +1508,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
           <div className="space-y-3">
             {shipping.filled ? (
               <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
-                <p className="text-[10px] font-black text-emerald-700 mb-1">
+                <p className="text-[12px] font-black text-emerald-700 mb-1">
                   인플루언서가 배송지를 입력했습니다{shipping.savedAt ? ` · ${fmtDate(shipping.savedAt)}` : ''}
                 </p>
                 <p className="text-xs font-black text-slate-900">
@@ -1517,7 +1517,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                 <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
                   {[shipping.postcode && `(${shipping.postcode})`, shipping.address1, shipping.address2].filter(Boolean).join(' ')}
                 </p>
-                {shipping.memo && <p className="text-[11px] text-slate-400 font-bold mt-1">요청사항: {shipping.memo}</p>}
+                {shipping.memo && <p className="text-[12.5px] text-slate-400 font-bold mt-1">요청사항: {shipping.memo}</p>}
                 <button
                   onClick={() =>
                     void copyToClipboard(
@@ -1525,7 +1525,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                       '배송지',
                     )
                   }
-                  className="mt-2 text-[10px] font-black text-blue-600"
+                  className="mt-2 text-[12px] font-black text-blue-600"
                 >
                   주소 복사
                 </button>
@@ -1541,7 +1541,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                 <button
                   onClick={() => act('mark_shipped', tracking, '발송 완료로 표시했습니다.')}
                   disabled={busy}
-                  className="px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black disabled:opacity-40 hover:bg-emerald-500 transition-colors"
+                  className="px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-[12.5px] font-black disabled:opacity-40 hover:bg-emerald-500 transition-colors"
                 >
                   {String(shipping.status) === 'shipped' ? '송장 수정' : '발송 완료'}
                 </button>
@@ -1558,7 +1558,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
           <div className="space-y-3">
             {isInfluencer ? (
               <>
-                <p className="text-[11px] text-slate-400 font-medium">
+                <p className="text-[12.5px] text-slate-400 font-medium">
                   장면 하나에 설명 · 자막 · 나레이션을 적고, 아래 + 로 다음 장면을 추가하세요. 자막과
                   나레이션은 없으면 비워 두셔도 됩니다. 브랜드는 장면마다 피드백을 답니다.
                 </p>
@@ -1569,7 +1569,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                       {scenes.length > 1 && (
                         <button
                           onClick={() => removeScene(i)}
-                          className="text-[10px] font-black text-slate-400 hover:text-red-500 transition-colors"
+                          className="text-[12px] font-black text-slate-400 hover:text-red-500 transition-colors"
                         >
                           삭제
                         </button>
@@ -1620,7 +1620,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                 ))}
                 <button
                   onClick={addScene}
-                  className="w-full py-2.5 rounded-lg border border-dashed border-slate-300 text-[11px] font-black text-slate-500 hover:border-slate-900 hover:text-slate-900 transition-colors"
+                  className="w-full py-2.5 rounded-lg border border-dashed border-slate-300 text-[12.5px] font-black text-slate-500 hover:border-slate-900 hover:text-slate-900 transition-colors"
                 >
                   + 장면 추가
                 </button>
@@ -1636,7 +1636,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                   <button
                     onClick={savePlan}
                     disabled={busy}
-                    className="w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-black disabled:opacity-40 hover:bg-slate-700 transition-colors"
+                    className="w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[12.5px] font-black disabled:opacity-40 hover:bg-slate-700 transition-colors"
                   >
                     {planWork ? '기획안 수정완료' : '기획안 등록'}
                   </button>
@@ -1650,19 +1650,19 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                     <span className="text-xs font-black text-slate-900">장면 {i + 1}</span>
                     <div className="mt-1.5 space-y-1.5">
                       <div className="flex gap-2">
-                        <span className="text-[10px] font-black text-slate-400 w-12 flex-shrink-0 pt-0.5">설명</span>
+                        <span className="text-[12px] font-black text-slate-400 w-12 flex-shrink-0 pt-0.5">설명</span>
                         <p className="flex-1 text-xs text-slate-700 font-medium whitespace-pre-wrap leading-relaxed">
                           {scene.visual || <span className="text-slate-300">비어 있음</span>}
                         </p>
                       </div>
                       <div className="flex gap-2">
-                        <span className="text-[10px] font-black text-slate-400 w-12 flex-shrink-0 pt-0.5">자막</span>
+                        <span className="text-[12px] font-black text-slate-400 w-12 flex-shrink-0 pt-0.5">자막</span>
                         <p className="flex-1 text-xs text-slate-700 font-medium whitespace-pre-wrap leading-relaxed">
                           {scene.subtitle || <span className="text-slate-300">없음</span>}
                         </p>
                       </div>
                       <div className="flex gap-2">
-                        <span className="text-[10px] font-black text-slate-400 w-12 flex-shrink-0 pt-0.5">나레이션</span>
+                        <span className="text-[12px] font-black text-slate-400 w-12 flex-shrink-0 pt-0.5">나레이션</span>
                         <p className="flex-1 text-xs text-slate-700 font-medium whitespace-pre-wrap leading-relaxed">
                           {scene.narration || <span className="text-slate-300">없음</span>}
                         </p>
@@ -1679,7 +1679,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                   </p>
                 )}
                 {planWork.payload?.fileUrl && renderFileLink(planWork.payload.fileUrl, planWork.payload.fileName || '기획안 파일')}
-                <p className="text-[10px] text-slate-400 font-bold">{planWork.version}번째 안 · {fmtDate(planWork.createdAt)}</p>
+                <p className="text-[12px] text-slate-400 font-bold">{planWork.version}번째 안 · {fmtDate(planWork.createdAt)}</p>
               </>
             ) : (
               <p className="text-xs text-slate-400 font-medium">인플루언서가 기획안을 올리면 여기에 표시됩니다.</p>
@@ -1727,12 +1727,12 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                   />
                 </Field>
                 <div className="flex items-center justify-between gap-2 -mt-1">
-                  <p className="text-[10px] font-bold text-slate-400 leading-relaxed">
+                  <p className="text-[12px] font-bold text-slate-400 leading-relaxed">
                     해시태그와 광고 표기(#광고 · 유료광고 포함)까지 함께 적어 주세요. 브랜드가 이 글에도
                     피드백을 남깁니다.
                   </p>
                   <p
-                    className={`text-[10px] font-black flex-shrink-0 ${
+                    className={`text-[12px] font-black flex-shrink-0 ${
                       caption.length > CAPTION_MAX_LENGTH ? 'text-red-500' : 'text-slate-400'
                     }`}
                   >
@@ -1747,7 +1747,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                     !caption.trim() ||
                     (!videoFile && !captionDirty)
                   }
-                  className="w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-black disabled:opacity-40 hover:bg-slate-700 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[12.5px] font-black disabled:opacity-40 hover:bg-slate-700 transition-colors"
                 >
                   {!videoFile && !videoFilePresent()
                     ? '초안 영상 파일을 선택해 주세요'
@@ -1762,22 +1762,22 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                 {renderUploadProgress()}
                 {videoWork && (
                   <div className="rounded-lg bg-slate-50 p-3 space-y-1">
-                    <p className="text-[10px] font-black text-slate-400">
+                    <p className="text-[12px] font-black text-slate-400">
                       지금 올라간 안 · {videoWork.version}번째 · {fmtDate(videoWork.createdAt)}
                     </p>
                     {videoWork.payload?.fileUrl
                       ? renderMediaFile(videoWork.payload.fileUrl, videoWork.payload.fileName || '초안 영상')
                       : videoWork.payload?.link && (
-                          <a href={videoWork.payload.link} target="_blank" rel="noopener noreferrer" className="block text-[11px] font-bold text-blue-600 hover:underline break-all">
+                          <a href={videoWork.payload.link} target="_blank" rel="noopener noreferrer" className="block text-[12.5px] font-bold text-blue-600 hover:underline break-all">
                             초안 영상 열기
                           </a>
                         )}
                     {videoWork.payload?.caption ? (
-                      <p className="text-[10px] font-bold text-slate-400 pt-0.5">
+                      <p className="text-[12px] font-bold text-slate-400 pt-0.5">
                         본문 캡션 {String(videoWork.payload.caption).length.toLocaleString()}자 함께 제출
                       </p>
                     ) : (
-                      <p className="text-[10px] font-black text-amber-600 pt-0.5">
+                      <p className="text-[12px] font-black text-amber-600 pt-0.5">
                         본문 캡션이 아직 비어 있습니다 · 위 칸에 적어 저장해 주세요
                       </p>
                     )}
@@ -1796,12 +1796,12 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                 {videoWork.payload?.caption ? (
                   renderCaptionView(String(videoWork.payload.caption), '인스타 본문 캡션 · 이 글이 영상 아래에 게시됩니다')
                 ) : (
-                  <p className="text-[11px] font-black text-amber-600">
+                  <p className="text-[12.5px] font-black text-amber-600">
                     본문 캡션이 비어 있습니다. 아래 칸으로 본문도 함께 요청해 주세요 — 검토하지 않으면 업로드
                     당일에 처음 보게 됩니다.
                   </p>
                 )}
-                <p className="text-[10px] text-slate-400 font-bold">{videoWork.version}번째 안 · {fmtDate(videoWork.createdAt)}</p>
+                <p className="text-[12px] text-slate-400 font-bold">{videoWork.version}번째 안 · {fmtDate(videoWork.createdAt)}</p>
               </div>
             ) : (
               <p className="text-xs text-slate-400 font-medium">
@@ -1815,7 +1815,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
             {/* 피드백 칸은 영상 · 본문 캡션을 하나로 받는다. 예전에 캡션 자리에 따로 남긴 피드백만 기록으로 보여 준다. */}
             {feedbacksOf('video').some((f: any) => parseAnchor(f.anchor).kind === 'caption') && (
               <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-3 space-y-2">
-                <p className="text-[10px] font-black text-slate-500">본문 캡션 피드백</p>
+                <p className="text-[12px] font-black text-slate-500">본문 캡션 피드백</p>
                 {renderFeedbackThread('video', -2, 'caption')}
               </div>
             )}
@@ -1824,7 +1824,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                 닫으면 브랜드가 한 번도 보지 못한 영상이 그대로 게시된다(서버도 같은
                 판정으로 막는다 — confirm_step). */}
             {videoWork && !videoFilePresent() && !doneOf('video') && (
-              <p className="text-[11px] font-bold text-amber-700 leading-relaxed">
+              <p className="text-[12.5px] font-bold text-amber-700 leading-relaxed">
                 {isBrandSide
                   ? '본문 캡션이 먼저 올라왔습니다. 초안 영상이 올라오면 영상과 본문을 함께 검토할 수 있어요.'
                   : '본문 캡션은 저장됐습니다. 초안 영상을 올리면 브랜드가 영상과 본문을 함께 검토합니다.'}
@@ -1844,10 +1844,10 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                 대부분 카카오톡으로 한 번 더 확인하고 하루가 지나간다. */}
             {isInfluencer && doneOf('video') && (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-                <p className="text-[11px] font-black text-emerald-800">
+                <p className="text-[12.5px] font-black text-emerald-800">
                   영상 검토 완료 · 담당자와 소통 후 업로드 일정을 정하세요
                 </p>
-                <p className="text-[10px] font-bold text-emerald-700/80 mt-1 leading-relaxed">
+                <p className="text-[12px] font-bold text-emerald-700/80 mt-1 leading-relaxed">
                   검토를 마친 영상과 본문 캡션은 이대로 확정입니다. 언제 올릴지는 담당자와 이야기해
                   정한 뒤 게시해 주세요. 올린 뒤 업로드 단계에 게시물 링크와 광고 파트너십 코드를
                   남기면 끝입니다.
@@ -1888,11 +1888,11 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                   {brandReceived ? '정산 완료' : '픽스폴리오 정산 예정'}
                 </p>
                 {brandBillAmount > 0 && (
-                  <p className="text-[10px] font-bold text-slate-400 mt-1">
+                  <p className="text-[12px] font-bold text-slate-400 mt-1">
                     이 협업 정산금 {brandBillAmount.toLocaleString('ko-KR')}원
                   </p>
                 )}
-                <p className="text-[10px] font-bold text-slate-400 mt-1 leading-relaxed">
+                <p className="text-[12px] font-bold text-slate-400 mt-1 leading-relaxed">
                   {brandReceived
                     ? '픽스폴리오가 입금을 확인했습니다. 인플루언서 지급과 원천징수는 픽스폴리오가 진행합니다.'
                     : '정산은 픽스폴리오에 한 번 보내면 됩니다. 캠페인 정산 탭에서 보낼 금액을 확인해 주세요.'}
@@ -1911,12 +1911,12 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                       : '정산 서류 제출 전'}
               </p>
               {settlementFee > 0 && (
-                <p className="text-[10px] font-bold text-slate-400 mt-1">
+                <p className="text-[12px] font-bold text-slate-400 mt-1">
                   정산 금액 {settlementFee.toLocaleString('ko-KR')}원
                 </p>
               )}
               {settlement.payoutMemo && (
-                <p className="text-[11px] font-medium text-slate-500 mt-1">{settlement.payoutMemo}</p>
+                <p className="text-[12.5px] font-medium text-slate-500 mt-1">{settlement.payoutMemo}</p>
               )}
             </div>
             )}
@@ -1925,13 +1925,13 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
               <>
                 {/* 신분증 사본. 원천징수 신고에 필요하고, 예금주 확인에도 쓴다. */}
                 <div className="space-y-1.5">
-                  <p className="text-[10px] font-black text-slate-400">신분증 사본</p>
+                  <p className="text-[12px] font-black text-slate-400">신분증 사본</p>
                   {settlement.idCardUrl && (
                     <a
                       href={settlement.idCardUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block text-[11px] font-bold text-blue-600 hover:underline break-all"
+                      className="block text-[12.5px] font-bold text-blue-600 hover:underline break-all"
                     >
                       제출한 파일 열기 · {settlement.idCardName || '신분증 사본'}
                     </a>
@@ -1975,7 +1975,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                     className={fieldCls(stl.accountNumber)}
                   />
                 </Field>
-                <p className="text-[10px] font-bold text-slate-400 leading-relaxed">
+                <p className="text-[12px] font-bold text-slate-400 leading-relaxed">
                   예금주가 신분증의 이름과 다르면 은행에서 반송됩니다. 제출한 서류는 담당자만 열어 볼 수 있고
                   브랜드에게는 제출 여부만 표시됩니다.
                 </p>
@@ -1994,7 +1994,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
             {isManager && (
               <>
                 <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5 space-y-1.5">
-                  <p className="text-[10px] font-black text-slate-400">인플루언서 제출 서류</p>
+                  <p className="text-[12px] font-black text-slate-400">인플루언서 제출 서류</p>
                   {settlement.submitted ? (
                     <>
                       {settlement.idCardUrl ? (
@@ -2002,12 +2002,12 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                           href={settlement.idCardUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block text-[11px] font-black text-blue-600 hover:underline break-all"
+                          className="block text-[12.5px] font-black text-blue-600 hover:underline break-all"
                         >
                           신분증 사본 열기 · {settlement.idCardName || '파일'}
                         </a>
                       ) : (
-                        <p className="text-[11px] font-bold text-amber-600">신분증 사본이 없습니다.</p>
+                        <p className="text-[12.5px] font-bold text-amber-600">신분증 사본이 없습니다.</p>
                       )}
                       <p className="text-xs font-bold text-slate-800">
                         {settlement.bankName} · {settlement.accountHolder}
@@ -2016,12 +2016,12 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                         <code className="text-xs font-bold text-slate-800 break-all">{settlement.accountNumber}</code>
                         <button
                           onClick={() => void copyToClipboard(String(settlement.accountNumber || ''), '계좌번호')}
-                          className="text-[10px] font-black text-blue-600 flex-shrink-0"
+                          className="text-[12px] font-black text-blue-600 flex-shrink-0"
                         >
                           복사
                         </button>
                       </div>
-                      <p className="text-[10px] font-bold text-slate-400">
+                      <p className="text-[12px] font-bold text-slate-400">
                         제출 {fmtDate(settlement.submittedAt)}
                         {settlement.reviewedAt ? ` · 확인 ${fmtDate(settlement.reviewedAt)}` : ' · 미확인'}
                       </p>
@@ -2051,7 +2051,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                     />
                   </Field>
                 </div>
-                <p className="text-[10px] font-bold text-slate-400 leading-relaxed">
+                <p className="text-[12px] font-bold text-slate-400 leading-relaxed">
                   저장하면 인플루언서 정산금 화면의 지급 예정일과 협업 현황 캘린더에 그대로 올라갑니다.
                 </p>
                 <button
@@ -2074,8 +2074,8 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                     /* 브랜드 입금 전. 버튼을 감추는 대신 잠근 이유를 적어 둔다 —
                        버튼이 사라지면 담당자는 화면이 고장 난 줄로 읽는다. */
                     <div className="rounded-lg bg-amber-50 border border-amber-100 px-3 py-2.5">
-                      <p className="text-[11px] font-black text-amber-700">브랜드 입금 확인 전입니다</p>
-                      <p className="text-[10px] font-bold text-amber-600 mt-0.5 leading-relaxed">
+                      <p className="text-[12.5px] font-black text-amber-700">브랜드 입금 확인 전입니다</p>
+                      <p className="text-[12px] font-bold text-amber-600 mt-0.5 leading-relaxed">
                         브랜드가 픽스폴리오에 보낸 일괄 정산금을 캠페인 정산 탭에서 먼저 확인해 주세요. 확인하면
                         지급 완료 처리가 열립니다.
                       </p>
@@ -2101,7 +2101,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                     : '아직 업로드 전'}
               </p>
               {collab.uploadUrl && (
-                <a href={collab.uploadUrl} target="_blank" rel="noopener noreferrer" className="block text-[11px] font-bold text-blue-600 hover:underline break-all mt-1">
+                <a href={collab.uploadUrl} target="_blank" rel="noopener noreferrer" className="block text-[12.5px] font-bold text-blue-600 hover:underline break-all mt-1">
                   {collab.uploadUrl}
                 </a>
               )}
@@ -2117,7 +2117,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                 <p className="text-xs font-black text-emerald-800">
                   브랜드 검토 완료 · 담당자와 소통 후 업로드 일정을 정하세요
                 </p>
-                <p className="text-[10px] font-bold text-emerald-700/80 mt-1 leading-relaxed">
+                <p className="text-[12px] font-bold text-emerald-700/80 mt-1 leading-relaxed">
                   검토를 마친 초안 영상과 본문 캡션을 그대로 올리시면 됩니다. 올리는 날짜는 담당자와
                   맞춰 주세요. 올린 뒤 아래에 게시물 링크와 광고 파트너십 코드, 클린본 영상을 남겨 주세요.
                 </p>
@@ -2143,11 +2143,11 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                   다시 카카오톡에서 일어난다.
                 */}
                 <div className="space-y-1.5">
-                  <p className="text-[10px] font-black text-slate-400">클린본 영상 (선택)</p>
+                  <p className="text-[12px] font-black text-slate-400">클린본 영상 (선택)</p>
                   {collab.cleanFileUrl && !cleanFile && (
                     <>
                       {renderDownloadFile(collab.cleanFileUrl, collab.cleanFileName || '클린본 영상')}
-                      <p className="text-[10px] font-bold text-emerald-600">
+                      <p className="text-[12px] font-bold text-emerald-600">
                         올려 둔 클린본이 있습니다. 새 파일을 고르면 이 파일을 대신합니다.
                       </p>
                     </>
@@ -2183,11 +2183,11 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
               <>
                 <div className="rounded-lg bg-slate-50 px-3 py-2.5 space-y-2">
                   <div>
-                    <p className="text-[10px] font-black text-slate-400 mb-1">광고 파트너십 코드</p>
+                    <p className="text-[12px] font-black text-slate-400 mb-1">광고 파트너십 코드</p>
                     {collab.adCode ? (
                       <div className="flex items-center justify-between gap-3">
                         <code className="text-xs font-bold text-slate-800 break-all">{collab.adCode}</code>
-                        <button onClick={() => void copyToClipboard(collab.adCode, '광고 코드')} className="text-[10px] font-black text-blue-600 flex-shrink-0">복사</button>
+                        <button onClick={() => void copyToClipboard(collab.adCode, '광고 코드')} className="text-[12px] font-black text-blue-600 flex-shrink-0">복사</button>
                       </div>
                     ) : (
                       <p className="text-xs text-slate-400 font-medium">인플루언서가 코드를 공유하면 여기에 표시됩니다.</p>
@@ -2195,7 +2195,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                   </div>
                   {/* 클린본은 코드와 한 칸에 둔다. 광고로 돌릴 때 두 개를 같이 챙긴다. */}
                   <div className="pt-2 border-t border-slate-200/70">
-                    <p className="text-[10px] font-black text-slate-400 mb-1">클린본 영상</p>
+                    <p className="text-[12px] font-black text-slate-400 mb-1">클린본 영상</p>
                     {collab.cleanFileUrl ? (
                       renderDownloadFile(collab.cleanFileUrl, collab.cleanFileName || '클린본 영상')
                     ) : (
@@ -2287,7 +2287,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
               />
             </span>
             <div className="min-w-0 flex-1">
-              <p className={`text-[11px] font-black ${amber ? 'text-amber-700' : 'text-blue-700'}`}>
+              <p className={`text-[12.5px] font-black ${amber ? 'text-amber-700' : 'text-blue-700'}`}>
                 {amber ? '수정 요청' : '진행 요청'} · {myAction.title}
               </p>
               <p className="text-xs font-bold text-slate-700 mt-0.5 leading-relaxed break-keep">{myAction.todo}</p>
@@ -2296,7 +2296,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
               <button
                 type="button"
                 onClick={() => setOpen(myAction.key)}
-                className={`px-3 py-2 rounded-lg text-[11px] font-black text-white flex-shrink-0 transition-colors ${
+                className={`px-3 py-2 rounded-lg text-[12.5px] font-black text-white flex-shrink-0 transition-colors ${
                   amber ? 'bg-amber-500 hover:bg-amber-400' : 'bg-blue-600 hover:bg-blue-500'
                 }`}
               >
@@ -2311,17 +2311,17 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
     if (waitingStep) {
       return (
         <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/80">
-          <p className="text-[11px] font-black text-slate-500">
+          <p className="text-[12.5px] font-black text-slate-500">
             지금은 {waitingStep.owner === 'brand' ? '브랜드' : '인플루언서'}를 기다리는 중입니다 · {waitingStep.title}
           </p>
-          <p className="text-[11px] font-bold text-slate-400 mt-0.5 break-keep">{waitingStep.waitingNote}</p>
+          <p className="text-[12.5px] font-bold text-slate-400 mt-0.5 break-keep">{waitingStep.waitingNote}</p>
         </div>
       );
     }
 
     return (
       <div className="px-4 py-3 border-b border-emerald-100 bg-emerald-50/70">
-        <p className="text-[11px] font-black text-emerald-700">모든 단계가 끝났습니다 · 더 입력할 것이 없습니다</p>
+        <p className="text-[12.5px] font-black text-emerald-700">모든 단계가 끝났습니다 · 더 입력할 것이 없습니다</p>
       </div>
     );
   };
@@ -2363,7 +2363,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                   단계는 옅은 초록 — 완료(진한 초록)와 진행 전(회색) 사이의 자리다. */}
               <span className="relative flex-shrink-0">
                 <span
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black ${
+                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-black ${
                     s.action
                       ? s.revision
                         ? 'bg-amber-500 text-white'
@@ -2406,7 +2406,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                       색을 구분하기 어려운 사람에게도 남는 글자가 있어야 한다. */}
                   {s.action && (
                     <span
-                      className={`px-1.5 py-0.5 rounded-md text-[9px] font-black flex-shrink-0 ${
+                      className={`px-1.5 py-0.5 rounded-md text-[11px] font-black flex-shrink-0 ${
                         s.revision ? 'bg-amber-500 text-white' : 'bg-blue-600 text-white'
                       }`}
                     >
@@ -2415,7 +2415,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                   )}
                 </span>
                 <span
-                  className={`block text-[11px] font-bold truncate ${
+                  className={`block text-[12.5px] font-bold truncate ${
                     s.action
                       ? s.revision
                         ? 'text-amber-700'
@@ -2445,7 +2445,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
                   바뀌었다 — 어디서 나온 날짜인지 화면이 말해 주지 않는다. 당사자가 지켜야
                   하는 날은 업로드 일정 하나이고, 그것은 목록 카드와 머리줄에 적혀 있다. */}
               {(role === 'manager' || selfRun) && stage?.dueDate && !s.done && !s.submitted && (!isOpen || solo) && (
-                <span className="text-[10px] font-black text-slate-400 flex-shrink-0">{fmtDate(stage.dueDate)}까지</span>
+                <span className="text-[12px] font-black text-slate-400 flex-shrink-0">{fmtDate(stage.dueDate)}까지</span>
               )}
               {/* 한 단계만 보고 있을 때는 접을 것이 없다 — 접으면 화면에 아무것도 안 남는다. */}
               {!solo && (
@@ -2500,7 +2500,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
           <button
             type="button"
             onClick={() => setShowAllSteps(!showAllSteps)}
-            className="text-[11px] font-black text-slate-500 hover:text-slate-900 transition-colors"
+            className="text-[12.5px] font-black text-slate-500 hover:text-slate-900 transition-colors"
           >
             {showAllSteps ? '이 단계만 보기' : '전체 단계 보기'}
           </button>

@@ -138,14 +138,14 @@ const EnterpriseInquiryModal: React.FC<Props> = ({ open, onClose }) => {
                 placeholder="예: 월 10건 정도 캠페인을 진행하고, 선정 인플루언서는 월 150명 정도 필요합니다. 직원 계정은 5명 정도 쓸 예정이에요."
               />
             </div>
-            <label className="flex items-start gap-2 text-[11px] text-slate-500 font-medium leading-relaxed cursor-pointer">
+            <label className="flex items-start gap-2 text-[12.5px] text-slate-500 font-medium leading-relaxed cursor-pointer">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" />
               <span>
                 (필수) 문의 답변과 계약 상담을 위해 회사명, 담당자 성함, 연락처, 이메일, 문의 내용을 수집·이용하는 데 동의합니다.
                 상담이 끝나면 지체 없이 파기하며, 계약을 맺은 경우에는 계약 관련 기록으로 보관합니다.
               </span>
             </label>
-            {error && <p className="text-[11px] font-bold text-red-500 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
+            {error && <p className="text-[12.5px] font-bold text-red-500 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
             <button
               type="submit"
               disabled={sending}

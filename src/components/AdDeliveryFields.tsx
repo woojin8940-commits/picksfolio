@@ -41,7 +41,7 @@ const dateAfter = (days: number): string => {
   return base.toLocaleDateString('en-CA');
 };
 
-export const labelCls = 'text-[11px] font-black text-slate-500';
+export const labelCls = 'text-[12.5px] font-black text-slate-500';
 export const fieldCls =
   'w-full px-3 py-2.5 rounded-xl border border-slate-200 text-[13px] font-bold text-slate-900 ' +
   'focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-colors';
@@ -57,7 +57,7 @@ export const Chip: React.FC<{ label: string; on: boolean; onClick: () => void; b
     type="button"
     onClick={onClick}
     aria-pressed={on}
-    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black border transition-colors ${
+    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-black border transition-colors ${
       on
         ? 'bg-blue-50 border-blue-200 text-blue-700'
         : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
@@ -256,7 +256,7 @@ export const Segmented = <T extends string>({
         type="button"
         onClick={() => onChange(o.value)}
         aria-pressed={value === o.value}
-        className={`flex-1 py-2 rounded-xl text-[11px] font-black border transition-colors ${
+        className={`flex-1 py-2 rounded-xl text-[12.5px] font-black border transition-colors ${
           value === o.value
             ? 'bg-slate-900 border-slate-900 text-white'
             : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
@@ -289,16 +289,16 @@ export const AdSection: React.FC<{
           ))}
         <p className="text-[14px] font-black text-slate-900">{title}</p>
         {badge && (
-          <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-[10px] font-black text-slate-500">{badge}</span>
+          <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-[12px] font-black text-slate-500">{badge}</span>
         )}
       </div>
-      {desc && <p className="text-[11px] text-slate-500 font-medium mt-1 leading-relaxed">{desc}</p>}
+      {desc && <p className="text-[12.5px] text-slate-500 font-medium mt-1 leading-relaxed">{desc}</p>}
     </div>
     {children}
   </section>
 );
 
-const hintCls = 'text-[10px] text-slate-400 font-bold mt-1.5 leading-relaxed';
+const hintCls = 'text-[12px] text-slate-400 font-bold mt-1.5 leading-relaxed';
 
 const AGE_OPTIONS = Array.from({ length: AD_AGE_MAX - AD_AGE_MIN + 1 }, (_, i) => AD_AGE_MIN + i);
 
@@ -320,7 +320,7 @@ const PickedList: React.FC<{ items: AdTargetItem[]; onRemove: (id: string) => vo
       {items.map((it) => (
         <span
           key={it.id}
-          className={`inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-lg text-[11px] font-black ${
+          className={`inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-lg text-[12.5px] font-black ${
             tone === 'rose' ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-blue-700'
           }`}
         >
@@ -402,7 +402,7 @@ const InterestCategories: React.FC<{ username: string; delivery: AdDelivery }> =
             onClick={() => void toggle(c.key)}
             disabled={!!loading}
             aria-pressed={d.interestCategories.includes(c.key)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black border transition-colors disabled:opacity-60 ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-black border transition-colors disabled:opacity-60 ${
               d.interestCategories.includes(c.key)
                 ? 'bg-blue-50 border-blue-200 text-blue-700'
                 : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
@@ -417,7 +417,7 @@ const InterestCategories: React.FC<{ username: string; delivery: AdDelivery }> =
           </button>
         ))}
       </div>
-      {error && <p className="text-[10px] text-amber-600 font-bold mt-1.5">{error}</p>}
+      {error && <p className="text-[12px] text-amber-600 font-bold mt-1.5">{error}</p>}
       <PickedList items={d.interests} onRemove={(id) => d.setInterests((prev) => prev.filter((p) => p.id !== id))} />
       <p className={hintCls}>
         {d.interests.length === 0
@@ -572,7 +572,7 @@ export const AdDeliveryFields: React.FC<{
           />
           <span>
             <span className="block text-[12px] font-black text-slate-800">Advantage+ 타겟</span>
-            <span className="block text-[10px] text-slate-500 font-bold mt-0.5 leading-relaxed">
+            <span className="block text-[12px] text-slate-500 font-bold mt-0.5 leading-relaxed">
               켜면 아래 연령 · 관심사를 '제안'으로 쓰고, 성과가 더 나을 것 같은 사람에게도 넓혀 노출합니다(성별 제한은 쓰지 않습니다).
               지역과 제외 타겟은 그대로 지킵니다.
             </span>
@@ -650,7 +650,7 @@ export const AdDeliveryFields: React.FC<{
         {part === 'all' && advantageToggle}
         <div>
           <p className={labelCls}>지역</p>
-          <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black border bg-blue-50 border-blue-200 text-blue-700">
+          <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-black border bg-blue-50 border-blue-200 text-blue-700">
             <MapPin className="w-3 h-3" />
             대한민국
           </div>
@@ -761,7 +761,7 @@ export const AdDeliveryFields: React.FC<{
             ].map((g) => (
               <div key={g.title}>
                 <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-black text-slate-700">{g.title}</p>
+                  <p className="text-[12.5px] font-black text-slate-700">{g.title}</p>
                   <button
                     type="button"
                     onClick={() =>
@@ -771,7 +771,7 @@ export const AdDeliveryFields: React.FC<{
                         return all ? prev.filter((v) => !vals.includes(v)) : [...new Set([...prev, ...vals])];
                       })
                     }
-                    className="text-[10px] font-black text-blue-600 hover:text-blue-700"
+                    className="text-[12px] font-black text-blue-600 hover:text-blue-700"
                   >
                     {g.items.every((p) => d.placements.includes(p.value)) ? '모두 해제' : '모두 선택'}
                   </button>

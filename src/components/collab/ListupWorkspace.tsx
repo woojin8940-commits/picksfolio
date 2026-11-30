@@ -180,7 +180,7 @@ const QuoteFields: React.FC<{
    */
   const money = (raw: string) => formatNumberWithCommas(raw);
   const cls =
-    'w-full text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400';
+    'w-full text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400';
 
   /**
    * 등록서 원문 표기 — 이 캠페인의 형식에 해당하는 단가를 앞세운다.
@@ -222,12 +222,12 @@ const QuoteFields: React.FC<{
     <div className="space-y-2">
       {/* 단가 — 브랜드 카드에 찍히는 금액이자 인플루언서에게 가는 금액이다 */}
       <div className="bg-white/70 border border-blue-200 rounded-xl p-2.5">
-        <p className="text-[10px] font-black text-blue-600 mb-1.5">
+        <p className="text-[12px] font-black text-blue-600 mb-1.5">
           단가 <span className="text-blue-300 font-bold">· 브랜드와 인플루언서에게 같은 금액으로 보입니다</span>
         </p>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-[10px] text-slate-400 font-black mb-1">광고비(원)</label>
+            <label className="block text-[12px] text-slate-400 font-black mb-1">광고비(원)</label>
             <input
               type="text"
               inputMode="numeric"
@@ -239,7 +239,7 @@ const QuoteFields: React.FC<{
             />
           </div>
           <div>
-            <label className="block text-[10px] text-slate-400 font-black mb-1">2차 활용(원)</label>
+            <label className="block text-[12px] text-slate-400 font-black mb-1">2차 활용(원)</label>
             <input
               type="text"
               inputMode="numeric"
@@ -254,23 +254,23 @@ const QuoteFields: React.FC<{
           <div className="mt-1.5 space-y-0.5">
             {formatKind ? (
               <>
-                <p className="text-[10px] font-bold text-slate-500">
+                <p className="text-[12px] font-bold text-slate-500">
                   이 캠페인은 {formatName} · 등록 단가 {matchedPrice || (registered?.adPrice || '미기재')}
                   {registered?.payoutFee ? ' · 비워 두면 이 금액으로 들어갑니다' : ''}
                 </p>
                 {otherPrice && (
-                  <p className="text-[10px] font-bold text-slate-300">
+                  <p className="text-[12px] font-bold text-slate-300">
                     참고 · {otherLabel} {otherPrice} (이 캠페인 형식이 아닙니다)
                   </p>
                 )}
                 {!matchedPrice && (
-                  <p className="text-[10px] font-bold text-amber-600 leading-relaxed break-keep">
+                  <p className="text-[12px] font-bold text-amber-600 leading-relaxed break-keep">
                     {formatName} 단가를 등록하지 않은 후보입니다. 금액을 직접 확인해 적어 주세요.
                   </p>
                 )}
               </>
             ) : (
-              <p className="text-[10px] font-bold text-slate-400">
+              <p className="text-[12px] font-bold text-slate-400">
                 등록 단가 {bothLine}
                 {registered?.payoutFee ? ' · 비워 두면 이 금액으로 들어갑니다' : ''}
               </p>
@@ -278,18 +278,18 @@ const QuoteFields: React.FC<{
           </div>
         )}
         {payoutOptional && (
-          <p className="text-[10px] font-bold text-slate-400 mt-1">
+          <p className="text-[12px] font-bold text-slate-400 mt-1">
             비워 두면 후보마다 각자 등록해 둔 {formatName ? `${formatName} ` : ''}단가가 들어갑니다.
           </p>
         )}
         {payoutLocked && (
-          <p className="text-[10px] font-bold text-amber-600 mt-1.5">
+          <p className="text-[12px] font-bold text-amber-600 mt-1.5">
             이미 보낸 제안입니다. 단가는 제안을 회수한 뒤 고칠 수 있습니다.
           </p>
         )}
       </div>
 
-      <p className="text-[10px] text-slate-400 font-bold">{hint || ''}</p>
+      <p className="text-[12px] text-slate-400 font-bold">{hint || ''}</p>
     </div>
   );
 };
@@ -334,7 +334,7 @@ const PickedQuoteCard: React.FC<{
           <p className="text-[13px] font-black text-slate-900 truncate">
             @{m.instagramHandle || m.username}
           </p>
-          <p className="text-[10px] font-bold text-slate-400 truncate">
+          <p className="text-[12px] font-bold text-slate-400 truncate">
             {[m.name, m.categories].filter(Boolean).join(' · ') || '\u00a0'}
           </p>
         </div>
@@ -349,27 +349,27 @@ const PickedQuoteCard: React.FC<{
       </div>
 
       <div className="flex flex-wrap gap-x-3 gap-y-0.5 rounded-lg bg-slate-50 px-2.5 py-1.5">
-        <span className="text-[10px] font-black text-slate-400">
+        <span className="text-[12px] font-black text-slate-400">
           팔로워 <span className="text-slate-700">{formatCountKo(m.followers || 0)}</span>
         </span>
         {(m.avgViews || 0) > 0 && (
-          <span className="text-[10px] font-black text-slate-400">
+          <span className="text-[12px] font-black text-slate-400">
             평균 조회수 <span className="text-slate-700">{formatCountKo(m.avgViews || 0)}</span>
           </span>
         )}
         {registered > 0 ? (
-          <span className="text-[10px] font-black text-slate-500">
+          <span className="text-[12px] font-black text-slate-500">
             {formatName ? `${formatName} ` : ''}등록 단가 {formatNumberWithCommas(registered)}원
           </span>
         ) : (
-          <span className="text-[10px] font-black text-amber-600">
+          <span className="text-[12px] font-black text-amber-600">
             {formatName ? `${formatName} ` : ''}단가 미등록
           </span>
         )}
       </div>
 
       <div>
-        <label className="block text-[10px] text-blue-600 font-black mb-1">
+        <label className="block text-[12px] text-blue-600 font-black mb-1">
           단가(원) · 브랜드와 인플루언서에게 같은 금액
         </label>
         <input
@@ -600,12 +600,12 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
 
   const field = (key: keyof OfferForm, label: string, type: 'text' | 'date' | 'number' = 'text') => (
     <div>
-      <label className="block text-[10px] text-slate-400 font-black uppercase mb-1">{label}</label>
+      <label className="block text-[12px] text-slate-400 font-black uppercase mb-1">{label}</label>
       <input
         type={type}
         value={offer[key]}
         onChange={(e) => setOffer((p) => ({ ...p, [key]: e.target.value }))}
-        className="w-full text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400"
+        className="w-full text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400"
       />
     </div>
   );
@@ -620,11 +620,11 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
    */
   const contentFormatField = (
     <div>
-      <label className="block text-[10px] text-slate-400 font-black uppercase mb-1">콘텐츠 형식</label>
+      <label className="block text-[12px] text-slate-400 font-black uppercase mb-1">콘텐츠 형식</label>
       <select
         value={offer.contentFormat}
         onChange={(e) => setOffer((p) => ({ ...p, contentFormat: e.target.value }))}
-        className="w-full text-[11px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400"
+        className="w-full text-[12.5px] font-bold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400"
       >
         {/* 예전 제안에는 목록에 없는 값이 적혀 있다. 고르지 않는 한 그대로 남는다. */}
         {CONTENT_FORMATS.some((f) => f.value === offer.contentFormat) ? null : (
@@ -733,7 +733,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
       <BrandQuotaBanner quota={brandQuota} viewer="manager" />
       {message && (
         <div
-          className={`rounded-xl px-4 py-2.5 text-[11px] font-bold ${
+          className={`rounded-xl px-4 py-2.5 text-[12.5px] font-bold ${
             message.type === 'error' ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'
           }`}
         >
@@ -749,7 +749,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
           <p className="text-[12px] font-black text-amber-700">
             제품 협찬형 캠페인은 지원자만 받습니다
           </p>
-          <p className="mt-0.5 text-[11px] font-medium text-amber-600">
+          <p className="mt-0.5 text-[12.5px] font-medium text-amber-600">
             광고비가 없는 협업은 제안 성사율이 낮아 담당자 리스트업을 붙이지 않습니다. 지원자
             명단에서 브랜드가 직접 고르는 방식이라 후보 풀은 표시하지 않습니다.
           </p>
@@ -770,11 +770,11 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
               </h4>
               <div className="flex items-center gap-1.5">
                 {picked.length > 0 && (
-                  <span className="text-[11px] text-blue-600 font-black">{picked.length}명 선택</span>
+                  <span className="text-[12.5px] text-blue-600 font-black">{picked.length}명 선택</span>
                 )}
                 <button
                   onClick={() => setPoolRows((v) => !v)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-black hover:bg-slate-200"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[12px] font-black hover:bg-slate-200"
                 >
                   {poolRows ? '카드로 보기' : '연락처 줄로 보기'}
                 </button>
@@ -789,11 +789,11 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                   if (!e.nativeEvent.isComposing && e.key === 'Enter') load(query);
                 }}
                 placeholder="계정 · 이름 · 카테고리 검색"
-                className="flex-1 text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400"
+                className="flex-1 text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-400"
               />
               <button
                 onClick={() => load(query)}
-                className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black hover:bg-slate-200"
+                className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[12px] font-black hover:bg-slate-200"
               >
                 검색
               </button>
@@ -815,7 +815,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                 <button
                   key={s2.key}
                   onClick={() => setPoolSort(s2.key)}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
+                  className={`px-2.5 py-1 rounded-lg text-[12px] font-black ${
                     poolSort === s2.key
                       ? 'bg-slate-900 text-white'
                       : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
@@ -836,7 +836,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                 <button
                   key={f.key}
                   onClick={() => setPoolOnly(poolOnly === f.key ? '' : f.key)}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
+                  className={`px-2.5 py-1 rounded-lg text-[12px] font-black ${
                     poolOnly === f.key
                       ? 'bg-blue-600 text-white'
                       : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
@@ -849,10 +849,10 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
 
             {poolCategories.length > 0 && (
               <div className="flex items-center gap-1.5 flex-wrap mt-2 pt-2 border-t border-slate-100">
-                <span className="text-[10px] font-black text-slate-400 mr-0.5">카테고리</span>
+                <span className="text-[12px] font-black text-slate-400 mr-0.5">카테고리</span>
                 <button
                   onClick={() => setPoolCategory('')}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
+                  className={`px-2.5 py-1 rounded-lg text-[12px] font-black ${
                     poolCategory === ''
                       ? 'bg-slate-900 text-white'
                       : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
@@ -864,7 +864,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                   <button
                     key={name}
                     onClick={() => setPoolCategory(poolCategory === name ? '' : name)}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
+                    className={`px-2.5 py-1 rounded-lg text-[12px] font-black ${
                       poolCategory === name
                         ? 'bg-blue-600 text-white'
                         : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
@@ -903,16 +903,16 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                 onChange={(e) => setAddNote(e.target.value)}
                 rows={2}
                 placeholder="브랜드에게 보일 추천 이유 (예: 홈카페 리뷰 반응이 좋고 평균 조회수가 안정적입니다)"
-                className="w-full text-[11px] font-medium text-slate-700 border border-blue-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
+                className="w-full text-[12.5px] font-medium text-slate-700 border border-blue-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
               />
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] font-bold text-slate-400">
+                <p className="text-[12px] font-bold text-slate-400">
                   제시가를 비워 두면 브랜드 카드에 "협의"로 나갑니다. 올린 뒤에도 한 명씩 고칠 수 있습니다.
                 </p>
                 <button
                   onClick={addCandidates}
                   disabled={busy}
-                  className="px-3.5 py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700 disabled:opacity-40 flex-shrink-0"
+                  className="px-3.5 py-1.5 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700 disabled:opacity-40 flex-shrink-0"
                 >
                   {picked.length}명 명단에 올리기
                 </button>
@@ -928,7 +928,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
             }`}
           >
             {poolView.length === 0 ? (
-              <p className="text-[11px] text-slate-400 font-bold text-center py-8 col-span-full">
+              <p className="text-[12.5px] text-slate-400 font-bold text-center py-8 col-span-full">
                 {pool.length > 0
                   ? '고른 조건에 맞는 후보가 없습니다. 조건을 지워 보세요.'
                   : '조건에 맞는 후보가 없습니다. 검색어를 바꿔 보세요.'}
@@ -942,7 +942,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                       e.stopPropagation();
                       togglePick(p);
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-black flex-shrink-0 ${
+                    className={`px-2.5 py-1 rounded-lg text-[12px] font-black flex-shrink-0 ${
                       on
                         ? 'bg-slate-900 text-white hover:bg-slate-700'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -970,7 +970,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                   />
                 );
                 const applicantBadge = p.isApplicant ? (
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-blue-50 text-blue-600 flex-shrink-0">
+                  <span className="px-2 py-0.5 rounded-md text-[12px] font-black bg-blue-50 text-blue-600 flex-shrink-0">
                     이 캠페인 지원자
                   </span>
                 ) : null;
@@ -1024,40 +1024,40 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                       </div>
                       <div className="flex items-center gap-x-2.5 gap-y-0.5 flex-wrap mt-1">
                         {m.categories && (
-                          <span className="text-[10px] font-bold text-slate-400 truncate max-w-[9rem]">
+                          <span className="text-[12px] font-bold text-slate-400 truncate max-w-[9rem]">
                             {m.categories}
                           </span>
                         )}
-                        <span className="text-[10px] font-black text-slate-400">
+                        <span className="text-[12px] font-black text-slate-400">
                           팔로워 <span className="text-slate-700">{formatCountKo(m.followers || 0)}</span>
                         </span>
                         {(m.avgViews || 0) > 0 && (
-                          <span className="text-[10px] font-black text-slate-400">
+                          <span className="text-[12px] font-black text-slate-400">
                             평균 조회수{' '}
                             <span className="text-slate-700">{formatCountKo(m.avgViews || 0)}</span>
                           </span>
                         )}
                         {price > 0 ? (
-                          <span className="text-[10px] font-black text-blue-600">
+                          <span className="text-[12px] font-black text-blue-600">
                             {poolFormatName ? `${poolFormatName} 단가 ` : '단가 '}
                             {formatNumberWithCommas(price)}원
                           </span>
                         ) : (
-                          <span className="text-[10px] font-black text-amber-600">
+                          <span className="text-[12px] font-black text-amber-600">
                             {poolFormatName ? `${poolFormatName} 단가 미등록` : '단가 미등록'}
                           </span>
                         )}
                         {m.metricsSource === 'meta_api' && (
-                          <span className="text-[10px] font-black text-emerald-600">연동</span>
+                          <span className="text-[12px] font-black text-emerald-600">연동</span>
                         )}
                       </div>
                       {contact && (
                         <div className="flex items-center gap-x-2.5 gap-y-0.5 flex-wrap mt-1 pt-1 border-t border-slate-50">
-                          <span className="text-[10px] font-black text-slate-700">
+                          <span className="text-[12px] font-black text-slate-700">
                             {contactName || '성함 미등록'}
                           </span>
                           <span
-                            className={`text-[10px] font-bold ${
+                            className={`text-[12px] font-bold ${
                               contactPhone ? 'text-slate-500' : 'text-slate-300'
                             }`}
                           >
@@ -1083,7 +1083,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                         {poolRows && (
                           <button
                             onClick={() => setPoolOpen('')}
-                            className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-slate-100 text-slate-500 hover:bg-slate-200"
+                            className="px-2.5 py-1 rounded-lg text-[12px] font-black bg-slate-100 text-slate-500 hover:bg-slate-200"
                           >
                             접기
                           </button>
@@ -1109,14 +1109,14 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
         <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
           <div className="px-4 py-3.5 border-b border-slate-100">
             <h4 className="text-sm font-black text-slate-900">명단 ({candidates.length})</h4>
-            <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+            <p className="text-[12px] text-slate-400 font-medium mt-0.5">
               브랜드가 진행 요청한 후보에게만 제안을 보낼 수 있습니다.
             </p>
           </div>
 
           <div className="p-3 max-h-[85vh] overflow-y-auto bg-slate-50/60 grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 items-start">
             {candidates.length === 0 ? (
-              <p className="text-[11px] text-slate-400 font-bold text-center py-8 col-span-full">
+              <p className="text-[12.5px] text-slate-400 font-bold text-center py-8 col-span-full">
                 {listupAllowed
                   ? '아직 명단이 비어 있습니다. 위의 후보 풀에서 후보를 골라 올려 주세요.'
                   : '지원자만 받는 캠페인입니다. 명단은 만들지 않습니다.'}
@@ -1141,7 +1141,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                     badges={
                       <>
                         {c.brandFavorite && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-red-50 text-red-500">
+                          <span className="px-2 py-0.5 rounded-md text-[12px] font-black bg-red-50 text-red-500">
                             브랜드 찜
                           </span>
                         )}
@@ -1152,7 +1152,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                           disabled={busy || !!c.contactSharedAt}
                           onClick={() => act(c.id, 'brand_request', { requested: !c.brandRequested })}
                           title="브랜드가 직접 요청한 인플루언서는 캠페인당 2명까지 선정 한도에서 빠집니다"
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-black border disabled:cursor-default ${
+                          className={`px-2 py-0.5 rounded-md text-[12px] font-black border disabled:cursor-default ${
                             c.brandRequested
                               ? 'bg-violet-50 text-violet-600 border-violet-200'
                               : 'bg-white text-slate-400 border-slate-200 hover:text-violet-600'
@@ -1160,10 +1160,10 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                         >
                           {c.brandRequested ? '브랜드 요청' : '+ 브랜드 요청'}
                         </button>
-                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${decision.cls}`}>
+                        <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${decision.cls}`}>
                           {decision.label}
                         </span>
-                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${outreach.cls}`}>
+                        <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${outreach.cls}`}>
                           {outreach.label}
                         </span>
                         {c.influencerUsername && (
@@ -1179,26 +1179,26 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                   >
                     {/* 브랜드가 보고 고른 단가. 마진이 없으므로 인플루언서에게 가는 금액도 같다. */}
                     <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 mb-2 flex flex-wrap gap-x-4 gap-y-0.5">
-                      <span className="text-[11px] text-slate-700 font-bold">
+                      <span className="text-[12.5px] text-slate-700 font-bold">
                         단가{' '}
                         {c.quotedFee ? `${formatNumberWithCommas(c.quotedFee)}원` : '협의'}
                       </span>
                       {c.quotedSecondUseFee ? (
-                        <span className="text-[11px] text-slate-500 font-bold">
+                        <span className="text-[12.5px] text-slate-500 font-bold">
                           2차 활용 {formatNumberWithCommas(c.quotedSecondUseFee)}원
                         </span>
                       ) : null}
                     </div>
 
                     {c.brandDecisionNote && (
-                      <p className="text-[11px] text-slate-500 font-medium mb-2">
+                      <p className="text-[12.5px] text-slate-500 font-medium mb-2">
                         브랜드 메모: {c.brandDecisionNote}
                       </p>
                     )}
 
                     {c.outreachStatus === 'accepted' ? (
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <p className="text-[11px] text-emerald-600 font-bold">
+                        <p className="text-[12.5px] text-emerald-600 font-bold">
                           협업 생성 완료{c.collabId ? ` · ${c.collabId}` : ''}
                         </p>
                       </div>
@@ -1209,17 +1209,17 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                         {canSend && (
                           <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap">
                             <div className="min-w-0">
-                              <p className="text-[11px] font-black text-blue-700">
+                              <p className="text-[12.5px] font-black text-blue-700">
                                 브랜드가 이 인플루언서를 선택했습니다
                               </p>
-                              <p className="text-[10px] font-medium text-blue-500 mt-0.5">
+                              <p className="text-[12px] font-medium text-blue-500 mt-0.5">
                                 진행하기를 누르면 브랜드·인플루언서 진행사항에 협업이 바로 생깁니다.
                               </p>
                             </div>
                             <button
                               onClick={() => startCollab(c)}
                               disabled={busy}
-                              className="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-[11px] font-black hover:bg-blue-500 disabled:opacity-40 flex-shrink-0"
+                              className="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-[12.5px] font-black hover:bg-blue-500 disabled:opacity-40 flex-shrink-0"
                             >
                               진행하기
                             </button>
@@ -1229,7 +1229,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                           <button
                             onClick={() => openOffer(c)}
                             disabled={!canSend}
-                            className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700 disabled:opacity-40"
+                            className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700 disabled:opacity-40"
                           >
                             {offerFor === c.id
                               ? '조건 접기'
@@ -1241,7 +1241,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                             <button
                               onClick={() => act(c.id, 'withdraw_offer')}
                               disabled={busy}
-                              className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black hover:bg-slate-200 disabled:opacity-40"
+                              className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[12px] font-black hover:bg-slate-200 disabled:opacity-40"
                             >
                               제안 회수
                             </button>
@@ -1251,7 +1251,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                               setQuoteFor(quoteFor === c.id ? '' : c.id);
                               setQuoteDraft(quoteFrom(c));
                             }}
-                            className="px-3 py-1.5 bg-white border border-slate-200 text-slate-500 rounded-lg text-[10px] font-black hover:bg-slate-50"
+                            className="px-3 py-1.5 bg-white border border-slate-200 text-slate-500 rounded-lg text-[12px] font-black hover:bg-slate-50"
                           >
                             단가·마진
                           </button>
@@ -1260,7 +1260,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                               setNoteFor(noteFor === c.id ? '' : c.id);
                               setNoteDraft(c.managerNote || '');
                             }}
-                            className="px-3 py-1.5 bg-white border border-slate-200 text-slate-500 rounded-lg text-[10px] font-black hover:bg-slate-50"
+                            className="px-3 py-1.5 bg-white border border-slate-200 text-slate-500 rounded-lg text-[12px] font-black hover:bg-slate-50"
                           >
                             추천 이유
                           </button>
@@ -1268,7 +1268,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                             <button
                               onClick={() => act(c.id, 'remove')}
                               disabled={busy}
-                              className="text-[10px] text-slate-400 font-bold hover:text-red-500 ml-auto"
+                              className="text-[12px] text-slate-400 font-bold hover:text-red-500 ml-auto"
                             >
                               명단에서 빼기
                             </button>
@@ -1298,7 +1298,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                                   }
                                 }}
                                 disabled={busy}
-                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-500 disabled:opacity-40"
+                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[12px] font-black hover:bg-blue-500 disabled:opacity-40"
                               >
                                 저장
                               </button>
@@ -1312,7 +1312,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                               value={noteDraft}
                               onChange={(e) => setNoteDraft(e.target.value)}
                               rows={2}
-                              className="w-full text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
+                              className="w-full text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
                             />
                             <div className="flex justify-end mt-1.5">
                               <button
@@ -1324,7 +1324,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                                   }
                                 }}
                                 disabled={busy}
-                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-500 disabled:opacity-40"
+                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[12px] font-black hover:bg-blue-500 disabled:opacity-40"
                               >
                                 저장
                               </button>
@@ -1334,7 +1334,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
 
                         {offerFor === c.id && (
                           <div className="bg-white rounded-xl border border-slate-200 p-3">
-                            <p className="text-[10px] text-slate-400 font-black uppercase mb-2">
+                            <p className="text-[12px] text-slate-400 font-black uppercase mb-2">
                               제안 조건 — 인플루언서가 이 내용을 그대로 봅니다
                             </p>
                             {/* 브랜드가 보고 고른 단가. 인플루언서에게도 같은 금액으로 제안한다. */}
@@ -1343,12 +1343,12 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                                 offerMismatch ? 'bg-amber-50' : 'bg-slate-50'
                               }`}
                             >
-                              <span className="text-[10px] font-black text-slate-500">
+                              <span className="text-[12px] font-black text-slate-500">
                                 브랜드가 고른 단가{' '}
                                 {c.quotedFee ? `${formatNumberWithCommas(c.quotedFee)}원` : '미입력'}
                               </span>
                               {offerMismatch && (
-                                <span className="text-[10px] font-black text-amber-600">
+                                <span className="text-[12px] font-black text-amber-600">
                                   제안 단가가 브랜드가 고른 단가와 다릅니다
                                 </span>
                               )}
@@ -1368,18 +1368,18 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                             <div className="mt-2 space-y-2">
                               {field('guideUrl', '가이드라인 링크')}
                               <div>
-                                <label className="block text-[10px] text-slate-400 font-black uppercase mb-1">
+                                <label className="block text-[12px] text-slate-400 font-black uppercase mb-1">
                                   가이드 요약
                                 </label>
                                 <textarea
                                   value={offer.guideNote}
                                   onChange={(e) => setOffer((p) => ({ ...p, guideNote: e.target.value }))}
                                   rows={2}
-                                  className="w-full text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
+                                  className="w-full text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
                                 />
                               </div>
                               <div>
-                                <label className="block text-[10px] text-slate-400 font-black uppercase mb-1">
+                                <label className="block text-[12px] text-slate-400 font-black uppercase mb-1">
                                   담당자 메시지
                                 </label>
                                 <textarea
@@ -1387,7 +1387,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                                   onChange={(e) => setOffer((p) => ({ ...p, note: e.target.value }))}
                                   rows={2}
                                   placeholder="이 캠페인을 왜 제안하는지, 협의 가능한 부분은 무엇인지"
-                                  className="w-full text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
+                                  className="w-full text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 resize-none focus:outline-none focus:border-blue-400"
                                 />
                               </div>
                             </div>
@@ -1395,7 +1395,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                               <button
                                 onClick={() => sendOffer(c)}
                                 disabled={busy}
-                                className="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-[11px] font-black hover:bg-blue-500 disabled:opacity-40"
+                                className="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-[12.5px] font-black hover:bg-blue-500 disabled:opacity-40"
                               >
                                 제안 보내기
                               </button>
@@ -1405,7 +1405,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
 
                         {c.outreachStatus === 'sent' && (
                           <div className="bg-amber-50/70 border border-amber-100 rounded-xl p-3">
-                            <p className="text-[10px] text-amber-700 font-black mb-1.5">
+                            <p className="text-[12px] text-amber-700 font-black mb-1.5">
                               답을 대신 기록 — 전화·디엠으로 받은 답도 여기에 남겨야 기록이 됩니다
                             </p>
                             <input
@@ -1415,20 +1415,20 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                                 setResponseNote((p) => ({ ...p, [c.id]: e.target.value }))
                               }
                               placeholder="답변 요약 (예: 단가 조정 후 수락 / 일정이 겹쳐 거절)"
-                              className="w-full text-[11px] font-medium text-slate-700 border border-amber-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-amber-400"
+                              className="w-full text-[12.5px] font-medium text-slate-700 border border-amber-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-amber-400"
                             />
                             <div className="flex gap-1.5 justify-end mt-2">
                               <button
                                 onClick={() => recordResponse(c, false)}
                                 disabled={busy}
-                                className="px-3 py-1 bg-white border border-slate-200 text-slate-600 rounded-lg text-[10px] font-black hover:bg-slate-50 disabled:opacity-40"
+                                className="px-3 py-1 bg-white border border-slate-200 text-slate-600 rounded-lg text-[12px] font-black hover:bg-slate-50 disabled:opacity-40"
                               >
                                 거절로 기록
                               </button>
                               <button
                                 onClick={() => recordResponse(c, true)}
                                 disabled={busy}
-                                className="px-3 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-black hover:bg-emerald-500 disabled:opacity-40"
+                                className="px-3 py-1 bg-emerald-600 text-white rounded-lg text-[12px] font-black hover:bg-emerald-500 disabled:opacity-40"
                               >
                                 수락으로 기록
                               </button>
@@ -1437,7 +1437,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                         )}
 
                         {c.outreachStatus === 'declined' && c.responseNote && (
-                          <p className="text-[11px] text-slate-500 font-medium">
+                          <p className="text-[12.5px] text-slate-500 font-medium">
                             거절 사유: {c.responseNote}
                           </p>
                         )}

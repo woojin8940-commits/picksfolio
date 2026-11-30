@@ -363,14 +363,14 @@ const PagedMediaGrid: React.FC<{
             <button type="button" onClick={() => setStart((n) => Math.max(0, n - MEDIA_GRID_STEP))} disabled={start === 0 || busy} aria-label="이전 게시물" title="이전 게시물" className="w-9 h-9 shrink-0 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 disabled:opacity-30">
               <ChevronLeft size={16} />
             </button>
-            <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+            <span className="text-[12.5px] font-bold text-slate-500 tabular-nums">
               {items.length ? `${start + 1}-${Math.min(start + MEDIA_GRID_STEP, items.length)} / ${items.length}${pagination.hasMore ? '+' : ''}` : '0개'}
             </span>
             <button type="button" onClick={() => void next()} disabled={busy || (start + MEDIA_GRID_STEP >= items.length && !pagination.hasMore)} aria-label="다음 게시물" title="다음 게시물" className="w-9 h-9 shrink-0 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 disabled:opacity-30">
               {busy ? <Loader2 size={16} className="animate-spin" /> : <ChevronRight size={16} />}
             </button>
           </div>
-          {pagination.error && <p role="alert" className="text-[11px] font-bold text-amber-700">{pagination.error}</p>}
+          {pagination.error && <p role="alert" className="text-[12.5px] font-bold text-amber-700">{pagination.error}</p>}
         </div>
       )}
     </div>
@@ -640,7 +640,7 @@ const AutomationFeedThumbs: React.FC<{
   if (shown.length === 0) {
     if (scope !== 'selected') return null;
     return (
-      <div className="flex items-center gap-1.5 mb-3 text-[11px] font-bold text-slate-400">
+      <div className="flex items-center gap-1.5 mb-3 text-[12.5px] font-bold text-slate-400">
         <ImageIcon size={13} /> 대상 게시물이 지정되지 않았어요
       </div>
     );
@@ -685,7 +685,7 @@ const AutomationFeedThumbs: React.FC<{
           </div>
         )}
       </div>
-      <p className="mt-2 text-[11px] font-bold text-slate-400 leading-tight">
+      <p className="mt-2 text-[12.5px] font-bold text-slate-400 leading-tight">
         {scope === 'selected' ? '이 게시물 댓글에만 반응' : '모든 게시물 댓글에 반응'}
       </p>
     </div>
@@ -707,9 +707,9 @@ const CarouselPreview: React.FC<{ cards: DmCarouselCard[] }> = ({ cards }) => (
           {c.title
             ? <p data-user-content className="text-[12px] font-black text-slate-800 truncate">{c.title}</p>
             : <p className="text-[12px] font-black text-slate-800 truncate">카드 제목</p>}
-          {c.subtitle && <p data-user-content className="text-[11px] text-slate-500 font-medium truncate">{c.subtitle}</p>}
+          {c.subtitle && <p data-user-content className="text-[12.5px] text-slate-500 font-medium truncate">{c.subtitle}</p>}
           {cardButtonList(c).filter((b) => b.label.trim()).map((b) => (
-            <div key={b.id} data-user-content className="mt-1.5 first:mt-2 text-center bg-slate-50 border border-slate-200 rounded-lg py-1.5 text-[11px] font-bold text-pink-600 truncate">
+            <div key={b.id} data-user-content className="mt-1.5 first:mt-2 text-center bg-slate-50 border border-slate-200 rounded-lg py-1.5 text-[12.5px] font-bold text-pink-600 truncate">
               {b.label}
             </div>
           ))}
@@ -841,11 +841,11 @@ const DmPreview: React.FC<{
     <div className="bg-slate-50 border border-slate-100 rounded-3xl p-4 md:p-5">
       <div className="flex items-center gap-2 mb-3 text-slate-400">
         <Instagram size={13} />
-        <span className="text-[11px] font-black">DM 미리보기</span>
+        <span className="text-[12.5px] font-black">DM 미리보기</span>
       </div>
       {bait && (
         <>
-          <p className="text-[10px] font-black text-pink-500 mb-1.5">1단계 · 예고 메시지</p>
+          <p className="text-[12px] font-black text-pink-500 mb-1.5">1단계 · 예고 메시지</p>
           <div className="flex items-end gap-2 mb-3">
             {avatar}
             <div className="max-w-[85%] min-w-0">
@@ -855,7 +855,7 @@ const DmPreview: React.FC<{
               />
             </div>
           </div>
-          <p className="text-[10px] font-black text-pink-500 mb-1.5">2단계 · 버튼을 누르면 도착</p>
+          <p className="text-[12px] font-black text-pink-500 mb-1.5">2단계 · 버튼을 누르면 도착</p>
           {intro?.trim() && (
             <div className="flex items-end gap-2 mb-1.5">
               <div className="w-8 shrink-0" />
@@ -910,11 +910,11 @@ const DmPreview: React.FC<{
               ))}
             </div>
           )}
-          {igUsername && <span className="text-[10px] text-slate-400 font-bold ml-2 mt-1 inline-block">@{igUsername}</span>}
+          {igUsername && <span className="text-[12px] text-slate-400 font-bold ml-2 mt-1 inline-block">@{igUsername}</span>}
         </div>
       </div>
       {!isCarousel && validButtons.length > 0 && (
-        <p className="mt-3 text-[10px] text-slate-400 font-bold leading-relaxed">
+        <p className="mt-3 text-[12px] text-slate-400 font-bold leading-relaxed">
           {!bait
             ? '링크 버튼은 카드 형태로 전송됩니다. 인스타그램 모바일 앱에서만 표시되고 웹(instagram.com) DM 화면에서는 보이지 않습니다.'
             : separated
@@ -923,12 +923,12 @@ const DmPreview: React.FC<{
         </p>
       )}
       {isCarousel && (
-        <p className="mt-3 text-[10px] text-slate-400 font-bold leading-relaxed">
+        <p className="mt-3 text-[12px] text-slate-400 font-bold leading-relaxed">
           캐러셀 카드 {validCards.length}장이 발송됩니다. 카드는 인스타그램 모바일 앱에서만 표시되고 웹(instagram.com) DM 화면에서는 보이지 않습니다.
         </p>
       )}
       {shownFollowUps.length > 0 && (
-        <p className="mt-1 text-[10px] text-slate-400 font-bold leading-relaxed">
+        <p className="mt-1 text-[12px] text-slate-400 font-bold leading-relaxed">
           본 메시지 뒤에 추가 메시지 {shownFollowUps.length}통이 순서대로 이어서 발송됩니다.
         </p>
       )}
@@ -1063,7 +1063,7 @@ const CarouselBuilder: React.FC<{
 
   return (
     <div className="space-y-3">
-      <p className="text-[11px] text-slate-500 font-medium">
+      <p className="text-[12.5px] text-slate-500 font-medium">
         이미지 카드를 좌우로 넘겨보는 캐러셀 메시지예요. 카드는 최대 {CARD_MAX_COUNT}장까지 추가할 수 있고,
         왼쪽 카드부터 순서대로 도착합니다. 이미지는 정사각형(1:1)을 권장하며 {DM_CARD_IMAGE_MAX_MB}MB 이하 JPG·PNG·WEBP 를 넣을 수 있어요.
       </p>
@@ -1094,7 +1094,7 @@ const CarouselBuilder: React.FC<{
         return (
           <div key={c.id} className="bg-slate-50 border border-slate-100 rounded-2xl p-3 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-black text-slate-500">카드 {i + 1}</span>
+              <span className="text-[12.5px] font-black text-slate-500">카드 {i + 1}</span>
               <div className="flex items-center gap-0.5">
                 <button
                   type="button"
@@ -1147,7 +1147,7 @@ const CarouselBuilder: React.FC<{
                 {working && (
                   <div className="absolute inset-0 bg-white/85 flex flex-col items-center justify-center gap-1">
                     <Loader2 size={16} className="animate-spin text-pink-500" />
-                    <span className="text-[10px] font-black text-slate-500">
+                    <span className="text-[12px] font-black text-slate-500">
                       {working.ratio > 0 ? `${Math.round(working.ratio * 100)}%` : working.label}
                     </span>
                   </div>
@@ -1171,7 +1171,7 @@ const CarouselBuilder: React.FC<{
                     작게 둔다. */}
                 <div className="flex gap-1">
                   <label
-                    className={`flex-1 flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white py-1.5 text-[10px] font-black text-slate-600 ${
+                    className={`flex-1 flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white py-1.5 text-[12px] font-black text-slate-600 ${
                       working ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-pink-400 hover:text-pink-600'
                     }`}
                   >
@@ -1193,7 +1193,7 @@ const CarouselBuilder: React.FC<{
                     type="button"
                     onClick={() => setPickerFor(pickerFor === c.id ? null : c.id)}
                     disabled={Boolean(working)}
-                    className={`flex-1 flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[10px] font-black transition-colors disabled:opacity-50 ${
+                    className={`flex-1 flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[12px] font-black transition-colors disabled:opacity-50 ${
                       pickerFor === c.id
                         ? 'border-pink-500 bg-pink-50 text-pink-600'
                         : 'border-slate-200 bg-white text-slate-600 hover:border-pink-400 hover:text-pink-600'
@@ -1209,13 +1209,13 @@ const CarouselBuilder: React.FC<{
                   들어올 통로만 됐다.
                 */}
                 {imageInvalid && (
-                  <p className="flex items-center gap-1 text-[10px] font-bold text-red-500">
+                  <p className="flex items-center gap-1 text-[12px] font-bold text-red-500">
                     <AlertCircle size={11} />
                     이 카드의 이미지 주소를 인스타그램이 받아갈 수 없습니다. 이미지를 다시 올려 주세요.
                   </p>
                 )}
                 {error && (
-                  <p className="flex items-start gap-1 text-[10px] font-bold text-red-500">
+                  <p className="flex items-start gap-1 text-[12px] font-bold text-red-500">
                     <AlertCircle size={11} className="mt-0.5 shrink-0" />
                     <span className="leading-relaxed">{error}</span>
                   </p>
@@ -1229,30 +1229,30 @@ const CarouselBuilder: React.FC<{
                 {mediaLoading ? (
                   <div className="flex items-center justify-center gap-2 py-6 text-slate-400">
                     <Loader2 size={14} className="animate-spin" />
-                    <span className="text-[11px] font-bold">게시물을 불러오는 중…</span>
+                    <span className="text-[12.5px] font-bold">게시물을 불러오는 중…</span>
                   </div>
                 ) : feedPhotos.length === 0 && mediaError && !pagination.hasMore ? (
                   <div className="text-center py-6">
                     <AlertCircle size={22} className="text-amber-400 mx-auto mb-1.5" />
-                    <p className="text-[11px] font-bold text-slate-600">피드 사진을 불러오지 못했어요</p>
+                    <p className="text-[12.5px] font-bold text-slate-600">피드 사진을 불러오지 못했어요</p>
                     <button
                       type="button"
                       onClick={onRetryMedia}
-                      className="mt-2 inline-flex items-center gap-1 rounded-lg bg-slate-900 text-white px-2.5 py-1.5 text-[10px] font-black hover:bg-slate-800"
+                      className="mt-2 inline-flex items-center gap-1 rounded-lg bg-slate-900 text-white px-2.5 py-1.5 text-[12px] font-black hover:bg-slate-800"
                     >
                       <RefreshCw size={10} /> 다시 시도
                     </button>
-                    <p className="text-[10px] text-slate-400 mt-1.5">파일로 직접 올려도 됩니다.</p>
+                    <p className="text-[12px] text-slate-400 mt-1.5">파일로 직접 올려도 됩니다.</p>
                   </div>
                 ) : feedPhotos.length === 0 && !pagination.hasMore ? (
                   <div className="text-center py-6">
                     <ImageIcon size={22} className="text-slate-300 mx-auto mb-1.5" />
-                    <p className="text-[11px] font-bold text-slate-500">가져올 피드 사진이 없어요</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">파일로 직접 올려도 됩니다.</p>
+                    <p className="text-[12.5px] font-bold text-slate-500">가져올 피드 사진이 없어요</p>
+                    <p className="text-[12px] text-slate-400 mt-0.5">파일로 직접 올려도 됩니다.</p>
                   </div>
                 ) : (
                   <>
-                    <p className="text-[10px] font-bold text-slate-400 mb-2">
+                    <p className="text-[12px] font-bold text-slate-400 mb-2">
                       고른 사진은 카드용으로 복사돼요. 원본 게시물을 지워도 카드 이미지는 남습니다.
                     </p>
                     <PagedMediaGrid media={media} pagination={pagination} imagesOnly className="grid grid-cols-4 sm:grid-cols-5 gap-1.5 max-h-48 overflow-y-auto pr-1">
@@ -1283,7 +1283,7 @@ const CarouselBuilder: React.FC<{
                   maxLength={CARD_TEXT_MAX}
                   className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold focus:outline-none focus:border-pink-500"
                 />
-                <p className="text-right text-[10px] text-slate-400 font-bold mt-0.5">{c.title.length}/{CARD_TEXT_MAX}</p>
+                <p className="text-right text-[12px] text-slate-400 font-bold mt-0.5">{c.title.length}/{CARD_TEXT_MAX}</p>
               </div>
               <div>
                 <input
@@ -1293,13 +1293,13 @@ const CarouselBuilder: React.FC<{
                   maxLength={CARD_TEXT_MAX}
                   className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-pink-500"
                 />
-                <p className="text-right text-[10px] text-slate-400 font-bold mt-0.5">{c.subtitle.length}/{CARD_TEXT_MAX}</p>
+                <p className="text-right text-[12px] text-slate-400 font-bold mt-0.5">{c.subtitle.length}/{CARD_TEXT_MAX}</p>
               </div>
             </div>
 
             {/* 카드 버튼 (최대 3개) */}
             <div className="space-y-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-black text-slate-500">
+              <div className="flex items-center gap-1.5 text-[12.5px] font-black text-slate-500">
                 <Link2 size={12} /> 카드 버튼 <span className="text-slate-300 font-bold">(최대 {CARD_BUTTON_MAX}개)</span>
               </div>
               {cardBtns.map((b) => (
@@ -1339,20 +1339,20 @@ const CarouselBuilder: React.FC<{
                 <button
                   type="button"
                   onClick={() => setButtons([...cardBtns, { id: genId('cbtn'), label: '', url: '' }])}
-                  className="w-full border border-dashed border-slate-300 rounded-lg py-2 text-[11px] font-black text-slate-500 hover:border-pink-400 hover:text-pink-500"
+                  className="w-full border border-dashed border-slate-300 rounded-lg py-2 text-[12.5px] font-black text-slate-500 hover:border-pink-400 hover:text-pink-500"
                 >
                   + 카드 버튼 추가
                 </button>
               )}
             </div>
             {cardUrlInvalid && (
-              <p className="flex items-center gap-1 px-1 text-[10px] font-bold text-red-500">
+              <p className="flex items-center gap-1 px-1 text-[12px] font-bold text-red-500">
                 <AlertCircle size={11} />
                 https:// 로 시작하는 주소를 입력해야 카드 버튼이 전송됩니다.
               </p>
             )}
             {empty && !working && (
-              <p className="flex items-center gap-1 px-1 text-[10px] font-bold text-amber-600">
+              <p className="flex items-center gap-1 px-1 text-[12px] font-bold text-amber-600">
                 <AlertCircle size={11} />
                 이미지를 올려야 이 카드가 발송됩니다. (설명이나 버튼만 채워도 됩니다 — 제목만 있는 카드는 인스타그램이 거부합니다.)
               </p>
@@ -1370,7 +1370,7 @@ const CarouselBuilder: React.FC<{
           <ImagePlus size={14} /> 카드 추가 ({cards.length}/{CARD_MAX_COUNT})
         </button>
       ) : (
-        <p className="text-center text-[11px] font-bold text-slate-400">카드는 최대 {CARD_MAX_COUNT}장까지 넣을 수 있어요.</p>
+        <p className="text-center text-[12.5px] font-bold text-slate-400">카드는 최대 {CARD_MAX_COUNT}장까지 넣을 수 있어요.</p>
       )}
     </div>
   );
@@ -1420,7 +1420,7 @@ const LinkButtonsEditor: React.FC<{
               </button>
             </div>
             {urlInvalid && (
-              <p className="flex items-center gap-1 mt-1.5 px-1 text-[10px] font-bold text-red-500">
+              <p className="flex items-center gap-1 mt-1.5 px-1 text-[12px] font-bold text-red-500">
                 <AlertCircle size={11} />
                 https:// 로 시작하는 주소를 입력해야 버튼이 전송됩니다.
               </p>
@@ -1511,7 +1511,7 @@ const FollowUpImageEditor: React.FC<{
           {busy && (
             <div className="absolute inset-0 bg-white/85 flex flex-col items-center justify-center gap-1">
               <Loader2 size={16} className="animate-spin text-pink-500" />
-              <span className="text-[10px] font-black text-slate-500">
+              <span className="text-[12px] font-black text-slate-500">
                 {busy.ratio > 0 ? `${Math.round(busy.ratio * 100)}%` : busy.label}
               </span>
             </div>
@@ -1531,7 +1531,7 @@ const FollowUpImageEditor: React.FC<{
         <div className="flex-1 min-w-0 space-y-2">
           <div className="flex gap-1">
             <label
-              className={`flex-1 flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white py-1.5 text-[10px] font-black text-slate-600 ${
+              className={`flex-1 flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white py-1.5 text-[12px] font-black text-slate-600 ${
                 busy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-pink-400 hover:text-pink-600'
               }`}
             >
@@ -1552,7 +1552,7 @@ const FollowUpImageEditor: React.FC<{
               type="button"
               onClick={() => setPickerOpen(!pickerOpen)}
               disabled={Boolean(busy)}
-              className={`flex-1 flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[10px] font-black transition-colors disabled:opacity-50 ${
+              className={`flex-1 flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[12px] font-black transition-colors disabled:opacity-50 ${
                 pickerOpen
                   ? 'border-pink-500 bg-pink-50 text-pink-600'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-pink-400 hover:text-pink-600'
@@ -1561,17 +1561,17 @@ const FollowUpImageEditor: React.FC<{
               <Images size={11} className="flex-shrink-0" /> 피드에서 고르기
             </button>
           </div>
-          <p className="text-[10px] text-slate-400 font-bold leading-relaxed">
+          <p className="text-[12px] text-slate-400 font-bold leading-relaxed">
             {DM_CARD_IMAGE_MAX_MB}MB 이하 JPG·PNG·WEBP 이미지 한 장이 사진 메시지로 발송됩니다.
           </p>
           {imageInvalid && (
-            <p className="flex items-center gap-1 text-[10px] font-bold text-red-500">
+            <p className="flex items-center gap-1 text-[12px] font-bold text-red-500">
               <AlertCircle size={11} />
               이미지 주소를 인스타그램이 받아갈 수 없습니다. 이미지를 다시 올려 주세요.
             </p>
           )}
           {error && (
-            <p className="flex items-start gap-1 text-[10px] font-bold text-red-500">
+            <p className="flex items-start gap-1 text-[12px] font-bold text-red-500">
               <AlertCircle size={11} className="mt-0.5 shrink-0" />
               <span className="leading-relaxed">{error}</span>
             </p>
@@ -1583,24 +1583,24 @@ const FollowUpImageEditor: React.FC<{
           {mediaLoading ? (
             <div className="flex items-center justify-center gap-2 py-6 text-slate-400">
               <Loader2 size={14} className="animate-spin" />
-              <span className="text-[11px] font-bold">게시물을 불러오는 중…</span>
+              <span className="text-[12.5px] font-bold">게시물을 불러오는 중…</span>
             </div>
           ) : feedPhotos.length === 0 && !pagination.hasMore ? (
             <div className="text-center py-6">
               <ImageIcon size={22} className="text-slate-300 mx-auto mb-1.5" />
-              <p className="text-[11px] font-bold text-slate-500">
+              <p className="text-[12.5px] font-bold text-slate-500">
                 {mediaError ? '피드 사진을 불러오지 못했어요' : '가져올 피드 사진이 없어요'}
               </p>
               {mediaError && (
                 <button
                   type="button"
                   onClick={onRetryMedia}
-                  className="mt-2 inline-flex items-center gap-1 rounded-lg bg-slate-900 text-white px-2.5 py-1.5 text-[10px] font-black hover:bg-slate-800"
+                  className="mt-2 inline-flex items-center gap-1 rounded-lg bg-slate-900 text-white px-2.5 py-1.5 text-[12px] font-black hover:bg-slate-800"
                 >
                   <RefreshCw size={10} /> 다시 시도
                 </button>
               )}
-              <p className="text-[10px] text-slate-400 mt-1.5">파일로 직접 올려도 됩니다.</p>
+              <p className="text-[12px] text-slate-400 mt-1.5">파일로 직접 올려도 됩니다.</p>
             </div>
           ) : (
             <PagedMediaGrid media={media} pagination={pagination} imagesOnly className="grid grid-cols-4 sm:grid-cols-5 gap-1.5 max-h-48 overflow-y-auto pr-1">
@@ -1724,7 +1724,7 @@ const FollowUpsEditor: React.FC<{
                     placeholder="이어서 보낼 메시지를 입력하세요."
                     className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:border-pink-500 resize-none"
                   />
-                  <p className="text-right text-[10px] text-slate-400 font-bold mt-1">{(f.message || '').length}/1000</p>
+                  <p className="text-right text-[12px] text-slate-400 font-bold mt-1">{(f.message || '').length}/1000</p>
                 </div>
                 <LinkButtonsEditor buttons={f.buttons || []} onChange={(buttons) => setItem(f.id, { buttons })} />
               </>
@@ -1756,7 +1756,7 @@ const FollowUpsEditor: React.FC<{
               />
             )}
             {!followUpSendable(f) && (
-              <p className="flex items-center gap-1 text-[10px] font-bold text-amber-600">
+              <p className="flex items-center gap-1 text-[12px] font-bold text-amber-600">
                 <AlertCircle size={11} /> 내용이 비어 있는 메시지는 발송되지 않습니다.
               </p>
             )}
@@ -1767,7 +1767,7 @@ const FollowUpsEditor: React.FC<{
       {followUps.length < FOLLOW_UP_MAX ? (
         menuOpen ? (
           <div className="rounded-2xl border border-dashed border-pink-300 bg-pink-50/40 p-3">
-            <p className="text-[11px] font-black text-slate-500 mb-2">추가할 메시지 형식을 골라 주세요</p>
+            <p className="text-[12.5px] font-black text-slate-500 mb-2">추가할 메시지 형식을 골라 주세요</p>
             <div className="grid grid-cols-3 gap-2">
               {FOLLOW_UP_TYPES.map((opt) => (
                 <button
@@ -1780,7 +1780,7 @@ const FollowUpsEditor: React.FC<{
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => setMenuOpen(false)} className="mt-2 w-full text-[11px] font-bold text-slate-400 hover:text-slate-600">
+            <button type="button" onClick={() => setMenuOpen(false)} className="mt-2 w-full text-[12.5px] font-bold text-slate-400 hover:text-slate-600">
               취소
             </button>
           </div>
@@ -1794,7 +1794,7 @@ const FollowUpsEditor: React.FC<{
           </button>
         )
       ) : (
-        <p className="text-center text-[11px] font-bold text-slate-400">추가 메시지는 최대 {FOLLOW_UP_MAX}통까지 넣을 수 있어요.</p>
+        <p className="text-center text-[12.5px] font-bold text-slate-400">추가 메시지는 최대 {FOLLOW_UP_MAX}통까지 넣을 수 있어요.</p>
       )}
     </div>
   );
@@ -2077,7 +2077,7 @@ const AutomationEditor: React.FC<{
                   <button
                     type="button"
                     onClick={onReopenSaved}
-                    className="shrink-0 rounded-lg border border-amber-200 bg-white px-2.5 py-1 text-[11px] font-black text-amber-800 hover:bg-amber-100"
+                    className="shrink-0 rounded-lg border border-amber-200 bg-white px-2.5 py-1 text-[12.5px] font-black text-amber-800 hover:bg-amber-100"
                   >
                     저장된 내용으로 열기
                   </button>
@@ -2099,7 +2099,7 @@ const AutomationEditor: React.FC<{
             {/* 1. 어떤 게시물 */}
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-[11px] font-black">1</span>
+                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-[12.5px] font-black">1</span>
                 <h4 className="text-sm md:text-base font-black text-slate-900">어떤 게시물에 적용할까요?</h4>
               </div>
               <div className="grid grid-cols-2 gap-2 mb-3">
@@ -2113,7 +2113,7 @@ const AutomationEditor: React.FC<{
                     }`}
                   >
                     <span className="block text-sm font-black text-slate-900">{m === 'all' ? '모든 게시물' : '특정 게시물'}</span>
-                    <span className="block text-[11px] text-slate-500 font-medium mt-0.5">
+                    <span className="block text-[12.5px] text-slate-500 font-medium mt-0.5">
                       {m === 'all' ? '모든 게시물의 댓글에 반응' : '선택한 게시물에만 반응'}
                     </span>
                   </button>
@@ -2129,11 +2129,11 @@ const AutomationEditor: React.FC<{
                   <div className="text-center py-8 border border-dashed border-amber-200 rounded-2xl bg-amber-50/60">
                     <AlertCircle size={26} className="text-amber-400 mx-auto mb-2" />
                     <p className="text-xs font-bold text-slate-700">게시물을 불러오지 못했어요</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5 px-4 leading-relaxed">{mediaError}</p>
+                    <p className="text-[12.5px] text-slate-500 mt-0.5 px-4 leading-relaxed">{mediaError}</p>
                     <button
                       type="button"
                       onClick={onRetryMedia}
-                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 text-white px-3 py-1.5 text-[11px] font-black hover:bg-slate-800"
+                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 text-white px-3 py-1.5 text-[12.5px] font-black hover:bg-slate-800"
                     >
                       <RefreshCw size={11} /> 다시 시도
                     </button>
@@ -2142,11 +2142,11 @@ const AutomationEditor: React.FC<{
                   <div className="text-center py-8 border border-dashed border-slate-200 rounded-2xl bg-slate-50/60">
                     <ImageIcon size={26} className="text-slate-300 mx-auto mb-2" />
                     <p className="text-xs font-bold text-slate-500">불러올 게시물이 없어요</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">인스타그램에 게시물이 있는지 확인해주세요.</p>
+                    <p className="text-[12.5px] text-slate-400 mt-0.5">인스타그램에 게시물이 있는지 확인해주세요.</p>
                   </div>
                 ) : (
                   <>
-                    <p className="text-[11px] text-slate-500 font-bold mb-2">{draft.mediaIds.length}개 선택됨</p>
+                    <p className="text-[12.5px] text-slate-500 font-bold mb-2">{draft.mediaIds.length}개 선택됨</p>
                     {/* 처음부터 피드 전체를 그리지 않고 FEED_PREVIEW_COUNT 장만 보여 준다.
                         나머지는 마지막 "+" 칸으로 여는 전체 게시물 창에서 고른다. */}
                     {!pickerOpen && (
@@ -2184,7 +2184,7 @@ const AutomationEditor: React.FC<{
                         >
                           <Plus size={28} strokeWidth={3} />
                           {hiddenSelectedCount > 0 && (
-                            <span className="absolute bottom-1.5 inset-x-0 text-center text-[10px] font-black text-pink-600">+{hiddenSelectedCount}개 선택</span>
+                            <span className="absolute bottom-1.5 inset-x-0 text-center text-[12px] font-black text-pink-600">+{hiddenSelectedCount}개 선택</span>
                           )}
                         </button>
                       )}
@@ -2210,7 +2210,7 @@ const AutomationEditor: React.FC<{
             {/* 2. 어떤 댓글 */}
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-[11px] font-black">2</span>
+                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-[12.5px] font-black">2</span>
                 <h4 className="text-sm md:text-base font-black text-slate-900">어떤 댓글에 DM을 보낼까요?</h4>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -2224,7 +2224,7 @@ const AutomationEditor: React.FC<{
                     }`}
                   >
                     <span className="block text-sm font-black text-slate-900">{m === 'all' ? '모든 댓글' : '특정 키워드'}</span>
-                    <span className="block text-[11px] text-slate-500 font-medium mt-0.5">
+                    <span className="block text-[12.5px] text-slate-500 font-medium mt-0.5">
                       {m === 'all' ? '댓글이 달리면 모두 발송' : '키워드가 포함된 댓글만'}
                     </span>
                   </button>
@@ -2265,7 +2265,7 @@ const AutomationEditor: React.FC<{
             {/* 3. 팔로우 여부 */}
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-[11px] font-black">3</span>
+                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-[12.5px] font-black">3</span>
                 <h4 className="text-sm md:text-base font-black text-slate-900">누구에게 보낼까요?</h4>
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -2283,7 +2283,7 @@ const AutomationEditor: React.FC<{
                 ))}
               </div>
               {draft.followFilter !== 'all' && (
-                <p className="flex items-start gap-1.5 mt-2 text-[11px] text-pink-600 font-bold leading-relaxed">
+                <p className="flex items-start gap-1.5 mt-2 text-[12.5px] text-pink-600 font-bold leading-relaxed">
                   <AlertCircle size={13} className="shrink-0 mt-px" />
                   팔로워 구분 발송을 위해서는 예고 메시지가 필요합니다. 버튼을 누른 순간 팔로우 여부를 확인해 본 메시지를 보냅니다.
                 </p>
@@ -2293,7 +2293,7 @@ const AutomationEditor: React.FC<{
             {/* 4. 발송 시점 — 즉시 / 예약 */}
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-[11px] font-black">4</span>
+                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-[12.5px] font-black">4</span>
                 <h4 className="text-sm md:text-base font-black text-slate-900">언제 보낼까요?</h4>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -2318,7 +2318,7 @@ const AutomationEditor: React.FC<{
                     }`}>
                       {opt.icon} {opt.label}
                     </span>
-                    <span className="block text-[11px] font-medium text-slate-500 mt-0.5">{opt.desc}</span>
+                    <span className="block text-[12.5px] font-medium text-slate-500 mt-0.5">{opt.desc}</span>
                   </button>
                 ))}
               </div>
@@ -2333,12 +2333,12 @@ const AutomationEditor: React.FC<{
                     })}
                     className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:border-pink-500"
                   />
-                  <p className="text-[11px] font-medium text-slate-500 leading-relaxed">
+                  <p className="text-[12.5px] font-medium text-slate-500 leading-relaxed">
                     조건에 맞는 댓글이 달리면 바로 보내지 않고 <b>{draft.scheduledAt && !Number.isNaN(scheduleMs) ? fmtDateTime(draft.scheduledAt) : '정한 시각'}</b>에 보냅니다.
                     인스타그램은 댓글이 달린 뒤 <b>7일</b> 안의 DM(비공개 답장)만 허용하니, 그 안쪽 시각으로 정해주세요.
                   </p>
                   {scheduleStale && (
-                    <p className="text-[11px] font-bold text-amber-600 leading-relaxed">
+                    <p className="text-[12.5px] font-bold text-amber-600 leading-relaxed">
                       <AlertCircle size={12} className="inline mr-1 -mt-0.5" />
                       정해 둔 시각이 이미 지났어요. 지금 저장하면 앞으로 달리는 댓글에는 즉시 DM 이 나갑니다.
                     </p>
@@ -2351,14 +2351,14 @@ const AutomationEditor: React.FC<{
             <div>
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-[11px] font-black">5</span>
+                  <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-[12.5px] font-black">5</span>
                   <h4 className="text-sm md:text-base font-black text-slate-900">댓글에 답글도 남길까요?</h4>
                 </div>
                 <Toggle on={draft.replyEnabled} onClick={() => patch({ replyEnabled: !draft.replyEnabled })} />
               </div>
               {draft.replyEnabled && (
                 <div className="space-y-2">
-                  <p className="text-[11px] text-slate-500 font-medium">여러 개를 등록하면 랜덤으로 하나가 공개 답글로 달립니다.</p>
+                  <p className="text-[12.5px] text-slate-500 font-medium">여러 개를 등록하면 랜덤으로 하나가 공개 답글로 달립니다.</p>
                   {draft.replies.map((r, i) => (
                     <div key={i} className="flex gap-2">
                       <input
@@ -2382,7 +2382,7 @@ const AutomationEditor: React.FC<{
             {/* 6. 메시지 */}
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-[11px] font-black">6</span>
+                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-[12.5px] font-black">6</span>
                 <h4 className="text-sm md:text-base font-black text-slate-900">보낼 DM 메시지</h4>
               </div>
 
@@ -2395,7 +2395,7 @@ const AutomationEditor: React.FC<{
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-black text-slate-900">예고 메시지 사용</p>
-                    <p className="text-[11px] text-slate-500 font-medium mt-0.5 leading-relaxed">
+                    <p className="text-[12.5px] text-slate-500 font-medium mt-0.5 leading-relaxed">
                       댓글 직후 짧은 예고 메시지와 버튼을 먼저 보내고, 버튼을 누르면 본 메시지(긴 글·여러 버튼·캐러셀)를 보냅니다.
                     </p>
                   </div>
@@ -2405,7 +2405,7 @@ const AutomationEditor: React.FC<{
                     disabled={baitForced}
                   />
                 </div>
-                <p className="flex items-start gap-1.5 mt-3 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2 text-[11px] text-slate-600 font-medium leading-relaxed">
+                <p className="flex items-start gap-1.5 mt-3 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2 text-[12.5px] text-slate-600 font-medium leading-relaxed">
                   <Info size={13} className="shrink-0 mt-px text-slate-400" />
                   <span>
                     여러 개의 메시지를 보내려면 기본 메시지가 필요합니다.
@@ -2414,7 +2414,7 @@ const AutomationEditor: React.FC<{
                   </span>
                 </p>
                 {baitForced && (
-                  <p className="flex items-start gap-1.5 mt-2 text-[11px] text-pink-600 font-bold leading-relaxed">
+                  <p className="flex items-start gap-1.5 mt-2 text-[12.5px] text-pink-600 font-bold leading-relaxed">
                     <AlertCircle size={13} className="shrink-0 mt-px" />
                     팔로워 구분 발송을 위해서는 예고 메시지가 필요합니다.
                   </p>
@@ -2431,7 +2431,7 @@ const AutomationEditor: React.FC<{
                       placeholder={DEFAULT_BAIT_MESSAGE}
                       className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:border-pink-500 resize-none"
                     />
-                    <p className="text-right text-[10px] text-slate-400 font-bold">{(draft.baitMessage || '').length}/{CARD_TEXT_MAX}</p>
+                    <p className="text-right text-[12px] text-slate-400 font-bold">{(draft.baitMessage || '').length}/{CARD_TEXT_MAX}</p>
                     <input
                       value={draft.baitButtonLabel || ''}
                       onChange={(e) => patch({ baitButtonLabel: e.target.value })}
@@ -2439,7 +2439,7 @@ const AutomationEditor: React.FC<{
                       placeholder={`버튼 이름 (예: ${DEFAULT_BAIT_BUTTON_LABEL})`}
                       className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold focus:outline-none focus:border-pink-500"
                     />
-                    <p className="flex items-start gap-1.5 text-[11px] text-slate-400 font-bold leading-relaxed">
+                    <p className="flex items-start gap-1.5 text-[12.5px] text-slate-400 font-bold leading-relaxed">
                       <AlertCircle size={12} className="shrink-0 mt-px" />
                       버튼을 누르면 무엇을 받는지 솔직하게 적어 주세요. 받는 내용과 다른 문구로 클릭을 유도하면 인스타그램 스팸 정책에 걸릴 수 있습니다.
                     </p>
@@ -2466,7 +2466,7 @@ const AutomationEditor: React.FC<{
                           placeholder={`다시 확인 버튼 이름 (예: ${DEFAULT_FOLLOW_GATE_BUTTON_LABEL})`}
                           className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold focus:outline-none focus:border-pink-500"
                         />
-                        <p className="text-[11px] text-slate-400 font-bold leading-relaxed">
+                        <p className="text-[12.5px] text-slate-400 font-bold leading-relaxed">
                           안내와 함께 다시 확인 버튼이 나갑니다. 조건을 충족한 뒤 버튼을 누르면 본 메시지가 발송됩니다.
                         </p>
                       </div>
@@ -2492,7 +2492,7 @@ const AutomationEditor: React.FC<{
                       className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:border-pink-500 resize-none"
                     />
                     )}
-                    <p className="text-[11px] text-slate-400 font-bold leading-relaxed">
+                    <p className="text-[12.5px] text-slate-400 font-bold leading-relaxed">
                       DM은 댓글을 남긴 사용자의 요청 폴더로 수신되며, 요청을 '수락'하지 않을 경우 다음 번 댓글을 남겼을 때 메시지를 받지 못할 수 있습니다.
                     </p>
                 </div>
@@ -2518,7 +2518,7 @@ const AutomationEditor: React.FC<{
                     }`}
                   >
                     <span className="flex items-center gap-1.5 text-sm font-black text-slate-900">{opt.icon}{opt.label}</span>
-                    <span className="block text-[11px] text-slate-500 font-medium mt-0.5">{opt.desc}</span>
+                    <span className="block text-[12.5px] text-slate-500 font-medium mt-0.5">{opt.desc}</span>
                   </button>
                 ))}
               </div>
@@ -2533,10 +2533,10 @@ const AutomationEditor: React.FC<{
                     placeholder="자동으로 보낼 메시지를 입력하세요."
                     className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:border-pink-500 resize-none"
                   />
-                  <p className="text-right text-[10px] text-slate-400 font-bold mt-1">{draft.message.length}/1000</p>
+                  <p className="text-right text-[12px] text-slate-400 font-bold mt-1">{draft.message.length}/1000</p>
                   {/* 댓글 DM 은 1통만 도착해 링크 버튼이 있으면 본문이 카드 한 장에 담긴다. */}
                   {!baitOn && draft.buttons.some((b) => b.label.trim() || b.url.trim()) && (
-                    <p className={`mt-1 text-[11px] font-bold leading-relaxed ${
+                    <p className={`mt-1 text-[12.5px] font-bold leading-relaxed ${
                       draft.message.trim().length > CARD_TEXT_MAX ? 'text-red-500' : 'text-slate-400'
                     }`}>
                       {draft.message.trim().length > CARD_TEXT_MAX
@@ -2546,7 +2546,7 @@ const AutomationEditor: React.FC<{
                   )}
                   {/* 카드 제목·설명 속 주소는 인스타그램이 링크로 바꾸지 않는다. */}
                   {!baitOn && draft.buttons.some((b) => b.label.trim() || b.url.trim()) && hasLinkInText(draft.message) && (
-                    <p className="flex items-start gap-1.5 mt-1 text-[11px] font-bold leading-relaxed text-pink-600">
+                    <p className="flex items-start gap-1.5 mt-1 text-[12.5px] font-bold leading-relaxed text-pink-600">
                       <Info size={12} className="shrink-0 mt-px" />
                       링크 버튼과 함께 보내면 본문이 카드에 담겨 본문 속 링크 주소는 눌리지 않아요. 링크는 버튼으로 넣거나, 2단계 발송을 켜면 본문을 일반 메시지로 따로 보내 링크가 눌립니다.
                     </p>
@@ -2554,12 +2554,12 @@ const AutomationEditor: React.FC<{
                   {/* 2단계 본 메시지는 본문 + 링크 버튼이 말풍선 한 통으로 간다(본문 640자까지). */}
                   {baitOn && draft.buttons.some((b) => b.label.trim() || b.url.trim()) && (
                     hasLinkInText(draft.message) ? (
-                      <p className="flex items-start gap-1.5 mt-1 text-[11px] font-bold leading-relaxed text-pink-600">
+                      <p className="flex items-start gap-1.5 mt-1 text-[12.5px] font-bold leading-relaxed text-pink-600">
                         <Info size={12} className="shrink-0 mt-px" />
                         본문에 링크 주소가 있어 링크가 파란색으로 보이고 눌리도록 본문과 링크 버튼을 따로 보냅니다. (한 통으로 보내면 인스타그램이 본문 속 링크를 눌리지 않는 글자로 표시해요.)
                       </p>
                     ) : (
-                      <p className="mt-1 text-[11px] font-bold leading-relaxed text-slate-400">
+                      <p className="mt-1 text-[12.5px] font-bold leading-relaxed text-slate-400">
                         {draft.message.trim().length > BUTTON_TEXT_MAX
                           ? `본문이 ${BUTTON_TEXT_MAX}자를 넘어 앞부분은 텍스트로 먼저, 마지막 ${BUTTON_TEXT_MAX}자는 링크 버튼과 함께 한 통으로 발송됩니다. (현재 ${draft.message.trim().length}자)`
                           : `본문과 링크 버튼이 메시지 한 통으로 발송됩니다. (본문 ${BUTTON_TEXT_MAX}자까지) 따로 보내고 싶다면 아래 "메시지 추가"에서 텍스트를 추가해 링크 버튼을 넣어 주세요.`}
@@ -2604,7 +2604,7 @@ const AutomationEditor: React.FC<{
                         </button>
                         </div>
                         {urlInvalid && (
-                          <p className="flex items-center gap-1 mt-1.5 px-1 text-[10px] font-bold text-red-500">
+                          <p className="flex items-center gap-1 mt-1.5 px-1 text-[12px] font-bold text-red-500">
                             <AlertCircle size={11} />
                             https:// 로 시작하는 주소를 입력해야 버튼이 전송됩니다.
                           </p>
@@ -2628,7 +2628,7 @@ const AutomationEditor: React.FC<{
                     이미 열린 상대에게만 도착해 "적었는데 안 갔다"가 된다. 전하고 싶은
                     문구는 카드의 제목·설명에 적는다.
                   */}
-                  <p className="flex items-start gap-1.5 text-[11px] text-slate-400 font-bold leading-relaxed">
+                  <p className="flex items-start gap-1.5 text-[12.5px] text-slate-400 font-bold leading-relaxed">
                     <AlignLeft size={13} className="shrink-0 mt-px" />
                     {baitOn
                       ? '캐러셀은 버튼을 누른 사람에게 카드 한 통으로 발송됩니다. 인사말은 위 2단계 인사말 칸에 적으면 카드보다 먼저 도착합니다.'
@@ -2654,7 +2654,7 @@ const AutomationEditor: React.FC<{
               {baitOn && (
                 <div className="mt-4">
                   <p className="text-xs font-black text-slate-500">2단계 · 이어서 보낼 메시지 <span className="text-slate-300 font-bold">(선택)</span></p>
-                  <p className="text-[11px] text-slate-400 font-bold leading-relaxed mt-0.5">
+                  <p className="text-[12.5px] text-slate-400 font-bold leading-relaxed mt-0.5">
                     본 메시지 다음에 순서대로 발송됩니다. 텍스트 · 캐러셀 · 이미지를 최대 {FOLLOW_UP_MAX}통까지 추가할 수 있어요.
                   </p>
                   <FollowUpsEditor
@@ -2710,7 +2710,7 @@ const AutomationEditor: React.FC<{
         {/* 푸터 */}
         <div className="px-5 md:px-8 py-4 border-t border-slate-100 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-4">
           {saveBlockedReason && (
-            <p className="flex items-center gap-1.5 mb-2.5 text-[11px] font-bold text-amber-600">
+            <p className="flex items-center gap-1.5 mb-2.5 text-[12.5px] font-bold text-amber-600">
               <AlertCircle size={12} className="shrink-0" /> {saveBlockedReason}
             </p>
           )}
@@ -2742,7 +2742,7 @@ const AutomationEditor: React.FC<{
  */
 const DmMatchPolicyNote: React.FC<{ tone?: 'slate' | 'emerald' }> = ({ tone = 'slate' }) => (
   <ul
-    className={`mt-2 space-y-1 text-[11px] md:text-xs font-bold leading-relaxed ${
+    className={`mt-2 space-y-1 text-[12.5px] md:text-xs font-bold leading-relaxed ${
       tone === 'emerald' ? 'text-emerald-700' : 'text-slate-500'
     }`}
   >
@@ -3469,13 +3469,13 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
           </div>
           <div>
             <h2 className="text-xl md:text-3xl font-black text-slate-900 mb-0.5 md:mb-1">DM 자동화</h2>
-            <p className="text-slate-500 font-medium text-[11px] md:text-base">
+            <p className="text-slate-500 font-medium text-[12.5px] md:text-base">
               댓글이 달리면 인스타그램 DM을 자동으로 보내드려요.
             </p>
           </div>
         </div>
         {savedAt && (
-          <span className="text-green-600 text-[11px] md:text-sm font-bold flex items-center gap-1">
+          <span className="text-green-600 text-[12.5px] md:text-sm font-bold flex items-center gap-1">
             <Check size={15} /> 저장됨
           </span>
         )}
@@ -3616,7 +3616,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
             <Instagram className="w-40 h-40" />
           </div>
           <div className="relative">
-            <span className="inline-block bg-white/20 rounded-full px-3 py-1 text-[11px] font-black mb-3">시작하기</span>
+            <span className="inline-block bg-white/20 rounded-full px-3 py-1 text-[12.5px] font-black mb-3">시작하기</span>
             <h3 className="text-xl md:text-3xl font-black mb-2 leading-snug">
               인스타그램 계정을 연동하고<br />자동 DM을 시작하세요
             </h3>
@@ -3630,7 +3630,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
               <Instagram size={18} /> 인스타그램 계정 연동하기
               <ChevronRight size={18} />
             </button>
-            <p className="text-white/60 text-[11px] font-medium mt-3">
+            <p className="text-white/60 text-[12.5px] font-medium mt-3">
               인스타그램 웹 로그인 화면이 열려요. 연동할 계정의 아이디·비밀번호로 로그인한 뒤 모든 권한을 허용해 주세요.
               <br />
               연동 시 DM·댓글 관리 권한이 필요하며, 언제든지 해제할 수 있어요.
@@ -3647,13 +3647,13 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-black text-slate-900 text-base md:text-lg truncate">@{igUsername || '연결된 계정'}</span>
-                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${
+                <span className={`text-[12px] font-black px-2 py-0.5 rounded-full shrink-0 ${
                   tokenStatus?.expired ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-700'
                 }`}>
                   {tokenStatus?.expired ? '● 연결 만료' : '● 연결됨'}
                 </span>
               </div>
-              <p className="text-[11px] md:text-xs text-slate-500 font-medium">인스타그램 비즈니스 계정 연동됨</p>
+              <p className="text-[12.5px] md:text-xs text-slate-500 font-medium">인스타그램 비즈니스 계정 연동됨</p>
             </div>
           </div>
           <button
@@ -3694,7 +3694,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
             <Zap className={`w-6 h-6 shrink-0 ${enabled ? 'text-yellow-300' : 'text-slate-500'}`} />
             <div>
               <h3 className="text-base md:text-lg font-black">자동 발송 {enabled ? 'ON' : 'OFF'}</h3>
-              <p className="text-[11px] md:text-sm text-slate-400 font-medium">
+              <p className="text-[12.5px] md:text-sm text-slate-400 font-medium">
                 {enabled
                   ? `${activeCount}개의 자동화가 실행 중이에요.`
                   : '꺼져 있으면 이 앱에서는 DM을 보내지 않아요. 켜면 아래 자동화가 작동합니다.'}
@@ -3759,7 +3759,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
               <button
                 type="button"
                 onClick={() => (mediaNeedsReauth ? connect() : void loadMedia({ refresh: true }))}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 text-white px-3.5 py-2 text-[11px] font-black hover:bg-slate-800"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 text-white px-3.5 py-2 text-[12.5px] font-black hover:bg-slate-800"
               >
                 <RefreshCw size={12} /> {mediaNeedsReauth ? '인스타그램 다시 연동하기' : '다시 시도'}
               </button>
@@ -3772,7 +3772,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
               <button
                 type="button"
                 onClick={() => void loadMedia({ refresh: true })}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 px-3.5 py-2 text-[11px] font-black hover:bg-slate-50"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 px-3.5 py-2 text-[12.5px] font-black hover:bg-slate-50"
               >
                 <RefreshCw size={12} /> 새로고침
               </button>
@@ -3785,7 +3785,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
               {mediaError && (
                 /* 일부만 받아왔거나 보관해 둔 목록을 보여주는 중. 목록은 그대로 쓰되
                    "이게 전부가 아닐 수 있다"는 것을 숨기지 않는다. */
-                <p className="flex items-start gap-1.5 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 mb-3">
+                <p className="flex items-start gap-1.5 text-[12.5px] font-bold text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 mb-3">
                   <AlertCircle size={12} className="mt-0.5 shrink-0" />
                   <span className="leading-relaxed">
                     {mediaError}{' '}
@@ -3955,52 +3955,52 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
 
                 {/* 조건 요약 칩 */}
                 <div className="flex flex-wrap gap-1.5 mb-3">
-                  <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 rounded-lg px-2 py-1 text-[11px] font-bold">
+                  <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 rounded-lg px-2 py-1 text-[12.5px] font-bold">
                     <LayoutGrid size={11} />
                     {a.mediaScope === 'selected' ? `게시물 ${a.mediaIds?.length || 0}개` : '모든 게시물'}
                   </span>
-                  <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 rounded-lg px-2 py-1 text-[11px] font-bold">
+                  <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 rounded-lg px-2 py-1 text-[12.5px] font-bold">
                     <MessageSquare size={11} />
                     {a.commentMatch === 'all' ? '모든 댓글' : `키워드 ${a.keywords.length}개`}
                   </span>
-                  <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 rounded-lg px-2 py-1 text-[11px] font-bold">
+                  <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 rounded-lg px-2 py-1 text-[12.5px] font-bold">
                     <Users size={11} /> {FOLLOW_LABEL[a.followFilter]}
                   </span>
                   {/* 즉시 발송은 기본값이라 굳이 표시하지 않고, 예약만 눈에 띄게 알린다. */}
                   {a.sendMode === 'scheduled' && (Date.parse(a.scheduledAt || '') <= Date.now() ? (
                     <span
-                      className="inline-flex items-center gap-1 bg-amber-100 text-amber-700 rounded-lg px-2 py-1 text-[11px] font-bold"
+                      className="inline-flex items-center gap-1 bg-amber-100 text-amber-700 rounded-lg px-2 py-1 text-[12.5px] font-bold"
                       title="예약 시각이 지나 댓글이 달리면 즉시 DM이 나가요."
                     >
                       <AlertCircle size={11} />
                       {fmtDateTime(a.scheduledAt)} 지남 · 즉시 발송 중
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 bg-indigo-100 text-indigo-600 rounded-lg px-2 py-1 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 bg-indigo-100 text-indigo-600 rounded-lg px-2 py-1 text-[12.5px] font-bold">
                       <CalendarClock size={11} />
                       {fmtDateTime(a.scheduledAt) || '예약'} 예약
                     </span>
                   ))}
                   {(a.baitEnabled || a.followFilter !== 'all') && (
                     <span
-                      className="inline-flex items-center gap-1 bg-violet-100 text-violet-600 rounded-lg px-2 py-1 text-[11px] font-bold"
+                      className="inline-flex items-center gap-1 bg-violet-100 text-violet-600 rounded-lg px-2 py-1 text-[12.5px] font-bold"
                       title="댓글 직후 버튼 메시지를 먼저 보내고, 버튼을 누르면 본 메시지를 보내요."
                     >
                       <Zap size={11} /> 예고 메시지
                     </span>
                   )}
                   {a.messageType === 'carousel' && (
-                    <span className="inline-flex items-center gap-1 bg-pink-100 text-pink-600 rounded-lg px-2 py-1 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 bg-pink-100 text-pink-600 rounded-lg px-2 py-1 text-[12.5px] font-bold">
                       <GalleryHorizontalEnd size={11} /> 캐러셀 {(a.cards || []).filter(cardSendable).length}장
                     </span>
                   )}
                   {a.replyEnabled && (
-                    <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 rounded-lg px-2 py-1 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 rounded-lg px-2 py-1 text-[12.5px] font-bold">
                       <Reply size={11} /> 답글 {a.replies.filter(Boolean).length}개
                     </span>
                   )}
                   {a.messageType !== 'carousel' && a.buttons.filter((b) => b.label).length > 0 && (
-                    <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 rounded-lg px-2 py-1 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 rounded-lg px-2 py-1 text-[12.5px] font-bold">
                       <Link2 size={11} /> 버튼 {a.buttons.filter((b) => b.label).length}개
                     </span>
                   )}
@@ -4017,7 +4017,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
                       </div>
                     ))}
                     {(a.cards || []).filter(cardSendable).length > 5 && (
-                      <div className="w-11 h-11 rounded-lg bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center text-[11px] font-black text-slate-500">
+                      <div className="w-11 h-11 rounded-lg bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center text-[12.5px] font-black text-slate-500">
                         +{(a.cards || []).filter(cardSendable).length - 5}
                       </div>
                     )}
@@ -4121,7 +4121,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
             <div key={i} className="bg-white rounded-2xl border border-slate-100 p-4 text-center">
               <div className="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center mx-auto mb-2">{s.icon}</div>
               <p className="text-lg font-black text-slate-900">{s.value}</p>
-              <p className="text-[10px] text-slate-400 font-bold">{s.label}</p>
+              <p className="text-[12px] text-slate-400 font-bold">{s.label}</p>
             </div>
           ))}
         </div>

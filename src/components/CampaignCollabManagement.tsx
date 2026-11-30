@@ -1027,7 +1027,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                 <span className="text-xs text-slate-400 font-bold">{typeLabel(selectedCampaign.type)}</span>
                 <span className="text-xs text-slate-400 font-bold">· {mode.label}</span>
                 {openApply && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[11px] font-black">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[12.5px] font-black">
                     {mode.tagline}
                   </span>
                 )}
@@ -1084,13 +1084,13 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {selectedCampaign.category && (
                   <div className="bg-slate-50 rounded-xl p-3">
-                    <p className="text-[11px] text-slate-400 font-black uppercase">카테고리</p>
+                    <p className="text-[12.5px] text-slate-400 font-black uppercase">카테고리</p>
                     <p className="text-sm font-black text-slate-900">{categoryLabel(selectedCampaign.category)}</p>
                   </div>
                 )}
                 {isBarter ? (
                   <div className="bg-slate-50 rounded-xl p-3">
-                    <p className="text-[11px] text-slate-400 font-black uppercase">협찬 인원</p>
+                    <p className="text-[12.5px] text-slate-400 font-black uppercase">협찬 인원</p>
                     <p className="text-sm font-black text-slate-900">
                       {barterHeadcount > 0 ? `${barterHeadcount}명` : '-'}
                     </p>
@@ -1100,20 +1100,20 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                      숫자가 나가지 않고 "담당자와 협의"로만 표시된다. 최종 수수료는
                      담당자가 인플루언서와 조율해 정한다. */
                   <div className="bg-slate-50 rounded-xl p-3">
-                    <p className="text-[11px] text-slate-400 font-black uppercase">희망 수수료</p>
+                    <p className="text-[12.5px] text-slate-400 font-black uppercase">희망 수수료</p>
                     <p className="text-sm font-black text-slate-900">
                       {commissionRate > 0 ? `${commissionRate}%` : '담당자 조율'}
                     </p>
-                    <p className="text-[9px] text-slate-400 font-bold mt-0.5">담당자 협의 후 확정</p>
+                    <p className="text-[11px] text-slate-400 font-bold mt-0.5">담당자 협의 후 확정</p>
                   </div>
                 ) : (
                   <div className="bg-slate-50 rounded-xl p-3">
-                    <p className="text-[11px] text-slate-400 font-black uppercase">집행 예산</p>
+                    <p className="text-[12.5px] text-slate-400 font-black uppercase">집행 예산</p>
                     <p className="text-sm font-black text-slate-900">{formatKoreanWon(budget) || '-'}</p>
                   </div>
                 )}
                 <div className="bg-slate-50 rounded-xl p-3">
-                  <p className="text-[11px] text-slate-400 font-black uppercase">
+                  <p className="text-[12.5px] text-slate-400 font-black uppercase">
                     {openApply ? mode.headcountLabel : '예정 인원'}
                   </p>
                   <p className="text-sm font-black text-blue-600">
@@ -1124,7 +1124,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                     제안이 나가는지를 정하므로, 등록한 브랜드도 확인할 수 있어야 한다. */}
                 {selectedCampaign.content_format && (
                   <div className="bg-slate-50 rounded-xl p-3">
-                    <p className="text-[11px] text-slate-400 font-black uppercase">콘텐츠 형식</p>
+                    <p className="text-[12.5px] text-slate-400 font-black uppercase">콘텐츠 형식</p>
                     <p className="text-sm font-black text-slate-900">
                       {contentFormatLabel(selectedCampaign.content_format)}
                     </p>
@@ -1132,7 +1132,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                 )}
                 {selectedCampaign.upload_channel && (
                   <div className="bg-slate-50 rounded-xl p-3">
-                    <p className="text-[11px] text-slate-400 font-black uppercase">업로드 채널</p>
+                    <p className="text-[12.5px] text-slate-400 font-black uppercase">업로드 채널</p>
                     <p className="text-sm font-black text-slate-900">{selectedCampaign.upload_channel}</p>
                   </div>
                 )}
@@ -1140,7 +1140,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                     협업 목록에서 내려간다 — 지원자가 늘지 않는 이유가 여기 있다. */}
                 {openApply && (selectedCampaign.start_date || selectedCampaign.end_date) && (
                   <div className="bg-slate-50 rounded-xl p-3">
-                    <p className="text-[11px] text-slate-400 font-black uppercase">모집기간</p>
+                    <p className="text-[12.5px] text-slate-400 font-black uppercase">모집기간</p>
                     <p className="text-sm font-black text-slate-900">
                       {String(selectedCampaign.start_date || '').slice(0, 10) || '미정'}
                       {selectedCampaign.end_date ? ` ~ ${String(selectedCampaign.end_date).slice(0, 10)}` : ''}
@@ -1149,7 +1149,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                 )}
                 {(selectedCampaign.upload_from || selectedCampaign.upload_to) && (
                   <div className="bg-slate-50 rounded-xl p-3">
-                    <p className="text-[11px] text-slate-400 font-black uppercase">희망 업로드</p>
+                    <p className="text-[12.5px] text-slate-400 font-black uppercase">희망 업로드</p>
                     <p className="text-sm font-black text-slate-900">
                       {selectedCampaign.upload_from || '미정'}{selectedCampaign.upload_to ? ` ~ ${selectedCampaign.upload_to}` : ''}
                     </p>
@@ -1157,13 +1157,13 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                 )}
                 {provideLabel && (
                   <div className="bg-slate-50 rounded-xl p-3">
-                    <p className="text-[11px] text-slate-400 font-black uppercase">제품 제공</p>
+                    <p className="text-[12.5px] text-slate-400 font-black uppercase">제품 제공</p>
                     <p className="text-sm font-black text-slate-900">{provideLabel}</p>
                   </div>
                 )}
                 {objectiveLabel && (
                   <div className="bg-slate-50 rounded-xl p-3">
-                    <p className="text-[11px] text-slate-400 font-black uppercase">광고 목적</p>
+                    <p className="text-[12.5px] text-slate-400 font-black uppercase">광고 목적</p>
                     <p className="text-sm font-black text-slate-900">{objectiveLabel}</p>
                   </div>
                 )}
@@ -1173,13 +1173,13 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                   담당자가 올린 후보가 그 구성과 맞는지 대조할 수 있어야 한다. */}
               {tierRows.length > 0 && (
                 <div className="rounded-xl bg-slate-50 p-4">
-                  <p className="text-[11px] text-slate-400 font-black uppercase mb-3">모집 구성</p>
+                  <p className="text-[12.5px] text-slate-400 font-black uppercase mb-3">모집 구성</p>
                   <div className="space-y-2">
                     {tierRows.map(t => (
                       <div key={t.key} className="flex items-center justify-between gap-3">
                         <span className="text-sm font-black text-slate-900">
                           {t.label}
-                          <span className="text-[11px] text-slate-400 font-bold ml-1.5">{t.followers}</span>
+                          <span className="text-[12.5px] text-slate-400 font-bold ml-1.5">{t.followers}</span>
                         </span>
                         <span className="text-xs font-black text-slate-500 flex-shrink-0">
                           {tierCounts[t.key]}명
@@ -1202,7 +1202,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                   대신 누가 어떻게 진행하는지를 적는다. */}
               {!mode.hasWorkroom ? (
                 <div className="rounded-xl bg-slate-50 p-4">
-                  <p className="text-[11px] text-slate-400 font-black uppercase mb-1.5">진행 방법 · {mode.label}</p>
+                  <p className="text-[12.5px] text-slate-400 font-black uppercase mb-1.5">진행 방법 · {mode.label}</p>
                   <p className="text-sm text-slate-700 font-medium leading-relaxed break-keep">
                     {isBarter
                       ? '지원자를 수락하면 지원서에 적힌 연락처로 브랜드에서 직접 연락해 제품 발송과 일정을 진행합니다.'
@@ -1212,15 +1212,15 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                 </div>
               ) : (
               <div className="rounded-xl bg-slate-50 p-4">
-                <p className="text-[11px] text-slate-400 font-black uppercase mb-3">진행 단계 · {mode.label}</p>
+                <p className="text-[12.5px] text-slate-400 font-black uppercase mb-3">진행 단계 · {mode.label}</p>
                 <div className="flex items-center gap-1 overflow-x-auto pb-1">
                   {stageMarks.map((s, i) => (
                     <React.Fragment key={s.label}>
                       <div className="flex flex-col items-center gap-1.5 flex-shrink-0 w-[76px]">
-                        <span className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black ${s.included ? 'bg-slate-900 text-white' : 'bg-white text-slate-300 border border-slate-200'}`}>
+                        <span className={`w-7 h-7 rounded-full flex items-center justify-center text-[12.5px] font-black ${s.included ? 'bg-slate-900 text-white' : 'bg-white text-slate-300 border border-slate-200'}`}>
                           {s.included ? '✓' : '—'}
                         </span>
-                        <span className={`text-[11px] font-black text-center leading-tight ${s.included ? 'text-slate-700' : 'text-slate-300'}`}>
+                        <span className={`text-[12.5px] font-black text-center leading-tight ${s.included ? 'text-slate-700' : 'text-slate-300'}`}>
                           {s.label}
                         </span>
                       </div>
@@ -1234,21 +1234,21 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
 
               {selectedCampaign.video_concept && (
                 <div className="bg-slate-50 rounded-xl p-4">
-                  <p className="text-[11px] text-slate-400 font-black uppercase mb-1.5">영상 컨셉</p>
+                  <p className="text-[12.5px] text-slate-400 font-black uppercase mb-1.5">영상 컨셉</p>
                   <p className="text-sm text-slate-700 font-medium whitespace-pre-wrap">{selectedCampaign.video_concept}</p>
                 </div>
               )}
 
               {selectedCampaign.requirements && (
                 <div className="bg-slate-50 rounded-xl p-4">
-                  <p className="text-[11px] text-slate-400 font-black uppercase mb-1.5">희망 인플루언서</p>
+                  <p className="text-[12.5px] text-slate-400 font-black uppercase mb-1.5">희망 인플루언서</p>
                   <p className="text-sm text-slate-700 font-medium whitespace-pre-wrap">{selectedCampaign.requirements}</p>
                 </div>
               )}
 
               {selectedCampaign.target_audience && (
                 <div className="bg-slate-50 rounded-xl p-4">
-                  <p className="text-[11px] text-slate-400 font-black uppercase mb-1.5">타겟 오디언스</p>
+                  <p className="text-[12.5px] text-slate-400 font-black uppercase mb-1.5">타겟 오디언스</p>
                   <p className="text-sm text-slate-700 font-medium">{selectedCampaign.target_audience}</p>
                 </div>
               )}
@@ -1256,7 +1256,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
               {selectedCampaign.product_url && (
                 <a
                   {...externalLinkProps(selectedCampaign.product_url)}
-                  className="inline-block text-[11px] text-blue-600 font-black hover:underline"
+                  className="inline-block text-[12.5px] text-blue-600 font-black hover:underline"
                 >
                   제품 바로가기 →
                 </a>
@@ -1439,7 +1439,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                         ))}
                       </div>
                       <div className="flex items-center gap-1">
-                        <span className="text-[11px] text-slate-400 font-black mr-0.5">정렬</span>
+                        <span className="text-[12.5px] text-slate-400 font-black mr-0.5">정렬</span>
                         {([
                           { value: 'recent' as const, label: '최신순' },
                           { value: 'followers' as const, label: '팔로워순' },
@@ -1528,7 +1528,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                               {app.status === 'pending' && app.brand_preference === 'pass' && (
                                 <span className="bg-slate-100 text-slate-500 px-2.5 py-1 rounded-full text-xs font-black">보류</span>
                               )}
-                              <span className="text-[11px] text-slate-300 font-bold">
+                              <span className="text-[12.5px] text-slate-300 font-bold">
                                 {new Date(app.created_at).toLocaleDateString('ko-KR')}
                               </span>
                             </>
@@ -1547,7 +1547,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                             <div className="space-y-2.5">
                               {app.message && (
                                 <div>
-                                  <p className="text-[11px] text-slate-400 font-black uppercase mb-1">지원 메시지</p>
+                                  <p className="text-[12.5px] text-slate-400 font-black uppercase mb-1">지원 메시지</p>
                                   <p className="text-sm text-slate-600 font-medium whitespace-pre-wrap">{app.message}</p>
                                 </div>
                               )}
@@ -1577,10 +1577,10 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                                   </div>
                                 )}
                                 {!app.contact && !app.instagram_url && !app.youtube_naver_url && !app.portfolio_url && (
-                                  <p className="text-[11px] text-slate-400 font-medium">등록된 링크가 없습니다</p>
+                                  <p className="text-[12.5px] text-slate-400 font-medium">등록된 링크가 없습니다</p>
                                 )}
                                 {!app.contact && (
-                                  <p className="text-[11px] text-slate-400 font-medium leading-relaxed break-keep pt-1 border-t border-slate-100">
+                                  <p className="text-[12.5px] text-slate-400 font-medium leading-relaxed break-keep pt-1 border-t border-slate-100">
                                     {app.status === 'accepted'
                                       ? '연락은 픽스폴리오 담당자가 진행합니다.'
                                       : isBarter
@@ -1667,7 +1667,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                               ) : (
                                 <div className="rounded-lg bg-emerald-50 border border-emerald-100 px-3 py-2.5">
                                   <p className="text-xs text-emerald-700 font-black">선정 완료</p>
-                                  <p className="text-[11px] text-emerald-700 font-medium mt-0.5 leading-relaxed break-keep">
+                                  <p className="text-[12.5px] text-emerald-700 font-medium mt-0.5 leading-relaxed break-keep">
                                     {isGroupBuy
                                       ? COMMERCE_SELECTED_NOTICE
                                       : `픽스폴리오 담당자${campaignManager ? ` (@${campaignManager})` : ''}가 인플루언서에게 연락해 조건과 일정을 조율합니다. 진행 상황은 담당자가 안내해 드립니다.`}
@@ -1768,7 +1768,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
           <div className="fixed left-0 right-0 md:left-60 bottom-[calc(72px+env(safe-area-inset-bottom,0px))] md:bottom-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200">
             <div className="max-w-[1560px] mx-auto px-4 md:px-10 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-black text-slate-400">{mode.label}</p>
+                <p className="text-[12.5px] font-black text-slate-400">{mode.label}</p>
                 <p className="text-sm font-black text-slate-900 truncate">
                   진행 {activeCollabs.length}명
                   {selectedCampaign.max_applicants > 0 && ` / 예정 ${selectedCampaign.max_applicants}명`}
@@ -1783,7 +1783,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                 {/* 마감된 캠페인에서만 계획 금액을 아래 줄로 내린다. 위의 숫자가
                     바뀐 이유("왜 총예산보다 적지")를 같은 자리에서 알 수 있어야 한다. */}
                 {showSpent && (
-                  <p className="text-[10px] font-bold text-slate-400 truncate">
+                  <p className="text-[12px] font-bold text-slate-400 truncate">
                     확정 {spentRows.length - spentPending}명 집행액
                     {budget > 0 && ` · 총 예산 ${formatKoreanWon(budget)}`}
                     {spentPending > 0 && ` · ${spentPending}명 금액 미확정`}
@@ -1802,7 +1802,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                   {hasCollab ? '진행사항 보기' : '진행 대기'}
                 </button>
               ) : (
-                <p className="text-[11px] font-bold text-slate-400 text-right flex-shrink-0 max-w-[13rem] leading-snug break-keep">
+                <p className="text-[12.5px] font-bold text-slate-400 text-right flex-shrink-0 max-w-[13rem] leading-snug break-keep">
                   {hasCollab
                     ? isBarter
                       ? '수락한 인플루언서에게 직접 연락해 진행해 주세요.'
@@ -2072,7 +2072,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                   {/* 인플루언서가 진행사항에서 무엇을 했는가. 카드에 표시가 있으면
                       브랜드는 캠페인을 하나씩 열어 보지 않아도 어디를 봐야 할지 안다. */}
                   {(campaignUnread[campaign.id] || 0) > 0 && (
-                    <span className="absolute bottom-2.5 right-2.5 bg-red-500 text-white text-[11px] font-black min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full shadow-md">
+                    <span className="absolute bottom-2.5 right-2.5 bg-red-500 text-white text-[12.5px] font-black min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full shadow-md">
                       {campaignUnread[campaign.id] > 99 ? '99+' : campaignUnread[campaign.id]}
                     </span>
                   )}
@@ -2113,12 +2113,12 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                   <div className="flex items-center justify-between gap-2">
                     {showCardSpend ? (
                       <span className="text-sm font-black text-slate-900 truncate">
-                        <span className="text-[10px] text-slate-400 font-black mr-1">실제 집행</span>
+                        <span className="text-[12px] text-slate-400 font-black mr-1">실제 집행</span>
                         {formatKoreanWon(cardSpend.total)}
                       </span>
                     ) : cardBudget > 0 ? (
                       <span className="text-sm font-black text-blue-600 truncate">
-                        <span className="text-[10px] text-slate-400 font-black mr-1">총 예산</span>
+                        <span className="text-[12px] text-slate-400 font-black mr-1">총 예산</span>
                         {formatKoreanWon(cardBudget)}
                       </span>
                     ) : <span />}

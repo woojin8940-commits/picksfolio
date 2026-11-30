@@ -64,7 +64,7 @@ const ButtonColorRow: React.FC<{
       <ColorPicker value={textHex} onChange={onText} label="글자색" aria-label={`${name} 글자색 선택`} />
       {/* 고른 두 색이 실제로 어떻게 겹쳐 보이는지 바로 확인하는 칸 */}
       <span
-        className="inline-flex items-center max-w-[140px] truncate px-3 py-1.5 rounded-full text-[11px] font-black border border-slate-200"
+        className="inline-flex items-center max-w-[140px] truncate px-3 py-1.5 rounded-full text-[12.5px] font-black border border-slate-200"
         style={{ backgroundColor: bgHex, color: textHex }}
       >
         {name}
@@ -72,7 +72,7 @@ const ButtonColorRow: React.FC<{
       {(normalizeHexColor(bg) || normalizeHexColor(text)) && (
         <button
           onClick={() => { onBg(undefined); onText(undefined); }}
-          className="text-[10px] font-bold text-slate-400 hover:text-blue-600 transition-colors"
+          className="text-[12px] font-bold text-slate-400 hover:text-blue-600 transition-colors"
         >
           기본색으로
         </button>
@@ -100,7 +100,7 @@ const ProfileTextColor: React.FC<{
     {value && (
       <button
         onClick={() => onChange(undefined)}
-        className="text-[10px] font-bold text-slate-400 hover:text-blue-600 transition-colors"
+        className="text-[12px] font-bold text-slate-400 hover:text-blue-600 transition-colors"
       >
         기본색으로
       </button>
@@ -1562,7 +1562,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
         title={language === 'en' ? 'Drag to reorder' : '끌어서 순서 바꾸기'}
       >
         <GripVertical size={14} />
-        <span className="mt-0.5 text-[9px] font-black text-slate-400 tabular-nums">{index + 1}/{total}</span>
+        <span className="mt-0.5 text-[11px] font-black text-slate-400 tabular-nums">{index + 1}/{total}</span>
       </div>
       <button
         onClick={(e) => { e.stopPropagation(); handleMoveBlock(blockId, 'down'); }}
@@ -1689,10 +1689,10 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
           <div className="flex items-center justify-between px-4 md:px-6 py-3 bg-white border-b border-[#E2E8F0]">
             <div className="flex items-center gap-2">
               <span className="text-xs md:text-sm font-black text-[#1E1E2E] uppercase tracking-wider">{group.category || (language === 'en' ? 'Uncategorized' : '미분류')}</span>
-              <span className="text-[10px] md:text-xs font-bold text-[#94A3B8]">{group.blocks.length}{language === 'en' ? ' items' : '개'}</span>
+              <span className="text-[12px] md:text-xs font-bold text-[#94A3B8]">{group.blocks.length}{language === 'en' ? ' items' : '개'}</span>
             </div>
             <div className="flex items-center gap-1.5 bg-slate-100 rounded-xl px-1.5 py-1 border border-slate-200">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider px-1 hidden md:inline">{language === 'en' ? 'CATEGORY' : '카테고리 순서'}</span>
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-1 hidden md:inline">{language === 'en' ? 'CATEGORY' : '카테고리 순서'}</span>
               <button
                 onClick={() => handleMoveCategoryGroup(group.category, 'up')}
                 disabled={groupIndex === 0}
@@ -1735,7 +1735,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <span className="inline-block bg-blue-50 text-blue-600 text-[9px] md:text-xs font-black px-2 py-0.5 rounded-md">
+                      <span className="inline-block bg-blue-50 text-blue-600 text-[11px] md:text-xs font-black px-2 py-0.5 rounded-md">
                         {block.colSpan || 1}칸 · {block.displayType === 'minimal' ? '미니멀' : block.displayType === 'text' ? '텍스트' : '그리드'}
                       </span>
                     </div>
@@ -1746,7 +1746,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                     ) : (
                       <>
                         <h3 className="text-sm md:text-xl font-black text-[#1E1E2E] mb-0.5">{block.title}</h3>
-                        <p className="text-[9px] md:text-xs font-black text-[#94A3B8] uppercase tracking-widest">{(block.products || []).length} ITEMS LINKED</p>
+                        <p className="text-[11px] md:text-xs font-black text-[#94A3B8] uppercase tracking-widest">{(block.products || []).length} ITEMS LINKED</p>
                       </>
                     )}
                   </div>
@@ -1781,8 +1781,8 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <span className="inline-block bg-[#F1F5F9] text-[#64748B] text-[9px] md:text-xs font-black px-2 py-0.5 rounded-md uppercase tracking-wider">{block.category}</span>
-            <span className="inline-block bg-blue-50 text-blue-600 text-[9px] md:text-xs font-black px-2 py-0.5 rounded-md">
+            <span className="inline-block bg-[#F1F5F9] text-[#64748B] text-[11px] md:text-xs font-black px-2 py-0.5 rounded-md uppercase tracking-wider">{block.category}</span>
+            <span className="inline-block bg-blue-50 text-blue-600 text-[11px] md:text-xs font-black px-2 py-0.5 rounded-md">
               {block.colSpan || 1}칸 · {block.displayType === 'minimal' ? '미니멀' : block.displayType === 'text' ? '텍스트' : '그리드'}
             </span>
           </div>
@@ -1793,7 +1793,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
           ) : (
             <>
               <h3 className="text-sm md:text-xl font-black text-[#1E1E2E] mb-0.5">{block.title}</h3>
-              <p className="text-[9px] md:text-xs font-black text-[#94A3B8] uppercase tracking-widest">{(block.products || []).length} ITEMS LINKED</p>
+              <p className="text-[11px] md:text-xs font-black text-[#94A3B8] uppercase tracking-widest">{(block.products || []).length} ITEMS LINKED</p>
             </>
           )}
         </div>
@@ -1888,7 +1888,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                   </h2>
                   {/* 화살표가 있는 것은 보이지만 그것이 `카테고리 안에서의 순서`라는 것은
                       보이지 않는다. 카테고리 묶음의 순서 칸과 헷갈리지 않게 한 줄로 밝힌다. */}
-                  <p className="text-[10px] md:text-[11px] font-bold text-[#94A3B8] mt-0.5">
+                  <p className="text-[12px] md:text-[12.5px] font-bold text-[#94A3B8] mt-0.5">
                     {language === 'en'
                       ? 'Use the arrows or drag a card to reorder it within its category.'
                       : '카드 왼쪽 화살표나 드래그로 같은 카테고리 안에서 순서를 바꿀 수 있어요.'}
@@ -1921,13 +1921,13 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                 </div>
                 <div className="flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-xl px-3 py-2">
                   <Lock size={13} className="text-blue-500 shrink-0" />
-                  <p className="text-[11px] font-bold text-blue-700">
+                  <p className="text-[12.5px] font-bold text-blue-700">
                     내 링크 주소는 <span className="font-black">@{userName}</span> 로 항상 고정돼요. 아래 이름을 바꿔도 주소는 변하지 않습니다.
                   </p>
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <label className="flex-1 text-[10px] font-black text-slate-400 uppercase tracking-widest">표시 이름</label>
+                    <label className="flex-1 text-[12px] font-black text-slate-400 uppercase tracking-widest">표시 이름</label>
                     <ProfileTextColor
                       name="표시 이름"
                       value={profileTextColors.name}
@@ -1945,7 +1945,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <label className="flex-1 text-[10px] font-black text-slate-400 uppercase tracking-widest">소개</label>
+                    <label className="flex-1 text-[12px] font-black text-slate-400 uppercase tracking-widest">소개</label>
                     <ProfileTextColor
                       name="소개"
                       value={profileTextColors.bio}
@@ -1988,7 +1988,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                     ) : (
                       <>
                         <ImageIcon size={28} className="text-slate-300 mb-1.5" />
-                        <span className="text-[11px] font-black text-slate-400">커버 업로드</span>
+                        <span className="text-[12.5px] font-black text-slate-400">커버 업로드</span>
                       </>
                     )}
                   </div>
@@ -2003,7 +2003,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                     {coverImage && (
                       <button
                         onClick={() => { setCoverImage(undefined); setCoverPosition(undefined); fullDesignRef.current = { ...fullDesignRef.current, portfolioHeaderImage: undefined, portfolioHeaderImagePosition: undefined }; }}
-                        className="flex items-center gap-1 text-[11px] font-black text-red-500 hover:text-red-600"
+                        className="flex items-center gap-1 text-[12.5px] font-black text-red-500 hover:text-red-600"
                       >
                         <Trash2 size={12} /> 커버 삭제
                       </button>
@@ -2032,7 +2032,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                   <Search size={16} className="text-slate-400 shrink-0" />
                   <div className="flex-1 min-w-0">
                     <span className="block font-bold text-sm text-slate-700">상품명 검색바</span>
-                    <span className="text-[11px] font-bold text-slate-400">카테고리 버튼 줄 옆에 보이는 검색칸이에요</span>
+                    <span className="text-[12.5px] font-bold text-slate-400">카테고리 버튼 줄 옆에 보이는 검색칸이에요</span>
                   </div>
                   <button
                     type="button"
@@ -2053,7 +2053,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                       <span className="flex-1 font-bold text-sm text-blue-700">비즈니스 제안 버튼</span>
                       <button onClick={() => setSocials({ ...socials, businessProposal: false })} className="p-1 text-blue-300 hover:text-red-500 transition-colors"><X size={14} /></button>
                     </div>
-                    <p className="text-[10px] font-bold text-blue-400">색은 아래 '버튼 색상'에서 정해요</p>
+                    <p className="text-[12px] font-bold text-blue-400">색은 아래 '버튼 색상'에서 정해요</p>
                   </div>
                 )}
 
@@ -2095,7 +2095,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                       className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-300"
                       placeholder={def.placeholder}
                     />
-                    <p className="text-[10px] font-bold text-slate-400">
+                    <p className="text-[12px] font-bold text-slate-400">
                       개인페이지에는 로고만 보여요. 위쪽 이름은 로고에 마우스를 올렸을 때 나타나요.
                     </p>
                   </div>
@@ -2158,7 +2158,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
 
                 <div className="flex flex-wrap gap-2 pt-1">
                   {!socials.businessProposal && (
-                    <button onClick={() => setSocials({ ...socials, businessProposal: true })} className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-dashed border-blue-300 text-blue-600 text-[11px] font-bold hover:bg-blue-50 transition-all">
+                    <button onClick={() => setSocials({ ...socials, businessProposal: true })} className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-dashed border-blue-300 text-blue-600 text-[12.5px] font-bold hover:bg-blue-50 transition-all">
                       <Plus size={12} /> <Briefcase size={12} /> 비즈니스 제안
                     </button>
                   )}
@@ -2166,14 +2166,14 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                     <button
                       key={def.key}
                       onClick={() => setOpenDefaultButtons([...openDefaultButtons, def.key])}
-                      className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-dashed border-slate-300 text-slate-500 text-[11px] font-bold hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-dashed border-slate-300 text-slate-500 text-[12.5px] font-bold hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
                     >
                       <Plus size={12} /> <PlatformLogo platform={def.key} size={14} /> {def.label}
                     </button>
                   ))}
                   <button
                     onClick={() => setSocials({ ...socials, customButtons: [...(socials.customButtons || []), { id: Date.now().toString(), label: '', url: '', color: '#2563EB' }] })}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-dashed border-slate-300 text-slate-500 text-[11px] font-bold hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-dashed border-slate-300 text-slate-500 text-[12.5px] font-bold hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
                   >
                     <Plus size={12} /> <Globe size={12} /> 버튼 추가
                   </button>
@@ -2256,7 +2256,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">배경</span>
+                    <span className="text-[12px] font-black text-slate-400 uppercase tracking-widest">배경</span>
                     <div className="flex items-center rounded-lg border border-slate-200 bg-white px-2 py-1">
                       <span className="text-xs font-black text-slate-300">#</span>
                       <input
@@ -2270,20 +2270,20 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                         className="w-[60px] bg-transparent text-xs font-black uppercase tracking-wide text-slate-600 outline-none"
                       />
                     </div>
-                    <span className="text-[11px] font-bold text-slate-400">
+                    <span className="text-[12.5px] font-bold text-slate-400">
                       {themePreset === 'custom' ? '이 색을 쓰고 있어요' : '프리셋 사용 중'}
                     </span>
                     {themePreset === 'custom' ? (
                       <button
                         onClick={() => handleThemeChange(isLightBackground(customBg) ? 'white' : 'midnight')}
-                        className="ml-auto text-[11px] font-bold text-slate-400 hover:text-blue-600 transition-colors"
+                        className="ml-auto text-[12.5px] font-bold text-slate-400 hover:text-blue-600 transition-colors"
                       >
                         프리셋으로 되돌리기
                       </button>
                     ) : (
                       <button
                         onClick={() => handleCustomBackground(customBg)}
-                        className="ml-auto text-[11px] font-bold text-slate-400 hover:text-blue-600 transition-colors"
+                        className="ml-auto text-[12.5px] font-bold text-slate-400 hover:text-blue-600 transition-colors"
                       >
                         이 배경색 쓰기
                       </button>
@@ -2305,7 +2305,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                     <ColorPicker value={buttonTextColor} onChange={setButtonTextColor} label="글자색" aria-label="버튼 글자색 선택" />
                     <button
                       onClick={() => { setAccentColor(defaultAccentFor(themeIsLight)); setButtonTextColor('#FFFFFF'); }}
-                      className="ml-auto text-[11px] font-bold text-slate-400 hover:text-blue-600 transition-colors"
+                      className="ml-auto text-[12.5px] font-bold text-slate-400 hover:text-blue-600 transition-colors"
                     >
                       기본색으로
                     </button>
@@ -2318,7 +2318,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                   >
                     {socials.businessProposal && (
                       <span
-                        className="flex-none inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-black whitespace-nowrap rounded-xl border border-transparent"
+                        className="flex-none inline-flex items-center gap-1 px-3 py-1.5 text-[12.5px] font-black whitespace-nowrap rounded-xl border border-transparent"
                         style={{ backgroundColor: accentColor, color: buttonTextColor }}
                       >
                         <Briefcase size={11} strokeWidth={2.5} /> 비즈니스 제안
@@ -2327,7 +2327,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                     {categorySwatchLabels.map((cat, idx) => (
                       <span
                         key={cat}
-                        className="flex-none px-3 py-1.5 text-[11px] font-black whitespace-nowrap rounded-full border"
+                        className="flex-none px-3 py-1.5 text-[12.5px] font-black whitespace-nowrap rounded-full border"
                         style={categoryChipStyle(previewDesign, idx === 0, accentColor)}
                       >
                         {cat}
@@ -2336,7 +2336,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                   </div>
 
                   {managedCategories.length === 0 && (
-                    <p className="text-[11px] font-bold text-slate-400">
+                    <p className="text-[12.5px] font-bold text-slate-400">
                       아직 카테고리가 없어 예시 이름으로 보여드려요. 카테고리를 만들면 내 페이지의 실제 버튼으로 바뀝니다
                     </p>
                   )}
@@ -2411,7 +2411,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                           onPointerMove={handleCoverPosMove}
                           onPointerUp={handleCoverPosUp}
                         >
-                          <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 bg-black/50 backdrop-blur-sm rounded-full text-white text-[10px] font-bold pointer-events-none">
+                          <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 bg-black/50 backdrop-blur-sm rounded-full text-white text-[12px] font-bold pointer-events-none">
                             <Move size={12} />
                             <span>드래그하여 노출 영역 조정</span>
                           </div>
@@ -2423,7 +2423,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                           </div>
                         )}
                       </div>
-                      <p className="text-[10px] text-slate-400 font-bold text-center">
+                      <p className="text-[12px] text-slate-400 font-bold text-center">
                         개인페이지에 {editForm.displayType === 'minimal' ? '미니멀 썸네일(정사각형 1:1)' : '정사각형(1:1)'} 비율로 표시됩니다
                       </p>
                     </>
@@ -2458,18 +2458,18 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                   {editForm.displayType !== 'text' && (
                   <>
                   <div>
-                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">포스트 제목</label>
+                    <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">포스트 제목</label>
                     <input type="text" value={editForm.title || ''} onChange={e => setEditForm({ ...editForm, title: e.target.value })} className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl px-6 py-4 font-black focus:border-blue-600 transition-all" placeholder="제목" />
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest">카테고리</label>
+                      <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest">카테고리</label>
                       {/* 고를 것이 없어서 창을 닫고 카테고리 관리로 갔다가 다시 돌아오는
                           걸음을 없앤다. 여기서 만든 이름은 바로 이 포스트에 붙는다. */}
                       <button
                         type="button"
                         onClick={() => (showInlineCategoryInput ? closeInlineCategoryInput() : setShowInlineCategoryInput(true))}
-                        className="flex items-center gap-1 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-xl font-black text-[10px] hover:bg-blue-100 transition-all"
+                        className="flex items-center gap-1 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-xl font-black text-[12px] hover:bg-blue-100 transition-all"
                       >
                         {showInlineCategoryInput ? <X size={12} /> : <Plus size={12} />}
                         <span>{showInlineCategoryInput ? '취소' : '새 카테고리'}</span>
@@ -2512,7 +2512,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                         </button>
                       </div>
                     )}
-                    <p className="text-[10px] text-slate-400 font-bold mt-1">
+                    <p className="text-[12px] text-slate-400 font-bold mt-1">
                       {showInlineCategoryInput
                         ? '만들면 이 포스트의 카테고리로 바로 지정됩니다.'
                         : managedCategories.length === 0
@@ -2524,7 +2524,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                   )}
                   {editForm.displayType === 'grid' && (
                   <div>
-                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">레이아웃</label>
+                    <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">레이아웃</label>
                     <div className="flex gap-2">
                       {([1, 2, 3] as const).map(num => (
                         <button key={num} onClick={() => setEditForm({ ...editForm, colSpan: num })} className={`flex-1 py-3 rounded-xl font-black text-sm transition-all ${(editForm.colSpan || 1) === num ? 'bg-blue-600 text-white shadow-md' : 'bg-slate-50 text-slate-400 hover:bg-slate-100'}`}>
@@ -2532,11 +2532,11 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                         </button>
                       ))}
                     </div>
-                    <p className="text-[10px] text-slate-400 font-bold mt-1">한 줄에 몇 개를 놓을지 고릅니다 · 1칸: 가로 전체 / 2칸: 절반 / 3칸: 3분의 1(가장 작게)</p>
+                    <p className="text-[12px] text-slate-400 font-bold mt-1">한 줄에 몇 개를 놓을지 고릅니다 · 1칸: 가로 전체 / 2칸: 절반 / 3칸: 3분의 1(가장 작게)</p>
                   </div>
                   )}
                   <div>
-                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">표시 형식</label>
+                    <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">표시 형식</label>
                     <div className="flex gap-2">
                       {([{ key: 'grid' as const, label: '그리드' }, { key: 'minimal' as const, label: '미니멀' }, { key: 'text' as const, label: '텍스트' }]).map(opt => (
                         <button key={opt.key} onClick={() => setEditForm({ ...editForm, displayType: opt.key })} className={`flex-1 py-3 rounded-xl font-black text-sm transition-all ${(editForm.displayType || 'grid') === opt.key ? 'bg-blue-600 text-white shadow-md' : 'bg-slate-50 text-slate-400 hover:bg-slate-100'}`}>
@@ -2557,11 +2557,11 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                         누르는 흐름이 아래에 있을 때보다 훨씬 자연스럽다. */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest">텍스트 옵션</label>
+                        <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest">텍스트 옵션</label>
                         <button
                           onMouseDown={e => e.preventDefault()}
                           onClick={clearSelectionFormatting}
-                          className="text-[10px] font-bold text-slate-400 hover:text-blue-600 transition-colors"
+                          className="text-[12px] font-bold text-slate-400 hover:text-blue-600 transition-colors"
                         >
                           선택 서식 지우기
                         </button>
@@ -2619,8 +2619,8 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                         </button>
                         {showTextColorPicker && (
                           <div className="absolute top-full mt-2 left-0 z-50 bg-white rounded-xl border border-[#E2E8F0] shadow-xl p-3 space-y-2">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">글씨색</p>
-                            <label className="flex items-center gap-2 text-[11px] font-bold text-slate-500 whitespace-nowrap">
+                            <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest">글씨색</p>
+                            <label className="flex items-center gap-2 text-[12.5px] font-bold text-slate-500 whitespace-nowrap">
                               <ColorPicker
                                 value={editForm.color || '#37352f'}
                                 onChange={applyTextColor}
@@ -2645,8 +2645,8 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                         </button>
                         {showTextHighlightPicker && (
                           <div className="absolute top-full mt-2 right-0 z-50 bg-white rounded-xl border border-[#E2E8F0] shadow-xl p-3 space-y-2">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">배경색</p>
-                            <label className="flex items-center gap-2 text-[11px] font-bold text-slate-500 whitespace-nowrap">
+                            <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest">배경색</p>
+                            <label className="flex items-center gap-2 text-[12.5px] font-bold text-slate-500 whitespace-nowrap">
                               <ColorPicker
                                 value={(editForm.highlight && editForm.highlight !== 'transparent') ? editForm.highlight : '#FEF3C7'}
                                 onChange={applyTextHighlight}
@@ -2660,7 +2660,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                             <button
                               onMouseDown={e => e.preventDefault()}
                               onClick={() => { applyTextHighlight('transparent'); setShowTextHighlightPicker(false); }}
-                              className="w-full text-[11px] font-bold text-slate-500 hover:text-slate-700 border border-slate-200 rounded-lg py-1.5 whitespace-nowrap transition-colors"
+                              className="w-full text-[12.5px] font-bold text-slate-500 hover:text-slate-700 border border-slate-200 rounded-lg py-1.5 whitespace-nowrap transition-colors"
                             >
                               배경색 지우기
                             </button>
@@ -2668,13 +2668,13 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                         )}
                       </div>
                       </div>
-                      <p className="text-[10px] text-blue-500 font-bold">
+                      <p className="text-[12px] text-blue-500 font-bold">
                         글자를 선택한 뒤 버튼을 누르면 선택한 부분만 바뀝니다. 아무것도 선택하지 않으면 블록 전체에 적용됩니다.
                       </p>
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">텍스트 내용</label>
+                      <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">텍스트 내용</label>
                       <div
                         ref={textEditorRef}
                         contentEditable
@@ -2698,7 +2698,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                         data-placeholder="내용을 자유롭게 입력하세요. 키보드 이모지를 사용해 꾸밀 수 있어요."
                       />
                     </div>
-                    <p className="text-[10px] text-slate-400 font-bold">키보드 이모지를 사용해 꾸밀 수 있어요</p>
+                    <p className="text-[12px] text-slate-400 font-bold">키보드 이모지를 사용해 꾸밀 수 있어요</p>
                   </div>
                 </div>
               )}
@@ -2720,8 +2720,8 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                     {/* Product Options */}
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">상품 옵션 (선택사항)</span>
-                        <button onClick={() => handleAddOption(product.id)} className="text-blue-500 text-[10px] font-black hover:text-blue-700 transition-all">+ 옵션 추가</button>
+                        <span className="text-[12px] font-black text-slate-400 uppercase tracking-widest">상품 옵션 (선택사항)</span>
+                        <button onClick={() => handleAddOption(product.id)} className="text-blue-500 text-[12px] font-black hover:text-blue-700 transition-all">+ 옵션 추가</button>
                       </div>
                       {(product.options || []).map(opt => (
                         <div key={opt.id} className="bg-white border border-[#E2E8F0] rounded-2xl p-4 space-y-3">
@@ -2762,7 +2762,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                             ))}
                             <button
                               onClick={() => handleUpdateOption(product.id, opt.id, 'values', [...opt.values, ''])}
-                              className="text-blue-400 text-[10px] font-black bg-blue-50 px-3 py-2 rounded-lg hover:bg-blue-100 transition-all"
+                              className="text-blue-400 text-[12px] font-black bg-blue-50 px-3 py-2 rounded-lg hover:bg-blue-100 transition-all"
                             >+ 값</button>
                           </div>
                         </div>
@@ -2833,7 +2833,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                   href={`${typeof window !== 'undefined' ? window.location.origin : ''}/${userName}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 text-white text-[11px] font-black active:scale-95 transition-all"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 text-white text-[12.5px] font-black active:scale-95 transition-all"
                 >
                   실제 페이지 열기
                 </a>
@@ -2883,7 +2883,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                       {[1,2,3,4].map(i => <div key={i} className="bg-slate-300 rounded-sm"></div>)}
                     </div>
                     <span className="font-black text-xs">그리드</span>
-                    <span className="text-[10px] text-slate-400 font-bold">상품·이미지·영상</span>
+                    <span className="text-[12px] text-slate-400 font-bold">상품·이미지·영상</span>
                   </button>
                   <button
                     onClick={() => setNewBlockDisplayType('minimal')}
@@ -2895,7 +2895,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                       <div className="h-1 bg-slate-200 rounded-sm w-1/2"></div>
                     </div>
                     <span className="font-black text-xs">미니멀</span>
-                    <span className="text-[10px] text-slate-400 font-bold">깔끔한 카드</span>
+                    <span className="text-[12px] text-slate-400 font-bold">깔끔한 카드</span>
                   </button>
                   <button
                     onClick={() => setNewBlockDisplayType('text')}
@@ -2907,7 +2907,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                       <div className="h-1 bg-slate-300 rounded-sm w-3/5"></div>
                     </div>
                     <span className="font-black text-xs">텍스트</span>
-                    <span className="text-[10px] text-slate-400 font-bold">텍스트 전용</span>
+                    <span className="text-[12px] text-slate-400 font-bold">텍스트 전용</span>
                   </button>
                 </div>
               </div>
@@ -2926,7 +2926,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                     </button>
                   ))}
                 </div>
-                <p className="text-[10px] text-slate-400 font-bold text-center">한 줄에 몇 개를 놓을지 고릅니다 · 1칸: 가로 전체 / 2칸: 절반 / 3칸: 3분의 1(가장 작게)</p>
+                <p className="text-[12px] text-slate-400 font-bold text-center">한 줄에 몇 개를 놓을지 고릅니다 · 1칸: 가로 전체 / 2칸: 절반 / 3칸: 3분의 1(가장 작게)</p>
               </div>
               )}
             </div>

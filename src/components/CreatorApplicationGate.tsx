@@ -206,7 +206,7 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
           {access.status === 'pending' && !editing ? <Clock className="w-5 h-5" /> : access.status === 'rejected' && !editing ? <XCircle className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
         </div>
         <div className="min-w-0">
-          <p className="text-[10px] font-black tracking-[0.2em] text-blue-500 uppercase">Creator</p>
+          <p className="text-[12px] font-black tracking-[0.2em] text-blue-500 uppercase">Creator</p>
           {access.status === 'pending' && !editing ? (
             <>
               <h3 className="text-base md:text-lg font-black text-slate-900">크리에이터 지원서를 검토하고 있어요</h3>
@@ -239,7 +239,7 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
           <p><span className="font-black text-slate-800">인스타그램</span> {application.instagramUrl}</p>
           <p><span className="font-black text-slate-800">카테고리</span> {application.categories || '미선택'}</p>
           <p><span className="font-black text-slate-800">릴스 광고 단가</span> {application.shortPrice ? `${formatNumberWithCommas(application.shortPrice)}원` : '미입력'}</p>
-          <button onClick={() => setEditing(true)} className="mt-2 text-[11px] font-black text-blue-600">지원서 수정</button>
+          <button onClick={() => setEditing(true)} className="mt-2 text-[12.5px] font-black text-blue-600">지원서 수정</button>
         </div>
       )}
       {access.status === 'rejected' && !editing && (
@@ -271,11 +271,11 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-black text-slate-900 truncate">{ig.handle ? `@${ig.handle}` : '연동된 계정'}</p>
-                  <p className="text-[11px] text-slate-500 font-bold">
+                  <p className="text-[12.5px] text-slate-500 font-bold">
                     {ig.followers > 0 ? `팔로워 ${ig.followers.toLocaleString('ko-KR')}명 · ` : ''}이 계정으로 지원돼요 · 자동 디엠에도 함께 연동돼요
                   </p>
                 </div>
-                <span className="px-2 py-1 rounded-md text-[10px] font-black bg-emerald-100 text-emerald-700 shrink-0">연동됨</span>
+                <span className="px-2 py-1 rounded-md text-[12px] font-black bg-emerald-100 text-emerald-700 shrink-0">연동됨</span>
               </div>
             ) : (
               <div className="mt-1 rounded-xl border border-slate-200 p-3.5">
@@ -286,7 +286,7 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
                       ? '연동 상태를 확인하지 못했어요. 다시 연동하거나 잠시 후 다시 시도해 주세요.'
                       : '지원할 인스타그램 계정을 연동해 주세요. 프로페셔널 계정(크리에이터 또는 비즈니스)이어야 해요.'}
                 </p>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                <p className="text-[12.5px] text-slate-400 mt-1 leading-relaxed">
                   담당자는 이 계정의 프로필과 최근 릴스를 보고 심사해요. 승인되면 자동 디엠도 따로 연동할 필요 없이 바로 사용할 수 있어요.
                 </p>
                 <button
@@ -320,7 +320,7 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
                 );
               })}
             </div>
-            <span className="mt-1 block text-[11px] text-slate-400">주로 올리는 콘텐츠 분야를 골라 주세요. 담당자가 맞는 브랜드 캠페인을 찾을 때 씁니다.</span>
+            <span className="mt-1 block text-[12.5px] text-slate-400">주로 올리는 콘텐츠 분야를 골라 주세요. 담당자가 맞는 브랜드 캠페인을 찾을 때 씁니다.</span>
           </div>
           <label className="block">
             <span className="text-xs font-black text-slate-700">릴스 광고 단가 *</span>
@@ -334,7 +334,7 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
               />
               <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">원</span>
             </div>
-            <span className="mt-1 block text-[11px] text-slate-400">릴스 1편을 제작해 올리는 광고 단가예요. 담당자가 캠페인을 제안할 때 참고합니다.</span>
+            <span className="mt-1 block text-[12.5px] text-slate-400">릴스 1편을 제작해 올리는 광고 단가예요. 담당자가 캠페인을 제안할 때 참고합니다.</span>
           </label>
           <label className="flex items-start gap-2.5 rounded-xl bg-slate-50 border border-slate-100 p-3.5 cursor-pointer">
             <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-0.5 w-4 h-4 accent-blue-600 shrink-0" />

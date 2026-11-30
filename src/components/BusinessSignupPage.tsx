@@ -281,7 +281,7 @@ const BusinessSignupPage: React.FC<BusinessSignupPageProps> = ({ onNavigateHome,
       <div className="w-full max-w-sm sm:max-w-md">
         {/* 카드 밖의 인사말 — 비즈니스 로그인 화면과 같은 순서(알약 → 제목 → 설명)다. */}
         <div className="text-center">
-          <span className="inline-flex items-center gap-2 bg-white border border-[#0B0F1A]/10 text-[#2563EB] text-[11px] font-black px-3.5 py-1.5 rounded-full shadow-sm">
+          <span className="inline-flex items-center gap-2 bg-white border border-[#0B0F1A]/10 text-[#2563EB] text-[12.5px] font-black px-3.5 py-1.5 rounded-full shadow-sm">
             BUSINESS
           </span>
           <h1 className="mt-4 sm:mt-5 text-[1.6rem] sm:text-[2.15rem] leading-[1.18] font-black tracking-tighter text-[#0B0F1A] font-display">
@@ -345,13 +345,13 @@ const BusinessSignupPage: React.FC<BusinessSignupPageProps> = ({ onNavigateHome,
                 </button>
               </div>
               {bizVerifyMsg && (
-                <p className="flex items-center gap-1 text-[11px] font-bold text-[#0F9D6E] ml-1">
+                <p className="flex items-center gap-1 text-[12.5px] font-bold text-[#0F9D6E] ml-1">
                   <Check size={13} strokeWidth={3} className="shrink-0" />
                   {bizVerifyMsg}
                 </p>
               )}
               {bizVerifyError && (
-                <p className="flex items-start gap-1 text-[11px] font-bold text-[#D93F45] ml-1">
+                <p className="flex items-start gap-1 text-[12.5px] font-bold text-[#D93F45] ml-1">
                   <X size={13} strokeWidth={3} className="shrink-0 mt-px" />
                   {bizVerifyError}
                 </p>
@@ -439,7 +439,7 @@ const BusinessSignupPage: React.FC<BusinessSignupPageProps> = ({ onNavigateHome,
               </div>
               {checkResult ? (
                 <p
-                  className={`flex items-start gap-1 text-[11px] font-bold ml-1 ${
+                  className={`flex items-start gap-1 text-[12.5px] font-bold ml-1 ${
                     checkResult.state === 'available' ? 'text-[#0F9D6E]' : 'text-[#D93F45]'
                   }`}
                 >
@@ -451,7 +451,7 @@ const BusinessSignupPage: React.FC<BusinessSignupPageProps> = ({ onNavigateHome,
                   {checkResult.message}
                 </p>
               ) : (
-                <p className="text-[11px] text-[#8B93AE] font-bold ml-1">
+                <p className="text-[12.5px] text-[#8B93AE] font-bold ml-1">
                   {usernameNotice || '영문 소문자·숫자·밑줄(_) 3~20자. 아이디는 나중에 변경할 수 없습니다.'}
                 </p>
               )}
@@ -488,7 +488,7 @@ const BusinessSignupPage: React.FC<BusinessSignupPageProps> = ({ onNavigateHome,
                 />
               </div>
               {passwordMismatch && (
-                <p className="flex items-center gap-1 text-[11px] font-bold text-[#D93F45] ml-1">
+                <p className="flex items-center gap-1 text-[12.5px] font-bold text-[#D93F45] ml-1">
                   <X size={13} strokeWidth={3} className="shrink-0" />
                   비밀번호가 일치하지 않습니다.
                 </p>
@@ -522,7 +522,7 @@ const BusinessSignupPage: React.FC<BusinessSignupPageProps> = ({ onNavigateHome,
                 </button>
               </div>
               {isVerified && (
-                <p className="flex items-center gap-1 text-[11px] font-bold text-[#0F9D6E] ml-1">
+                <p className="flex items-center gap-1 text-[12.5px] font-bold text-[#0F9D6E] ml-1">
                   <Check size={13} strokeWidth={3} className="shrink-0" />
                   휴대폰 인증이 완료되었습니다.
                 </p>

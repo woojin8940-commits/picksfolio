@@ -460,7 +460,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
     if (r.status !== 'approved') return null;
     if (r.shippingStatus === 'declined') {
       return (
-        <div className="rounded-xl bg-slate-50 text-slate-500 text-[11px] font-bold px-3 py-2.5">
+        <div className="rounded-xl bg-slate-50 text-slate-500 text-[12.5px] font-bold px-3 py-2.5">
           인플루언서가 협업을 반려했어요. 이 협업은 진행되지 않아요.
           {r.declinedReason && <span className="block text-slate-400 font-medium mt-0.5 whitespace-pre-wrap">사유: {r.declinedReason}</span>}
         </div>
@@ -470,7 +470,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
       <button
         type="button"
         onClick={() => changeProductTab('progress')}
-        className="w-full text-left rounded-xl border border-blue-100 bg-blue-50/50 px-3 py-2.5 text-[11px] flex items-center gap-2"
+        className="w-full text-left rounded-xl border border-blue-100 bg-blue-50/50 px-3 py-2.5 text-[12.5px] flex items-center gap-2"
       >
         <span className="flex-1 min-w-0">
           <span className="font-black text-slate-700">
@@ -486,7 +486,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
     <main className="p-4 md:p-14 w-full">
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-6">
         <div>
-          <p className="text-[10px] font-black tracking-[0.2em] text-blue-600 uppercase mb-1">Affiliate</p>
+          <p className="text-[12px] font-black tracking-[0.2em] text-blue-600 uppercase mb-1">Affiliate</p>
           <h2 className="text-xl md:text-3xl font-black text-slate-900">어필리에이트</h2>
           <p className="text-xs md:text-sm text-slate-500 mt-1">상품을 등록하면 인플루언서가 확인하고 판매 신청을 보냅니다.</p>
         </div>
@@ -554,7 +554,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
           { label: '검토 대기 신청', value: pendingRequests },
         ].map(s => (
           <div key={s.label} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 md:p-5">
-            <p className="text-[10px] md:text-xs font-black text-slate-400">{s.label}</p>
+            <p className="text-[12px] md:text-xs font-black text-slate-400">{s.label}</p>
             <p className="text-xl md:text-3xl font-black text-slate-900 mt-1">{s.value}</p>
           </div>
         ))}
@@ -576,7 +576,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
           >
             <t.icon className="w-3.5 h-3.5" />
             {t.label}
-            {'badge' in t && t.badge > 0 && <span className="bg-red-500 text-white text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">{t.badge}</span>}
+            {'badge' in t && t.badge > 0 && <span className="bg-red-500 text-white text-[11px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">{t.badge}</span>}
           </button>
         ))}
       </div>
@@ -591,7 +591,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <div className="hidden md:grid grid-cols-[1fr_110px_110px_80px_90px_90px_150px] gap-3 px-5 py-3 text-[10px] font-black text-slate-400 border-b border-slate-100">
+            <div className="hidden md:grid grid-cols-[1fr_110px_110px_80px_90px_90px_150px] gap-3 px-5 py-3 text-[12px] font-black text-slate-400 border-b border-slate-100">
               <span>상품</span><span className="text-right">판매가</span><span className="text-right">수수료</span><span className="text-right">재고</span><span className="text-center">상태</span><span className="text-center">신청</span><span />
             </div>
             {products.map(p => (
@@ -600,32 +600,32 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
                   <img src={p.imageUrls[0]} alt="" className="w-16 h-16 md:w-12 md:h-12 rounded-xl object-cover bg-slate-100 shrink-0" />
                   <div className="min-w-0">
                     <p className="text-sm font-black text-slate-900 truncate">{p.name}</p>
-                    <p className="text-[11px] text-slate-400 truncate">{p.category}{p.subcategory ? ` > ${p.subcategory}` : ''}{p.summary ? ` · ${p.summary}` : ''}</p>
-                    <p className="text-[10px] text-slate-500 font-bold flex items-center gap-1 mt-0.5">
+                    <p className="text-[12.5px] text-slate-400 truncate">{p.category}{p.subcategory ? ` > ${p.subcategory}` : ''}{p.summary ? ` · ${p.summary}` : ''}</p>
+                    <p className="text-[12px] text-slate-500 font-bold flex items-center gap-1 mt-0.5">
                       <CalendarDays className="w-3 h-3 text-slate-400" /> {salePeriodText(p.saleStartDate, p.saleEndDate)}
                       {p.status === 'on_sale' && p.saleState && p.saleState !== 'on_sale' && (
-                        <span className={`ml-1 px-1.5 py-0.5 rounded font-black text-[9px] ${SALE_STATE_STYLE[p.saleState]}`}>{SALE_STATE_LABEL[p.saleState]}</span>
+                        <span className={`ml-1 px-1.5 py-0.5 rounded font-black text-[11px] ${SALE_STATE_STYLE[p.saleState]}`}>{SALE_STATE_LABEL[p.saleState]}</span>
                       )}
                       {aiInfoMissing(p) && (
-                        <span className="ml-1 px-1.5 py-0.5 rounded font-black text-[9px] bg-amber-50 text-amber-700" title="AI 공구 상담원이 답할 정보가 비어 있어요. 상품 수정에서 입력해 주세요.">AI 상담 정보 필요</span>
+                        <span className="ml-1 px-1.5 py-0.5 rounded font-black text-[11px] bg-amber-50 text-amber-700" title="AI 공구 상담원이 답할 정보가 비어 있어요. 상품 수정에서 입력해 주세요.">AI 상담 정보 필요</span>
                       )}
                     </p>
-                    <div className="md:hidden flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-[11px]">
+                    <div className="md:hidden flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-[12.5px]">
                       <span className="font-black text-slate-800">{won(p.salePrice)}</span>
                       <span className="text-blue-600 font-bold">수수료 {p.commissionRate}%</span>
                       <span className="text-slate-500">재고 {p.stock.toLocaleString('ko-KR')}</span>
-                      <span className={`px-1.5 py-0.5 rounded font-black text-[10px] ${PRODUCT_STATUS_STYLE[p.status]}`}>{PRODUCT_STATUS_LABEL[p.status]}</span>
+                      <span className={`px-1.5 py-0.5 rounded font-black text-[12px] ${PRODUCT_STATUS_STYLE[p.status]}`}>{PRODUCT_STATUS_LABEL[p.status]}</span>
                     </div>
                   </div>
                 </div>
                 <div className="hidden md:block text-right">
                   <p className="text-sm font-black text-slate-800">{won(p.salePrice)}</p>
-                  {p.retailPrice > p.salePrice && <p className="text-[10px] text-slate-400 line-through">{won(p.retailPrice)}</p>}
+                  {p.retailPrice > p.salePrice && <p className="text-[12px] text-slate-400 line-through">{won(p.retailPrice)}</p>}
                 </div>
                 <p className="hidden md:block text-right text-sm font-bold text-blue-600">{p.commissionRate}%</p>
                 <p className={`hidden md:block text-right text-sm font-bold ${p.stock <= 0 ? 'text-red-500' : 'text-slate-700'}`}>{p.stock.toLocaleString('ko-KR')}</p>
                 <div className="hidden md:flex justify-center">
-                  <span className={`px-2 py-1 rounded-md text-[10px] font-black ${PRODUCT_STATUS_STYLE[p.status]}`}>{PRODUCT_STATUS_LABEL[p.status]}</span>
+                  <span className={`px-2 py-1 rounded-md text-[12px] font-black ${PRODUCT_STATUS_STYLE[p.status]}`}>{PRODUCT_STATUS_LABEL[p.status]}</span>
                 </div>
                 <button
                   type="button"
@@ -637,18 +637,18 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
                     {(p.requestCounts?.pending || 0) > 0 && <span className="text-amber-600"> · 대기 {p.requestCounts?.pending}</span>}
                   </span>
                   {(p.requestCounts?.unseen || 0) > 0 && (
-                    <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-black">새 신청 {p.requestCounts?.unseen}</span>
+                    <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-black">새 신청 {p.requestCounts?.unseen}</span>
                   )}
                 </button>
                 <div className="flex gap-1.5 justify-end">
                   {(p.requestCounts?.unseen || 0) > 0 && (
-                    <button onClick={() => openProductRequests(p)} className="md:hidden h-8 px-2.5 rounded-lg bg-red-500 text-[11px] font-black text-white mr-auto">새 신청 {p.requestCounts?.unseen}</button>
+                    <button onClick={() => openProductRequests(p)} className="md:hidden h-8 px-2.5 rounded-lg bg-red-500 text-[12.5px] font-black text-white mr-auto">새 신청 {p.requestCounts?.unseen}</button>
                   )}
-                  <button disabled={busyId === p.id} onClick={() => toggleSale(p)} className="h-8 px-2.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
+                  <button disabled={busyId === p.id} onClick={() => toggleSale(p)} className="h-8 px-2.5 rounded-lg border border-slate-200 text-[12.5px] font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
                     {p.status === 'on_sale' ? '판매중지' : '판매시작'}
                   </button>
-                  <button onClick={() => setEditing(p)} className="h-8 px-2.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-50">수정</button>
-                  <button disabled={busyId === p.id} onClick={() => removeProduct(p)} className="h-8 px-2.5 rounded-lg border border-slate-200 text-[11px] font-bold text-red-500 hover:bg-red-50 disabled:opacity-50">삭제</button>
+                  <button onClick={() => setEditing(p)} className="h-8 px-2.5 rounded-lg border border-slate-200 text-[12.5px] font-bold text-slate-600 hover:bg-slate-50">수정</button>
+                  <button disabled={busyId === p.id} onClick={() => removeProduct(p)} className="h-8 px-2.5 rounded-lg border border-slate-200 text-[12.5px] font-bold text-red-500 hover:bg-red-50 disabled:opacity-50">삭제</button>
                 </div>
               </div>
             ))}
@@ -713,20 +713,20 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
                   >
                     <div className="relative aspect-square bg-slate-100">
                       {p.imageUrls[0] && <img src={p.imageUrls[0]} alt="" className="w-full h-full object-cover" loading="lazy" />}
-                      <span className={`absolute top-2 left-2 text-[10px] font-black px-2 py-1 rounded-lg ${SALE_STATE_STYLE[state]}`}>{SALE_STATE_LABEL[state]}</span>
+                      <span className={`absolute top-2 left-2 text-[12px] font-black px-2 py-1 rounded-lg ${SALE_STATE_STYLE[state]}`}>{SALE_STATE_LABEL[state]}</span>
                       {unseen > 0 ? (
-                        <span className="absolute top-2 right-2 text-[10px] font-black px-2 py-1 rounded-lg bg-red-500 text-white flex items-center gap-0.5"><Bell className="w-3 h-3" /> 새 신청 {unseen}</span>
+                        <span className="absolute top-2 right-2 text-[12px] font-black px-2 py-1 rounded-lg bg-red-500 text-white flex items-center gap-0.5"><Bell className="w-3 h-3" /> 새 신청 {unseen}</span>
                       ) : toShip > 0 ? (
-                        <span className="absolute top-2 right-2 text-[10px] font-black px-2 py-1 rounded-lg bg-blue-600 text-white flex items-center gap-0.5"><Truck className="w-3 h-3" /> 발송 대기 {toShip}</span>
+                        <span className="absolute top-2 right-2 text-[12px] font-black px-2 py-1 rounded-lg bg-blue-600 text-white flex items-center gap-0.5"><Truck className="w-3 h-3" /> 발송 대기 {toShip}</span>
                       ) : null}
                     </div>
                     <div className="p-3">
-                      <p className="text-[10px] font-bold text-slate-400 truncate">{salePeriodText(p.saleStartDate, p.saleEndDate)}</p>
+                      <p className="text-[12px] font-bold text-slate-400 truncate">{salePeriodText(p.saleStartDate, p.saleEndDate)}</p>
                       <p className="text-xs md:text-sm font-black text-slate-900 line-clamp-2 min-h-[2.5em]">{p.name}</p>
-                      <p className="text-[11px] text-slate-500 mt-1 truncate">
+                      <p className="text-[12.5px] text-slate-500 mt-1 truncate">
                         {won(p.salePrice)} · 수수료 <b className="text-blue-600">{p.commissionRate}%</b>
                       </p>
-                      <p className="text-[10px] font-bold text-slate-400 mt-0.5 truncate">
+                      <p className="text-[12px] font-bold text-slate-400 mt-0.5 truncate">
                         <span className="text-amber-600">대기 {c.pending || 0}</span> · <span className="text-emerald-600">선정 {c.approved || 0}</span> · 반려 {c.rejected || 0}
                       </p>
                     </div>
@@ -747,10 +747,10 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
             <img src={selectedProduct.imageUrls[0]} alt="" className="w-16 h-16 md:w-20 md:h-20 rounded-xl object-cover bg-slate-100 shrink-0" />
             <div className="flex-1 min-w-0">
               {selectedProduct.saleState && (
-                <span className={`inline-block mb-1 px-1.5 py-0.5 rounded text-[9px] font-black ${SALE_STATE_STYLE[selectedProduct.saleState]}`}>{SALE_STATE_LABEL[selectedProduct.saleState]}</span>
+                <span className={`inline-block mb-1 px-1.5 py-0.5 rounded text-[11px] font-black ${SALE_STATE_STYLE[selectedProduct.saleState]}`}>{SALE_STATE_LABEL[selectedProduct.saleState]}</span>
               )}
               <p className="text-base md:text-lg font-black text-slate-900 truncate">{selectedProduct.name}</p>
-              <p className="text-[11px] text-slate-500 font-bold">
+              <p className="text-[12.5px] text-slate-500 font-bold">
                 {won(selectedProduct.salePrice)} · 수수료 <span className="text-blue-600">{selectedProduct.commissionRate}%</span> · {salePeriodText(selectedProduct.saleStartDate, selectedProduct.saleEndDate)}
               </p>
             </div>
@@ -767,7 +767,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
                 className={`pb-2.5 text-sm font-black border-b-2 -mb-px whitespace-nowrap flex items-center gap-1 ${productTab === t.key ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'}`}
               >
                 {t.label}
-                {t.badge > 0 && <span className="bg-red-500 text-white text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">{t.badge}</span>}
+                {t.badge > 0 && <span className="bg-red-500 text-white text-[11px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">{t.badge}</span>}
               </button>
             ))}
           </div>
@@ -823,14 +823,14 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
                     hidePrice
                     badges={
                       <>
-                        {r.unseen && <span className="px-2 py-1 rounded-md text-[10px] font-black bg-red-500 text-white">NEW</span>}
-                        <span className={`px-2 py-1 rounded-md text-[10px] font-black ${REQUEST_STATUS_STYLE[r.status]}`}>{REQUEST_STATUS_LABEL[r.status]}</span>
+                        {r.unseen && <span className="px-2 py-1 rounded-md text-[12px] font-black bg-red-500 text-white">NEW</span>}
+                        <span className={`px-2 py-1 rounded-md text-[12px] font-black ${REQUEST_STATUS_STYLE[r.status]}`}>{REQUEST_STATUS_LABEL[r.status]}</span>
                         {r.status === 'approved' && r.shippingStatus ? (
-                          <span className={`px-2 py-1 rounded-md text-[10px] font-black ${SHIPPING_STATUS_STYLE[r.shippingStatus]}`}>{SHIPPING_STATUS_LABEL[r.shippingStatus]}</span>
+                          <span className={`px-2 py-1 rounded-md text-[12px] font-black ${SHIPPING_STATUS_STYLE[r.shippingStatus]}`}>{SHIPPING_STATUS_LABEL[r.shippingStatus]}</span>
                         ) : r.status === 'approved' && r.managerStatus && (
-                          <span className={`px-2 py-1 rounded-md text-[10px] font-black ${MANAGER_STATUS_STYLE[r.managerStatus]}`}>{MANAGER_STATUS_LABEL[r.managerStatus]}</span>
+                          <span className={`px-2 py-1 rounded-md text-[12px] font-black ${MANAGER_STATUS_STYLE[r.managerStatus]}`}>{MANAGER_STATUS_LABEL[r.managerStatus]}</span>
                         )}
-                        <span className="text-[11px] text-slate-300 font-bold">{dateText(r.createdAt)}</span>
+                        <span className="text-[12.5px] text-slate-300 font-bold">{dateText(r.createdAt)}</span>
                       </>
                     }
                   >
@@ -856,7 +856,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
                     <section>
                       <div className="flex items-center gap-2 mb-2.5 px-0.5">
                         <p className="text-sm font-black text-slate-900">선정 인플루언서</p>
-                        <span className="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[11px] font-black">{selectedProduct.requestCounts?.approved || 0}</span>
+                        <span className="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[12.5px] font-black">{selectedProduct.requestCounts?.approved || 0}</span>
                       </div>
                       {chosen.length > 0 ? grid(chosen) : (
                         <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-5 text-xs font-bold text-slate-400 text-center">아직 선정한 인플루언서가 없어요. 아래 지원 인플루언서에서 선정해 주세요.</p>
@@ -865,8 +865,8 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
                     <section>
                       <div className="flex items-center gap-2 mb-2.5 px-0.5">
                         <p className="text-sm font-black text-slate-900">지원 인플루언서</p>
-                        <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-black">{(selectedProduct.requestCounts?.pending || 0) + (selectedProduct.requestCounts?.rejected || 0)}</span>
-                        <span className="text-[11px] font-bold text-slate-400">검토 대기 {selectedProduct.requestCounts?.pending || 0} · 반려 {selectedProduct.requestCounts?.rejected || 0}</span>
+                        <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[12.5px] font-black">{(selectedProduct.requestCounts?.pending || 0) + (selectedProduct.requestCounts?.rejected || 0)}</span>
+                        <span className="text-[12.5px] font-bold text-slate-400">검토 대기 {selectedProduct.requestCounts?.pending || 0} · 반려 {selectedProduct.requestCounts?.rejected || 0}</span>
                       </div>
                       {applied.length > 0 ? grid(applied) : (
                         <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-5 text-xs font-bold text-slate-400 text-center">검토할 지원자가 없어요.</p>

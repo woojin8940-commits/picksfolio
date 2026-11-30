@@ -282,9 +282,9 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div className="min-w-0">
-                <p className="text-[10px] font-black text-slate-400">픽스폴리오에 정산할 금액</p>
+                <p className="text-[12px] font-black text-slate-400">픽스폴리오에 정산할 금액</p>
                 <p className="text-2xl font-black text-slate-900 mt-1">{formatKRW(billing.amount)}</p>
-                <p className="text-[11px] text-slate-400 font-bold mt-1">
+                <p className="text-[12.5px] text-slate-400 font-bold mt-1">
                   {billing.headcount > 0
                     ? `진행 확정 인플루언서 ${billing.headcount}명 광고비 기준`
                     : '아직 진행이 확정된 인플루언서가 없습니다'}
@@ -292,7 +292,7 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
                 </p>
               </div>
               <span
-                className={`px-2.5 py-1 rounded-full text-[10px] font-black flex-shrink-0 ${
+                className={`px-2.5 py-1 rounded-full text-[12px] font-black flex-shrink-0 ${
                   billing.received ? 'bg-emerald-600 text-white' : 'bg-blue-50 text-blue-600'
                 }`}
               >
@@ -300,25 +300,25 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
               </span>
             </div>
             {billing.received ? (
-              <p className="text-[11px] text-emerald-600 font-bold mt-2">
+              <p className="text-[12.5px] text-emerald-600 font-bold mt-2">
                 입금 확인 완료 · 인플루언서 지급은 픽스폴리오가 진행합니다.
               </p>
             ) : (
-              <p className="text-[11px] text-slate-400 font-medium mt-2 leading-relaxed">
+              <p className="text-[12.5px] text-slate-400 font-medium mt-2 leading-relaxed">
                 픽스폴리오에서 입금을 확인하면 이 칸이 '정산완료'로 바뀝니다.
               </p>
             )}
             {billing.pendingCount > 0 && (
-              <p className="text-[11px] text-amber-600 font-bold mt-1">
+              <p className="text-[12.5px] text-amber-600 font-bold mt-1">
                 광고비 조율 중 {billing.pendingCount}명이 아직 포함되지 않았습니다.
               </p>
             )}
             {billing.memo && (
-              <p className="text-[11px] text-slate-500 font-medium mt-1">{billing.memo}</p>
+              <p className="text-[12.5px] text-slate-500 font-medium mt-1">{billing.memo}</p>
             )}
           </div>
 
-          <p className="text-[11px] text-slate-400 font-medium leading-relaxed">
+          <p className="text-[12.5px] text-slate-400 font-medium leading-relaxed">
             등록할 때 적은 예산이 아니라 실제로 진행이 확정된 인플루언서들의 광고비 합계입니다. 명단에서 보신
             광고비가 그대로 더해지고, 명단이 늘거나 줄면 이 금액도 따라 바뀝니다. 인플루언서 개별 지급과
             원천징수(3.3%)는 입금 확인 후 픽스폴리오가 처리하고, 세금계산서도 그때 발행됩니다.
@@ -335,12 +335,12 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div className="min-w-0">
-              <p className="text-[10px] font-black text-slate-400">일괄 정산 총액</p>
+              <p className="text-[12px] font-black text-slate-400">일괄 정산 총액</p>
               <p className="text-2xl font-black text-slate-900 mt-1">{formatKRW(total)}</p>
             </div>
             {rows.length > 0 && (
               <span
-                className={`px-2.5 py-1 rounded-full text-[10px] font-black flex-shrink-0 ${
+                className={`px-2.5 py-1 rounded-full text-[12px] font-black flex-shrink-0 ${
                   allReceived ? 'bg-emerald-600 text-white' : 'bg-blue-50 text-blue-600'
                 }`}
               >
@@ -349,12 +349,12 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
             )}
           </div>
           {allReceived && (
-            <p className="text-[11px] text-emerald-600 font-bold mt-1">
+            <p className="text-[12.5px] text-emerald-600 font-bold mt-1">
               입금 확인 완료 · 인플루언서 지급은 픽스폴리오가 진행합니다.
             </p>
           )}
           {pendingCount > 0 && (
-            <p className="text-[11px] text-amber-600 font-bold mt-1">
+            <p className="text-[12.5px] text-amber-600 font-bold mt-1">
               금액 조율 중 {pendingCount}건이 총액에 아직 포함되지 않았습니다.
             </p>
           )}
@@ -362,11 +362,11 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-            <p className="text-[10px] font-black text-slate-400">입금 예정</p>
+            <p className="text-[12px] font-black text-slate-400">입금 예정</p>
             <p className="text-lg font-black text-blue-600 mt-1">{formatKRW(scheduledSum)}</p>
           </div>
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-            <p className="text-[10px] font-black text-slate-400">입금 완료</p>
+            <p className="text-[12px] font-black text-slate-400">입금 완료</p>
             <p className="text-lg font-black text-emerald-600 mt-1">{formatKRW(completedSum)}</p>
           </div>
         </div>
@@ -374,7 +374,7 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
         {rounds.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-10 text-center">
             <p className="text-sm text-slate-500 font-bold">아직 정산 예정 내역이 없습니다</p>
-            <p className="text-[11px] text-slate-400 font-medium mt-1.5 leading-relaxed">
+            <p className="text-[12.5px] text-slate-400 font-medium mt-1.5 leading-relaxed">
               정산은 담당자가 업로드를 확인한 뒤 예약됩니다.<br />
               지급일은 콘텐츠를 올린 달의 다음 달 말일입니다.
             </p>
@@ -382,8 +382,8 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
         ) : (
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm divide-y divide-slate-100">
             <div className="px-4 py-3">
-              <p className="text-[11px] font-black text-slate-900">정산 회차 {rounds.length}건</p>
-              <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+              <p className="text-[12.5px] font-black text-slate-900">정산 회차 {rounds.length}건</p>
+              <p className="text-[12px] text-slate-400 font-medium mt-0.5">
                 같은 지급일의 협업이 한 회차로 묶입니다. '정산완료'는 픽스폴리오가 입금을 확인한 회차입니다.
               </p>
             </div>
@@ -393,14 +393,14 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-black text-slate-900 truncate">{roundLabel(round.date)}</span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-black flex-shrink-0 ${
+                      className={`px-2 py-0.5 rounded-full text-[12px] font-black flex-shrink-0 ${
                         round.paid ? 'bg-emerald-50 text-emerald-600' : 'bg-blue-50 text-blue-600'
                       }`}
                     >
                       {round.paid ? '정산완료' : '입금 예정'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 font-bold mt-0.5">
+                  <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">
                     인플루언서 {round.headcount}명
                     {round.pendingCount > 0 && ` · 금액 조율 중 ${round.pendingCount}명`}
                   </p>
@@ -418,7 +418,7 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
           </div>
         )}
 
-        <p className="text-[11px] text-slate-400 font-medium leading-relaxed">
+        <p className="text-[12.5px] text-slate-400 font-medium leading-relaxed">
           표시된 금액은 픽스폴리오로 입금하는 금액입니다{headcount > 0 && ` (인플루언서 ${headcount}명)`}. 입금이
           확인되면 회차가 '정산완료'로 바뀌고, 인플루언서 개별 지급과 원천징수(3.3%)는 그 뒤에 픽스폴리오가
           처리합니다. 세금계산서는 입금 확인 후 발행됩니다. 지급일은 콘텐츠를 올린 달의 다음 달 말일입니다.
@@ -433,8 +433,8 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
       {directRows.length > 0 && (
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm divide-y divide-slate-100">
           <div className="px-4 py-3">
-            <p className="text-[11px] font-black text-slate-900">비즈니스 제안 직접 협업 {directRows.length}건</p>
-            <p className="text-[10px] text-slate-400 font-medium mt-0.5 leading-relaxed">
+            <p className="text-[12.5px] font-black text-slate-900">비즈니스 제안 직접 협업 {directRows.length}건</p>
+            <p className="text-[12px] text-slate-400 font-medium mt-0.5 leading-relaxed">
               내가 직접 제안해 성사된 협업입니다. 정산금은 픽스폴리오를 거치지 않고 인플루언서에게 바로
               지급하며, 지급 후 '정산완료'를 눌러 주세요. 인플루언서가 먼저 확인해도 완료로 바뀝니다.
             </p>
@@ -449,14 +449,14 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
                       {s.influencer_username ? `@${s.influencer_username}` : s.title || '협업 정산'}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-black flex-shrink-0 ${
+                      className={`px-2 py-0.5 rounded-full text-[12px] font-black flex-shrink-0 ${
                         done ? 'bg-emerald-50 text-emerald-600' : 'bg-blue-50 text-blue-600'
                       }`}
                     >
                       {done ? '정산완료' : '지급 예정'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 font-bold mt-0.5 truncate">
+                  <p className="text-[12.5px] text-slate-400 font-bold mt-0.5 truncate">
                     {s.title || '협업 정산'} · {roundLabel(String(s.scheduled_date || '').slice(0, 10))}
                   </p>
                 </div>
@@ -473,7 +473,7 @@ const BrandSettlementSummary: React.FC<BrandSettlementSummaryProps> = ({
                       type="button"
                       onClick={() => handleComplete(s)}
                       disabled={completingId === s.id}
-                      className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[10px] font-black hover:bg-slate-800 disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[12px] font-black hover:bg-slate-800 disabled:opacity-50"
                     >
                       {completingId === s.id ? '처리 중...' : '정산완료'}
                     </button>

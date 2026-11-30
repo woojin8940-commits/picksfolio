@@ -53,9 +53,9 @@ const Card: React.FC<{
   const subTone = tone === 'dark' ? 'text-white/50' : 'text-slate-400';
   const body = (
     <>
-      <p className={`text-[9px] font-black uppercase tracking-widest mb-1 ${labelTone}`}>{label}</p>
+      <p className={`text-[11px] font-black uppercase tracking-widest mb-1 ${labelTone}`}>{label}</p>
       <p className="text-xl font-black leading-tight">{value}</p>
-      {sub && <p className={`text-[9px] font-bold mt-1 ${subTone}`}>{sub}</p>}
+      {sub && <p className={`text-[11px] font-bold mt-1 ${subTone}`}>{sub}</p>}
     </>
   );
   const shell = `${palette[tone]} border rounded-2xl p-3.5 text-left w-full`;
@@ -74,7 +74,7 @@ const Section: React.FC<{ title: string; hint?: string; children: React.ReactNod
     <div className="flex items-end justify-between gap-2">
       <div>
         <h3 className="text-sm font-black text-slate-900">{title}</h3>
-        {hint && <p className="text-[10px] font-bold text-slate-400 mt-0.5">{hint}</p>}
+        {hint && <p className="text-[12px] font-bold text-slate-400 mt-0.5">{hint}</p>}
       </div>
       {action}
     </div>
@@ -142,7 +142,7 @@ const AdminOperatorOverview: React.FC<Props> = ({ data, loading, onNavigate, acc
         title="브랜드 매칭 지원 인플루언서"
         hint="브랜드 매칭 받기에 지원한 인플루언서의 검토 진행 상황입니다."
         action={onNavigate && (
-          <button onClick={() => onNavigate('directory')} className="text-[10px] font-black text-blue-600 hover:underline shrink-0">
+          <button onClick={() => onNavigate('directory')} className="text-[12px] font-black text-blue-600 hover:underline shrink-0">
             지원자 목록 →
           </button>
         )}
@@ -165,21 +165,21 @@ const AdminOperatorOverview: React.FC<Props> = ({ data, loading, onNavigate, acc
         {recent.length > 0 && (
           <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
             <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">최근 지원</p>
-              <span className="text-[10px] font-bold text-slate-300">최신 {recent.length}건</span>
+              <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest">최근 지원</p>
+              <span className="text-[12px] font-bold text-slate-300">최신 {recent.length}건</span>
             </div>
             <div className="divide-y divide-slate-50">
               {recent.map((r: any) => {
                 const meta = DIR_STATUS[r.status] || DIR_STATUS.pending;
                 return (
                   <div key={r.id} className="px-4 py-2 flex items-center gap-3">
-                    <span className={`${meta.cls} px-1.5 py-0.5 rounded text-[9px] font-black shrink-0`}>{meta.label}</span>
+                    <span className={`${meta.cls} px-1.5 py-0.5 rounded text-[11px] font-black shrink-0`}>{meta.label}</span>
                     {/* 계정이 먼저다 — 지원자를 다시 찾는 단서는 이름이 아니라 계정이다. */}
-                    <p className="text-[11px] font-black text-slate-900 truncate">@{r.username}</p>
-                    <p className="text-[10px] font-bold text-slate-400 truncate flex-1">
+                    <p className="text-[12.5px] font-black text-slate-900 truncate">@{r.username}</p>
+                    <p className="text-[12px] font-bold text-slate-400 truncate flex-1">
                       {r.name || ''}{r.name && r.category ? ' · ' : ''}{r.category || ''}
                     </p>
-                    <p className="text-[10px] font-black text-slate-600 shrink-0">
+                    <p className="text-[12px] font-black text-slate-600 shrink-0">
                       {r.followers > 0 ? `팔로워 ${compact(r.followers)}` : '지표 미연동'}
                     </p>
                   </div>
@@ -195,7 +195,7 @@ const AdminOperatorOverview: React.FC<Props> = ({ data, loading, onNavigate, acc
         title="캠페인 예산"
         hint="광고비가 들어오는 캠페인의 예산과 수락된 광고비입니다. 정산은 브랜드와 인플루언서가 직접 진행합니다."
         action={onNavigate && (
-          <button onClick={() => onNavigate('collabs')} className="text-[10px] font-black text-blue-600 hover:underline shrink-0">
+          <button onClick={() => onNavigate('collabs')} className="text-[12px] font-black text-blue-600 hover:underline shrink-0">
             캠페인 관리 →
           </button>
         )}
@@ -234,11 +234,11 @@ const AdminOperatorOverview: React.FC<Props> = ({ data, loading, onNavigate, acc
             ].map(step => (
               <div key={step.label} className="bg-slate-50 rounded-xl p-2.5 text-center">
                 <p className={`text-lg font-black ${step.cls}`}>{step.value}</p>
-                <p className="text-[9px] font-bold text-slate-400">{step.label}</p>
+                <p className="text-[11px] font-bold text-slate-400">{step.label}</p>
               </div>
             ))}
           </div>
-          <p className="text-[10px] font-bold text-slate-400 mt-2.5">
+          <p className="text-[12px] font-bold text-slate-400 mt-2.5">
             거절 {funnel.declined || 0}건 · 만료 {funnel.expired || 0}건 · 브랜드 패스 {funnel.passed || 0}건
           </p>
         </div>

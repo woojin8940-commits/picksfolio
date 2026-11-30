@@ -42,7 +42,7 @@ const CopyButton: React.FC<{ text: string }> = ({ text }) => {
     <button
       type="button"
       onClick={async () => { if (await copyText(text)) { setDone(true); window.setTimeout(() => setDone(false), 1500); } }}
-      className="px-2 py-1 rounded-md bg-white border border-slate-200 text-[10px] font-black text-slate-500 hover:bg-slate-100"
+      className="px-2 py-1 rounded-md bg-white border border-slate-200 text-[12px] font-black text-slate-500 hover:bg-slate-100"
     >
       {done ? '복사됨' : '복사'}
     </button>
@@ -55,10 +55,10 @@ const ContactPhone: React.FC<{ label: string; phone: string }> = ({ label, phone
   const tel = digits(phone);
   return (
     <div className="flex items-center gap-1.5 flex-wrap">
-      <span className="text-[10px] font-black text-slate-400 w-14 shrink-0 truncate">{label}</span>
+      <span className="text-[12px] font-black text-slate-400 w-14 shrink-0 truncate">{label}</span>
       <a href={`tel:${tel}`} className="font-black text-slate-900 hover:text-blue-600">{formatPhone(phone)}</a>
-      <a href={`tel:${tel}`} className="px-2 py-1 rounded-md bg-blue-600 text-white text-[10px] font-black hover:bg-blue-500">전화</a>
-      <a href={`sms:${tel}`} className="px-2 py-1 rounded-md bg-white border border-slate-200 text-[10px] font-black text-slate-600 hover:bg-slate-100">문자</a>
+      <a href={`tel:${tel}`} className="px-2 py-1 rounded-md bg-blue-600 text-white text-[12px] font-black hover:bg-blue-500">전화</a>
+      <a href={`sms:${tel}`} className="px-2 py-1 rounded-md bg-white border border-slate-200 text-[12px] font-black text-slate-600 hover:bg-slate-100">문자</a>
       <CopyButton text={formatPhone(phone)} />
     </div>
   );
@@ -68,7 +68,7 @@ const ContactEmail: React.FC<{ email: string }> = ({ email }) => {
   if (!email) return null;
   return (
     <div className="flex items-center gap-1.5 flex-wrap">
-      <span className="text-[10px] font-black text-slate-400 w-14 shrink-0">이메일</span>
+      <span className="text-[12px] font-black text-slate-400 w-14 shrink-0">이메일</span>
       <a href={`mailto:${email}`} className="font-bold text-slate-700 hover:text-blue-600 break-all">{email}</a>
       <CopyButton text={email} />
     </div>
@@ -128,9 +128,9 @@ const AdminAffiliateSelections: React.FC<{ token: string; onNewCountChange?: (n:
       <div className="flex items-end justify-between gap-2 flex-wrap">
         <div>
           <h3 className="text-sm font-black text-slate-900">어필리에이트 협업 진행</h3>
-          <p className="text-[10px] font-bold text-slate-400 mt-0.5">브랜드가 선정한 협업이 선정 즉시 여기에 올라옵니다. 브랜드 · 인플루언서 연락처를 바로 눌러 전화 · 문자로 연락하고, 배송 · 업로드 일정을 중간에서 조율해 주세요. 문제가 있으면 링크를 잠시 닫을 수 있습니다.</p>
+          <p className="text-[12px] font-bold text-slate-400 mt-0.5">브랜드가 선정한 협업이 선정 즉시 여기에 올라옵니다. 브랜드 · 인플루언서 연락처를 바로 눌러 전화 · 문자로 연락하고, 배송 · 업로드 일정을 중간에서 조율해 주세요. 문제가 있으면 링크를 잠시 닫을 수 있습니다.</p>
         </div>
-        <button onClick={load} className="px-3 py-1.5 rounded-lg bg-slate-100 text-[11px] font-black text-slate-600 hover:bg-slate-200">새로고침</button>
+        <button onClick={load} className="px-3 py-1.5 rounded-lg bg-slate-100 text-[12.5px] font-black text-slate-600 hover:bg-slate-200">새로고침</button>
       </div>
 
       <div className="flex gap-1.5 flex-wrap">
@@ -138,7 +138,7 @@ const AdminAffiliateSelections: React.FC<{ token: string; onNewCountChange?: (n:
           <button
             key={f}
             onClick={() => { setFilter(f); setOpenId(null); }}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-black ${filter === f ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500'}`}
+            className={`px-3 py-1.5 rounded-lg text-[12.5px] font-black ${filter === f ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-500'}`}
           >
             {FILTER_LABEL[f]} {counts[f]}
           </button>
@@ -166,21 +166,21 @@ const AdminAffiliateSelections: React.FC<{ token: string; onNewCountChange?: (n:
                 <div className="relative aspect-square bg-slate-100">
                   {r.productImage && <img src={r.productImage} alt="" className="w-full h-full object-cover" loading="lazy" />}
                   {r.shippingStatus && (
-                    <span className={`absolute top-2 left-2 text-[10px] font-black px-2 py-1 rounded-lg ${SHIPPING_STATUS_STYLE[r.shippingStatus]}`}>{SHIPPING_STATUS_LABEL[r.shippingStatus]}</span>
+                    <span className={`absolute top-2 left-2 text-[12px] font-black px-2 py-1 rounded-lg ${SHIPPING_STATUS_STYLE[r.shippingStatus]}`}>{SHIPPING_STATUS_LABEL[r.shippingStatus]}</span>
                   )}
                   {r.operatorUnseen ? (
-                    <span className="absolute top-2 right-2 text-[10px] font-black px-2 py-1 rounded-lg bg-red-500 text-white">NEW</span>
+                    <span className="absolute top-2 right-2 text-[12px] font-black px-2 py-1 rounded-lg bg-red-500 text-white">NEW</span>
                   ) : canToggleLink ? (
-                    <span className={`absolute top-2 right-2 text-[10px] font-black px-2 py-1 rounded-lg ${MANAGER_STATUS_STYLE[status]}`}>{MANAGER_STATUS_LABEL[status]}</span>
+                    <span className={`absolute top-2 right-2 text-[12px] font-black px-2 py-1 rounded-lg ${MANAGER_STATUS_STYLE[status]}`}>{MANAGER_STATUS_LABEL[status]}</span>
                   ) : null}
                 </div>
                 <div className="p-3">
-                  <p className="text-[10px] font-bold text-slate-400 truncate">{r.brandName}</p>
+                  <p className="text-[12px] font-bold text-slate-400 truncate">{r.brandName}</p>
                   <p className="text-xs md:text-sm font-black text-slate-900 line-clamp-2 min-h-[2.5em]">{r.productName}</p>
-                  <p className="text-[11px] text-slate-500 mt-1 truncate">
+                  <p className="text-[12.5px] text-slate-500 mt-1 truncate">
                     {won(r.salePrice)} · 수수료 <b className="text-blue-600">{r.commissionRate}%</b>
                   </p>
-                  <p className="text-[10px] font-bold text-slate-400 mt-0.5 truncate">@{r.influencerUsername} · {dateTime(r.updatedAt)}</p>
+                  <p className="text-[12px] font-bold text-slate-400 mt-0.5 truncate">@{r.influencerUsername} · {dateTime(r.updatedAt)}</p>
                 </div>
               </button>
             );
@@ -188,7 +188,7 @@ const AdminAffiliateSelections: React.FC<{ token: string; onNewCountChange?: (n:
         </div>
       ) : (
         <div className="space-y-3">
-          <button onClick={() => setOpenId(null)} className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-black text-slate-600 hover:bg-slate-100">← 목록으로</button>
+          <button onClick={() => setOpenId(null)} className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-[12.5px] font-black text-slate-600 hover:bg-slate-100">← 목록으로</button>
           {[opened].map(r => {
             const status = (r.managerStatus || 'waiting') as ManagerStatus;
             // 배송정보 입력 전 · 반려된 건은 링크를 열지 않는다(협업이 진행되지 않음).
@@ -201,16 +201,16 @@ const AdminAffiliateSelections: React.FC<{ token: string; onNewCountChange?: (n:
                     {r.productImage && <img src={r.productImage} alt="" className="w-12 h-12 rounded-xl object-cover bg-slate-100 shrink-0" />}
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        {r.operatorUnseen && <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-red-500 text-white">NEW</span>}
+                        {r.operatorUnseen && <span className="px-1.5 py-0.5 rounded-md text-[12px] font-black bg-red-500 text-white">NEW</span>}
                         <p className="text-sm font-black text-slate-900 truncate">{r.brandName} · {r.productName}</p>
                         {r.shippingStatus && (
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${SHIPPING_STATUS_STYLE[r.shippingStatus]}`}>{SHIPPING_STATUS_LABEL[r.shippingStatus]}</span>
+                          <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${SHIPPING_STATUS_STYLE[r.shippingStatus]}`}>{SHIPPING_STATUS_LABEL[r.shippingStatus]}</span>
                         )}
                         {canToggleLink && (
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${MANAGER_STATUS_STYLE[status]}`}>{MANAGER_STATUS_LABEL[status]}</span>
+                          <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${MANAGER_STATUS_STYLE[status]}`}>{MANAGER_STATUS_LABEL[status]}</span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
+                      <p className="text-[12.5px] text-slate-400 mt-0.5">
                         판매가 {won(r.salePrice)} · 인플루언서 수수료 {r.commissionRate}% · 선정 {dateTime(r.updatedAt)}
                         {r.managerUsername ? ` · 담당 ${r.managerUsername}` : ''}
                       </p>
@@ -228,7 +228,7 @@ const AdminAffiliateSelections: React.FC<{ token: string; onNewCountChange?: (n:
 
                 <div className="grid md:grid-cols-2 gap-3 mt-4 text-xs">
                   <div className="bg-slate-50 rounded-xl p-3 space-y-1.5">
-                    <p className="text-[10px] font-black text-slate-400">브랜드 연락처</p>
+                    <p className="text-[12px] font-black text-slate-400">브랜드 연락처</p>
                     <p className="font-bold text-slate-800">
                       {r.brandName || '-'}{r.brandContact.name ? ` · ${r.brandContact.name}` : ''}
                       <span className="ml-1 text-slate-400 font-bold">biz/{r.businessUsername}</span>
@@ -239,11 +239,11 @@ const AdminAffiliateSelections: React.FC<{ token: string; onNewCountChange?: (n:
                     )}
                     <ContactEmail email={r.brandContact.email} />
                     {!r.brandContact.phone && !r.brandContact.csPhone && !r.brandContact.email && (
-                      <p className="text-[11px] font-bold text-amber-600">입점 신청서에 등록된 연락처가 없습니다.</p>
+                      <p className="text-[12.5px] font-bold text-amber-600">입점 신청서에 등록된 연락처가 없습니다.</p>
                     )}
                   </div>
                   <div className="bg-slate-50 rounded-xl p-3 space-y-1.5">
-                    <p className="text-[10px] font-black text-slate-400">인플루언서 연락처</p>
+                    <p className="text-[12px] font-black text-slate-400">인플루언서 연락처</p>
                     <p className="font-bold text-slate-800">
                       <a href={`/${r.influencerUsername}`} target="_blank" rel="noreferrer" className="hover:text-blue-600">@{r.influencerUsername}</a>
                       {r.creatorContact.name ? ` · ${r.creatorContact.name}` : ''}
@@ -256,7 +256,7 @@ const AdminAffiliateSelections: React.FC<{ token: string; onNewCountChange?: (n:
                       <a href={r.channelUrl || r.creatorContact.instagramUrl} target="_blank" rel="noreferrer" className="block text-blue-600 font-bold truncate">{r.channelUrl || r.creatorContact.instagramUrl}</a>
                     )}
                     {!r.creatorContact.phone && !r.shipping?.recipientPhone && (
-                      <p className="text-[11px] font-bold text-amber-600">등록된 연락처가 없습니다. 배송정보를 입력하면 배송지 연락처가 표시됩니다 — 그 전에는 인스타그램 DM으로 연락해 주세요.</p>
+                      <p className="text-[12.5px] font-bold text-amber-600">등록된 연락처가 없습니다. 배송정보를 입력하면 배송지 연락처가 표시됩니다 — 그 전에는 인스타그램 DM으로 연락해 주세요.</p>
                     )}
                     {r.message && <p className="text-slate-500 whitespace-pre-wrap line-clamp-3">"{r.message}"</p>}
                   </div>
@@ -264,13 +264,13 @@ const AdminAffiliateSelections: React.FC<{ token: string; onNewCountChange?: (n:
 
                 {(r.shipping || r.trackingNumber || r.declinedAt) && (
                   <div className="mt-3 bg-blue-50/60 border border-blue-100 rounded-xl p-3 text-xs space-y-1">
-                    <p className="text-[10px] font-black text-slate-400">협찬 상품 배송</p>
+                    <p className="text-[12px] font-black text-slate-400">협찬 상품 배송</p>
                     {r.shipping && (
                       <>
                         <p className="font-bold text-slate-800">{r.shipping.recipientName} · {formatPhone(r.shipping.recipientPhone)}</p>
                         <p className="text-slate-600">{r.shipping.postcode ? `(${r.shipping.postcode}) ` : ''}{r.shipping.address1} {r.shipping.address2}</p>
                         {r.shipping.memo && <p className="text-slate-500">메모: {r.shipping.memo}</p>}
-                        <p className="text-[10px] text-slate-400">배송정보 입력 {dateTime(r.shipping.submittedAt)}</p>
+                        <p className="text-[12px] text-slate-400">배송정보 입력 {dateTime(r.shipping.submittedAt)}</p>
                       </>
                     )}
                     {r.trackingNumber ? (
@@ -290,7 +290,7 @@ const AdminAffiliateSelections: React.FC<{ token: string; onNewCountChange?: (n:
                 {/* 업로드 링크 · 파트너십 코드 입력은 없앴다. 예전에 올라온 값만 보여 준다. */}
                 {r.contentUrl && (
                   <div className="mt-3 bg-slate-50 rounded-xl p-3 text-xs space-y-1">
-                    <p className="text-[10px] font-black text-slate-400">콘텐츠 업로드 (예전 입력)</p>
+                    <p className="text-[12px] font-black text-slate-400">콘텐츠 업로드 (예전 입력)</p>
                     <a href={r.contentUrl} target="_blank" rel="noreferrer" className="block text-blue-600 font-bold truncate">{r.contentUrl}</a>
                     {(r.partnershipCode || r.contentSubmittedAt) && (
                       <p className="font-bold text-slate-600">
@@ -308,10 +308,10 @@ const AdminAffiliateSelections: React.FC<{ token: string; onNewCountChange?: (n:
                     placeholder="연락 메모 (내부용 · 상태를 바꿀 때 함께 저장)"
                     className="flex-1 h-9 px-3 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-blue-600"
                   />
-                  <button disabled={busy === r.id} onClick={() => update(r, status)} className="h-9 px-3 rounded-lg bg-slate-900 text-white text-[11px] font-black disabled:opacity-50">메모 저장</button>
+                  <button disabled={busy === r.id} onClick={() => update(r, status)} className="h-9 px-3 rounded-lg bg-slate-900 text-white text-[12.5px] font-black disabled:opacity-50">메모 저장</button>
                 </div>
                 {status === 'done' && r.linkCode && (
-                  <p className="mt-2 text-[11px] text-emerald-600 font-bold">판매 링크: /shop/{r.linkCode}</p>
+                  <p className="mt-2 text-[12.5px] text-emerald-600 font-bold">판매 링크: /shop/{r.linkCode}</p>
                 )}
               </div>
             );

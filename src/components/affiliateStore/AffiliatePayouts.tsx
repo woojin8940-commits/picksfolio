@@ -56,7 +56,7 @@ async function compressImage(file: File): Promise<string> {
 }
 
 const inputCls = 'w-full h-11 px-3 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-blue-500';
-const labelCls = 'block text-[11px] font-black text-slate-500 mb-1';
+const labelCls = 'block text-[12.5px] font-black text-slate-500 mb-1';
 
 // 주민등록번호 입력칸: 생년월일 6자리 + 뒷자리 첫 숫자까지(7자리)는 보이고, 나머지 6자리는 * 로 가린다.
 // value 는 숫자만(최대 13자리) 담는다.
@@ -140,10 +140,10 @@ const InfluencerAccountForm: React.FC<{ banks: string[]; current: InfluencerPayo
         <label className="md:col-span-2">
           <span className={labelCls}>예금주 (실명과 같아야 해요)</span>
           <input value={form.accountHolder} onChange={set('accountHolder')} className={inputCls} maxLength={30} />
-          {holderDiffers && <span className="block text-[11px] text-red-500 font-bold mt-1">예금주가 실명과 달라요. 본인 명의 계좌만 등록할 수 있어요.</span>}
+          {holderDiffers && <span className="block text-[12.5px] text-red-500 font-bold mt-1">예금주가 실명과 달라요. 본인 명의 계좌만 등록할 수 있어요.</span>}
         </label>
       </div>
-      <div className="rounded-xl border border-slate-200 p-3 text-[11px] text-slate-600 space-y-1.5">
+      <div className="rounded-xl border border-slate-200 p-3 text-[12.5px] text-slate-600 space-y-1.5">
         <p className="font-black text-slate-800">개인정보 수집 · 이용 동의 (필수)</p>
         <p>· 수집 항목: 실명, 주민등록번호, 은행, 계좌번호, 예금주</p>
         <p>· 이용 목적: 수수료 지급 및 원천징수 신고</p>
@@ -225,7 +225,7 @@ const BrandAccountForm: React.FC<{
         </label>
       </div>
       {mismatch && (
-        <p className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex gap-1.5">
+        <p className="text-[12.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex gap-1.5">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           예금주가 입점 신청서의 상호({brandNames?.businessName || '-'}) · 대표자명({brandNames?.ceoName || '-'})과 달라요. 저장은 할 수 있지만 운영팀 확인 뒤 지급돼요.
         </p>
@@ -308,21 +308,21 @@ export const PayoutRequestCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`px-2 py-1 rounded-md text-[10px] font-black ${PAYOUT_STATUS_STYLE[r.status]}`}>{PAYOUT_STATUS_LABEL[r.status]}</span>
-            {showParty && <span className="text-sm font-black text-slate-900">{r.displayName || r.party} <span className="text-[11px] text-slate-400 font-bold">@{r.party}</span></span>}
-            {r.holderMismatch && <span className="px-2 py-1 rounded-md text-[10px] font-black bg-amber-50 text-amber-700">예금주 확인 필요</span>}
+            <span className={`px-2 py-1 rounded-md text-[12px] font-black ${PAYOUT_STATUS_STYLE[r.status]}`}>{PAYOUT_STATUS_LABEL[r.status]}</span>
+            {showParty && <span className="text-sm font-black text-slate-900">{r.displayName || r.party} <span className="text-[12.5px] text-slate-400 font-bold">@{r.party}</span></span>}
+            {r.holderMismatch && <span className="px-2 py-1 rounded-md text-[12px] font-black bg-amber-50 text-amber-700">예금주 확인 필요</span>}
           </div>
-          <p className="text-[11px] text-slate-500 mt-1.5">
+          <p className="text-[12.5px] text-slate-500 mt-1.5">
             신청일 {dateText(r.requestedAt)} · 지급 예정일 {scheduleText(r.scheduledDate)}
             {r.status === 'paid' && r.paidDate && ` · 지급일 ${r.paidDate}`}
           </p>
-          <p className="text-[11px] text-slate-500">{r.bankName} {r.accountMasked} · 예금주 {r.accountHolder}</p>
-          {r.status === 'rejected' && r.rejectReason && <p className="text-[11px] font-bold text-red-500 mt-1">반려 사유: {r.rejectReason}</p>}
+          <p className="text-[12.5px] text-slate-500">{r.bankName} {r.accountMasked} · 예금주 {r.accountHolder}</p>
+          {r.status === 'rejected' && r.rejectReason && <p className="text-[12.5px] font-bold text-red-500 mt-1">반려 사유: {r.rejectReason}</p>}
         </div>
         <div className="text-right">
           {isInf ? (
             <>
-              <p className="text-[11px] text-slate-500">총액 {won(r.grossAmount)} · 원천징수 −{won(r.incomeTax + r.localTax)}</p>
+              <p className="text-[12.5px] text-slate-500">총액 {won(r.grossAmount)} · 원천징수 −{won(r.incomeTax + r.localTax)}</p>
               <p className="text-lg font-black text-slate-900">실지급 {won(r.netAmount)}</p>
             </>
           ) : (
@@ -331,14 +331,14 @@ export const PayoutRequestCard: React.FC<{
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
-        <button onClick={toggleDetails} className="text-[11px] font-black text-slate-500 flex items-center gap-1">
+        <button onClick={toggleDetails} className="text-[12.5px] font-black text-slate-500 flex items-center gap-1">
           {loadDetails ? '포함 주문·차감 내역' : `포함 주문 ${r.items.length}건${r.deductions.length > 0 ? ` · 차감 ${r.deductions.length}건` : ''}`}
           {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
         </button>
         {actions && <div className="flex gap-1.5">{actions}</div>}
       </div>
       {open && (
-        <div className="mt-2 rounded-xl bg-slate-50 p-3 text-[11px] space-y-1 max-h-72 overflow-y-auto">
+        <div className="mt-2 rounded-xl bg-slate-50 p-3 text-[12.5px] space-y-1 max-h-72 overflow-y-auto">
           {items.map(i => (
             <div key={i.orderId} className="flex justify-between gap-3">
               <span className="text-slate-600 truncate">{i.productName} <span className="text-slate-400">· {i.orderId}</span></span>
@@ -476,9 +476,9 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4">
         {cards.map(c => (
           <div key={c.label} className={`rounded-2xl border shadow-sm p-4 md:p-5 ${c.strong ? 'bg-slate-900 border-slate-900' : 'bg-white border-slate-100'}`}>
-            <p className={`text-[10px] md:text-xs font-black ${c.strong ? 'text-slate-300' : 'text-slate-400'}`}>{c.label}</p>
+            <p className={`text-[12px] md:text-xs font-black ${c.strong ? 'text-slate-300' : 'text-slate-400'}`}>{c.label}</p>
             <p className={`text-lg md:text-2xl font-black mt-1 ${c.strong ? 'text-white' : 'text-slate-900'}`}>{won(c.value)}</p>
-            {c.sub && <p className="text-[10px] text-slate-400 mt-0.5">{c.sub}</p>}
+            {c.sub && <p className="text-[12px] text-slate-400 mt-0.5">{c.sub}</p>}
           </div>
         ))}
       </div>
@@ -489,7 +489,7 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
           <Wallet className="w-5 h-5 text-blue-600" />
           <h3 className="text-sm font-black text-slate-900">지급 신청</h3>
         </div>
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[12.5px] text-slate-500">
           구매확정된 주문의 {isInf ? '수수료' : '정산액'}이 지급 가능 금액에 쌓여요. 신청하지 않은 금액은 사라지지 않고 계속 쌓여요.
           신청하면 지급 가능 금액 전액이 한 번에 신청돼요. {SCHEDULE_NOTICE}
           {data.minAmount > 0 && ` 최소 신청 금액은 ${won(data.minAmount)}${isInf ? '(원천징수 전 기준)' : ''}이에요.`}
@@ -497,7 +497,7 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
 
         {isInf && (
           <div className="rounded-xl bg-slate-50 p-3 text-xs space-y-1">
-            <p className="text-[11px] font-bold text-blue-700">{WITHHOLDING_NOTICE}</p>
+            <p className="text-[12.5px] font-bold text-blue-700">{WITHHOLDING_NOTICE}</p>
             <div className="flex justify-between"><span className="text-slate-500">총 수수료</span><b className="text-slate-800">{won(preview.gross)}</b></div>
             <div className="flex justify-between"><span className="text-slate-500">소득세 (3%, 원 미만 절사)</span><b className="text-slate-800">−{won(preview.incomeTax)}</b></div>
             <div className="flex justify-between"><span className="text-slate-500">지방소득세 (소득세의 10%, 원 미만 절사)</span><b className="text-slate-800">−{won(preview.localTax)}</b></div>
@@ -514,12 +514,12 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
                 if (!ordersLoaded && s.availableOrdersCount > 0) void loadAvailableDetails('orders');
                 if (!deductionsLoaded && s.availableDeductionsCount > 0) void loadAvailableDetails('deductions');
               }
-            }} className="text-[11px] font-black text-slate-500 flex items-center gap-1">
+            }} className="text-[12.5px] font-black text-slate-500 flex items-center gap-1">
               신청에 들어갈 주문 {s.availableOrdersCount}건{s.availableDeductionsCount ? ` · 차감 ${s.availableDeductionsCount}건` : ''}
               {showOrders ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
             {showOrders && (
-              <div className="mt-2 rounded-xl bg-slate-50 p-3 text-[11px] space-y-1 max-h-64 overflow-y-auto">
+              <div className="mt-2 rounded-xl bg-slate-50 p-3 text-[12.5px] space-y-1 max-h-64 overflow-y-auto">
                 {availableOrders.map(o => (
                   <div key={o.id} className="flex justify-between gap-3">
                     <span className="text-slate-600 truncate">{o.productName} <span className="text-slate-400">· {dateText(o.confirmedAt)} 확정</span></span>
@@ -571,7 +571,7 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
             <Landmark className="w-5 h-5 text-blue-600" />
             <h3 className="text-sm font-black text-slate-900">정산 정보</h3>
           </div>
-          {hasAccount && !editing && <button onClick={() => setEditing(true)} className="h-8 px-3 rounded-lg border border-slate-200 text-[11px] font-black text-slate-600">수정</button>}
+          {hasAccount && !editing && <button onClick={() => setEditing(true)} className="h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600">수정</button>}
         </div>
         {hasAccount && !editing ? (
           isInf ? (
@@ -579,7 +579,7 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
               {(() => { const a = data.account as InfluencerPayoutAccount; return [
                 ['실명', a.legalName], ['주민등록번호', a.rrnMasked], ['계좌', `${a.bankName} ${a.accountMasked}`], ['예금주', a.accountHolder],
               ]; })().map(([k, v]) => (
-                <div key={k}><dt className="text-[10px] font-black text-slate-400">{k}</dt><dd className="font-bold text-slate-800 mt-0.5">{v}</dd></div>
+                <div key={k}><dt className="text-[12px] font-black text-slate-400">{k}</dt><dd className="font-bold text-slate-800 mt-0.5">{v}</dd></div>
               ))}
             </dl>
           ) : (
@@ -588,11 +588,11 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
                 {(() => { const a = data.account as BrandPayoutAccount; return [
                   ['계좌', `${a.bankName} ${a.accountMasked}`], ['예금주', a.accountHolder], ['세금계산서 이메일', a.taxInvoiceEmail], ['통장 사본', a.hasBankbook ? '등록됨' : '없음'],
                 ]; })().map(([k, v]) => (
-                  <div key={k}><dt className="text-[10px] font-black text-slate-400">{k}</dt><dd className="font-bold text-slate-800 mt-0.5 break-all">{v}</dd></div>
+                  <div key={k}><dt className="text-[12px] font-black text-slate-400">{k}</dt><dd className="font-bold text-slate-800 mt-0.5 break-all">{v}</dd></div>
                 ))}
               </dl>
               {(data.account as BrandPayoutAccount).holderMismatch && (
-                <p className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex gap-1.5">
+                <p className="text-[12.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex gap-1.5">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   예금주가 입점 신청서의 상호 · 대표자명과 달라 운영팀이 확인한 뒤 지급해요.
                 </p>
@@ -606,7 +606,7 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
           <BrandAccountForm account={account || ''} banks={data.banks} current={data.account as BrandPayoutAccount | null} brandNames={data.brandNames}
             onSaved={() => { setEditing(false); load(); }} onCancel={hasAccount ? () => setEditing(false) : undefined} />
         )}
-        <p className="text-[10px] text-slate-400 flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> {isInf ? '주민등록번호 · ' : ''}계좌번호는 암호화해 저장하고 화면에는 일부만 보여요.</p>
+        <p className="text-[12px] text-slate-400 flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> {isInf ? '주민등록번호 · ' : ''}계좌번호는 암호화해 저장하고 화면에는 일부만 보여요.</p>
       </section>
 
       {/* 지급 신청 내역 */}
@@ -616,7 +616,7 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
           <p className="text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200 p-8 text-center">아직 지급 신청 내역이 없어요.</p>
         ) : data.requests.map(r => (
           <PayoutRequestCard key={r.id} r={r} loadDetails={(id, kind, cursorId) => affiliatePayoutService.requestDetails(as, id, kind, cursorId, account)} actions={r.status === 'requested' ? (
-            <button disabled={busy === r.id} onClick={() => cancel(r)} className="h-8 px-3 rounded-lg border border-slate-200 text-[11px] font-black text-slate-600 disabled:opacity-50">신청 취소</button>
+            <button disabled={busy === r.id} onClick={() => cancel(r)} className="h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 disabled:opacity-50">신청 취소</button>
           ) : undefined} />
         ))}
       </section>

@@ -229,7 +229,7 @@ function SubmittedChips({ collab, only }: { collab: CollabRow; only: string }) {
         return (
           <span
             key={key}
-            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-black ${
+            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[12px] font-black ${
               done ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'
             }`}
           >
@@ -1154,7 +1154,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
               <div>
                 <p className="text-base font-black text-slate-900">송장 일괄 입력</p>
-                <p className="text-[11px] text-slate-400 font-medium mt-0.5">엑셀에서 불러온 송장이에요. 확인하고 저장해 주세요.</p>
+                <p className="text-[12.5px] text-slate-400 font-medium mt-0.5">엑셀에서 불러온 송장이에요. 확인하고 저장해 주세요.</p>
               </div>
               <button onClick={() => setBulkOpen(false)} disabled={bulkSaving} className="text-sm font-black text-slate-400 hover:text-slate-700">닫기</button>
             </div>
@@ -1174,9 +1174,9 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                       {`${c.shipping?.recipient || ''}`}
                       <span className="ml-1.5 text-xs font-bold text-slate-400">{identityOf(c).handle ? `@${identityOf(c).handle}` : ''}</span>
                     </p>
-                    <p className="text-[11px] text-slate-500 font-medium truncate">{addressLine(c.shipping)}</p>
+                    <p className="text-[12.5px] text-slate-500 font-medium truncate">{addressLine(c.shipping)}</p>
                     {bulkCourierById[c.id] && (
-                      <p className="text-[11px] text-emerald-700 font-black mt-0.5">{bulkCourierById[c.id]}</p>
+                      <p className="text-[12.5px] text-emerald-700 font-black mt-0.5">{bulkCourierById[c.id]}</p>
                     )}
                   </div>
                   <input
@@ -1253,7 +1253,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                 </p>
               </div>
               {openedNeedsReview && (
-                <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-black flex-shrink-0">
+                <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[12.5px] font-black flex-shrink-0">
                   확인 필요
                 </span>
               )}
@@ -1294,7 +1294,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                         광고비다(명단에 적힌 제시가 + 2차 활용). 보수를 그리면 보낼
                         금액이 보수와 같아져 픽스폴리오 마진이 사라진다. */}
                     <div>
-                      <p className="text-[11px] text-slate-400 font-black">광고비</p>
+                      <p className="text-[12.5px] text-slate-400 font-black">광고비</p>
                       <p className="text-sm text-slate-900 font-black">
                         {detail.billing?.brandAmount
                           ? formatKoreanWon(detail.billing.brandAmount)
@@ -1302,10 +1302,10 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-slate-400 font-black">업로드 마감</p>
+                      <p className="text-[12.5px] text-slate-400 font-black">업로드 마감</p>
                       <p className="text-sm text-slate-900 font-black">{detail.terms.uploadDue || '-'}</p>
                     </div>
-                    <span className={`ml-auto text-[11px] font-black ${detail.terms.lockedAt ? 'text-emerald-600' : 'text-amber-600'}`}>
+                    <span className={`ml-auto text-[12.5px] font-black ${detail.terms.lockedAt ? 'text-emerald-600' : 'text-amber-600'}`}>
                       {detail.terms.lockedAt ? '확정 조건' : '조건 정리 중'}
                     </span>
                   </div>
@@ -1360,7 +1360,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12" /></svg>
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-black text-orange-600">STEP 1 · 먼저 해 주세요</p>
+                  <p className="text-[12.5px] font-black text-orange-600">STEP 1 · 먼저 해 주세요</p>
                   <p className="text-base font-black text-slate-900 mt-0.5">콘텐츠 가이드를 올려 주세요</p>
                   <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
                     가이드 파일(PDF·이미지)을 올려 두면 진행 중인 인플루언서가 자기 진행사항에서 바로 엽니다. 따로 확인 체크는 받지 않습니다.
@@ -1418,7 +1418,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
               )}
             </div>
             {reviewCount > 0 && (
-              <span className="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-black">
+              <span className="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[12.5px] font-black">
                 확인 필요 {reviewCount}건
               </span>
             )}
@@ -1531,7 +1531,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                 {pendingShipCount > 0 ? `송장 일괄 입력 (${pendingShipCount})` : '모두 발송 완료'}
               </button>
               {pendingShipCount > 0 && (
-                <p className="text-[11px] text-slate-500 font-medium">받은 엑셀의 택배사 · 송장번호 칸을 채워 올리면 한 번에 입력돼요.</p>
+                <p className="text-[12.5px] text-slate-500 font-medium">받은 엑셀의 택배사 · 송장번호 칸을 채워 올리면 한 번에 입력돼요.</p>
               )}
             </div>
           )}
@@ -1545,18 +1545,18 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                   <div className="px-3 py-2.5 flex items-center gap-2 border-b border-slate-100">
                     <span className="text-slate-400 flex-shrink-0">{column.icon}</span>
                     <p className="text-sm font-black text-slate-900 flex-shrink-0">{column.title}</p>
-                    <span className="px-1.5 py-0.5 rounded-md bg-white text-[11px] font-black text-slate-500 flex-shrink-0">
+                    <span className="px-1.5 py-0.5 rounded-md bg-white text-[12.5px] font-black text-slate-500 flex-shrink-0">
                       {cards.length}
                     </span>
                     {/* 지나간 사람 수는 칸의 숫자와 따로 적는다. 둘을 더해 하나로 적으면
                         "지금 여기 몇 명이 걸려 있나"를 알 수 없다. */}
                     {doneCards.length > 0 && (
-                      <span className="text-[11px] font-black text-emerald-600 flex-shrink-0">
+                      <span className="text-[12.5px] font-black text-emerald-600 flex-shrink-0">
                         완료 {doneCards.length}
                       </span>
                     )}
                     {colReviewCount > 0 && (
-                      <span className="ml-auto px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-black flex-shrink-0">
+                      <span className="ml-auto px-2 py-0.5 rounded-md bg-slate-900 text-white text-[12.5px] font-black flex-shrink-0">
                         확인 {colReviewCount}
                       </span>
                     )}
@@ -1584,7 +1584,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                       카드를 볼 수 있었다. 칸 안에서 접히면 머리글 줄은 항상 제자리에 있다. */}
                   <div className="p-2 space-y-2 max-h-[520px] overflow-y-auto overscroll-contain">
                     {cards.length === 0 && doneCards.length === 0 ? (
-                      <p className="px-1.5 py-4 text-[11px] text-slate-400 font-bold leading-relaxed">
+                      <p className="px-1.5 py-4 text-[12.5px] text-slate-400 font-bold leading-relaxed">
                         {column.emptyLabel}
                       </p>
                     ) : (
@@ -1634,16 +1634,16 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                                     )}
                                   </div>
                                   {who.sub && (
-                                    <p className="text-[11px] text-slate-400 font-bold truncate">{who.sub}</p>
+                                    <p className="text-[12.5px] text-slate-400 font-bold truncate">{who.sub}</p>
                                   )}
                                 </div>
                                 {(collab.unreadEvents || 0) > 0 && (
-                                  <span className="bg-red-500 text-white text-[10px] font-black min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full flex-shrink-0">
+                                  <span className="bg-red-500 text-white text-[12px] font-black min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full flex-shrink-0">
                                     {(collab.unreadEvents || 0) > 99 ? '99+' : collab.unreadEvents}
                                   </span>
                                 )}
                                 {collab.openFeedbackCount > 0 && cardState !== 'done' && (
-                                  <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 text-[10px] font-black flex-shrink-0">
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 text-[12px] font-black flex-shrink-0">
                                     의견 {collab.openFeedbackCount}
                                   </span>
                                 )}
@@ -1652,7 +1652,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                               <div className="mt-2 flex items-center gap-1.5">
                                 {column.terminal ? (
                                   <>
-                                    <p className="text-[11px] font-bold text-slate-500 truncate">
+                                    <p className="text-[12.5px] font-bold text-slate-500 truncate">
                                       {isManager
                                         ? `지급 예정일 ${collab.settlement?.payoutDate || '미정'}`
                                         : collab.uploadConfirmedAt
@@ -1660,21 +1660,21 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                                           : '업로드 확인 완료'}
                                     </p>
                                     {badge && (
-                                      <span className={`ml-auto px-1.5 py-0.5 rounded text-[10px] font-black flex-shrink-0 ${badge.cls}`}>
+                                      <span className={`ml-auto px-1.5 py-0.5 rounded text-[12px] font-black flex-shrink-0 ${badge.cls}`}>
                                         {badge.label}
                                       </span>
                                     )}
                                   </>
                                 ) : (
                                   <>
-                                    <p className={`text-[11px] font-bold ${urgency === 'over' || urgency === 'soon' ? 'text-red-500' : 'text-slate-400'}`}>
+                                    <p className={`text-[12.5px] font-bold ${urgency === 'over' || urgency === 'soon' ? 'text-red-500' : 'text-slate-400'}`}>
                                       {cardDue
                                         ? `${isManager ? '마감' : '업로드'} ${korDate(cardDue)}`
                                         : isManager ? '마감일 미정' : '업로드 일정 미정'}
                                     </p>
                                     {urgency && (
                                       <span
-                                        className={`ml-auto px-1.5 py-0.5 rounded text-[10px] font-black flex-shrink-0 ${
+                                        className={`ml-auto px-1.5 py-0.5 rounded text-[12px] font-black flex-shrink-0 ${
                                           urgency === 'over' || urgency === 'soon'
                                             ? 'bg-red-50 text-red-500'
                                             : 'bg-amber-50 text-amber-600'
@@ -1695,7 +1695,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                               <SubmittedChips collab={collab} only={column.key} />
                               {column.key === 'upload' && (collab.adCode || collab.uploadUrl) && (
                                 <p
-                                  className={`mt-1.5 text-[11px] font-black truncate ${
+                                  className={`mt-1.5 text-[12.5px] font-black truncate ${
                                     collab.adCode ? 'text-slate-600' : 'text-amber-600'
                                   }`}
                                 >
@@ -1730,7 +1730,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                             ) : column.terminal && collab.selfManaged && !isManager ? (
                               /* 직접 운영하는 협업: 브랜드가 인플루언서에게 직접 보내고 여기서 끝낸다. */
                               <div className="px-2.5 pb-2.5">
-                                <p className="text-[11px] font-bold text-slate-500 mb-1.5 truncate">
+                                <p className="text-[12.5px] font-bold text-slate-500 mb-1.5 truncate">
                                   {`${Number(collab.fee || 0) > 0 ? formatKoreanWon(collab.fee) : '광고비 미정'}${collab.paidAt ? ` · ${korDate(collab.paidAt)} 지급` : ''}`}
                                 </p>
                                 <button
@@ -1747,7 +1747,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                                 </button>
                               </div>
                             ) : (
-                              <p className="px-2.5 pb-2.5 text-[11px] font-bold text-slate-400 truncate">
+                              <p className="px-2.5 pb-2.5 text-[12.5px] font-bold text-slate-400 truncate">
                                 {column.terminal
                                   ? column.doneLabel || '진행 완료'
                                   : column.workingLabel || collab.currentStageTitle || '진행 중'}
@@ -1760,22 +1760,22 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                                 복사 버튼은 택배사 화면에 붙여 넣기 위한 것이다. */}
                             {column.key === 'shipping' && collab.shipping?.filled && collab.shipping.status !== 'shipped' && (
                               <div className="mx-2 mb-2 rounded-lg bg-emerald-50/70 border border-emerald-100 px-2.5 py-2">
-                                <p className="text-[11px] font-black text-emerald-700 break-words">
+                                <p className="text-[12.5px] font-black text-emerald-700 break-words">
                                   {collab.shipping.recipient || '받는 분 미입력'}
                                   {collab.shipping.phone ? ` · ${formatPhone(collab.shipping.phone)}` : ''}
                                 </p>
-                                <p className="text-[11px] font-bold text-slate-600 break-words mt-0.5">
+                                <p className="text-[12.5px] font-bold text-slate-600 break-words mt-0.5">
                                   {addressLine(collab.shipping) || '주소 미입력'}
                                 </p>
                                 {collab.shipping.memo && (
-                                  <p className="text-[10px] font-bold text-slate-400 break-words mt-0.5">
+                                  <p className="text-[12px] font-bold text-slate-400 break-words mt-0.5">
                                     요청사항: {collab.shipping.memo}
                                   </p>
                                 )}
                                 <button
                                   type="button"
                                   onClick={() => copyShipping(collab.shipping)}
-                                  className="mt-1.5 w-full px-2 py-1.5 rounded-lg bg-white border border-emerald-200 text-[11px] font-black text-emerald-700 hover:bg-emerald-100 transition-colors"
+                                  className="mt-1.5 w-full px-2 py-1.5 rounded-lg bg-white border border-emerald-200 text-[12.5px] font-black text-emerald-700 hover:bg-emerald-100 transition-colors"
                                 >
                                   주소 복사
                                 </button>
@@ -1795,7 +1795,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                       <div className="pt-1 space-y-1">
                         <div className="flex items-center gap-1.5 px-0.5 pb-0.5">
                           <span className="h-px flex-1 bg-slate-200" />
-                          <span className="text-[10px] font-black text-slate-400 flex-shrink-0">
+                          <span className="text-[12px] font-black text-slate-400 flex-shrink-0">
                             완료 {doneCards.length}명
                           </span>
                           <span className="h-px flex-1 bg-slate-200" />
@@ -1810,10 +1810,10 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                               className="w-full flex items-center gap-2 rounded-lg border border-slate-100 bg-white/70 px-2 py-1.5 text-left hover:bg-white transition-colors"
                             >
                               <CreatorAvatar src={who.image} label={who.title} size="w-6 h-6" />
-                              <p className="min-w-0 flex-1 text-[11px] font-black text-slate-500 truncate">
+                              <p className="min-w-0 flex-1 text-[12.5px] font-black text-slate-500 truncate">
                                 {who.title}
                               </p>
-                              <span className="flex items-center gap-0.5 text-[10px] font-black text-emerald-600 flex-shrink-0">
+                              <span className="flex items-center gap-0.5 text-[12px] font-black text-emerald-600 flex-shrink-0">
                                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>
                                 완료
                               </span>
@@ -1862,9 +1862,9 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                         </p>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <span className={`px-2 py-0.5 rounded-md text-[11px] font-black ${step.cls}`}>{step.label}</span>
+                        <span className={`px-2 py-0.5 rounded-md text-[12.5px] font-black ${step.cls}`}>{step.label}</span>
                         {p.quotedFee > 0 && (
-                          <p className="text-[11px] text-slate-400 font-bold mt-1">{formatKoreanWon(p.quotedFee)}</p>
+                          <p className="text-[12.5px] text-slate-400 font-bold mt-1">{formatKoreanWon(p.quotedFee)}</p>
                         )}
                       </div>
                     </div>
@@ -1895,7 +1895,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                         <p className="text-sm font-black text-slate-900 truncate">{who.title}</p>
                         <p className="text-xs text-slate-400 font-bold truncate">{c.campaignTitle}</p>
                       </div>
-                      <span className="px-2 py-0.5 rounded-md text-[11px] font-black flex-shrink-0 bg-red-50 text-red-500">
+                      <span className="px-2 py-0.5 rounded-md text-[12.5px] font-black flex-shrink-0 bg-red-50 text-red-500">
                         취소
                       </span>
                     </button>
@@ -1931,7 +1931,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                 >
                   <svg className="w-4 h-4 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                   <span className="min-w-0 flex-1 text-xs font-bold text-slate-800 truncate">{f.name}</span>
-                  <span className="text-[11px] font-black text-blue-600 flex-shrink-0">열기</span>
+                  <span className="text-[12.5px] font-black text-blue-600 flex-shrink-0">열기</span>
                 </a>
               ))}
               {guidelineNote.trim() && (

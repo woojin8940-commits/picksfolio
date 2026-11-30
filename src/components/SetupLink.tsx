@@ -175,7 +175,7 @@ const SetupLink: React.FC<SetupLinkProps> = ({ onSetupComplete }) => {
 
         {/* 카드 밖의 인사말. 홈의 히어로와 같은 순서(알약 → 큰 제목 → 설명)다. */}
         <div className="text-center mt-6 sm:mt-7">
-          <span className="inline-flex items-center gap-2 bg-white border border-[#0B0F1A]/10 text-[#2563EB] text-[11px] font-black px-3.5 py-1.5 rounded-full shadow-sm">
+          <span className="inline-flex items-center gap-2 bg-white border border-[#0B0F1A]/10 text-[#2563EB] text-[12.5px] font-black px-3.5 py-1.5 rounded-full shadow-sm">
             <Sparkles size={12} strokeWidth={2.8} />
             {en ? 'Last step' : '마지막 한 단계'}
           </span>
@@ -260,19 +260,19 @@ const SetupLink: React.FC<SetupLinkProps> = ({ onSetupComplete }) => {
 
               {error ? (
                 <div className="ml-1 space-y-1">
-                  <p className="text-[#E0454A] text-[11px] font-black">{error}</p>
+                  <p className="text-[#E0454A] text-[12.5px] font-black">{error}</p>
                   {needsLogin && (
                     <button
                       type="button"
                       onClick={() => window.location.assign('/login')}
-                      className="text-[#2563EB] text-[11px] font-black underline"
+                      className="text-[#2563EB] text-[12.5px] font-black underline"
                     >
                       {en ? 'Log in again' : '다시 로그인하기'}
                     </button>
                   )}
                 </div>
               ) : (
-                <p className="text-[#8B93AE] text-[11px] font-bold ml-1">
+                <p className="text-[#8B93AE] text-[12.5px] font-bold ml-1">
                   {en
                     ? 'Lowercase letters, numbers and underscores (_) only, 3–20 characters.'
                     : '영문 소문자, 숫자, 밑줄(_)만 사용 가능 (3~20자)'}
@@ -296,7 +296,7 @@ const SetupLink: React.FC<SetupLinkProps> = ({ onSetupComplete }) => {
                   spellCheck={false}
                   className="w-full bg-[#F7F8FC] border border-[#0B0F1A]/[0.08] rounded-2xl px-4 py-3 text-sm font-black tracking-[0.2em] text-[#0B0F1A] outline-none focus:border-[#2563EB] focus:bg-white placeholder:tracking-normal placeholder:font-bold placeholder:text-[#C3C9DC]"
                 />
-                <p className="text-[#8B93AE] text-[11px] font-bold ml-1 leading-relaxed">
+                <p className="text-[#8B93AE] text-[12.5px] font-bold ml-1 leading-relaxed">
                   {en
                     ? 'This link belonged to a previous ID/password account. Enter the code we sent you to keep it.'
                     : '예전에 아이디·비밀번호로 가입해 쓰던 링크라면, 안내받은 이전 코드를 넣으면 페이지와 기록이 그대로 이어집니다.'}
@@ -327,7 +327,7 @@ const SetupLink: React.FC<SetupLinkProps> = ({ onSetupComplete }) => {
         {/* 주소는 만든 뒤 화면에서 바꿀 수 있는 자리가 없다(서버의
             auth-claim-username 이 한 번만 잡아 준다). 그러니 "나중에 바꿀 수
             있다" 고 적어 두면 안 된다 — 한 번 정하는 것임을 여기서 알려 준다. */}
-        <p className="text-center mt-4 text-[#8B93AE] text-[11px] font-bold">
+        <p className="text-center mt-4 text-[#8B93AE] text-[12.5px] font-bold">
           {en
             ? 'This address is what people will see — pick one you will keep.'
             : '한 번 정한 주소는 그대로 쓰게 되니 신중하게 정해 주세요.'}

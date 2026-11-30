@@ -196,11 +196,11 @@ const OpenScheduleManagement: React.FC<OpenScheduleManagementProps> = ({ userNam
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       {item.isActive && isUpcoming(item.date) ? (
-                        <span className="bg-blue-600 text-white text-[9px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">{language === 'en' ? 'UPCOMING' : '예정'}</span>
+                        <span className="bg-blue-600 text-white text-[11px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">{language === 'en' ? 'UPCOMING' : '예정'}</span>
                       ) : !isUpcoming(item.date) ? (
-                        <span className="bg-slate-200 text-slate-500 text-[9px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">{language === 'en' ? 'ENDED' : '종료'}</span>
+                        <span className="bg-slate-200 text-slate-500 text-[11px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">{language === 'en' ? 'ENDED' : '종료'}</span>
                       ) : (
-                        <span className="bg-slate-100 text-slate-400 text-[9px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">{language === 'en' ? 'INACTIVE' : '비활성'}</span>
+                        <span className="bg-slate-100 text-slate-400 text-[11px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">{language === 'en' ? 'INACTIVE' : '비활성'}</span>
                       )}
                       <span className="text-xs font-black text-[#64748B]">{formatDate(item.date)}</span>
                       {item.time && <span className="text-xs font-bold text-[#94A3B8]">{item.time}</span>}
@@ -243,7 +243,7 @@ const OpenScheduleManagement: React.FC<OpenScheduleManagementProps> = ({ userNam
               <h3 className="text-xl font-black text-[#1E1E2E] mb-6">{editingId ? (language === 'en' ? 'Edit Schedule' : '일정 수정') : (language === 'en' ? 'New Schedule' : '새 오픈 일정')}</h3>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{language === 'en' ? 'Title *' : '일정 제목 *'}</label>
+                  <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">{language === 'en' ? 'Title *' : '일정 제목 *'}</label>
                   <input
                     type="text"
                     value={form.title}
@@ -254,7 +254,7 @@ const OpenScheduleManagement: React.FC<OpenScheduleManagementProps> = ({ userNam
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{language === 'en' ? 'Date *' : '날짜 *'}</label>
+                    <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">{language === 'en' ? 'Date *' : '날짜 *'}</label>
                     <input
                       type="date"
                       value={form.date}
@@ -263,7 +263,7 @@ const OpenScheduleManagement: React.FC<OpenScheduleManagementProps> = ({ userNam
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{language === 'en' ? 'Time (Optional)' : '시간 (선택)'}</label>
+                    <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">{language === 'en' ? 'Time (Optional)' : '시간 (선택)'}</label>
                     <input
                       type="time"
                       value={form.time}
@@ -273,7 +273,7 @@ const OpenScheduleManagement: React.FC<OpenScheduleManagementProps> = ({ userNam
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{language === 'en' ? 'Description (Optional)' : '설명 (선택)'}</label>
+                  <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">{language === 'en' ? 'Description (Optional)' : '설명 (선택)'}</label>
                   <textarea
                     value={form.description}
                     onChange={e => setForm({ ...form, description: e.target.value })}
@@ -283,7 +283,7 @@ const OpenScheduleManagement: React.FC<OpenScheduleManagementProps> = ({ userNam
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{language === 'en' ? 'Link (Optional)' : '관련 링크 (선택)'}</label>
+                  <label className="block text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">{language === 'en' ? 'Link (Optional)' : '관련 링크 (선택)'}</label>
                   <input
                     type="url"
                     value={form.link}

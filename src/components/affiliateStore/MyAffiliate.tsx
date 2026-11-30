@@ -238,14 +238,14 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
         </button>
         {(i.hiddenAt || canHide(i)) && (
           <div className="flex items-center justify-between gap-3 bg-white border border-slate-100 rounded-xl px-3 py-2.5">
-            <p className="text-[11px] font-bold text-slate-500 leading-snug">
+            <p className="text-[12.5px] font-bold text-slate-500 leading-snug">
               {i.hiddenAt ? '진행 상품 목록에 다시 보이게 할 수 있어요.' : '판매가 중지된 상품이에요. 진행 상품에서 삭제해도 진행 이력 · 판매 내역은 남아요.'}
             </p>
             <button
               type="button"
               disabled={hidingId === i.id}
               onClick={() => setHidden(i, !i.hiddenAt)}
-              className={`h-8 px-3 rounded-lg border text-[11px] font-black flex items-center gap-1 shrink-0 disabled:opacity-50 ${i.hiddenAt ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-red-200 text-red-500 hover:bg-red-50'}`}
+              className={`h-8 px-3 rounded-lg border text-[12.5px] font-black flex items-center gap-1 shrink-0 disabled:opacity-50 ${i.hiddenAt ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-red-200 text-red-500 hover:bg-red-50'}`}
             >
               {hidingId === i.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : i.hiddenAt ? <Undo2 className="w-3.5 h-3.5" /> : <Trash2 className="w-3.5 h-3.5" />}
               {i.hiddenAt ? '다시 표시' : '목록에서 삭제'}
@@ -257,31 +257,31 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
             {i.productImage && <img src={i.productImage} alt="" className="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0" />}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
-                <p className="text-[10px] font-bold text-slate-400 truncate">{i.brandName}</p>
+                <p className="text-[12px] font-bold text-slate-400 truncate">{i.brandName}</p>
                 {!opened.waiting && !i.live && (
-                  <span className={`text-[9px] font-black px-1.5 py-0.5 rounded ${i.productState ? SALE_STATE_STYLE[i.productState] : 'bg-slate-100 text-slate-500'}`}>
+                  <span className={`text-[11px] font-black px-1.5 py-0.5 rounded ${i.productState ? SALE_STATE_STYLE[i.productState] : 'bg-slate-100 text-slate-500'}`}>
                     {i.productState && i.productState !== 'on_sale' ? SALE_STATE_LABEL[i.productState] : '판매 중지 · 품절'}
                   </span>
                 )}
               </div>
               <p className="text-sm font-black text-slate-900 truncate">{i.productName}</p>
               {!opened.waiting && !i.live && (i.productState === 'paused' || i.productState === 'draft' || i.productState === 'deleted' || i.productState === 'ended') && (
-                <p className="text-[11px] text-red-500 font-bold mt-0.5">
+                <p className="text-[12.5px] text-red-500 font-bold mt-0.5">
                   {i.productState === 'ended' ? '판매기간이 끝나 지금은 이 링크로 구매할 수 없어요.' : '브랜드가 판매를 중지한 상품이에요. 지금은 이 링크로 구매할 수 없어요.'}
                 </p>
               )}
               {i.hiddenAt && (
-                <p className="text-[11px] text-slate-400 font-bold mt-0.5">진행 상품에서 삭제한 협업이에요. 진행 이력에서만 보여요.</p>
+                <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">진행 상품에서 삭제한 협업이에요. 진행 이력에서만 보여요.</p>
               )}
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[12.5px] text-slate-500 mt-0.5">
                 {won(i.salePrice)} · 수수료 <b className="text-blue-600">{i.commissionRate}%</b> (개당 {won(Math.floor(i.salePrice * i.commissionRate / 100))})
               </p>
             </div>
-            <span className={`self-start px-2.5 py-1 rounded-lg text-[11px] font-black shrink-0 ${stage.style}`}>{stage.label}</span>
+            <span className={`self-start px-2.5 py-1 rounded-lg text-[12.5px] font-black shrink-0 ${stage.style}`}>{stage.label}</span>
           </div>
 
           {opened.waiting ? (
-            <p className="text-[11px] font-bold text-blue-600 bg-blue-50 rounded-xl px-3 py-2">협찬 상품이 발송되면 전용 판매 링크가 열려요.</p>
+            <p className="text-[12.5px] font-bold text-blue-600 bg-blue-50 rounded-xl px-3 py-2">협찬 상품이 발송되면 전용 판매 링크가 열려요.</p>
           ) : (
             <>
               {/* 인플루언서 전용 링크 */}
@@ -293,7 +293,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
                     <a href={shopLink(i.linkCode)} target="_blank" rel="noreferrer" className="h-8 w-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-500 shrink-0" aria-label="링크 열기">
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
-                    <button onClick={() => copy(i.linkCode)} className={`h-8 px-3 rounded-lg text-[11px] font-black flex items-center gap-1 shrink-0 ${copied === i.linkCode ? 'bg-emerald-500 text-white' : 'bg-slate-900 text-white'}`}>
+                    <button onClick={() => copy(i.linkCode)} className={`h-8 px-3 rounded-lg text-[12.5px] font-black flex items-center gap-1 shrink-0 ${copied === i.linkCode ? 'bg-emerald-500 text-white' : 'bg-slate-900 text-white'}`}>
                       {copied === i.linkCode ? <><Check className="w-3.5 h-3.5" /> 복사됨</> : <><Copy className="w-3.5 h-3.5" /> 링크 복사</>}
                     </button>
                   </>
@@ -307,7 +307,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
                   ['수수료', won(i.stats.commission)],
                 ].map(([l, v]) => (
                   <div key={l}>
-                    <p className="text-[10px] font-bold text-slate-400">{l}</p>
+                    <p className="text-[12px] font-bold text-slate-400">{l}</p>
                     <p className={`text-xs font-black ${l === '수수료' ? 'text-blue-600' : 'text-slate-800'}`}>{v}</p>
                   </div>
                 ))}
@@ -335,7 +335,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
               { label: '수수료 (예정 + 확정)', value: won(totals.commission), accent: true },
             ].map(s => (
               <div key={s.label} className={`rounded-2xl border p-4 ${s.accent ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-100 shadow-sm'}`}>
-                <p className={`text-[10px] font-black ${s.accent ? 'text-blue-100' : 'text-slate-400'}`}>{s.label}</p>
+                <p className={`text-[12px] font-black ${s.accent ? 'text-blue-100' : 'text-slate-400'}`}>{s.label}</p>
                 <p className="text-lg md:text-2xl font-black mt-0.5">{s.value}</p>
               </div>
             ))}
@@ -349,12 +349,12 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
               ['cancelled', '정산 취소', totals.cancelled],
             ].map(([k, label, v]) => (
               <div key={k as string} className={`rounded-xl p-3 ${COMMISSION_STATUS_STYLE[k as string]}`}>
-                <p className="text-[10px] font-black opacity-80">{label as string}</p>
+                <p className="text-[12px] font-black opacity-80">{label as string}</p>
                 <p className="text-sm md:text-base font-black">{won(v as number)}</p>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-slate-400 -mt-3 mb-5">구매확정(배송 완료 7일 뒤 자동)되면 예정 → 확정으로 바뀌어요. 지급 일정은 별도로 안내됩니다.</p>
+          <p className="text-[12.5px] text-slate-400 -mt-3 mb-5">구매확정(배송 완료 7일 뒤 자동)되면 예정 → 확정으로 바뀌어요. 지급 일정은 별도로 안내됩니다.</p>
 
           <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-5 text-xs text-blue-700 leading-relaxed">
             <b>전용 링크를 개인페이지에 올려 주세요.</b> 링크 관리 메뉴에서 새 링크로 붙여 넣으면 돼요.
@@ -367,7 +367,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
         {([['products', `진행 상품 ${active.length}`], ['recommended', `추천 어필리에이트 ${recs.length}`], ['history', `진행 이력 ${history.length}`], ['orders', `판매 내역 ${orderCount}`]] as const).map(([k, label]) => (
           <button key={k} onClick={() => selectView(k)} className={`pb-2.5 text-sm font-black border-b-2 -mb-px whitespace-nowrap flex items-center gap-1 ${view === k ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'}`}>
             {label}
-            {k === 'recommended' && recUnseen > 0 && <span className="px-1.5 py-0.5 rounded-md bg-red-500 text-white text-[9px] font-black">N</span>}
+            {k === 'recommended' && recUnseen > 0 && <span className="px-1.5 py-0.5 rounded-md bg-red-500 text-white text-[11px] font-black">N</span>}
           </button>
         ))}
       </div>
@@ -384,7 +384,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
             </div>
           ) : (
           <>
-          <p className="text-[11px] text-slate-400 mb-3">상품을 누르면 진행 단계와 전용 링크를 볼 수 있어요. 판매가 중지된 상품은 목록에서 삭제할 수 있어요.</p>
+          <p className="text-[12.5px] text-slate-400 mb-3">상품을 누르면 진행 단계와 전용 링크를 볼 수 있어요. 판매가 중지된 상품은 목록에서 삭제할 수 있어요.</p>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
             {active.map(({ item: i, waiting }) => {
               const stage = stageOf(i, waiting);
@@ -398,20 +398,20 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
                   <div className="relative aspect-square bg-slate-100">
                     {i.productImage && <img src={i.productImage} alt="" className="w-full h-full object-cover" loading="lazy" />}
                     {stopped && <div className="absolute inset-0 bg-white/40" />}
-                    <span className={`absolute top-2 left-2 text-[10px] font-black px-2 py-1 rounded-lg ${stage.style}`}>{stage.label}</span>
-                    {stage.action && <span className="absolute top-2 right-2 text-[10px] font-black px-2 py-1 rounded-lg bg-red-500 text-white">내 차례</span>}
+                    <span className={`absolute top-2 left-2 text-[12px] font-black px-2 py-1 rounded-lg ${stage.style}`}>{stage.label}</span>
+                    {stage.action && <span className="absolute top-2 right-2 text-[12px] font-black px-2 py-1 rounded-lg bg-red-500 text-white">내 차례</span>}
                     {stopped && i.productState && (
-                      <span className={`absolute bottom-2 left-2 text-[10px] font-black px-2 py-1 rounded-lg ${SALE_STATE_STYLE[i.productState]}`}>{SALE_STATE_LABEL[i.productState]}</span>
+                      <span className={`absolute bottom-2 left-2 text-[12px] font-black px-2 py-1 rounded-lg ${SALE_STATE_STYLE[i.productState]}`}>{SALE_STATE_LABEL[i.productState]}</span>
                     )}
                   </div>
                   <div className="p-3">
-                    <p className="text-[10px] font-bold text-slate-400 truncate">{i.brandName}</p>
+                    <p className="text-[12px] font-bold text-slate-400 truncate">{i.brandName}</p>
                     <p className="text-xs md:text-sm font-black text-slate-900 line-clamp-2 min-h-[2.5em]">{i.productName}</p>
-                    <p className="text-[11px] text-slate-500 mt-1 truncate">
+                    <p className="text-[12.5px] text-slate-500 mt-1 truncate">
                       {won(i.salePrice)} · 수수료 <b className="text-blue-600">{i.commissionRate}%</b>
                     </p>
                     {!waiting && (
-                      <p className="text-[10px] font-bold text-slate-400 mt-0.5 truncate">
+                      <p className="text-[12px] font-bold text-slate-400 mt-0.5 truncate">
                         주문 {i.stats.orders}건 · <span className="text-blue-600">{won(i.stats.commission)}</span>
                       </p>
                     )}
@@ -422,7 +422,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
                     type="button"
                     disabled={hidingId === i.id}
                     onClick={() => setHidden(i, true)}
-                    className="h-9 border-t border-slate-100 text-[11px] font-black text-red-500 hover:bg-red-50 flex items-center justify-center gap-1 disabled:opacity-50"
+                    className="h-9 border-t border-slate-100 text-[12.5px] font-black text-red-500 hover:bg-red-50 flex items-center justify-center gap-1 disabled:opacity-50"
                   >
                     {hidingId === i.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                     목록에서 삭제
@@ -437,7 +437,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
         </>
       ) : view === 'history' ? (
         <>
-          <p className="text-[11px] text-slate-400 mb-3">지금까지 진행한 어필리에이트예요. 진행 상품에서 삭제한 협업도 여기에 남아요.</p>
+          <p className="text-[12.5px] text-slate-400 mb-3">지금까지 진행한 어필리에이트예요. 진행 상품에서 삭제한 협업도 여기에 남아요.</p>
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm divide-y divide-slate-50">
             {history.map(({ item: i, waiting }) => {
               const stage = stageOf(i, waiting);
@@ -451,13 +451,13 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
                       : <div className="w-14 h-14 rounded-xl bg-slate-100 shrink-0" />}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <p className="text-[10px] font-bold text-slate-400 truncate">{i.brandName}</p>
-                        <span className={`text-[9px] font-black px-1.5 py-0.5 rounded ${saleStyle}`}>{saleLabel}</span>
-                        <span className={`text-[9px] font-black px-1.5 py-0.5 rounded ${stage.style}`}>{stage.label}</span>
-                        {i.hiddenAt && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-400">삭제된 상품</span>}
+                        <p className="text-[12px] font-bold text-slate-400 truncate">{i.brandName}</p>
+                        <span className={`text-[11px] font-black px-1.5 py-0.5 rounded ${saleStyle}`}>{saleLabel}</span>
+                        <span className={`text-[11px] font-black px-1.5 py-0.5 rounded ${stage.style}`}>{stage.label}</span>
+                        {i.hiddenAt && <span className="text-[11px] font-bold px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-400">삭제된 상품</span>}
                       </div>
                       <p className="text-sm font-black text-slate-900 truncate mt-0.5">{i.productName}</p>
-                      <p className="text-[11px] text-slate-400 font-bold truncate">
+                      <p className="text-[12.5px] text-slate-400 font-bold truncate">
                         {dateText(i.createdAt)} 신청
                         {i.contentUrl ? ' · 콘텐츠 업로드 완료' : ''}
                         {!waiting && <> · 주문 {i.stats.orders}건 · <span className="text-blue-600">수수료 {won(i.stats.commission)}</span></>}
@@ -475,7 +475,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
                         type="button"
                         disabled={hidingId === i.id}
                         onClick={() => setHidden(i, false)}
-                        className="h-8 px-2.5 rounded-lg border border-slate-200 text-[11px] font-black text-slate-600 hover:bg-slate-50 flex items-center gap-1 disabled:opacity-50"
+                        className="h-8 px-2.5 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 hover:bg-slate-50 flex items-center gap-1 disabled:opacity-50"
                       >
                         {hidingId === i.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Undo2 className="w-3.5 h-3.5" />}
                         <span className="hidden sm:inline">다시 표시</span>
@@ -511,12 +511,12 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
             <div key={o.id} className="p-4 flex items-center gap-3">
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-black text-slate-900 truncate">{o.productName}{o.optionName ? ` · ${o.optionName}` : ''}</p>
-                <p className="text-[11px] text-slate-400">{new Date(o.paidAt || o.createdAt).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })} · {o.quantity}개 · {won(o.totalAmount - o.shippingFee)}</p>
+                <p className="text-[12.5px] text-slate-400">{new Date(o.paidAt || o.createdAt).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })} · {o.quantity}개 · {won(o.totalAmount - o.shippingFee)}</p>
               </div>
               <div className="text-right shrink-0">
-                <span className={`text-[10px] font-black px-2 py-0.5 rounded ${ORDER_STYLE[o.status]}`}>{ORDER_STATUS_LABEL[o.status]}</span>
+                <span className={`text-[12px] font-black px-2 py-0.5 rounded ${ORDER_STYLE[o.status]}`}>{ORDER_STATUS_LABEL[o.status]}</span>
                 <p className={`text-xs font-black mt-1 ${o.commissionStatus === 'cancelled' ? 'text-slate-300 line-through' : 'text-blue-600'}`}>+{won(o.commissionAmount)}</p>
-                {o.commissionStatus && <span className={`inline-block mt-0.5 text-[9px] font-black px-1.5 py-0.5 rounded ${COMMISSION_STATUS_STYLE[o.commissionStatus]}`}>{COMMISSION_STATUS_LABEL[o.commissionStatus]}</span>}
+                {o.commissionStatus && <span className={`inline-block mt-0.5 text-[11px] font-black px-1.5 py-0.5 rounded ${COMMISSION_STATUS_STYLE[o.commissionStatus]}`}>{COMMISSION_STATUS_LABEL[o.commissionStatus]}</span>}
               </div>
             </div>
           ))}

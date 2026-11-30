@@ -540,17 +540,17 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
             </div>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] font-black text-slate-900 truncate">
+            <p className="text-[12.5px] font-black text-slate-900 truncate">
               {creatorHandle} <span className="font-bold text-slate-500">및</span>{' '}
               {page?.instagramUsername || page?.name || '브랜드'}
             </p>
-            <p className="text-[9px] text-slate-400 font-bold">광고 · 파트너십</p>
+            <p className="text-[11px] text-slate-400 font-bold">광고 · 파트너십</p>
           </div>
         </div>
         {thumbnailUrl ? (
           <img src={thumbnailUrl} alt="" referrerPolicy="no-referrer" className="w-full aspect-[4/5] object-cover bg-slate-100" />
         ) : (
-          <div className="w-full aspect-[4/5] bg-slate-100 flex flex-col items-center justify-center gap-1.5 text-[10px] text-slate-400 font-black">
+          <div className="w-full aspect-[4/5] bg-slate-100 flex flex-col items-center justify-center gap-1.5 text-[12px] text-slate-400 font-black">
             {postImage.loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -573,18 +573,18 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
             <MessageCircle className="w-4 h-4" />
             <Send className="w-4 h-4" />
           </div>
-          <p className="text-[10px] text-slate-600 font-medium mt-1.5 leading-snug">
+          <p className="text-[12px] text-slate-600 font-medium mt-1.5 leading-snug">
             <span className="font-black text-slate-900">{creatorHandle}</span> 게시물 글과 해시태그가 그대로 노출됩니다
           </p>
           {toWebsite && (displayLink.trim() || urlDomain) && (
-            <p className="text-[9px] text-slate-400 font-bold mt-1 truncate">
+            <p className="text-[11px] text-slate-400 font-bold mt-1 truncate">
               표시 링크 · {displayLink.trim() || urlDomain}
             </p>
           )}
         </div>
       </div>
       <div
-        className={`mt-2.5 rounded-xl px-3 py-2 text-[10px] font-bold leading-relaxed break-all ${
+        className={`mt-2.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-relaxed break-all ${
           toWebsite && finalUrl ? 'bg-blue-50 text-blue-700' : 'bg-slate-50 text-slate-500'
         }`}
       >
@@ -616,12 +616,12 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
       <dl className="mt-3 grid grid-cols-[72px_1fr] gap-x-3 gap-y-1.5">
         {summaryRows.filter((row) => !['성과 목표', '입찰 전략', '노출 위치'].includes(row.k)).map((row) => (
           <React.Fragment key={row.k}>
-            <dt className="text-[11px] font-black text-slate-400">{row.k}</dt>
-            <dd className="text-[11px] font-bold text-slate-700 break-all">{row.v}</dd>
+            <dt className="text-[12.5px] font-black text-slate-400">{row.k}</dt>
+            <dd className="text-[12.5px] font-bold text-slate-700 break-all">{row.v}</dd>
           </React.Fragment>
         ))}
       </dl>
-      <p className="text-[10px] text-slate-400 font-medium mt-2 leading-relaxed">
+      <p className="text-[12px] text-slate-400 font-medium mt-2 leading-relaxed">
         타겟 규모는 Meta가 알려 주는 추정치이며 실제 결과를 보장하지 않습니다.
       </p>
     </section>
@@ -635,7 +635,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <div>
             <p className="text-sm font-black text-slate-900">{resume ? '멈춘 광고 이어서 만들기' : '파트너십 광고 만들기'}</p>
-            <p className="text-[11px] text-slate-400 font-bold mt-0.5">
+            <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">
               {resume
                 ? '설정을 확인하고 고친 뒤 다시 만듭니다'
                 : `@${creatorHandle}의 게시물을 브랜드와 함께 Meta 광고로 내보냅니다`}
@@ -680,7 +680,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                     </>
                   )}
                 </p>
-                <p className="text-[11px] text-blue-600 font-bold mt-3 leading-relaxed">
+                <p className="text-[12.5px] text-blue-600 font-bold mt-3 leading-relaxed">
                   {startPaused
                     ? '일시중지 상태로 만들어 노출·과금은 시작되지 않습니다. 광고 현황에서 재개할 수 있습니다.'
                     : 'Meta 광고 검토가 끝나면 노출이 시작됩니다. 검토 상태는 광고 현황에 Meta가 알려 주는 그대로 표시됩니다.'}
@@ -691,7 +691,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                 <p className="text-sm font-black text-slate-900">
                   {runError ? '광고를 만드는 중 멈췄습니다' : 'Meta에 광고를 만드는 중'}
                 </p>
-                <p className="text-[11px] text-slate-400 font-bold mt-0.5">
+                <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">
                   창을 닫아도 만들어진 단계는 남습니다. 광고 현황에서 이어서 만들 수 있습니다.
                 </p>
               </div>
@@ -701,8 +701,8 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
 
             {runError && !submitting && (
               <div className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5">
-                <p className="text-[11px] font-black text-rose-700">Meta 응답</p>
-                <p className="text-[11px] text-rose-600 font-medium mt-0.5 leading-relaxed break-words">{runError}</p>
+                <p className="text-[12.5px] font-black text-rose-700">Meta 응답</p>
+                <p className="text-[12.5px] text-rose-600 font-medium mt-0.5 leading-relaxed break-words">{runError}</p>
               </div>
             )}
 
@@ -764,15 +764,15 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                       />
                     ) : (
                       <div className="w-12 aspect-[9/16] rounded-xl bg-slate-200 flex-shrink-0 flex items-center justify-center">
-                        <span className="text-[9px] text-slate-400 font-black">소재</span>
+                        <span className="text-[11px] text-slate-400 font-black">소재</span>
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="text-[13px] font-black text-slate-900 leading-snug">
                         @{creatorHandle}의 게시물을 파트너십 광고로 내보냅니다
                       </p>
-                      <p className="text-[11px] text-slate-500 font-bold mt-1 truncate">{campaignTitle}</p>
-                      <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+                      <p className="text-[12.5px] text-slate-500 font-bold mt-1 truncate">{campaignTitle}</p>
+                      <p className="text-[12px] text-slate-400 font-medium mt-0.5">
                         게시물 사진·영상·글은 크리에이터가 올린 그대로 나가고, 브랜드 계정이 함께 표시됩니다
                       </p>
                     </div>
@@ -798,7 +798,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                             </span>
                             <span className="min-w-0">
                               <span className={`block text-[13px] font-black ${on ? 'text-blue-700' : 'text-slate-800'}`}>{meta.label}</span>
-                              <span className="block text-[10px] text-slate-400 font-bold mt-0.5 leading-snug">{meta.hint}</span>
+                              <span className="block text-[12px] text-slate-400 font-bold mt-0.5 leading-snug">{meta.hint}</span>
                             </span>
                           </button>
                         );
@@ -820,19 +820,19 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                         />
                         <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
                           <div className="flex-1 min-w-0 text-center">
-                            <p className="text-[10px] font-black text-slate-400">크리에이터</p>
+                            <p className="text-[12px] font-black text-slate-400">크리에이터</p>
                             <p className="text-[12px] font-black text-slate-900 truncate">@{creatorHandle}</p>
                           </div>
                           <Handshake className="w-5 h-5 text-blue-600 flex-shrink-0" />
                           <div className="flex-1 min-w-0 text-center">
-                            <p className="text-[10px] font-black text-slate-400">브랜드</p>
+                            <p className="text-[12px] font-black text-slate-400">브랜드</p>
                             <p className={`text-[12px] font-black truncate ${page?.instagramUsername ? 'text-slate-900' : 'text-slate-400'}`}>
                               {page?.instagramUsername ? `@${page.instagramUsername}` : page ? 'Instagram 연결 필요' : '위에서 선택'}
                             </p>
                           </div>
                         </div>
                         {page && !page.instagramUsername && (
-                          <p className="text-[10px] text-amber-600 font-bold">
+                          <p className="text-[12px] text-amber-600 font-bold">
                             이 페이지에 연결된 Instagram 프로페셔널 계정이 없어 파트너십 광고를 만들 수 없습니다
                           </p>
                         )}
@@ -861,8 +861,8 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                     ) : (
                       // 연동이 없으면 고를 계정도 없다 — 연동은 광고 현황에서 한 번만 하면 된다.
                       <div className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2.5">
-                        <p className="text-[11px] font-black text-amber-800">Meta 계정이 연동되지 않았습니다</p>
-                        <p className="text-[10px] text-amber-700 font-medium mt-0.5 leading-relaxed">
+                        <p className="text-[12.5px] font-black text-amber-800">Meta 계정이 연동되지 않았습니다</p>
+                        <p className="text-[12px] text-amber-700 font-medium mt-0.5 leading-relaxed">
                           광고 현황 화면에서 Meta 계정을 연동하면 브랜드 계정을 고르고 바로 광고를 올릴 수 있습니다.
                         </p>
                       </div>
@@ -883,7 +883,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                       ]}
                     />
                     {needsUrl && (
-                      <p className="text-[10px] text-slate-400 font-bold -mt-2">
+                      <p className="text-[12px] text-slate-400 font-bold -mt-2">
                         '{SIMPLE_OBJECTIVES[objective].label}' 목표는 웹사이트로 보내야 성과가 측정되어 버튼이 필요합니다
                       </p>
                     )}
@@ -914,7 +914,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                                     <ChevronRight className="w-3.5 h-3.5 flex-shrink-0 text-slate-300" />
                                   )}
                                   {recommendedCtas.has(c.value) && !on && (
-                                    <span className="absolute -top-1.5 left-2 px-1 rounded bg-emerald-50 border border-emerald-100 text-[8px] font-black text-emerald-700">
+                                    <span className="absolute -top-1.5 left-2 px-1 rounded bg-emerald-50 border border-emerald-100 text-[10px] font-black text-emerald-700">
                                       추천
                                     </span>
                                   )}
@@ -940,7 +940,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-disabled={!urlReady}
-                              className={`flex-shrink-0 inline-flex items-center gap-1 px-3 rounded-xl border text-[11px] font-black ${
+                              className={`flex-shrink-0 inline-flex items-center gap-1 px-3 rounded-xl border text-[12.5px] font-black ${
                                 urlReady
                                   ? 'border-slate-200 text-slate-600 hover:bg-slate-50'
                                   : 'border-slate-100 text-slate-300 pointer-events-none'
@@ -950,13 +950,13 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                               열어 보기
                             </a>
                           </div>
-                          <p className="text-[10px] text-slate-400 font-bold mt-1">
+                          <p className="text-[12px] text-slate-400 font-bold mt-1">
                             상품 상세 페이지처럼 바로 구매·신청할 수 있는 주소가 좋습니다
                           </p>
                         </div>
                       </>
                     ) : (
-                      <p className="text-[11px] text-slate-500 font-bold rounded-xl bg-slate-50 px-3 py-2.5 leading-relaxed">
+                      <p className="text-[12.5px] text-slate-500 font-bold rounded-xl bg-slate-50 px-3 py-2.5 leading-relaxed">
                         버튼 없이 크리에이터 게시물 그대로 나갑니다. 광고를 누르면 Instagram 게시물로 연결됩니다.
                       </p>
                     )}
@@ -987,9 +987,9 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block text-[13px] font-black text-slate-900">
-                          고급 설정 <span className="ml-1 px-1.5 py-0.5 rounded-md bg-slate-100 text-[10px] font-black text-slate-500">선택</span>
+                          고급 설정 <span className="ml-1 px-1.5 py-0.5 rounded-md bg-slate-100 text-[12px] font-black text-slate-500">선택</span>
                         </span>
-                        <span className="block text-[10px] text-slate-400 font-bold mt-0.5 truncate">
+                        <span className="block text-[12px] text-slate-400 font-bold mt-0.5 truncate">
                           {goal.label} · {BID_STRATEGIES.find((b) => b.value === delivery.bidStrategy)?.label} ·{' '}
                           {delivery.placementMode === 'auto' ? '자동 노출 위치' : '수동 노출 위치'} · 그대로 두면 Meta 권장값
                         </span>
@@ -1013,7 +1013,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                             </select>
                             <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                           </div>
-                          <p className="text-[10px] text-slate-400 font-bold mt-1">{goal.hint}</p>
+                          <p className="text-[12px] text-slate-400 font-bold mt-1">{goal.hint}</p>
                         </div>
 
                         {connected && adAccountId && (
@@ -1054,7 +1054,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                                 onChange={(e) => setFreqOn(e.target.checked)}
                                 className="w-4 h-4 accent-blue-600"
                               />
-                              <span className="text-[11px] font-black text-slate-600">빈도 제한</span>
+                              <span className="text-[12.5px] font-black text-slate-600">빈도 제한</span>
                             </label>
                             {freqOn && (
                               <div className="flex items-center gap-2 mt-1.5 text-[12px] font-bold text-slate-600">
@@ -1103,7 +1103,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                                 placeholder={urlDomain || 'brand.com'}
                                 className={inputCls}
                               />
-                              <p className="text-[10px] text-slate-400 font-bold mt-1">
+                              <p className="text-[12px] text-slate-400 font-bold mt-1">
                                 광고에 보이기만 하는 주소입니다. 실제 이동은 위 주소로 합니다
                               </p>
                             </div>
@@ -1125,7 +1125,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                                     )}&utm_content=${encodeURIComponent(creatorHandle)}`,
                                   )
                                 }
-                                className="mt-1.5 text-[11px] font-black text-blue-600 hover:text-blue-700"
+                                className="mt-1.5 text-[12.5px] font-black text-blue-600 hover:text-blue-700"
                               >
                                 URL 매개변수 자동으로 만들기
                               </button>
@@ -1161,7 +1161,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                               className={fieldCls}
                             />
                           </div>
-                          <p className="text-[10px] text-slate-400 font-bold mt-1">비워 두면 회색 이름으로 만들어집니다</p>
+                          <p className="text-[12px] text-slate-400 font-bold mt-1">비워 두면 회색 이름으로 만들어집니다</p>
                         </div>
                       </div>
                     )}
@@ -1176,7 +1176,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                   <div className="sticky top-0 space-y-4">
                     <div className="rounded-2xl border border-slate-100 bg-white p-4">
                       <p className="text-[12px] font-black text-slate-900">광고 미리보기</p>
-                      <p className="text-[10px] text-slate-400 font-bold mt-0.5 mb-3">Instagram 피드에서 보이는 모습입니다</p>
+                      <p className="text-[12px] text-slate-400 font-bold mt-0.5 mb-3">Instagram 피드에서 보이는 모습입니다</p>
                       {adPreview}
                     </div>
                     {summaryPanel}
@@ -1187,10 +1187,10 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
 
             <div className="border-t border-slate-100 px-5 py-4 bg-white">
               {error ? (
-                <p className="text-[11px] text-rose-500 font-black mb-2">{error}</p>
+                <p className="text-[12.5px] text-rose-500 font-black mb-2">{error}</p>
               ) : (
                 problems.length > 0 && (
-                  <p className="text-[11px] text-blue-600 font-black mb-2">남은 항목: {problems[0]}</p>
+                  <p className="text-[12.5px] text-blue-600 font-black mb-2">남은 항목: {problems[0]}</p>
                 )
               )}
               <button
@@ -1202,7 +1202,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {submitting ? '광고 만드는 중' : resume?.pendingStep && resume.pendingStep !== 'resume' ? '생성 결과 다시 확인' : resume ? '이 설정으로 이어서 만들기' : '파트너십 광고 올리기'}
               </button>
-              <p className="text-[10px] text-slate-400 font-medium mt-2 text-center leading-relaxed">
+              <p className="text-[12px] text-slate-400 font-medium mt-2 text-center leading-relaxed">
                 {resume
                   ? '멈출 때까지 만들어 둔 캠페인은 지우고, 이 설정으로 캠페인부터 다시 만듭니다.'
                   : startPaused

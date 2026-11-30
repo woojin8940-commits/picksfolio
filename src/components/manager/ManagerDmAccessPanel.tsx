@@ -145,7 +145,7 @@ const ManagerDmAccessPanel: React.FC<Props> = ({ onNotify }) => {
                   {count == null ? '—' : `${count}명`}
                 </span>
               </div>
-              <p className={`text-[11px] font-bold mt-0.5 ${active ? 'text-white/70' : 'text-slate-400'}`}>{f.hint}</p>
+              <p className={`text-[12.5px] font-bold mt-0.5 ${active ? 'text-white/70' : 'text-slate-400'}`}>{f.hint}</p>
             </button>
           );
         })}
@@ -195,16 +195,16 @@ const ManagerDmAccessPanel: React.FC<Props> = ({ onNotify }) => {
                       {handleOf(r.instagram) && <span className="text-xs font-bold text-slate-400">IG {handleOf(r.instagram)}</span>}
                       {r.followers > 0 && <span className="text-xs font-bold text-slate-400">팔로워 {formatNumberWithCommas(r.followers)}</span>}
                       {r.suspended ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-600">중단됨</span>
+                        <span className="px-2 py-0.5 rounded-full text-[12px] font-black bg-rose-100 text-rose-600">중단됨</span>
                       ) : r.watch ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-700">주의</span>
+                        <span className="px-2 py-0.5 rounded-full text-[12px] font-black bg-amber-100 text-amber-700">주의</span>
                       ) : r.idle ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-500">제안 대기</span>
+                        <span className="px-2 py-0.5 rounded-full text-[12px] font-black bg-slate-100 text-slate-500">제안 대기</span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700">이용 중</span>
+                        <span className="px-2 py-0.5 rounded-full text-[12px] font-black bg-emerald-100 text-emerald-700">이용 중</span>
                       )}
                     </div>
-                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-bold text-slate-500">
+                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] font-bold text-slate-500">
                       <span>
                         최근 3개월 제안 <strong className="text-slate-800">{r.recent.offers}</strong> · 수락{' '}
                         <strong className="text-emerald-600">{r.recent.accepted}</strong> · 거절{' '}
@@ -221,10 +221,10 @@ const ManagerDmAccessPanel: React.FC<Props> = ({ onNotify }) => {
                       </span>
                     </div>
                     {r.suspended && r.reason && (
-                      <p className="mt-1.5 text-[11px] font-bold text-rose-600">중단 사유: {r.reason}</p>
+                      <p className="mt-1.5 text-[12.5px] font-bold text-rose-600">중단 사유: {r.reason}</p>
                     )}
                     {!r.suspended && r.lastDeclineNote && (
-                      <p className="mt-1.5 text-[11px] font-bold text-slate-500">
+                      <p className="mt-1.5 text-[12.5px] font-bold text-slate-500">
                         최근 거절{r.lastDeclineCampaign ? ` (${r.lastDeclineCampaign})` : ''}: {r.lastDeclineNote}
                       </p>
                     )}
@@ -255,7 +255,7 @@ const ManagerDmAccessPanel: React.FC<Props> = ({ onNotify }) => {
                 {open && (
                   <div className="border-t border-slate-100 p-4 grid md:grid-cols-2 gap-4">
                     <div>
-                      <p className="text-[11px] font-black text-slate-500 mb-1.5">담당자 메모</p>
+                      <p className="text-[12.5px] font-black text-slate-500 mb-1.5">담당자 메모</p>
                       <textarea
                         value={noteDraft}
                         onChange={(e) => setNoteDraft(e.target.value)}
@@ -273,7 +273,7 @@ const ManagerDmAccessPanel: React.FC<Props> = ({ onNotify }) => {
                       </button>
                     </div>
                     <div>
-                      <p className="text-[11px] font-black text-slate-500 mb-1.5">조치 이력</p>
+                      <p className="text-[12.5px] font-black text-slate-500 mb-1.5">조치 이력</p>
                       {history == null ? (
                         <p className="text-xs font-bold text-slate-400">불러오는 중…</p>
                       ) : history.length === 0 ? (
@@ -281,7 +281,7 @@ const ManagerDmAccessPanel: React.FC<Props> = ({ onNotify }) => {
                       ) : (
                         <ul className="space-y-1.5 max-h-40 overflow-y-auto">
                           {history.map((e, i) => (
-                            <li key={i} className="text-[11px] font-bold text-slate-600">
+                            <li key={i} className="text-[12.5px] font-bold text-slate-600">
                               <span className="text-slate-400">{formatDate(e.at)}</span>{' '}
                               <span className="text-slate-900">{EVENT_LABEL[e.action] || e.action}</span>
                               {e.actor && <span className="text-slate-400"> · {e.actor.startsWith('auto:') ? '자동' : e.actor}</span>}

@@ -280,7 +280,7 @@ const SignupPage: React.FC<SignupPageProps> = ({ initialId, onNavigateHome, onNa
       <div className="relative z-10 w-full max-w-sm sm:max-w-md">
         {/* 카드 밖의 인사말. 홈의 히어로와 같은 순서(알약 → 큰 제목 → 설명)다. */}
         <div className="text-center">
-          <span className="inline-flex items-center gap-2 bg-white border border-[#0B0F1A]/10 text-[#2563EB] text-[11px] font-black px-3.5 py-1.5 rounded-full shadow-sm">
+          <span className="inline-flex items-center gap-2 bg-white border border-[#0B0F1A]/10 text-[#2563EB] text-[12.5px] font-black px-3.5 py-1.5 rounded-full shadow-sm">
             <Sparkles size={12} strokeWidth={2.8} />
             {isEn ? 'Creator sign up' : '크리에이터 회원가입'}
           </span>
@@ -387,7 +387,7 @@ const SignupPage: React.FC<SignupPageProps> = ({ initialId, onNavigateHome, onNa
 
               {checkResult ? (
                 <p
-                  className={`flex items-start gap-1 text-[11px] font-bold ml-1 ${
+                  className={`flex items-start gap-1 text-[12.5px] font-bold ml-1 ${
                     checkResult.state === 'available' ? 'text-[#0F9D6E]' : 'text-[#D93F45]'
                   }`}
                 >
@@ -399,7 +399,7 @@ const SignupPage: React.FC<SignupPageProps> = ({ initialId, onNavigateHome, onNa
                   {checkResult.message}
                 </p>
               ) : (
-                <p className="text-[11px] text-[#8B93AE] font-bold ml-1">
+                <p className="text-[12.5px] text-[#8B93AE] font-bold ml-1">
                   {idNotice ||
                     (isEn
                       ? '3–20 lowercase letters, numbers or underscore. Tap Check to see if it is free.'
@@ -477,7 +477,7 @@ const SignupPage: React.FC<SignupPageProps> = ({ initialId, onNavigateHome, onNa
               {/* 어긋난 비밀번호는 가입을 누르기 전에 알려 준다 — 다 채운 폼이
                   경고창 하나로 되돌아오는 일을 한 가지 줄인다. */}
               {passwordMismatch && (
-                <p className="flex items-center gap-1 text-[11px] font-bold text-[#D93F45] ml-1">
+                <p className="flex items-center gap-1 text-[12.5px] font-bold text-[#D93F45] ml-1">
                   <X size={13} strokeWidth={3} className="shrink-0" />
                   {isEn ? 'Passwords do not match.' : '비밀번호가 일치하지 않습니다.'}
                 </p>
@@ -521,7 +521,7 @@ const SignupPage: React.FC<SignupPageProps> = ({ initialId, onNavigateHome, onNa
                 </button>
               </div>
               {isVerified && (
-                <p className="flex items-center gap-1 text-[11px] font-bold text-[#0F9D6E] ml-1">
+                <p className="flex items-center gap-1 text-[12.5px] font-bold text-[#0F9D6E] ml-1">
                   <Check size={13} strokeWidth={3} className="shrink-0" />
                   {isEn ? 'Phone verification complete.' : '휴대폰 인증이 완료되었습니다.'}
                 </p>

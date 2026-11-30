@@ -190,12 +190,12 @@ const ManagerAffiliateRecommendPanel: React.FC<Props> = ({ onNotify }) => {
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-black truncate">{c.name || c.username}</p>
-                  <p className={`text-[11px] truncate ${selected?.username === c.username ? 'text-white/60' : 'text-slate-400'}`}>
+                  <p className={`text-[12.5px] truncate ${selected?.username === c.username ? 'text-white/60' : 'text-slate-400'}`}>
                     {c.username}{handleOf(c) ? ` · ${handleOf(c)}` : ''}
                   </p>
                 </div>
                 {c.recommendationCount > 0 && (
-                  <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md shrink-0 ${selected?.username === c.username ? 'bg-white/20 text-white' : 'bg-violet-50 text-violet-600'}`}>
+                  <span className={`text-[12px] font-black px-1.5 py-0.5 rounded-md shrink-0 ${selected?.username === c.username ? 'bg-white/20 text-white' : 'bg-violet-50 text-violet-600'}`}>
                     추천 {c.recommendationCount}
                   </span>
                 )}
@@ -218,7 +218,7 @@ const ManagerAffiliateRecommendPanel: React.FC<Props> = ({ onNotify }) => {
             <div className="flex items-center justify-between gap-3 mb-3">
               <div className="min-w-0">
                 <p className="text-base font-black text-slate-900 truncate">{selected.name || selected.username}님에게 추천한 상품 {recs.length}</p>
-                <p className="text-[11px] text-slate-400">인플루언서는 MY 어필리에이트 › 추천 어필리에이트에서 이 상품들을 보고 판매 신청해요.</p>
+                <p className="text-[12.5px] text-slate-400">인플루언서는 MY 어필리에이트 › 추천 어필리에이트에서 이 상품들을 보고 판매 신청해요.</p>
               </div>
               <button
                 onClick={() => setPicking(v => !v)}
@@ -267,12 +267,12 @@ const ManagerAffiliateRecommendPanel: React.FC<Props> = ({ onNotify }) => {
                             <span className={`absolute top-1.5 right-1.5 w-5 h-5 rounded-md flex items-center justify-center ${on || already ? 'bg-violet-600 text-white' : 'bg-white/90 border border-slate-200'}`}>
                               {(on || already) && <Check className="w-3.5 h-3.5" />}
                             </span>
-                            {already && <span className="absolute bottom-1.5 left-1.5 text-[9px] font-black px-1.5 py-0.5 rounded bg-violet-600 text-white">추천함</span>}
+                            {already && <span className="absolute bottom-1.5 left-1.5 text-[11px] font-black px-1.5 py-0.5 rounded bg-violet-600 text-white">추천함</span>}
                           </div>
                           <div className="p-2">
-                            <p className="text-[9px] font-bold text-slate-400 truncate">{p.brandName}</p>
-                            <p className="text-[11px] font-black text-slate-900 line-clamp-2 min-h-[2.5em]">{p.name}</p>
-                            <p className="text-[10px] text-slate-500 truncate">{won(p.salePrice)} · <b className="text-blue-600">{p.commissionRate}%</b></p>
+                            <p className="text-[11px] font-bold text-slate-400 truncate">{p.brandName}</p>
+                            <p className="text-[12.5px] font-black text-slate-900 line-clamp-2 min-h-[2.5em]">{p.name}</p>
+                            <p className="text-[12px] text-slate-500 truncate">{won(p.salePrice)} · <b className="text-blue-600">{p.commissionRate}%</b></p>
                           </div>
                         </button>
                       );
@@ -323,19 +323,19 @@ const ManagerAffiliateRecommendPanel: React.FC<Props> = ({ onNotify }) => {
                       <div className="relative aspect-square bg-slate-100">
                         {p.imageUrls[0] && <img src={p.imageUrls[0]} alt="" className="w-full h-full object-cover" loading="lazy" />}
                         {state !== 'on_sale' && (
-                          <span className={`absolute top-2 left-2 text-[10px] font-black px-2 py-1 rounded-lg ${SALE_STATE_STYLE[state]}`}>{SALE_STATE_LABEL[state]}</span>
+                          <span className={`absolute top-2 left-2 text-[12px] font-black px-2 py-1 rounded-lg ${SALE_STATE_STYLE[state]}`}>{SALE_STATE_LABEL[state]}</span>
                         )}
-                        <span className={`absolute top-2 right-2 text-[10px] font-black px-2 py-1 rounded-lg ${rec.seen ? 'bg-white/90 text-slate-500' : 'bg-red-500 text-white'}`}>
+                        <span className={`absolute top-2 right-2 text-[12px] font-black px-2 py-1 rounded-lg ${rec.seen ? 'bg-white/90 text-slate-500' : 'bg-red-500 text-white'}`}>
                           {rec.seen ? '확인함' : '미확인'}
                         </span>
                         {rec.requestStatus && (
-                          <span className="absolute bottom-2 left-2 text-[10px] font-black px-2 py-1 rounded-lg bg-emerald-500 text-white">{REQUEST_LABEL[rec.requestStatus]}</span>
+                          <span className="absolute bottom-2 left-2 text-[12px] font-black px-2 py-1 rounded-lg bg-emerald-500 text-white">{REQUEST_LABEL[rec.requestStatus]}</span>
                         )}
                       </div>
                       <div className="p-3 flex-1 flex flex-col">
-                        <p className="text-[10px] font-bold text-slate-400 truncate">{p.brandName}</p>
+                        <p className="text-[12px] font-bold text-slate-400 truncate">{p.brandName}</p>
                         <p className="text-xs md:text-sm font-black text-slate-900 line-clamp-2 min-h-[2.5em]">{p.name}</p>
-                        <p className="text-[11px] text-slate-500 mt-1 truncate">{won(p.salePrice)} · 수수료 <b className="text-blue-600">{p.commissionRate}%</b></p>
+                        <p className="text-[12.5px] text-slate-500 mt-1 truncate">{won(p.salePrice)} · 수수료 <b className="text-blue-600">{p.commissionRate}%</b></p>
                         {editingId === rec.id ? (
                           <div className="mt-2 space-y-1.5">
                             <textarea
@@ -343,29 +343,29 @@ const ManagerAffiliateRecommendPanel: React.FC<Props> = ({ onNotify }) => {
                               onChange={e => setEditNote(e.target.value)}
                               maxLength={500}
                               rows={2}
-                              className="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-[11px] outline-none focus:border-slate-400 resize-none"
+                              className="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-[12.5px] outline-none focus:border-slate-400 resize-none"
                             />
                             <div className="flex gap-1.5">
-                              <button disabled={busyId === rec.id} onClick={() => saveNote(rec)} className="flex-1 h-7 rounded-lg bg-slate-900 text-white text-[10px] font-black disabled:opacity-50">저장</button>
-                              <button onClick={() => setEditingId('')} className="flex-1 h-7 rounded-lg border border-slate-200 text-[10px] font-black text-slate-500">취소</button>
+                              <button disabled={busyId === rec.id} onClick={() => saveNote(rec)} className="flex-1 h-7 rounded-lg bg-slate-900 text-white text-[12px] font-black disabled:opacity-50">저장</button>
+                              <button onClick={() => setEditingId('')} className="flex-1 h-7 rounded-lg border border-slate-200 text-[12px] font-black text-slate-500">취소</button>
                             </div>
                           </div>
                         ) : (
                           <button
                             onClick={() => { setEditingId(rec.id); setEditNote(rec.note); }}
-                            className={`mt-2 text-left text-[11px] rounded-lg px-2 py-1.5 leading-snug line-clamp-3 ${rec.note ? 'font-bold text-violet-700 bg-violet-50' : 'text-slate-400 border border-dashed border-slate-200'}`}
+                            className={`mt-2 text-left text-[12.5px] rounded-lg px-2 py-1.5 leading-snug line-clamp-3 ${rec.note ? 'font-bold text-violet-700 bg-violet-50' : 'text-slate-400 border border-dashed border-slate-200'}`}
                           >
                             {rec.note ? `“${rec.note}”` : '+ 추천 이유 남기기'}
                           </button>
                         )}
-                        <p className="text-[10px] text-slate-400 mt-auto pt-2">
+                        <p className="text-[12px] text-slate-400 mt-auto pt-2">
                           {new Date(rec.recommendedAt).toLocaleDateString('ko-KR')} 추천{rec.managerUsername ? ` · ${rec.managerUsername}` : ''}
                         </p>
                       </div>
                       <button
                         disabled={busyId === rec.id}
                         onClick={() => removeRec(rec)}
-                        className="h-9 border-t border-slate-100 text-[11px] font-black text-red-500 hover:bg-red-50 flex items-center justify-center gap-1 disabled:opacity-50"
+                        className="h-9 border-t border-slate-100 text-[12.5px] font-black text-red-500 hover:bg-red-50 flex items-center justify-center gap-1 disabled:opacity-50"
                       >
                         {busyId === rec.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                         추천 빼기

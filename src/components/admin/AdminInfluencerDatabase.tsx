@@ -47,13 +47,13 @@ const compact = (n: unknown) => {
 /** 동향 배지. 상승/하락/보합/알 수 없음을 색으로 구분한다. */
 const TrendBadge: React.FC<{ percent: number | null | undefined }> = ({ percent }) => {
   if (percent === null || percent === undefined) {
-    return <span className="text-[10px] font-bold text-slate-300">—</span>;
+    return <span className="text-[12px] font-bold text-slate-300">—</span>;
   }
   const p = Number(percent);
   const cls = p > 5 ? 'bg-green-50 text-green-600' : p < -5 ? 'bg-red-50 text-red-500' : 'bg-slate-100 text-slate-500';
   const arrow = p > 5 ? '▲' : p < -5 ? '▼' : '–';
   return (
-    <span className={`${cls} px-1.5 py-0.5 rounded text-[10px] font-black whitespace-nowrap`}>
+    <span className={`${cls} px-1.5 py-0.5 rounded text-[12px] font-black whitespace-nowrap`}>
       {arrow} {p > 0 ? '+' : ''}{p}%
     </span>
   );
@@ -157,23 +157,23 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
       {/* 요약 */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <div className="bg-gradient-to-br from-slate-900 to-slate-700 rounded-2xl p-3.5 text-white">
-          <p className="text-[9px] font-black text-white/60 uppercase tracking-widest mb-1">등록 인플루언서</p>
+          <p className="text-[11px] font-black text-white/60 uppercase tracking-widest mb-1">등록 인플루언서</p>
           <p className="text-xl font-black">{summary.total.toLocaleString()}명</p>
         </div>
         <div className="bg-white rounded-2xl border border-slate-100 p-3.5">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">지표 연동</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">지표 연동</p>
           <p className="text-xl font-black text-slate-900">{summary.connected}명</p>
         </div>
         <div className="bg-white rounded-2xl border border-slate-100 p-3.5">
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">평균 팔로워</p>
+          <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">평균 팔로워</p>
           <p className="text-xl font-black text-slate-900">{compact(summary.avgFollowers)}</p>
         </div>
         <div className="bg-green-50 rounded-2xl border border-green-100 p-3.5">
-          <p className="text-[9px] font-black text-green-500 uppercase tracking-widest mb-1">조회수 상승세</p>
+          <p className="text-[11px] font-black text-green-500 uppercase tracking-widest mb-1">조회수 상승세</p>
           <p className="text-xl font-black text-green-600">{summary.rising}명</p>
         </div>
         <div className="bg-amber-50 rounded-2xl border border-amber-100 p-3.5">
-          <p className="text-[9px] font-black text-amber-500 uppercase tracking-widest mb-1">진행 중 협업</p>
+          <p className="text-[11px] font-black text-amber-500 uppercase tracking-widest mb-1">진행 중 협업</p>
           <p className="text-xl font-black text-amber-600">{summary.running}건</p>
         </div>
       </div>
@@ -187,17 +187,17 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => { if (!e.nativeEvent.isComposing && e.key === 'Enter') setSubmitted(query.trim()); }}
               placeholder="계정 · 이름 · 카테고리 · 소개 검색"
-              className="text-[11px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 w-60 focus:outline-none focus:border-blue-400"
+              className="text-[12.5px] font-medium text-slate-700 border border-slate-200 rounded-lg px-2.5 py-2 w-60 focus:outline-none focus:border-blue-400"
             />
             <button
               onClick={() => setSubmitted(query.trim())}
-              className="px-3 py-2 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-slate-700"
+              className="px-3 py-2 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700"
             >
               검색
             </button>
             <button
               onClick={() => setOnlyConnected(v => !v)}
-              className={`px-2.5 py-2 rounded-lg text-[10px] font-black ${
+              className={`px-2.5 py-2 rounded-lg text-[12px] font-black ${
                 onlyConnected ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
               }`}
               title="채널 지표가 등록된 계정만 봅니다."
@@ -206,12 +206,12 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
             </button>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">정렬</span>
+            <span className="text-[12px] font-black text-slate-400 uppercase tracking-widest">정렬</span>
             {columns.map(c => (
               <button
                 key={c.key}
                 onClick={() => setSortKey(c.key)}
-                className={`px-2 py-1.5 rounded-lg text-[10px] font-black ${
+                className={`px-2 py-1.5 rounded-lg text-[12px] font-black ${
                   sortKey === c.key ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                 }`}
               >
@@ -222,14 +222,14 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
         </div>
 
         {sortKey === 'insight' && (
-          <p className="text-[10px] font-bold text-slate-400">{INSIGHT_HINT}</p>
+          <p className="text-[12px] font-bold text-slate-400">{INSIGHT_HINT}</p>
         )}
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mr-0.5">카테고리</span>
+          <span className="text-[12px] font-black text-slate-400 uppercase tracking-widest mr-0.5">카테고리</span>
           <button
             onClick={() => setCategory('')}
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
+            className={`px-2.5 py-1 rounded-lg text-[12px] font-black ${
               category === '' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
             }`}
           >
@@ -239,7 +239,7 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
             <button
               key={c.name}
               onClick={() => setCategory(category === c.name ? '' : c.name)}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
+              className={`px-2.5 py-1 rounded-lg text-[12px] font-black ${
                 category === c.name ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
               }`}
             >
@@ -251,7 +251,7 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
 
       {error && (
         <div className="bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-          <p className="text-[11px] font-bold text-red-600">{error}</p>
+          <p className="text-[12.5px] font-bold text-red-600">{error}</p>
         </div>
       )}
 
@@ -263,25 +263,25 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
       ) : visible.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center">
           <p className="text-sm font-black text-slate-500">해당하는 인플루언서가 없습니다.</p>
-          <p className="text-[11px] font-bold text-slate-400 mt-1">검색어를 바꾸거나 카테고리를 풀어 보세요.</p>
+          <p className="text-[12.5px] font-bold text-slate-400 mt-1">검색어를 바꾸거나 카테고리를 풀어 보세요.</p>
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
           <div className={`hidden lg:grid ${GRID} gap-2 px-3 py-2 bg-slate-50 border-b border-slate-100`}>
-            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest">인플루언서</div>
-            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest">카테고리</div>
+            <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest">인플루언서</div>
+            <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest">카테고리</div>
             {columns.map(c => (
               <button
                 key={c.key}
                 onClick={() => setSortKey(c.key)}
-                className={`text-[9px] font-black uppercase tracking-widest text-right ${
+                className={`text-[11px] font-black uppercase tracking-widest text-right ${
                   sortKey === c.key ? 'text-slate-900' : 'text-slate-400 hover:text-slate-600'
                 }`}
               >
                 {c.label}{sortKey === c.key ? ' ↓' : ''}
               </button>
             ))}
-            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest text-right">릴스</div>
+            <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest text-right">릴스</div>
           </div>
 
           <div className="divide-y divide-slate-50">
@@ -296,12 +296,12 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
                 >
                   <div className="min-w-0 flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shrink-0">
-                      <span className="text-[11px] font-black text-white">{(p.name || p.username || '?').slice(0, 1).toUpperCase()}</span>
+                      <span className="text-[12.5px] font-black text-white">{(p.name || p.username || '?').slice(0, 1).toUpperCase()}</span>
                     </div>
                     {/* 인스타 계정이 먼저다 — 명단을 훑는 사람이 찾는 단서는 이름이 아니라 계정이다. */}
                     <div className="min-w-0">
                       <p className="text-[12px] font-black text-slate-900 truncate">@{p.instagramHandle || p.username}</p>
-                      <p className="text-[10px] font-bold text-slate-400 truncate">
+                      <p className="text-[12px] font-bold text-slate-400 truncate">
                         {[p.name || '', p.instagramHandle && p.instagramHandle !== p.username ? `픽스폴리오 @${p.username}` : '']
                           .filter(Boolean)
                           .join(' · ') || `@${p.username}`}
@@ -311,49 +311,49 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
 
                   <div className="hidden lg:flex flex-wrap gap-1 min-w-0">
                     {(p.categoryTags || []).slice(0, 3).map((tag: string) => (
-                      <span key={tag} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px] font-black">{tag}</span>
+                      <span key={tag} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[11px] font-black">{tag}</span>
                     ))}
-                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-black ${source.cls}`}>{source.label}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[11px] font-black ${source.cls}`}>{source.label}</span>
                   </div>
 
-                  <div className="hidden lg:block text-right text-[11px] font-black text-slate-900">{compact(p.followers)}</div>
+                  <div className="hidden lg:block text-right text-[12.5px] font-black text-slate-900">{compact(p.followers)}</div>
                   {/* 인사이트 — 지표가 없으면 0점이 아니라 '집계 전'이다. 성과가
                       낮은 계정과 아직 연동하지 않은 계정은 해야 할 일이 다르다. */}
                   <div className="hidden lg:block text-right">
                     {p.insight && grade ? (
                       <>
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-black ${grade.cls}`}>
+                        <span className={`px-1.5 py-0.5 rounded text-[12px] font-black ${grade.cls}`}>
                           {p.insight.score} {grade.label}
                         </span>
                         {!p.insight.verified && (
-                          <p className="text-[9px] font-bold text-slate-300 mt-0.5">자기입력</p>
+                          <p className="text-[11px] font-bold text-slate-300 mt-0.5">자기입력</p>
                         )}
                       </>
                     ) : (
-                      <span className="text-[10px] font-bold text-slate-300">집계 전</span>
+                      <span className="text-[12px] font-bold text-slate-300">집계 전</span>
                     )}
                   </div>
-                  <div className="hidden lg:block text-right text-[11px] font-bold text-slate-500">{compact(p.following)}</div>
+                  <div className="hidden lg:block text-right text-[12.5px] font-bold text-slate-500">{compact(p.following)}</div>
                   <div className="hidden lg:block text-right">
-                    <p className="text-[11px] font-black text-slate-900">{compact(p.avgViews)}</p>
-                    <p className="text-[9px] font-bold text-slate-300">릴스 {p.reelsCount || 0}</p>
+                    <p className="text-[12.5px] font-black text-slate-900">{compact(p.avgViews)}</p>
+                    <p className="text-[11px] font-bold text-slate-300">릴스 {p.reelsCount || 0}</p>
                   </div>
                   <div className="hidden lg:flex justify-end">
                     <div className="text-right">
                       <TrendBadge percent={p.reelTrendPercent} />
                       {p.recentAvgViews > 0 && (
-                        <p className="text-[9px] font-bold text-slate-300 mt-0.5">
+                        <p className="text-[11px] font-bold text-slate-300 mt-0.5">
                           최근 {compact(p.recentAvgViews)}
                         </p>
                       )}
                     </div>
                   </div>
-                  <div className="hidden lg:block text-right text-[11px] font-black text-slate-700">
+                  <div className="hidden lg:block text-right text-[12.5px] font-black text-slate-700">
                     {p.engagementRate ? `${p.engagementRate}%` : '—'}
                   </div>
                   <div className="hidden lg:block text-right">
-                    <p className="text-[11px] font-black text-amber-600">{p.runningCollabs || 0}</p>
-                    {p.completedCollabs > 0 && <p className="text-[9px] font-bold text-slate-300">완료 {p.completedCollabs}</p>}
+                    <p className="text-[12.5px] font-black text-amber-600">{p.runningCollabs || 0}</p>
+                    {p.completedCollabs > 0 && <p className="text-[11px] font-bold text-slate-300">완료 {p.completedCollabs}</p>}
                   </div>
                   <div className="hidden lg:flex gap-0.5 justify-end">
                     {(p.recentReels || []).slice(0, 2).map((r: any, i: number) => (
@@ -367,15 +367,15 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
 
                   {/* 모바일: 열이 접히므로 핵심 지표만 한 줄로 */}
                   <div className="lg:hidden mt-1 flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-black text-slate-700">팔로워 {compact(p.followers)}</span>
+                    <span className="text-[12px] font-black text-slate-700">팔로워 {compact(p.followers)}</span>
                     {p.insight && grade ? (
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-black ${grade.cls}`}>
+                      <span className={`px-1.5 py-0.5 rounded text-[12px] font-black ${grade.cls}`}>
                         인사이트 {p.insight.score}
                       </span>
                     ) : (
-                      <span className="text-[10px] font-bold text-slate-300">인사이트 집계 전</span>
+                      <span className="text-[12px] font-bold text-slate-300">인사이트 집계 전</span>
                     )}
-                    <span className="text-[10px] font-bold text-slate-400">조회수 {compact(p.avgViews)}</span>
+                    <span className="text-[12px] font-bold text-slate-400">조회수 {compact(p.avgViews)}</span>
                     <TrendBadge percent={p.reelTrendPercent} />
                   </div>
                 </div>
@@ -392,13 +392,13 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
             <div className="flex items-start justify-between gap-3 p-4 border-b border-slate-100">
               <div className="min-w-0">
                 <p className="text-sm font-black text-slate-900 truncate">@{open.instagramHandle || open.username}</p>
-                <p className="text-[11px] font-bold text-slate-400 truncate">
+                <p className="text-[12.5px] font-bold text-slate-400 truncate">
                   {[open.name || '', open.instagramHandle && open.instagramHandle !== open.username ? `픽스폴리오 @${open.username}` : '']
                     .filter(Boolean)
                     .join(' · ') || `@${open.username}`}
                 </p>
               </div>
-              <button onClick={() => setOpenUser('')} className="shrink-0 px-2.5 py-1.5 bg-slate-100 rounded-lg text-[10px] font-black text-slate-500 hover:bg-slate-200">
+              <button onClick={() => setOpenUser('')} className="shrink-0 px-2.5 py-1.5 bg-slate-100 rounded-lg text-[12px] font-black text-slate-500 hover:bg-slate-200">
                 닫기
               </button>
             </div>
@@ -414,7 +414,7 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
                   { k: '참여율', v: open.engagementRate ? `${open.engagementRate}%` : '—' },
                 ].map(item => (
                   <div key={item.k} className="bg-slate-50 rounded-lg p-2.5">
-                    <p className="text-[9px] font-black text-slate-400 uppercase">{item.k}</p>
+                    <p className="text-[11px] font-black text-slate-400 uppercase">{item.k}</p>
                     <p className="text-[12px] font-black text-slate-900">{item.v}</p>
                   </div>
                 ))}
@@ -423,24 +423,24 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
               {/* 점수를 그대로 믿으라고 하지 않는다. 무엇으로 계산했는지 같은
                   화면에 남겨 두면 운영자가 직접 판단할 수 있다. */}
               <div className="bg-slate-50 rounded-xl p-3">
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">인사이트 계산 근거</p>
+                <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-1">인사이트 계산 근거</p>
                 {open.insight ? (
                   <>
-                    <p className="text-[11px] font-bold text-slate-600">
+                    <p className="text-[12.5px] font-bold text-slate-600">
                       조회율 {open.insight.viewRate}% · 반응률 {open.insight.engagementRate}%
                       {open.insight.trendPercent !== null
                         ? ` · 동향 ${open.insight.trendPercent > 0 ? '+' : ''}${open.insight.trendPercent}%`
                         : ' · 동향 미집계'}
                     </p>
-                    <p className="text-[10px] font-bold text-slate-400 mt-1">{INSIGHT_HINT}</p>
+                    <p className="text-[12px] font-bold text-slate-400 mt-1">{INSIGHT_HINT}</p>
                     {!open.insight.verified && (
-                      <p className="text-[10px] font-bold text-amber-600 mt-1">
+                      <p className="text-[12px] font-bold text-amber-600 mt-1">
                         본인이 입력한 지표로 계산한 점수입니다. Meta 연동 계정과 같은 기준으로 비교할 수 없습니다.
                       </p>
                     )}
                   </>
                 ) : (
-                  <p className="text-[11px] font-bold text-slate-500">
+                  <p className="text-[12.5px] font-bold text-slate-500">
                     채널 지표가 없어 점수를 계산하지 못했습니다. Meta 연동 후 다시 확인해 주세요.
                   </p>
                 )}
@@ -448,14 +448,14 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
 
               <div className="bg-slate-50 rounded-xl p-3">
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">최근 릴스 동향</p>
+                  <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest">최근 릴스 동향</p>
                   <TrendBadge percent={open.reelTrendPercent} />
                 </div>
-                <p className="text-[11px] font-bold text-slate-600">
+                <p className="text-[12.5px] font-bold text-slate-600">
                   최근 3개 평균 {compact(open.recentAvgViews)} · 이전 3개 평균 {compact(open.previousAvgViews)}
                 </p>
                 {open.reelTrendPercent === null && (
-                  <p className="text-[10px] font-bold text-slate-400 mt-1">
+                  <p className="text-[12px] font-bold text-slate-400 mt-1">
                     비교할 이전 릴스가 부족해 동향을 계산하지 못했습니다.
                   </p>
                 )}
@@ -468,7 +468,7 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
                       <img src={r.thumbnailUrl} alt="" loading="lazy" className="w-full aspect-[9/16] object-cover rounded-lg bg-slate-100" />
                     ) : (
                       <div className="w-full aspect-[9/16] rounded-lg bg-slate-100 flex items-center justify-center">
-                        <span className="text-[10px] font-bold text-slate-300">영상</span>
+                        <span className="text-[12px] font-bold text-slate-300">영상</span>
                       </div>
                     );
                     return (
@@ -476,7 +476,7 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
                         {r?.permalink ? (
                           <a href={instagramPostUrl(r.permalink)} target="_blank" rel="noopener noreferrer" className="block hover:opacity-80">{inner}</a>
                         ) : inner}
-                        <p className="text-[9px] font-bold text-slate-400 mt-1">{compact(r?.views)} 조회</p>
+                        <p className="text-[11px] font-bold text-slate-400 mt-1">{compact(r?.views)} 조회</p>
                       </div>
                     );
                   })}
@@ -486,15 +486,15 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
               {open.categoryTags?.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {open.categoryTags.map((tag: string) => (
-                    <span key={tag} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-black">{tag}</span>
+                    <span key={tag} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[12px] font-black">{tag}</span>
                   ))}
                 </div>
               )}
 
-              {open.intro && <p className="text-[11px] font-medium text-slate-600 whitespace-pre-wrap">{open.intro}</p>}
+              {open.intro && <p className="text-[12.5px] font-medium text-slate-600 whitespace-pre-wrap">{open.intro}</p>}
 
               {(open.adPrice || open.shortPrice || open.postPrice) && (
-                <p className="text-[11px] font-bold text-slate-500">
+                <p className="text-[12.5px] font-bold text-slate-500">
                   {[
                     open.adPrice ? `광고 ${open.adPrice}` : '',
                     open.shortPrice ? `숏폼 ${open.shortPrice}` : '',
@@ -503,23 +503,23 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
                 </p>
               )}
 
-              <p className="text-[11px] font-bold text-slate-500">
+              <p className="text-[12.5px] font-bold text-slate-500">
                 협업 진행 {open.runningCollabs || 0}건 · 완료 {open.completedCollabs || 0}건
                 {open.contact ? ` · 연락처 ${formatContact(open.contact)}` : ''}
               </p>
 
               {open.note && (
-                <p className="text-[11px] font-medium text-slate-500 whitespace-pre-wrap">등록서 메모: {open.note}</p>
+                <p className="text-[12.5px] font-medium text-slate-500 whitespace-pre-wrap">등록서 메모: {open.note}</p>
               )}
 
               {open.instagramUrl && (
-                <a href={open.instagramUrl} target="_blank" rel="noopener noreferrer" className="block text-[11px] font-bold text-blue-600 hover:underline break-all">
+                <a href={open.instagramUrl} target="_blank" rel="noopener noreferrer" className="block text-[12.5px] font-bold text-blue-600 hover:underline break-all">
                   {open.instagramUrl}
                 </a>
               )}
 
               {!open.registered && (
-                <p className="text-[11px] font-bold text-amber-600 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
+                <p className="text-[12.5px] font-bold text-amber-600 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
                   채널 지표를 직접 등록하지 않은 계정입니다. 숫자는 등록서에 적힌 값이라 시간이 지나면 실제와 다를 수 있습니다.
                 </p>
               )}

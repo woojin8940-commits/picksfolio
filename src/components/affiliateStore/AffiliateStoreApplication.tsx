@@ -41,7 +41,7 @@ const formatPhone = (raw: string) => {
 };
 
 const Required = () => (
-  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-orange-500 ml-1.5">
+  <span className="inline-flex items-center gap-1 text-[12px] font-bold text-orange-500 ml-1.5">
     <span className="w-1 h-1 rounded-full bg-orange-500" />필수 항목
   </span>
 );
@@ -52,7 +52,7 @@ const Field: React.FC<{ label: string; required?: boolean; hint?: string; childr
       {label}
       {required && <Required />}
     </label>
-    {hint && <p className="text-[11px] text-slate-500 mb-2">{hint}</p>}
+    {hint && <p className="text-[12.5px] text-slate-500 mb-2">{hint}</p>}
     {children}
   </div>
 );
@@ -148,10 +148,10 @@ const AffiliateStoreApplication: React.FC<Props> = ({ businessUsername, categori
         {/* 상단: 로고 + 다음 단계 안내 + 진행 막대 */}
         <div className="flex items-end justify-between mb-3">
           <div>
-            <p className="text-[10px] font-black tracking-[0.2em] text-slate-400 uppercase">Affiliate</p>
+            <p className="text-[12px] font-black tracking-[0.2em] text-slate-400 uppercase">Affiliate</p>
             <p className="text-xl font-black tracking-tighter text-slate-900">PICKSFOLIO</p>
           </div>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[12.5px] text-slate-500">
             {nextLabel ? <>다음 <b className="text-slate-900">{nextLabel}</b></> : <b className="text-slate-900">마지막 단계</b>}
           </p>
         </div>
@@ -163,7 +163,7 @@ const AffiliateStoreApplication: React.FC<Props> = ({ businessUsername, categori
           <div className="mb-8 rounded-xl border border-red-100 bg-red-50 px-4 py-3">
             <p className="text-xs font-black text-red-600">이전 입점 신청이 반려되었어요</p>
             {previous.rejectReason && <p className="text-xs text-red-500 mt-1 whitespace-pre-wrap">{previous.rejectReason}</p>}
-            <p className="text-[11px] text-red-400 mt-1">내용을 고쳐 다시 신청해 주세요.</p>
+            <p className="text-[12.5px] text-red-400 mt-1">내용을 고쳐 다시 신청해 주세요.</p>
           </div>
         )}
 
@@ -206,11 +206,11 @@ const AffiliateStoreApplication: React.FC<Props> = ({ businessUsername, categori
             </Field>
             <Field label="대표 판매 채널 주소" required hint="자사몰, 스마트스토어 등 판매가 잘 이뤄지고 있는 주소를 입력해 주세요.">
               <input className={inputCls} placeholder="www.example.com" value={form.channelUrl} onChange={e => set('channelUrl', e.target.value.trim())} onBlur={() => set('channelUrl', withHttps(form.channelUrl))} maxLength={500} inputMode="url" />
-              {form.channelUrl && !isChannelUrl(withHttps(form.channelUrl)) && <p className="text-[11px] font-bold text-red-500 mt-1.5">주소 형식을 확인해 주세요. (예: www.brand.com)</p>}
+              {form.channelUrl && !isChannelUrl(withHttps(form.channelUrl)) && <p className="text-[12.5px] font-bold text-red-500 mt-1.5">주소 형식을 확인해 주세요. (예: www.brand.com)</p>}
             </Field>
             <Field label="고객 문의 링크(자사몰 주소)" required hint="구매자가 문의하기를 누르면 이 주소로 이동해요. 자사몰 고객센터나 카카오톡 채널 주소를 넣어도 돼요.">
               <input className={`${inputCls} ${form.inquiryUrl && !isHttpsUrl(withHttps(form.inquiryUrl)) ? 'border-red-300' : ''}`} placeholder="pf.kakao.com/... 또는 www.example.com" value={form.inquiryUrl} onChange={e => set('inquiryUrl', e.target.value.trim())} onBlur={() => set('inquiryUrl', withHttps(form.inquiryUrl))} maxLength={500} inputMode="url" />
-              {form.inquiryUrl && !isHttpsUrl(withHttps(form.inquiryUrl)) && <p className="text-[11px] font-bold text-red-500 mt-1.5">주소 형식을 확인해 주세요. (예: pf.kakao.com/_abc)</p>}
+              {form.inquiryUrl && !isHttpsUrl(withHttps(form.inquiryUrl)) && <p className="text-[12.5px] font-bold text-red-500 mt-1.5">주소 형식을 확인해 주세요. (예: pf.kakao.com/_abc)</p>}
             </Field>
             <div className="border-t border-slate-200 my-8" />
             <Field label="주요 카테고리" required hint="브랜드와 가장 가까운 카테고리를 하나 이상 선택해 주세요.">
@@ -267,7 +267,7 @@ const AffiliateStoreApplication: React.FC<Props> = ({ businessUsername, categori
         {error && <p className="mt-6 text-xs font-bold text-red-500">{error}</p>}
 
         {brandMissing.length > 0 && (
-          <p className="mt-6 text-right text-[11px] font-bold text-slate-500">
+          <p className="mt-6 text-right text-[12.5px] font-bold text-slate-500">
             다음으로 넘어가려면 <span className="text-red-500">{brandMissing.join(' · ')}</span> 항목을 확인해 주세요.
           </p>
         )}
