@@ -613,7 +613,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
   const removeFromHistory = async (c: HistoryCampaign) => {
     const ok = affiliate
       ? window.confirm(`'${c.title || '이 상품'}'을(를) 어필리에이트 이력에서 삭제할까요?\n주문 · 정산 기록은 그대로 남습니다.`)
-      : window.confirm(`'${c.title || '이 캠페인'}'을(를) 캠페인 이력에서 삭제할까요?\n캠페인과 진행 · 정산 기록은 그대로 남고, 이력 목록에서만 사라집니다.`);
+      : window.confirm(`'${c.title || '이 캠페인'}'을(를) 캠페인 이력에서 삭제할까요?\n게시물 성과 데이터(조회 · 도달 · 좋아요 · 댓글 · 공유 · 저장, 날짜별 기록, 게시물 사진)가 함께 삭제되며 되돌릴 수 없습니다.\n진행 · 정산 기록은 남습니다.`);
     if (!ok) return;
     setRemovingId(c.id);
     try {
