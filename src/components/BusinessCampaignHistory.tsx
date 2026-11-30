@@ -1150,7 +1150,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                               className={`bg-white rounded-xl border border-slate-100 p-2.5 ${p.cancelled ? 'opacity-60' : ''}`}
                             >
                               <div className="flex gap-2.5">
-                              {/* 게시물 사진(릴스 비율) + 바로 아래 부스팅 버튼. 아직 못 받았으면 빈 칸에 상태만. */}
+                              {/* 게시물 사진(원본 비율 — 피드는 피드대로, 릴스는 릴스대로) + 바로 아래 부스팅 버튼. 아직 못 받았으면 빈 칸에 상태만. */}
                               <div className="w-28 flex-shrink-0 self-start">
                               {postUrl && p.metrics?.thumbnailUrl ? (
                                 <a href={instagramPostUrl(postUrl)} target="_blank" rel="noopener noreferrer" className="block">
@@ -1158,7 +1158,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                                     src={p.metrics.thumbnailUrl}
                                     alt=""
                                     loading="lazy"
-                                    className="w-28 aspect-[9/16] object-cover rounded-lg bg-slate-100 hover:opacity-90"
+                                    className="w-28 h-auto rounded-lg bg-slate-100 hover:opacity-90"
                                   />
                                 </a>
                               ) : (
