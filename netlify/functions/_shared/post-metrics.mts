@@ -12,6 +12,8 @@ import {
   type MetaLink,
 } from "./instagram-metrics.mts";
 import { todayInSeoul } from "./campaign-recruit.mts";
+import { graphGet } from "./meta-ads-graph.mts";
+import { readMetaAdsToken } from "./meta-ads.mts";
 import { mapConcurrent } from "./concurrency.mts";
 
 /**
@@ -56,7 +58,7 @@ const MAX_PER_RUN = 12;
  *   not_found     — 연동은 살아 있는데 그 계정 게시물에서 주소를 찾지 못했다.
  *   error         — 메타가 오류로 답했다.
  */
-export type MetricSource = "meta_api" | "channel_cache" | "unlinked" | "not_found" | "error";
+export type MetricSource = "meta_api" | "partnership" | "channel_cache" | "unlinked" | "not_found" | "error";
 
 export interface CollabPostRow {
   collabId: string;
@@ -214,6 +216,108 @@ async function findInChannelCache(
   };
 }
 
+/* ── 파트너십 코드로 받기 ─────────────────────────────────────────────────────────────
+ *
+ * 메타 Partnership Ads Advertisable Content API:
+ *   GET /{business_id}/partnership-ads-advertisable-content
+ *       ?ig_user_id=<브랜드 인스타 계정>&ad_codes=[<코드>]
+ *       &fields=content_id,permalink,organic_insights{reach,views,likes,comments,shares,saves}
+ *   권한: business_management + instagram_branded_content_ads_brand + instagram_basic (메타 광고 연동에 이미 포함)
+ *
+ * 조회 주체는 캠페인 브랜드의 메타 광고 연동이 먼저이고, 없으면 픽스폴리오 계정(기본 inplace)이다.
+ * 코드 자체가 크리에이터의 허가라서 비즈니스가 달라도 조회된다. 비즈니스 · 인스타 계정이 여러 개면
+ * 조합을 차례로 시도한다. 토큰 · 원본 응답은 로그에 남기지 않는다.
+ */
+const PARTNERSHIP_FALLBACK_ACCOUNT = () =>
+  String(process.env.IG_DISCOVERY_ACCOUNT || "inplace").trim().toLowerCase();
+
+const partnershipCtxCache = new Map<string, { at: number; businesses: string[]; igUsers: string[] }>();
+
+async function partnershipContext(account: string, token: string, proof: string) {
+  const hit = partnershipCtxCache.get(account);
+  if (hit && Date.now() - hit.at < 6 * 3600_000) return hit;
+  const [biz, pages] = await Promise.all([
+    graphGet("me/businesses", token, { fields: "id", limit: 25 }, proof),
+    graphGet("me/accounts", token, { fields: "instagram_business_account{id}", limit: 50 }, proof),
+  ]);
+  const businesses = (Array.isArray(biz.data?.data) ? biz.data.data : []).map((b: any) => String(b?.id || "")).filter(Boolean);
+  const igUsers = [
+    ...new Set(
+      (Array.isArray(pages.data?.data) ? pages.data.data : [])
+        .map((p: any) => String(p?.instagram_business_account?.id || ""))
+        .filter(Boolean),
+    ),
+  ] as string[];
+  const ctx = { at: Date.now(), businesses, igUsers };
+  if (businesses.length && igUsers.length) partnershipCtxCache.set(account, ctx);
+  return ctx;
+}
+
+type PartnershipHit =
+  | {
+      ok: true;
+      contentId: string;
+      views: number | null;
+      likes: number | null;
+      comments: number | null;
+      reach: number | null;
+      shares: number | null;
+      saves: number | null;
+    }
+  | { ok: false; error: string };
+
+const PARTNERSHIP_FIELDS = "content_id,permalink,organic_insights{reach,views,likes,comments,shares,saves}";
+
+export async function lookupByPartnershipCode(code: string, accounts: string[]): Promise<PartnershipHit> {
+  const clean = String(code || "").trim();
+  if (!clean) return { ok: false, error: "파트너십 코드가 없습니다." };
+  const list = [...new Set(accounts.map((a) => String(a || "").replace(/^biz\//, "").trim().toLowerCase()).filter(Boolean))];
+  let lastError = "메타 광고 연동이 없어 파트너십 코드를 조회하지 못했습니다.";
+  for (const account of list) {
+    const stored = await readMetaAdsToken(account);
+    if (!stored.ok) continue;
+    const ctx = await partnershipContext(account, stored.token, stored.proof);
+    if (!ctx.businesses.length || !ctx.igUsers.length) {
+      lastError = "메타 연동에 비즈니스 또는 인스타그램 비즈니스 계정이 없습니다.";
+      continue;
+    }
+    for (const business of ctx.businesses.slice(0, 5)) {
+      for (const igUser of ctx.igUsers.slice(0, 3)) {
+        const res = await graphGet(
+          `${business}/partnership-ads-advertisable-content`,
+          stored.token,
+          { ig_user_id: igUser, ad_codes: [clean], fields: PARTNERSHIP_FIELDS },
+          stored.proof,
+        );
+        if (!res.ok) {
+          lastError = res.error || "메타가 파트너십 코드 조회를 거절했습니다.";
+          continue;
+        }
+        const row = Array.isArray(res.data?.data) ? res.data.data[0] : null;
+        if (!row) {
+          lastError = "코드에 맞는 게시물을 찾지 못했습니다. 코드가 만료됐거나 다른 게시물의 코드일 수 있습니다.";
+          continue;
+        }
+        let ins: any = row.organic_insights;
+        if (Array.isArray(ins)) ins = ins[0];
+        else if (ins && Array.isArray(ins.data)) ins = ins.data[0];
+        const num = (v: unknown) => (v === null || typeof v === "undefined" ? null : intOf(v));
+        return {
+          ok: true,
+          contentId: String(row.content_id || ""),
+          views: num(ins?.views),
+          likes: num(ins?.likes),
+          comments: num(ins?.comments),
+          reach: num(ins?.reach),
+          shares: num(ins?.shares),
+          saves: num(ins?.saves),
+        };
+      }
+    }
+  }
+  return { ok: false, error: lastError.slice(0, 200) };
+}
+
 /** 표 한 줄과 그날의 스냅샷을 함께 남긴다. 성공·실패 모두 기록한다. */
 async function persistRow(
   db: any,
@@ -229,6 +333,9 @@ async function persistRow(
     views: number | null;
     likes: number | null;
     comments: number | null;
+    reach?: number | null;
+    shares?: number | null;
+    saves?: number | null;
     source: MetricSource;
     note: string;
   },
@@ -236,11 +343,13 @@ async function persistRow(
   await db.sql`
     INSERT INTO collab_post_metrics (
       collab_id, campaign_id, creator_username, permalink, media_id, media_type,
-      thumbnail_url, posted_at, views, likes, comments, source, note, collected_at, updated_at
+      thumbnail_url, posted_at, views, likes, comments, reach, shares, saves, source, note, collected_at, updated_at
     ) VALUES (
       ${input.collabId}, ${input.campaignId}, ${input.creatorUsername}, ${input.permalink},
       ${input.mediaId}, ${input.mediaType}, ${input.thumbnailUrl}, ${input.postedAt},
-      ${input.views}, ${input.likes}, ${input.comments}, ${input.source}, ${input.note.slice(0, 300)},
+      ${input.views}, ${input.likes}, ${input.comments},
+      ${input.reach ?? null}, ${input.shares ?? null}, ${input.saves ?? null},
+      ${input.source}, ${input.note.slice(0, 300)},
       NOW(), NOW()
     )
     ON CONFLICT (collab_id) DO UPDATE SET
@@ -255,6 +364,9 @@ async function persistRow(
       views = COALESCE(EXCLUDED.views, collab_post_metrics.views),
       likes = COALESCE(EXCLUDED.likes, collab_post_metrics.likes),
       comments = COALESCE(EXCLUDED.comments, collab_post_metrics.comments),
+      reach = COALESCE(EXCLUDED.reach, collab_post_metrics.reach),
+      shares = COALESCE(EXCLUDED.shares, collab_post_metrics.shares),
+      saves = COALESCE(EXCLUDED.saves, collab_post_metrics.saves),
       source = EXCLUDED.source,
       note = EXCLUDED.note,
       collected_at = NOW(),
@@ -292,6 +404,8 @@ export async function collectCollabMetrics(
     creator_username: string;
     upload_url: string;
     media_id?: string;
+    ad_code?: string;
+    business_username?: string;
   },
   opts: { link?: MetaLink | null } = {},
 ): Promise<{ ok: boolean; source: MetricSource }> {
@@ -311,6 +425,33 @@ export async function collectCollabMetrics(
     comments: null as number | null,
   };
 
+  /*
+   * 파트너십 코드가 있으면 먼저 그것으로 받는다 — 브랜드 쪽 메타 연동으로 게시물의 오가닉
+   * 인사이트를 그대로 받으므로, 인플루언서가 연동하지 않았어도 조회 · 도달까지 나온다.
+   * 못 받으면(권한 · 코드 문제) 아래의 기존 길로 넘어가고, 그 사유를 기록에 남긴다.
+   */
+  let partnershipNote = "";
+  const adCode = String(collab.ad_code || "").trim();
+  if (adCode) {
+    const hit = await lookupByPartnershipCode(adCode, [collab.business_username || "", PARTNERSHIP_FALLBACK_ACCOUNT()]);
+    if (hit.ok) {
+      await persistRow(db, {
+        ...base,
+        mediaId: hit.contentId || base.mediaId,
+        views: hit.views,
+        likes: hit.likes,
+        comments: hit.comments,
+        reach: hit.reach,
+        shares: hit.shares,
+        saves: hit.saves,
+        source: "partnership",
+        note: "",
+      });
+      return { ok: true, source: "partnership" };
+    }
+    partnershipNote = hit.error;
+  }
+
   /** 연동으로 못 받았을 때 채널 자료로 한 번 더 맞춰 본다. */
   const fallback = async (reason: string): Promise<{ ok: boolean; source: MetricSource }> => {
     const cached = await findInChannelCache(db, creator, permalink);
@@ -327,7 +468,7 @@ export async function collectCollabMetrics(
       });
       return { ok: true, source: "channel_cache" };
     }
-    await persistRow(db, { ...base, source: "unlinked", note: reason });
+    await persistRow(db, { ...base, source: "unlinked", note: partnershipNote ? `파트너십 코드 조회 실패: ${partnershipNote}` : reason });
     return { ok: false, source: "unlinked" };
   };
 
@@ -429,7 +570,7 @@ export async function collectCampaignMetrics(
   opts: { force?: boolean; creatorUsername?: string } = {},
 ): Promise<{ attempted: number; collected: number; skipped: number }> {
   const rows = (await db.sql`
-    SELECT c.id, c.campaign_id, c.creator_username, c.upload_url,
+    SELECT c.id, c.campaign_id, c.creator_username, c.upload_url, c.ad_code, c.business_username,
            m.media_id, m.collected_at
     FROM campaign_collabs c
     LEFT JOIN collab_post_metrics m ON m.collab_id = c.id

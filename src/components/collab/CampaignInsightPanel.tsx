@@ -59,7 +59,7 @@ type Post = {
   views: number | null;
   likes: number | null;
   comments: number | null;
-  source: 'meta_api' | 'channel_cache' | 'unlinked' | 'not_found' | 'error';
+  source: 'meta_api' | 'partnership' | 'channel_cache' | 'unlinked' | 'not_found' | 'error';
   note: string;
   collectedAt: string | null;
 };
@@ -440,7 +440,7 @@ const CampaignInsightPanel: React.FC<CampaignInsightPanelProps> = ({
           </div>
           <div className="space-y-2">
             {posts.map((p) => {
-              const dead = p.source !== 'meta_api' && p.source !== 'channel_cache';
+              const dead = p.source !== 'meta_api' && p.source !== 'partnership' && p.source !== 'channel_cache';
               return (
                 <div
                   key={p.collabId}
