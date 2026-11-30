@@ -109,6 +109,8 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
   const [side, setSide] = useState<'' | 'input' | 'review'>('');
   const [postcodeFailed, setPostcodeFailed] = useState(false);
   const [memoCustom, setMemoCustom] = useState(false);
+  // 방금 끝낸 입력 — 맨 위에 '완료' 카드로 남겨 눌렸는지 헷갈리지 않게 한다.
+  const [doneMsg, setDoneMsg] = useState('');
   const sideTouched = useRef(false);
   const [name, setName] = useState(() => {
     try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; }
@@ -179,7 +181,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
     if (!data || sideTouched.current || data.readOnly) return;
     if (data.stage === 'shipping' && !data.shipping?.address1 && data.step.status !== 'done') setSide('input');
     // 다른 단계도 아직 낸 것이 없으면 입력 칸부터 펼친다.
-    else if (data.stage !== 'shipping' && data.versions.length === 0 && data.step.status !== 'done' && !data.step.waitingFor) setSide('input');
+    else if (data.stage !== 'shipping' && (data.versions.length === 0 || data.step.status === 'revision') && data.step.status !== 'done' && !data.step.waitingFor) setSide('input');
   }, [data]);
 
   const rememberName = (v: string) => {
@@ -208,6 +210,10 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
         return false;
       }
       setToast({ text: ok });
+      setDoneMsg(ok);
+      setSide('');
+      sideTouched.current = true;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       await load();
       return true;
     } catch {
@@ -370,6 +376,32 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
           )}
         </div>
 
+        {doneMsg && (
+          <div className="rounded-2xl bg-emerald-600 text-white p-5 text-center shadow-sm">
+            <div className="mx-auto w-11 h-11 rounded-full bg-white/20 flex items-center justify-center">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>
+            </div>
+            <p className="text-base font-black mt-2.5">완료</p>
+            <p className="text-sm font-bold text-white/90 mt-0.5">{doneMsg}</p>
+          </div>
+        )}
+
+        {/* 받은 피드백 — 어느 탭을 열어 두든 가장 먼저 보이도록 링크 맨 위(제품 · 가이드 위)에 둔다. */}
+        {!locked && step.status === 'revision' && latestFeedbacks.length > 0 && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+            <p className="text-sm font-black text-amber-900">{`브랜드 피드백 ${latestFeedbacks.length}건`}</p>
+            <p className="text-[11px] font-bold text-amber-700 mt-0.5">아래 내용을 반영해 수정한 뒤 수정 완료를 눌러 주세요.</p>
+            <ul className="mt-2.5 space-y-2">
+              {latestFeedbacks.map((f) => (
+                <li key={f.id} className="rounded-lg bg-white border border-amber-100 px-3 py-2">
+                  <p className="text-[11px] font-black text-amber-700">{feedbackLabel(f.anchor)}</p>
+                  <p className="text-sm text-slate-800 whitespace-pre-wrap mt-0.5">{f.body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* 가이드 */}
         <div className="bg-white rounded-2xl border border-slate-100">
           <button type="button" onClick={() => setShowGuide(!showGuide)} className="w-full flex items-center justify-between px-4 py-3">
@@ -421,7 +453,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
               <button
                 key={key}
                 type="button"
-                onClick={() => { sideTouched.current = true; setSide(side === key ? '' : key); }}
+                onClick={() => { sideTouched.current = true; setDoneMsg(''); setSide(side === key ? '' : key); }}
                 className={`py-3 rounded-xl text-sm font-black border transition-colors ${
                   side === key ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-400'
                 }`}
@@ -435,21 +467,6 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
         {/* 입력하는 쪽 */}
         {side === 'input' && !data.readOnly && (
           <div className="bg-white rounded-2xl border border-slate-100 p-4 space-y-3">
-            {/* 받은 피드백 — 고쳐 낼 때 가장 먼저 보이도록 입력 칸 맨 위에 둔다. */}
-            {!locked && !blocked && latestFeedbacks.length > 0 && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
-                <p className="text-sm font-black text-amber-900">{`브랜드 피드백 ${latestFeedbacks.length}건`}</p>
-                <p className="text-[11px] font-bold text-amber-700 mt-0.5">아래 내용을 반영해 수정한 뒤 수정 완료를 눌러 주세요.</p>
-                <ul className="mt-2.5 space-y-2">
-                  {latestFeedbacks.map((f) => (
-                    <li key={f.id} className="rounded-lg bg-white border border-amber-100 px-3 py-2">
-                      <p className="text-[11px] font-black text-amber-700">{feedbackLabel(f.anchor)}</p>
-                      <p className="text-sm text-slate-800 whitespace-pre-wrap mt-0.5">{f.body}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
             {locked ? (
               <p className="text-sm font-bold text-emerald-600">이 단계는 완료됐어요.</p>
             ) : blocked ? (

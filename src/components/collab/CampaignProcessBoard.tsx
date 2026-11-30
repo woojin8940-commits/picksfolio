@@ -499,6 +499,8 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
 
   const [busy, setBusy] = useState(false);
 
+  // 방금 피드백을 전달한 단계 — 버튼 자리에 '전달 완료'를 남겨 눌렸는지 헷갈리지 않게 한다.
+  const [sentStep, setSentStep] = useState<StepKey | ''>('');
   const act = async (action: string, payload: Record<string, any>, okMessage: string) => {
     setBusy(true);
     const res = await apiService.collabAction(collabId, action, payload, undefined, role);
@@ -868,7 +870,10 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
     const text = (reply[key] || '').trim();
     if (!text) return;
     const ok = await act('step_feedback', { stepKey: step, body: text, anchor }, '피드백을 전달했습니다.');
-    if (ok) setReply(prev => ({ ...prev, [key]: '' }));
+    if (ok) {
+      setReply(prev => ({ ...prev, [key]: '' }));
+      setSentStep(step);
+    }
   };
 
   /**
@@ -897,6 +902,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
         for (const it of items) delete next[it.anchor ? `plan:${it.anchor}` : 'plan'];
         return next;
       });
+      setSentStep('plan');
     }
   };
 
@@ -961,20 +967,24 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
       </p>
       <AutoGrowTextarea
         value={reply[step] || ''}
-        onChange={e => setReply(prev => ({ ...prev, [step]: e.target.value }))}
+        onChange={e => { setReply(prev => ({ ...prev, [step]: e.target.value })); if (sentStep === step) setSentStep(''); }}
         rows={3}
         placeholder={placeholder}
         className={`${inputCls} resize-none`}
       />
-      {!deferred && (
-        <button
-          onClick={() => sendFeedback(step)}
-          disabled={busy || !(reply[step] || '').trim()}
-          className="mt-2 w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
-        >
-          피드백 전달하기
-        </button>
-      )}
+      {!deferred && (sentStep === step && !(reply[step] || '').trim() ? (
+          <div className="mt-2 w-full px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black text-center">
+            ✓ 피드백 전달 완료
+          </div>
+        ) : (
+          <button
+            onClick={() => sendFeedback(step)}
+            disabled={busy || !(reply[step] || '').trim()}
+            className="mt-2 w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
+          >
+            {busy ? '전달 중...' : '피드백 전달하기'}
+          </button>
+        ))}
     </div>
   );
 
@@ -991,13 +1001,19 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
         장면마다 적은 피드백과 전체 피드백이 한 번에 인플루언서에게 전달되고, 각 피드백은
         적어 둔 장면 아래에 그대로 붙습니다.
       </p>
-      <button
-        onClick={savePlanFeedback}
-        disabled={busy || pendingFeedback.length === 0}
-        className="mt-2 w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
-      >
-        피드백 전달하기
-      </button>
+      {sentStep === 'plan' && pendingFeedback.length === 0 ? (
+        <div className="mt-2 w-full px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black text-center">
+          ✓ 피드백 전달 완료
+        </div>
+      ) : (
+        <button
+          onClick={savePlanFeedback}
+          disabled={busy || pendingFeedback.length === 0}
+          className="mt-2 w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
+        >
+          {busy ? '전달 중...' : '피드백 전달하기'}
+        </button>
+      )}
     </div>
   );
 
