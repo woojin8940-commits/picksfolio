@@ -2968,4 +2968,12 @@ export const platformTextPatternsJa = [
     "source": "^(\\d+)월 (\\d+)일 요청 · (\\d+)명$",
     "replacement": "$1月$2日依頼・$3名"
   },
+  {
+    "source": "^총 (\\d+)명$",
+    "replacement": "計$1名"
+  },
+  {
+    "source": "^(.+) (줄이기|늘리기)$",
+    "replacement": "$1 $2"
+  },
 ] as const;
