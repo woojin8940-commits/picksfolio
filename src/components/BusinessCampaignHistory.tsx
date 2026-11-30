@@ -87,6 +87,7 @@ type HistoryPost = {
   insights?: { reach: number | null; saved: number | null } | null;
   /** 지표를 마지막으로 받아 온 시각. 엑셀의 "마지막 수집일". */
   collectedAt?: string | null;
+  profileImage?: string;
   reason: string;
   /** 어필리에이트: 이 인플루언서 전용 링크의 판매액 · 주문 수(취소 · 환불 제외). */
   sales?: number;
@@ -1148,18 +1149,28 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                               key={p.collabId}
                               className={`bg-white rounded-xl border border-slate-100 p-2.5 ${p.cancelled ? 'opacity-60' : ''}`}
                             >
-                              <div className="flex items-center gap-2">
-                                {p.metrics?.thumbnailUrl ? (
+                              <div className="flex gap-2.5">
+                              {/* 게시물 사진(릴스 비율). 아직 못 받았으면 빈 칸에 상태만. */}
+                              {postUrl && p.metrics?.thumbnailUrl ? (
+                                <a href={instagramPostUrl(postUrl)} target="_blank" rel="noopener noreferrer" className="flex-shrink-0 self-start">
                                   <img
                                     src={p.metrics.thumbnailUrl}
                                     alt=""
                                     loading="lazy"
-                                    className="w-9 h-9 rounded-lg object-cover bg-slate-100 flex-shrink-0"
+                                    className="w-16 aspect-[9/16] object-cover rounded-lg bg-slate-100"
                                   />
-                                ) : (
-                                  <div className="w-9 h-9 rounded-lg bg-slate-100 flex-shrink-0 flex items-center justify-center text-[11px] font-black text-slate-400">
-                                    {(p.instagramHandle || p.creatorUsername || '?').replace(/^ig:/, '').charAt(0).toUpperCase()}
-                                  </div>
+                                </a>
+                              ) : (
+                                <div className="w-16 aspect-[9/16] self-start rounded-lg bg-slate-100 flex-shrink-0 flex items-center justify-center">
+                                  <span className="text-[9px] text-slate-400 font-black text-center px-1">
+                                    {p.metrics ? '사진 준비 중' : p.reason === 'not_uploaded' ? '업로드 전' : REASON_LABEL[p.reason] || '집계 전'}
+                                  </span>
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                {p.profileImage && (
+                                  <img src={p.profileImage} alt="" loading="lazy" className="w-5 h-5 rounded-full object-cover bg-slate-100 flex-shrink-0" />
                                 )}
                                 <div className="min-w-0 flex-1">
                                   <p className="text-[12px] font-black text-slate-900 truncate flex items-center gap-1">
@@ -1168,20 +1179,20 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                                       <span className="px-1 rounded bg-blue-50 text-blue-600 text-[9px] font-black flex-shrink-0">{`${p.score}점`}</span>
                                     )}
                                   </p>
-                                  <p className="text-[10px] text-slate-400 font-bold truncate">
-                                    {p.followers > 0 ? `팔로워 ${formatNumberWithCommas(p.followers)}` : '팔로워 미등록'}
-                                    {p.fee > 0 ? ` · ${formatKoreanWon(p.fee)}` : ''}
-                                    {!affiliate && p.metrics && p.metrics.views > 0 && p.fee > 0
-                                      ? ` · CPV ${formatNumberWithCommas(Math.round(p.fee / p.metrics.views))}원`
-                                      : ''}
-                                  </p>
                                 </div>
                               </div>
+                              <p className="text-[10px] text-slate-400 font-bold truncate">
+                                {p.followers > 0 ? `팔로워 ${formatNumberWithCommas(p.followers)}` : '팔로워 미등록'}
+                                {p.fee > 0 ? ` · ${formatKoreanWon(p.fee)}` : ''}
+                                {!affiliate && p.metrics && p.metrics.views > 0 && p.fee > 0
+                                  ? ` · CPV ${formatNumberWithCommas(Math.round(p.fee / p.metrics.views))}원`
+                                  : ''}
+                              </p>
 
                               {p.metrics || affiliate ? (
-                                <div className={`mt-2 grid ${affiliate ? 'grid-cols-3' : 'grid-cols-6'} gap-px rounded-lg bg-slate-100 overflow-hidden`}>
+                                <div className="mt-1.5 grid grid-cols-3 gap-px rounded-lg bg-slate-100 overflow-hidden">
                                   {stats.map(([label, value]) => (
-                                    <div key={label} className="bg-slate-50 px-1 py-1.5 text-center">
+                                    <div key={label} className="bg-slate-50 px-1 py-1 text-center">
                                       <p className="text-[9px] font-bold text-slate-400">{label}</p>
                                       <p className="text-[11px] font-black text-slate-900 truncate">{value}</p>
                                     </div>
@@ -1237,6 +1248,8 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                                 >
                                   {canBoost ? '메타 부스팅' : '코드 없음'}
                                 </button>
+                              </div>
+                              </div>
                               </div>
                             </div>
                           );

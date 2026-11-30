@@ -14,6 +14,7 @@ import {
 import { todayInSeoul } from "./campaign-recruit.mts";
 import { graphGet } from "./meta-ads-graph.mts";
 import { readMetaAdsToken } from "./meta-ads.mts";
+import { discoverPostThumbnail } from "./instagram-discovery.mts";
 import { mapConcurrent } from "./concurrency.mts";
 
 /**
@@ -406,6 +407,8 @@ export async function collectCollabMetrics(
     media_id?: string;
     ad_code?: string;
     business_username?: string;
+    instagram_handle?: string;
+    thumbnail_url?: string;
   },
   opts: { link?: MetaLink | null } = {},
 ): Promise<{ ok: boolean; source: MetricSource }> {
@@ -435,8 +438,14 @@ export async function collectCollabMetrics(
   if (adCode) {
     const hit = await lookupByPartnershipCode(adCode, [collab.business_username || "", PARTNERSHIP_FALLBACK_ACCOUNT()]);
     if (hit.ok) {
+      // 게시물 사진은 한 번만 받아 둔다(이미 있으면 다시 부르지 않는다).
+      const handle = String(collab.instagram_handle || "") || (creator.startsWith("ig:") ? creator.slice(3) : "");
+      const thumb = collab.thumbnail_url
+        ? ""
+        : await discoverPostThumbnail(handle, permalink, collab.business_username || "").catch(() => "");
       await persistRow(db, {
         ...base,
+        thumbnailUrl: thumb,
         mediaId: hit.contentId || base.mediaId,
         views: hit.views,
         likes: hit.likes,
@@ -570,8 +579,8 @@ export async function collectCampaignMetrics(
   opts: { force?: boolean; creatorUsername?: string } = {},
 ): Promise<{ attempted: number; collected: number; skipped: number }> {
   const rows = (await db.sql`
-    SELECT c.id, c.campaign_id, c.creator_username, c.upload_url, c.ad_code, c.business_username,
-           m.media_id, m.collected_at
+    SELECT c.id, c.campaign_id, c.creator_username, c.upload_url, c.ad_code, c.business_username, c.instagram_handle,
+           m.media_id, m.collected_at, m.thumbnail_url
     FROM campaign_collabs c
     LEFT JOIN collab_post_metrics m ON m.collab_id = c.id
     WHERE c.campaign_id = ${campaignId}
