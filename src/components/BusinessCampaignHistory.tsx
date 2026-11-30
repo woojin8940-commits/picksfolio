@@ -1120,170 +1120,127 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                         {affiliate ? '아직 선정된 인플루언서가 없습니다.' : '아직 확정된 협업이 없습니다.'}
                       </p>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2">
                         {(sort === 'overall'
                           ? [...c.posts].sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
                           : c.posts
-                        ).map((p) => (
-                          <div
-                            key={p.collabId}
-                            className={`bg-white rounded-xl border p-3 flex gap-3 ${
-                              p.cancelled ? 'border-slate-100 opacity-60' : 'border-slate-100'
-                            }`}
-                          >
-                            {/* 썸네일은 릴스 비율(9:16) 그대로. self-start 가 빠지면 그 비율이
-                                무시된다 — 카드가 flex 줄이라 이미지 높이가 카드 높이까지 늘어나고
-                                (align-items: stretch), 옆 칸의 글이 길어질수록 세로로 더 길게
-                                늘어진 띠가 됐다. */}
-                            {p.metrics?.thumbnailUrl ? (
-                              <img
-                                src={p.metrics.thumbnailUrl}
-                                alt=""
-                                loading="lazy"
-                                className="w-16 aspect-[9/16] self-start object-cover rounded-lg bg-slate-100 flex-shrink-0"
-                              />
-                            ) : (
-                              <div className="w-16 aspect-[9/16] self-start rounded-lg bg-slate-100 flex-shrink-0 flex items-center justify-center">
-                                <span className="text-[9px] text-slate-400 font-black text-center px-1">
-                                  {REASON_LABEL[p.reason] || '집계 전'}
-                                </span>
-                              </div>
-                            )}
-
-                            <div className="min-w-0 flex-1">
-                              <p className="text-[12px] font-black text-slate-900 truncate flex items-center gap-1.5">
-                                <span className="truncate">{p.instagramHandle ? `@${p.instagramHandle}` : `@${p.creatorUsername}`}</span>
-                                {typeof p.score === 'number' && (
-                                  <span className="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[10px] font-black flex-shrink-0">
-                                    {`종합 ${p.score}점`}
-                                  </span>
+                        ).map((p) => {
+                          const n = (v: number | null | undefined) => (typeof v === 'number' ? formatNumberWithCommas(v) : '—');
+                          const postUrl = p.metrics?.permalink || p.uploadUrl;
+                          const canBoost = !!p.partnershipCode && !p.cancelled;
+                          // 한 사람당 카드 한 장을 작게 — 인플루언서가 많아도 한눈에 비교되게 숫자만 격자로 둔다.
+                          const stats: [string, string][] = affiliate
+                            ? [
+                                ['조회', p.metrics ? (p.metrics.views > 0 ? n(p.metrics.views) : '비공개') : '—'],
+                                ['판매', (p.sales ?? 0) > 0 ? formatKoreanWon(p.sales ?? 0) : '—'],
+                                ['주문', (p.orders ?? 0) > 0 ? n(p.orders) : '—'],
+                              ]
+                            : [
+                                ['조회', p.metrics ? (p.metrics.views > 0 ? n(p.metrics.views) : '비공개') : '—'],
+                                ['도달', n(p.insights?.reach)],
+                                ['좋아요', p.metrics ? n(p.metrics.likes) : '—'],
+                                ['댓글', p.metrics ? n(p.metrics.comments) : '—'],
+                                ['공유', p.metrics ? n(p.metrics.shares) : '—'],
+                                ['저장', n(p.insights?.saved)],
+                              ];
+                          return (
+                            <div
+                              key={p.collabId}
+                              className={`bg-white rounded-xl border border-slate-100 p-2.5 ${p.cancelled ? 'opacity-60' : ''}`}
+                            >
+                              <div className="flex items-center gap-2">
+                                {p.metrics?.thumbnailUrl ? (
+                                  <img
+                                    src={p.metrics.thumbnailUrl}
+                                    alt=""
+                                    loading="lazy"
+                                    className="w-9 h-9 rounded-lg object-cover bg-slate-100 flex-shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-9 h-9 rounded-lg bg-slate-100 flex-shrink-0 flex items-center justify-center text-[11px] font-black text-slate-400">
+                                    {(p.instagramHandle || p.creatorUsername || '?').replace(/^ig:/, '').charAt(0).toUpperCase()}
+                                  </div>
                                 )}
-                              </p>
-                              <p className="text-[10px] text-slate-400 font-bold">
-                                {p.followers > 0 ? `팔로워 ${formatNumberWithCommas(p.followers)}` : '팔로워 미등록'}
-                                {p.fee > 0 ? ` · ${formatKoreanWon(p.fee)}` : ''}
-                              </p>
-                              {affiliate && (
-                                <p className="text-[10px] font-black text-blue-600">
-                                  판매 {(p.sales ?? 0) > 0 ? `${formatKoreanWon(p.sales ?? 0)} · ${p.orders ?? 0}건` : '아직 없음'}
-                                </p>
-                              )}
-
-                              {p.metrics ? (
-                                <div className="mt-1.5 space-y-0.5">
-                                  <p className="text-[12px] font-black text-slate-900">
-                                    {p.metrics.views > 0
-                                      ? `조회 ${formatNumberWithCommas(p.metrics.views)}`
-                                      : '조회수 비공개'}
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-[12px] font-black text-slate-900 truncate flex items-center gap-1">
+                                    <span className="truncate">{p.instagramHandle ? `@${p.instagramHandle}` : `@${p.creatorUsername}`}</span>
+                                    {typeof p.score === 'number' && (
+                                      <span className="px-1 rounded bg-blue-50 text-blue-600 text-[9px] font-black flex-shrink-0">{`${p.score}점`}</span>
+                                    )}
                                   </p>
-                                  <p className="text-[10px] text-slate-500 font-bold">
-                                    댓글 {formatNumberWithCommas(p.metrics.comments)} · 공유{' '}
-                                    {typeof p.metrics.shares === 'number'
-                                      ? formatNumberWithCommas(p.metrics.shares)
-                                      : '—'}
-                                    {p.metrics.views > 0 && p.fee > 0
+                                  <p className="text-[10px] text-slate-400 font-bold truncate">
+                                    {p.followers > 0 ? `팔로워 ${formatNumberWithCommas(p.followers)}` : '팔로워 미등록'}
+                                    {p.fee > 0 ? ` · ${formatKoreanWon(p.fee)}` : ''}
+                                    {!affiliate && p.metrics && p.metrics.views > 0 && p.fee > 0
                                       ? ` · CPV ${formatNumberWithCommas(Math.round(p.fee / p.metrics.views))}원`
                                       : ''}
                                   </p>
-                                  {!affiliate && p.insights && (
-                                    <p className="text-[10px] text-slate-500 font-bold">
-                                      도달 {typeof p.insights.reach === 'number' ? formatNumberWithCommas(p.insights.reach) : '—'}
-                                      {' · '}저장 {typeof p.insights.saved === 'number' ? formatNumberWithCommas(p.insights.saved) : '—'}
-                                    </p>
-                                  )}
+                                </div>
+                              </div>
+
+                              {p.metrics || affiliate ? (
+                                <div className={`mt-2 grid ${affiliate ? 'grid-cols-3' : 'grid-cols-6'} gap-px rounded-lg bg-slate-100 overflow-hidden`}>
+                                  {stats.map(([label, value]) => (
+                                    <div key={label} className="bg-slate-50 px-1 py-1.5 text-center">
+                                      <p className="text-[9px] font-bold text-slate-400">{label}</p>
+                                      <p className="text-[11px] font-black text-slate-900 truncate">{value}</p>
+                                    </div>
+                                  ))}
                                 </div>
                               ) : (
-                                <p className="mt-1.5 text-[10px] text-slate-400 font-bold leading-relaxed">
+                                <p className="mt-2 rounded-lg bg-slate-50 px-2 py-2 text-[10px] text-slate-400 font-bold text-center">
                                   {p.reason === 'not_uploaded'
-                                    ? (affiliate ? '인플루언서가 MY 어필리에이트에 업로드 링크를 올리면 지표가 붙습니다.' : '업로드가 확인되면 지표가 붙습니다.')
-                                    : p.reason === 'not_linked'
-                                      ? '이 인플루언서의 채널이 메타에 연동되면 지표가 붙습니다.'
-                                      : p.reason === 'cancelled'
-                                        ? (affiliate ? '인플루언서가 반려한 협업입니다.' : '중간에 취소된 협업입니다.')
-                                        : '메타 최근 게시물 목록에서 밀려나 아직 맞추지 못했습니다.'}
+                                    ? '업로드 전'
+                                    : p.reason === 'cancelled'
+                                      ? '취소된 협업'
+                                      : REASON_LABEL[p.reason] || '집계 전'}
                                 </p>
                               )}
 
                               {!affiliate && !p.cancelled && <AudienceSummary audience={audiences[p.creatorUsername]} />}
 
-                              {(p.metrics?.permalink || p.uploadUrl) && (
-                                <a
-                                  href={instagramPostUrl(p.metrics?.permalink || p.uploadUrl)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-block mt-1.5 text-[10px] text-blue-600 font-black hover:underline"
-                                >
-                                  게시물 보기
-                                </a>
-                              )}
-
-                              {/* 광고로 돌릴 수 있는지를 코드 유무로 먼저 알려 준다.
-                                  버튼만 두면 브랜드는 눌러 본 뒤에야 막힌 이유를 알게 되고,
-                                  그 이유는 브랜드가 아니라 인플루언서가 풀 수 있는 일이다. */}
-                              <div className="mt-2 pt-2 border-t border-slate-100">
-                                <div className="flex items-start justify-between gap-2">
-                                  {p.partnershipCode ? (
-                                    <p className="min-w-0 text-[10px] font-black text-slate-500 break-all">
-                                      파트너십 코드{' '}
-                                      <span className="text-slate-800">{p.partnershipCode}</span>
-                                    </p>
-                                  ) : (
-                                    <p className="text-[10px] font-black text-amber-600">코드 없음</p>
-                                  )}
-
-                                  {/* 클린본은 코드 옆에 파일 한 줄로. 광고로 돌릴 때
-                                      브랜드가 챙기는 것은 이 두 개이고, 지금까지 이
-                                      파일은 카카오톡 대화방에만 있었다. */}
-                                  {affiliate ? null : p.cleanFileUrl ? (
-                                    <a
-                                      href={downloadHref(p.cleanFileUrl, p.cleanFileName || '클린본 영상')}
-                                      download={p.cleanFileName || '클린본 영상'}
-                                      title={p.cleanFileName || '클린본 영상'}
-                                      className="flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white text-[10px] font-black text-slate-600 hover:border-slate-900 hover:text-slate-900 transition-colors"
-                                    >
-                                      <span>🎬</span>
-                                      <span>클린본 받기</span>
-                                    </a>
-                                  ) : (
-                                    <span className="flex-shrink-0 text-[10px] font-bold text-slate-300">
-                                      클린본 없음
-                                    </span>
-                                  )}
-                                </div>
-
+                              <div className="mt-2 flex items-center gap-1.5">
+                                {postUrl ? (
+                                  <a
+                                    href={instagramPostUrl(postUrl)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2 py-1 rounded-md border border-slate-200 text-[10px] font-black text-slate-600 hover:border-slate-900 hover:text-slate-900"
+                                  >
+                                    게시물
+                                  </a>
+                                ) : null}
+                                {!affiliate && p.cleanFileUrl && (
+                                  <a
+                                    href={downloadHref(p.cleanFileUrl, p.cleanFileName || '클린본 영상')}
+                                    download={p.cleanFileName || '클린본 영상'}
+                                    title={p.cleanFileName || '클린본 영상'}
+                                    className="px-2 py-1 rounded-md border border-slate-200 text-[10px] font-black text-slate-600 hover:border-slate-900 hover:text-slate-900"
+                                  >
+                                    클린본
+                                  </a>
+                                )}
                                 <button
                                   type="button"
-                                  disabled={!p.partnershipCode || p.cancelled}
+                                  disabled={!canBoost}
                                   onClick={() => setBoostTarget({ campaign: c, post: p })}
-                                  className={`mt-1.5 w-full py-2 rounded-xl text-[11px] font-black transition-colors ${
-                                    p.partnershipCode && !p.cancelled
-                                      ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                      : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                  title={
+                                    canBoost
+                                      ? undefined
+                                      : affiliate
+                                        ? '인플루언서가 MY 어필리에이트에 파트너십 코드를 올리면 2차 광고로 돌릴 수 있습니다.'
+                                        : '인플루언서가 업로드 단계에 파트너십 코드를 남기면 광고로 돌릴 수 있습니다.'
+                                  }
+                                  className={`ml-auto px-2.5 py-1 rounded-md text-[10px] font-black transition-colors ${
+                                    canBoost ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                                   }`}
                                 >
-                                  {affiliate ? '2차 광고로 돌리기 (메타 부스팅)' : '메타 광고로 부스팅'}
+                                  {canBoost ? '메타 부스팅' : '코드 없음'}
                                 </button>
-
-                                {!p.partnershipCode && !p.cancelled && (
-                                  <p className="text-[9px] text-slate-400 font-medium mt-1 leading-tight">
-                                    {affiliate
-                                      ? '인플루언서가 MY 어필리에이트에 파트너십 코드를 올리면 2차 광고로 돌릴 수 있습니다.'
-                                      : '인플루언서가 업로드 단계에 파트너십 코드를 남기면 광고로 돌릴 수 있습니다.'}
-                                  </p>
-                                )}
-
-                                {/* 코드는 있는데 클린본이 없는 경우. 부스팅 자체는 되므로
-                                    버튼을 잠그지 않고, 무엇이 없어서 무엇을 못 하는지만 적는다. */}
-                                {!affiliate && p.partnershipCode && !p.cleanFileUrl && !p.cancelled && (
-                                  <p className="text-[9px] text-slate-400 font-medium mt-1 leading-tight">
-                                    게시물 그대로 부스팅은 가능합니다. 새 광고 소재로 편집하려면 인플루언서에게
-                                    클린본을 요청해 주세요.
-                                  </p>
-                                )}
                               </div>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
 

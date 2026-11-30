@@ -737,10 +737,34 @@ const VersionCard: React.FC<{ v: Version; feedbacks: Feedback[]; highlight?: boo
       )
     )}
     {v.caption && <p className="text-xs text-slate-600 whitespace-pre-wrap mt-1.5 bg-slate-50 rounded-lg px-2.5 py-2">{v.caption}</p>}
-    {v.link && (
-      <a href={v.link} target="_blank" rel="noopener noreferrer" className="block text-xs font-black text-blue-600 mt-1.5 break-all">{v.link}</a>
+    {(v.link || v.adCode) && (
+      <div className="mt-2 space-y-2">
+        {v.link && (
+          <div>
+            <p className="text-[11px] font-black text-slate-400 mb-1">게시물 링크</p>
+            <div className="flex items-center gap-2 rounded-lg bg-slate-50 border border-slate-100 px-3 py-2">
+              <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-700">{v.link}</span>
+              <a href={v.link} target="_blank" rel="noopener noreferrer" className="flex-shrink-0 text-[11px] font-black text-blue-600">열기</a>
+            </div>
+          </div>
+        )}
+        {v.adCode && (
+          <div>
+            <p className="text-[11px] font-black text-slate-400 mb-1">파트너십 코드</p>
+            <div className="flex items-center gap-2 rounded-lg bg-slate-50 border border-slate-100 px-3 py-2">
+              <span className="min-w-0 flex-1 truncate font-mono text-xs text-slate-700">{v.adCode}</span>
+              <button
+                type="button"
+                onClick={() => { void navigator.clipboard?.writeText(v.adCode).catch(() => undefined); }}
+                className="flex-shrink-0 text-[11px] font-black text-blue-600"
+              >
+                복사
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     )}
-    {v.adCode && <p className="text-xs font-bold text-slate-600 mt-1 break-all">{`파트너십 코드 ${v.adCode}`}</p>}
     {feedbacks.length > 0 && (
       <ul className="mt-2 space-y-1.5">
         {feedbacks.map((f) => (
