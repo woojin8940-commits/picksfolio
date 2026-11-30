@@ -132,15 +132,18 @@ const PayoutPanel: React.FC<{
     onNotify((await copyText(text)) ? `${label}를 복사했어요.` : '복사하지 못했어요.', 'success');
   };
   return (
-    <div className="border-t border-slate-100 px-4 py-4">
+    <div className="rounded-2xl border border-slate-200 bg-white px-4 py-4">
       <div className="flex items-center gap-2">
-        <p className="text-sm font-black text-slate-900">정산 정보</p>
+        <span className="w-7 h-7 rounded-lg bg-sky-500 text-white flex items-center justify-center shrink-0">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10h18M7 15h4" /></svg>
+        </span>
+        <p className="text-sm font-black text-slate-900">정산 정보 입력 링크</p>
         <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${docs ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
           {docs ? '제출 완료' : '미제출'}
         </span>
       </div>
       <p className="text-[12.5px] text-slate-500 font-medium mt-0.5 break-keep">
-        링크를 보내면 인플루언서가 가입 없이 신분증 사본 또는 사업자등록증과 통장 사본을 올려요. 파일은 암호화해 보관해요.
+        진행 단계와 별개로, 정산금을 보내기 전에 인플루언서에게 보내는 링크예요. 가입 없이 신분증 사본 또는 사업자등록증과 통장 사본을 올려요. 파일은 암호화해 보관해요.
       </p>
 
       {token ? (
@@ -2434,6 +2437,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
   };
 
   return (
+    <div className="space-y-3">
     <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
       {renderActionBanner()}
       {visibleStates.map((s, pos) => {
@@ -2614,16 +2618,18 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
           </button>
         </div>
       )}
+    </div>
 
-      {selfRun && (
-        <PayoutPanel
-          collabId={collabId}
-          token={String(collab.payoutLink || '')}
-          docs={collab.payoutDocs || null}
-          onRefresh={onRefresh}
-          onNotify={onNotify}
-        />
-      )}
+    {/* 정산 정보는 진행 단계가 아니다 — 단계 상자 밖에 따로 둬서 지금 단계의 링크로 읽히지 않게 한다. */}
+    {selfRun && (
+      <PayoutPanel
+        collabId={collabId}
+        token={String(collab.payoutLink || '')}
+        docs={collab.payoutDocs || null}
+        onRefresh={onRefresh}
+        onNotify={onNotify}
+      />
+    )}
     </div>
   );
 };
