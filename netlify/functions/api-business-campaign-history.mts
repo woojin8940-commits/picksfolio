@@ -1,6 +1,7 @@
 import { getDatabase } from "@picks/netlify-database";
 import type { Config, Context } from "@netlify/functions";
 import { requireAccountOwner } from "./_shared/user-auth.mts";
+import { collectCollabMetrics } from "./_shared/post-metrics.mts";
 import { memberNames, ownerLabel, ownsCampaign } from "./_shared/campaign-owner.mts";
 import { dateOnly, saleStateOf } from "./_shared/affiliate-sale-period.mts";
 import { SALE_STATUSES } from "./_shared/affiliate-store-orders.mts";
@@ -600,7 +601,7 @@ export default async (req: Request, context: Context) => {
     // 확정된 협업과 확정 조건(지급액)을 함께 읽는다. 취소된 건은 성과 집계에서
     // 빼되 목록에는 남긴다 — "몇 명이 중간에 빠졌는지"도 이력이다.
     const collabRows = (await db.sql`
-      SELECT cc.id, cc.campaign_id, cc.creator_username, cc.status, cc.upload_url,
+      SELECT cc.id, cc.campaign_id, cc.creator_username, cc.status, cc.upload_url, cc.business_username,
              cc.ad_code, cc.clean_file_url, cc.clean_file_name, cc.instagram_handle, cc.paid_at, cc.self_managed, cc.ig_followers,
              cc.confirmed_at, cc.completed_at, cc.cancelled_at, cc.created_at,
              -- 브랜드 화면이므로 금액은 인플루언서 보수가 아니라 브랜드가 내는 광고비다
@@ -627,6 +628,53 @@ export default async (req: Request, context: Context) => {
       WHERE cc.campaign_id = ANY(${campaignIds})
       ORDER BY cc.created_at ASC
     `) as any[];
+
+    /*
+     * 파트너십 코드로 받은 게시물 성과(collab_post_metrics, source = 'partnership').
+     *
+     * 프로필 링크로 추가한 인플루언서는 채널 연동이 없어 아래 채널 자료로는 숫자가 나오지 않는다.
+     * 코드가 있으면 브랜드 쪽 메타 연동으로 받아 둔 값을 쓰고, 6시간이 지났거나 아직 없으면
+     * 열 때 몇 건만 새로 받는다(매일 아침 일괄 수집과 별도로 — 방금 올린 게시물도 바로 보이게).
+     */
+    const collabIds = (collabRows || []).map((c) => String(c.id));
+    const readPostMetrics = async () =>
+      collabIds.length
+        ? ((await db.sql`
+            SELECT collab_id, views, likes, comments, reach, shares, saves, source, collected_at
+            FROM collab_post_metrics WHERE collab_id = ANY(${collabIds})
+          `) as any[])
+        : [];
+    let postMetricRows = await readPostMetrics();
+    {
+      const seen = new Map(postMetricRows.map((m) => [String(m.collab_id), m]));
+      const staleBefore = Date.now() - 6 * 3600_000;
+      const stale = (collabRows || [])
+        .filter((c) => String(c.ad_code || "").trim() && String(c.upload_url || "").trim())
+        .filter((c) => !c.cancelled_at && c.status !== "cancelled")
+        .filter((c) => {
+          const m = seen.get(String(c.id));
+          return !m || !m.collected_at || new Date(m.collected_at).getTime() < staleBefore;
+        })
+        .slice(0, 4);
+      if (stale.length) {
+        const run = Promise.all(
+          stale.map((c) =>
+            collectCollabMetrics(db, {
+              id: String(c.id),
+              campaign_id: String(c.campaign_id),
+              creator_username: String(c.creator_username || ""),
+              upload_url: String(c.upload_url || ""),
+              ad_code: String(c.ad_code || ""),
+              business_username: String(c.business_username || ""),
+            }).catch((e) => console.warn("[campaign-history] 파트너십 성과 수집 실패:", (e as Error)?.message)),
+          ),
+        );
+        await Promise.race([run, new Promise((res) => setTimeout(res, 7000))]);
+        postMetricRows = await readPostMetrics();
+      }
+    }
+    const postMetricByCollab = new Map(postMetricRows.map((m) => [String(m.collab_id), m]));
+    const numOrNull = (v: unknown) => (v === null || typeof v === "undefined" ? null : intOf(v));
 
     const creatorNames = Array.from(
       new Set((collabRows || []).map((c) => norm(c.creator_username)).filter(Boolean)),
@@ -731,9 +779,27 @@ export default async (req: Request, context: Context) => {
         const channel = channelByUser.get(creator);
         const uploadUrl = String(collab.upload_url || "");
         const code = shortcodeOf(uploadUrl);
-        const metric = code ? mediaByUser.get(creator)?.[code] : undefined;
+        const pm = postMetricByCollab.get(String(collab.id));
+        const fromPartnership =
+          pm && pm.source === "partnership" && (pm.views !== null || pm.likes !== null || pm.comments !== null) ? pm : null;
+        // 파트너십 코드로 받은 값이 있으면 그것을 쓴다(게시물 단위 오가닉 인사이트 — 가장 정확).
+        const metric: PostMetric | undefined = fromPartnership
+          ? {
+              views: intOf(fromPartnership.views),
+              likes: intOf(fromPartnership.likes),
+              comments: intOf(fromPartnership.comments),
+              shares: numOrNull(fromPartnership.shares),
+              thumbnailUrl: "",
+              permalink: uploadUrl,
+              timestamp: "",
+              from: fromPartnership.views !== null ? "reels" : "feed",
+            }
+          : code ? mediaByUser.get(creator)?.[code] : undefined;
         const cancelled = !!collab.cancelled_at || collab.status === "cancelled";
-        const insight = code ? insights.posts.get(creator)?.[code] : undefined;
+        const channelInsight = code ? insights.posts.get(creator)?.[code] : undefined;
+        const insight: PostInsight | undefined = fromPartnership && (fromPartnership.reach !== null || fromPartnership.saves !== null)
+          ? { reach: numOrNull(fromPartnership.reach), saved: numOrNull(fromPartnership.saves) }
+          : channelInsight;
         const postInsight =
           insight && (insight.reach !== null || insight.saved !== null) ? insight : null;
         if (postInsight && !cancelled) {
@@ -782,12 +848,12 @@ export default async (req: Request, context: Context) => {
           fee: intOf(collab.fee),
           // 가입하지 않은 인플루언서는 인스타 공개 프로필에서 받아 둔 팔로워.
           followers: intOf(channel?.followers) || intOf(collab.ig_followers),
-          metricsSource: String(channel?.metrics_source || ""),
+          metricsSource: fromPartnership ? "partnership" : String(channel?.metrics_source || ""),
           // 지표가 없으면 왜 없는지까지 보낸다. 화면이 "아직 안 올렸다"와
           // "올렸는데 연동이 없다"를 다르게 안내해야 브랜드가 할 일을 안다.
           metrics: metric || null,
           /** 지표를 마지막으로 받아 온 시각(인플루언서 채널 동기화). 엑셀의 "마지막 수집일". */
-          collectedAt: channel?.synced_at || null,
+          collectedAt: fromPartnership ? fromPartnership.collected_at || null : channel?.synced_at || null,
           /** 도달 · 저장수. 인플루언서가 인사이트를 연동했고 최근 릴스에서 찾은 게시물만 값이 있다. */
           insights: postInsight,
           reason: metric
