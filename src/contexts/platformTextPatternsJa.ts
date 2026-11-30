@@ -2900,4 +2900,12 @@ export const platformTextPatternsJa = [
     "source": "^장면 (\\d+)의 장면 설명을 적어 주세요\\.$",
     "replacement": "シーン$1の説明を入力してください。"
   },
+  {
+    "source": "^브랜드 피드백 (\\d+)건$",
+    "replacement": "ブランドのフィードバック $1件"
+  },
+  {
+    "source": "^장면 (\\d+)의 장면 설명을 입력해 주세요\\.$",
+    "replacement": "シーン$1の説明を入力してください。"
+  },
 ] as const;
