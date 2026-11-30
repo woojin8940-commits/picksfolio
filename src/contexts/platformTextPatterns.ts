@@ -2936,4 +2936,16 @@ export const platformTextPatterns = [
     "source": "^(.+) \\(변경할 때만 입력\\)$",
     "replacement": "$1 (enter only to change)"
   },
+  {
+    "source": "^정산 서류를 (.+)에 전달했어요\\.$",
+    "replacement": "Payout documents sent to $1."
+  },
+  {
+    "source": "^정산금 지급에 필요한 서류예요\\. 올린 파일은 암호화해 보관하고 (.+)만 확인할 수 있어요\\.$",
+    "replacement": "These documents are needed for payout. Files are stored encrypted and only $1 can view them."
+  },
+  {
+    "source": "^제출됨 · (.+)$",
+    "replacement": "Submitted · $1"
+  },
 ] as const;

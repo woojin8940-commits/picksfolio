@@ -1,15 +1,15 @@
 import { getStore } from "@netlify/blobs";
 import { newId } from "./collab-workflow.mts";
 import { isLinkTokenShape, newLinkToken } from "./collab-link.mts";
-import { decryptPii, decryptPiiBytes, encryptPii, encryptPiiBytes, formatRrn, maskAccount, maskRrn } from "./pii-crypto.mts";
+import { decryptPiiBytes, encryptPii, encryptPiiBytes } from "./pii-crypto.mts";
 
 /**
  * 정산 정보 링크(/pay/<토큰>) — 직접 운영 협업에서 브랜드가 인플루언서에게 정산금을 보내기 전에
  * 받는 서류를 모은다. 단계 링크와 같은 표(collab_stage_links)에 stage = 'payout' 으로 둔다.
  * 진행 단계가 아니므로 협업이 끝나도(completed) 입력을 받는다. 취소 · 캠페인 삭제면 막힌다.
  *
- * 개인정보 규칙: 주민등록번호 · 계좌번호 · 서류 파일은 암호화해 저장하고 로그에 남기지 않는다.
- * 링크 쪽에는 가린 값만 돌려준다.
+ * 받는 것은 파일 두 개뿐이다 — 신분증 사본 또는 사업자등록증(doc), 통장 사본(bankbook).
+ * 파일은 암호화해 비공개 Blob 에 두고 로그에 남기지 않는다. 링크 쪽에는 파일 이름만 돌려준다.
  */
 
 export const PAYOUT_STAGE = "payout";
@@ -80,41 +80,15 @@ export async function loadPayoutRow(db: any, collabId: string): Promise<any | nu
   return rows[0] || null;
 }
 
-const safeMaskRrn = (enc: string) => {
-  if (!enc) return "";
-  try {
-    return maskRrn(decryptPii(enc));
-  } catch {
-    return "******-*******";
-  }
-};
-
-/** 가린 요약 — 링크 화면 · 브랜드 목록에 쓴다. 원문은 담지 않는다. */
+/** 링크 화면 · 브랜드 화면에 쓰는 요약 — 파일 이름과 제출 여부만. */
 export function payoutSummary(row: any) {
   if (!row || !row.submitted_at) return null;
   return {
-    payeeType: String(row.payee_type || "") as "individual" | "business",
-    payeeName: String(row.payee_name || ""),
-    rrnMasked: row.payee_type === "individual" ? safeMaskRrn(String(row.rrn_enc || "")) : "",
-    businessNumber: String(row.business_number || ""),
-    bankName: String(row.bank_name || ""),
-    accountHolder: String(row.account_holder || ""),
-    accountMasked: maskAccount(String(row.account_last4 || "")),
     docName: String(row.doc_name || ""),
     bankbookName: String(row.bankbook_name || ""),
     hasDoc: !!row.doc_key,
     hasBankbook: !!row.bankbook_key,
     submittedAt: row.submitted_at,
-  };
-}
-
-/** 원문 열람(브랜드 · 담당자). */
-export function payoutReveal(row: any) {
-  const rrnEnc = String(row?.rrn_enc || "");
-  const accEnc = String(row?.account_number_enc || "");
-  return {
-    rrn: rrnEnc ? formatRrn(decryptPii(rrnEnc)) : "",
-    accountNumber: accEnc ? decryptPii(accEnc) : "",
   };
 }
 

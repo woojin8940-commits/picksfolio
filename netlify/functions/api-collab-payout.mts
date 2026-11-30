@@ -2,28 +2,25 @@ import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { checkRateLimit, clientIp } from "./_shared/rate-limit.mts";
 import { logCollabEvent } from "./_shared/collab-workflow.mts";
-import { encryptPii, piiKeyConfigured } from "./_shared/pii-crypto.mts";
+import { piiKeyConfigured } from "./_shared/pii-crypto.mts";
 import {
   PAYOUT_FILE_TYPES,
   PAYOUT_MAX_FILE,
   deletePayoutFile,
-  formatBusinessNumber,
   loadPayoutRow,
   payoutSummary,
   putPayoutFile,
   resolvePayoutLink,
-  validBusinessNumber,
-  validRrnShape,
 } from "./_shared/collab-payout.mts";
 
 /**
  * 정산 정보 링크 — 가입 없이 정산 서류를 내는 공개 API.
  *
  *   GET  /api/collab-payout?t=<토큰>   캠페인 · 브랜드 이름과, 이미 냈으면 가린 요약
- *   POST /api/collab-payout?t=<토큰>   multipart: 유형 · 이름 · 주민번호/사업자번호 · 계좌 · 서류 사본 · 통장 사본
+ *   POST /api/collab-payout?t=<토큰>   multipart: doc(신분증 사본 또는 사업자등록증) · bankbook(통장 사본)
  *
  * 다시 내면 덮어쓴다. 파일을 새로 고르지 않으면 예전 파일을 그대로 둔다.
- * 주민등록번호 · 계좌번호 · 파일은 로그에 남기지 않는다.
+ * 파일은 암호화해 비공개 저장소에 두고, 로그에 남기지 않는다.
  */
 
 const json = (body: unknown, status = 200) =>
@@ -105,61 +102,14 @@ export default async (req: Request) => {
     const form = await req.formData().catch(() => null);
     if (!form) return json({ error: "입력한 내용을 읽지 못했어요. 다시 시도해 주세요." }, 400);
 
-    const payeeType = text(form.get("payeeType"), 20);
-    if (payeeType !== "individual" && payeeType !== "business") return json({ error: "개인 · 사업자 중에서 골라 주세요." }, 400);
-    const payeeName = text(form.get("payeeName"), 60);
-    if (!payeeName) return json({ error: payeeType === "individual" ? "이름을 입력해 주세요." : "상호를 입력해 주세요." }, 400);
-
     const existing = await loadPayoutRow(db, collabId);
-
-    let rrnEnc = "";
-    let businessNumber = "";
-    if (payeeType === "individual") {
-      const rrn = text(form.get("rrn"), 20).replace(/\D/g, "");
-      if (rrn) {
-        if (!validRrnShape(rrn)) return json({ error: "주민등록번호 13자리를 확인해 주세요." }, 400);
-        rrnEnc = encryptPii(rrn);
-      } else if (existing?.payee_type === "individual" && existing?.rrn_enc) {
-        rrnEnc = String(existing.rrn_enc);
-      } else {
-        return json({ error: "주민등록번호를 입력해 주세요." }, 400);
-      }
-    } else {
-      const bn = text(form.get("businessNumber"), 20).replace(/\D/g, "");
-      if (!validBusinessNumber(bn)) return json({ error: "사업자등록번호 10자리를 확인해 주세요." }, 400);
-      businessNumber = formatBusinessNumber(bn);
-    }
-
-    const bankName = text(form.get("bankName"), 40);
-    if (!bankName) return json({ error: "은행을 골라 주세요." }, 400);
-    const accountHolder = text(form.get("accountHolder"), 60);
-    if (!accountHolder) return json({ error: "예금주를 입력해 주세요." }, 400);
-    const accountRaw = text(form.get("accountNumber"), 40).replace(/[^0-9-]/g, "");
-    let accountEnc = "";
-    let accountLast4 = "";
-    if (accountRaw) {
-      const digits = accountRaw.replace(/-/g, "");
-      if (digits.length < 8 || digits.length > 20) return json({ error: "계좌번호를 확인해 주세요." }, 400);
-      accountEnc = encryptPii(accountRaw);
-      accountLast4 = digits.slice(-4);
-    } else if (existing?.account_number_enc) {
-      accountEnc = String(existing.account_number_enc);
-      accountLast4 = String(existing.account_last4 || "");
-    } else {
-      return json({ error: "계좌번호를 입력해 주세요." }, 400);
-    }
 
     const doc = await readFile(form.get("doc"));
     if (doc && "error" in doc) return json({ error: doc.error }, 400);
     const bankbook = await readFile(form.get("bankbook"));
     if (bankbook && "error" in bankbook) return json({ error: bankbook.error }, 400);
 
-    // 유형을 바꿨으면 예전 서류(신분증 ↔ 사업자등록증)는 쓸 수 없다.
-    const sameType = existing?.payee_type === payeeType;
-    const keepDoc = !doc && sameType && existing?.doc_key;
-    if (!doc && !keepDoc) {
-      return json({ error: payeeType === "individual" ? "신분증 사본을 올려 주세요." : "사업자등록증 사본을 올려 주세요." }, 400);
-    }
+    if (!doc && !existing?.doc_key) return json({ error: "신분증 사본 또는 사업자등록증을 올려 주세요." }, 400);
     if (!bankbook && !existing?.bankbook_key) return json({ error: "통장 사본을 올려 주세요." }, 400);
 
     const docKey = doc ? await putPayoutFile(collabId, "doc", doc.bytes) : String(existing.doc_key);
@@ -171,21 +121,17 @@ export default async (req: Request) => {
 
     await db.sql`
       INSERT INTO collab_payout_docs (
-        collab_id, payee_type, payee_name, rrn_enc, business_number, bank_name, account_holder,
-        account_number_enc, account_last4, doc_key, doc_type, doc_name, bankbook_key, bankbook_type, bankbook_name,
-        submitted_at, updated_at
+        collab_id, doc_key, doc_type, doc_name, bankbook_key, bankbook_type, bankbook_name, submitted_at, updated_at
       ) VALUES (
-        ${collabId}, ${payeeType}, ${payeeName}, ${rrnEnc}, ${businessNumber}, ${bankName}, ${accountHolder},
-        ${accountEnc}, ${accountLast4}, ${docKey}, ${docType}, ${docName}, ${bankbookKey}, ${bankbookType}, ${bankbookName},
-        NOW(), NOW()
+        ${collabId}, ${docKey}, ${docType}, ${docName}, ${bankbookKey}, ${bankbookType}, ${bankbookName}, NOW(), NOW()
       )
       ON CONFLICT (collab_id) DO UPDATE SET
-        payee_type = EXCLUDED.payee_type, payee_name = EXCLUDED.payee_name, rrn_enc = EXCLUDED.rrn_enc,
-        business_number = EXCLUDED.business_number, bank_name = EXCLUDED.bank_name,
-        account_holder = EXCLUDED.account_holder, account_number_enc = EXCLUDED.account_number_enc,
-        account_last4 = EXCLUDED.account_last4, doc_key = EXCLUDED.doc_key, doc_type = EXCLUDED.doc_type,
-        doc_name = EXCLUDED.doc_name, bankbook_key = EXCLUDED.bankbook_key, bankbook_type = EXCLUDED.bankbook_type,
-        bankbook_name = EXCLUDED.bankbook_name, submitted_at = NOW(), updated_at = NOW()
+        doc_key = EXCLUDED.doc_key, doc_type = EXCLUDED.doc_type, doc_name = EXCLUDED.doc_name,
+        bankbook_key = EXCLUDED.bankbook_key, bankbook_type = EXCLUDED.bankbook_type,
+        bankbook_name = EXCLUDED.bankbook_name, submitted_at = NOW(), updated_at = NOW(),
+        -- 예전 방식(번호 직접 입력)으로 받은 값이 있으면 지운다. 이제는 파일 두 개만 받는다.
+        payee_type = '', payee_name = '', rrn_enc = '', business_number = '', bank_name = '',
+        account_holder = '', account_number_enc = '', account_last4 = ''
     `;
     // 바뀐 파일의 예전 사본은 바로 지운다.
     if (doc && existing?.doc_key) await deletePayoutFile(String(existing.doc_key));
