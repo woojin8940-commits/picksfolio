@@ -1121,7 +1121,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                         {affiliate ? '아직 선정된 인플루언서가 없습니다.' : '아직 확정된 협업이 없습니다.'}
                       </p>
                     ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-2">
                         {(sort === 'overall'
                           ? [...c.posts].sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
                           : c.posts
@@ -1157,11 +1157,11 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                                     src={p.metrics.thumbnailUrl}
                                     alt=""
                                     loading="lazy"
-                                    className="w-16 aspect-[9/16] object-cover rounded-lg bg-slate-100"
+                                    className="w-28 aspect-[9/16] object-cover rounded-lg bg-slate-100 hover:opacity-90"
                                   />
                                 </a>
                               ) : (
-                                <div className="w-16 aspect-[9/16] self-start rounded-lg bg-slate-100 flex-shrink-0 flex items-center justify-center">
+                                <div className="w-28 aspect-[9/16] self-start rounded-lg bg-slate-100 flex-shrink-0 flex items-center justify-center">
                                   <span className="text-[9px] text-slate-400 font-black text-center px-1">
                                     {p.metrics ? '사진 준비 중' : p.reason === 'not_uploaded' ? '업로드 전' : REASON_LABEL[p.reason] || '집계 전'}
                                   </span>
@@ -1190,11 +1190,11 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                               </p>
 
                               {p.metrics || affiliate ? (
-                                <div className="mt-1.5 grid grid-cols-3 gap-px rounded-lg bg-slate-100 overflow-hidden">
+                                <div className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1.5 max-w-[260px]">
                                   {stats.map(([label, value]) => (
-                                    <div key={label} className="bg-slate-50 px-1 py-1 text-center">
-                                      <p className="text-[9px] font-bold text-slate-400">{label}</p>
-                                      <p className="text-[11px] font-black text-slate-900 truncate">{value}</p>
+                                    <div key={label} className="min-w-0">
+                                      <p className="text-[9px] font-bold text-slate-400 leading-none">{label}</p>
+                                      <p className="text-[14px] font-black text-slate-900 truncate leading-tight mt-0.5">{value}</p>
                                     </div>
                                   ))}
                                 </div>
