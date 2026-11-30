@@ -28,9 +28,10 @@
 // AI 협업 · 커머스 · 프로도 예전 구독 기록을 읽기 위해서만 남는다.
 //
 // 2026-12 개편: 브랜드가 직접 운영하는 캠페인 도구에 맞춰 세 등급으로 바꿨다(엔터프라이즈는 문의).
-//   · 'brand_starter'  = 스타터(월 49,000원)   — 월 캠페인 3건 · 인플루언서 30명 · 팀원 1명
-//   · 'brand_standard' = 스탠다드(월 99,000원) — 월 캠페인 10건 · 인플루언서 100명 · 팀원 3명 · 성과 집계 · Meta 부스팅
-//   · 'brand_pro'      = 프로(월 199,000원)    — 캠페인 · 인플루언서 무제한 · 팀원 5명 · 성과 집계 · Meta 부스팅
+//   · 'brand_starter'  = 스타터(월 29,000원)  — 월 인플루언서 15명 · 팀원 1명
+//   · 'brand_standard' = 스탠다드(월 49,000원) — 월 인플루언서 30명 · 팀원 3명 · 성과 집계 · Meta 부스팅
+//   · 'brand_pro'      = 프로(월 99,000원)    — 월 인플루언서 70명 · 팀원 5명 · 성과 집계 · Meta 부스팅
+// 캠페인 등록 수는 제한하지 않는다(2026-12).
 // 라이트(brand_campaign) · 그로스(brand_growth)는 새로 판매하지 않는다. 예전 구독자는 그대로 갱신된다.
 export type MembershipTier =
   | 'standard' | 'standard_ai' | 'commerce' | 'pro' | 'brand_dm'
@@ -53,9 +54,9 @@ export const isBrandPlanTier = (tier: unknown): tier is BrandPlanTier =>
 /** 등급별 월 이용료(관리자 계정 1개 포함)와 직원 좌석 1석 금액. 부가세 포함. */
 export const BRAND_CAMPAIGN_BASE_KRW = 179000
 export const BRAND_GROWTH_BASE_KRW = 399000
-export const BRAND_STARTER_KRW = 49000
-export const BRAND_STANDARD_KRW = 99000
-export const BRAND_PRO_KRW = 199000
+export const BRAND_STARTER_KRW = 29000
+export const BRAND_STANDARD_KRW = 49000
+export const BRAND_PRO_KRW = 99000
 export const BRAND_PLAN_PRICE_KRW: Record<BrandPlanTier, number> = {
   brand_campaign: BRAND_CAMPAIGN_BASE_KRW,
   brand_growth: BRAND_GROWTH_BASE_KRW,
@@ -85,9 +86,9 @@ export const UNLIMITED = 100000
 export const BRAND_PLAN_LIMITS: Record<BrandPlanTier, { campaigns: number; selected: number }> = {
   brand_campaign: { campaigns: UNLIMITED, selected: 15 },
   brand_growth: { campaigns: UNLIMITED, selected: 40 },
-  brand_starter: { campaigns: 3, selected: 30 },
-  brand_standard: { campaigns: 10, selected: 100 },
-  brand_pro: { campaigns: UNLIMITED, selected: UNLIMITED },
+  brand_starter: { campaigns: UNLIMITED, selected: 15 },
+  brand_standard: { campaigns: UNLIMITED, selected: 30 },
+  brand_pro: { campaigns: UNLIMITED, selected: 70 },
 }
 
 /** 성과 집계(캠페인 이력의 게시물 지표) · Meta 부스팅을 쓸 수 있는 등급. 스타터는 빠진다. */

@@ -580,8 +580,8 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
         <p className="text-slate-500 mt-2 text-sm md:text-base leading-relaxed max-w-3xl">
           {isBrand
             ? language === 'en'
-              ? 'Run campaigns end to end — stage links, shipping, feedback and uploads — and request influencer list-ups from PICKSFOLIO. Pick Starter, Standard or Pro by how many campaigns and influencers you run each month; performance tracking and Meta boosting start from Standard.'
-              : '캠페인 진행 관리(단계별 링크 · 배송 · 피드백 · 업로드)와 픽스폴리오 리스트업 요청을 이용할 수 있어요. 한 달에 진행할 캠페인과 인플루언서 수에 맞춰 스타터 · 스탠다드 · 프로 중에 고르세요. 성과 집계와 Meta 부스팅은 스탠다드부터 포함돼요.'
+              ? 'Run campaigns end to end — stage links, shipping, feedback and uploads — and request influencer list-ups from PICKSFOLIO. Campaigns are unlimited — pick Starter, Standard or Pro by how many influencers you run each month; performance tracking and Meta boosting start from Standard.'
+              : '캠페인 진행 관리(단계별 링크 · 배송 · 피드백 · 업로드)와 픽스폴리오 리스트업 요청을 이용할 수 있어요. 한 달에 진행할 인플루언서 수에 맞춰 스타터 · 스탠다드 · 프로 중에 고르세요. 캠페인은 제한 없이 등록할 수 있어요. 성과 집계와 Meta 부스팅은 스탠다드부터 포함돼요.'
             : language === 'en'
               ? 'Every feature is free — no membership needed. DM automation unlocks for free once your creator application is approved (existing members: register for brand matching).'
               : '멤버십 없이 모든 기능을 무료로 이용할 수 있어요. 자동 디엠은 크리에이터 승인을 받으면 무료로 열립니다(기존 회원은 브랜드 매칭받기 등록).'}
@@ -744,7 +744,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
             <li>멤버십으로 잠겨 있던 기능(영상 업로드 · 캠페인 AI · 인사이트)은 모두 무료로 열렸습니다.</li>
             <li>새로 가입한 인플루언서의 자동 디엠은 <strong>크리에이터 지원서</strong>를 내고 승인을 받으면 결제 없이 이용할 수 있습니다. 기존 회원은 <strong>브랜드 매칭받기</strong>를 등록하면 바로 이용할 수 있습니다. 담당자가 리스트업한 캠페인 제안을 계속 거절하면 담당자 판단으로 이용이 중단될 수 있고, 유가시딩 캠페인 제안을 수락하면 다시 열립니다.</li>
             <li>{`브랜드 멤버십은 스타터(월 ${BRAND_STARTER_PRICE.toLocaleString()}원) · 스탠다드(월 ${BRAND_STANDARD_PRICE.toLocaleString()}원) · 프로(월 ${BRAND_PRO_PRICE.toLocaleString()}원) 세 등급이고, 엔터프라이즈는 따로 문의해 주세요. 모든 금액은 부가세 포함이며, 가입일 기준 매월 자동결제되고 언제든 해지할 수 있습니다.`}</li>
-            <li>캠페인 등록 수와 캠페인에 넣는 인플루언서 수는 결제일마다 다시 채워지고, 남은 것은 다음 달로 넘어가지 않습니다. 스타터는 월 캠페인 3건 · 인플루언서 30명, 스탠다드는 10건 · 100명, 프로는 제한이 없습니다.</li>
+            <li>캠페인은 제한 없이 등록할 수 있고, 캠페인에 넣는 인플루언서 수만 등급별로 정해져 있습니다(스타터 월 15명 · 스탠다드 30명 · 프로 70명). 한도는 결제일마다 다시 채워지고, 남은 인원은 다음 달로 넘어가지 않습니다.</li>
             <li>게시물 성과 집계와 Meta 부스팅은 스탠다드부터 이용할 수 있습니다.</li>
             <li>등급을 올리면 남은 기간만큼 차액이 바로 결제되고 한도가 즉시 늘어납니다. 내리면 다음 결제일부터 적용됩니다.</li>
             <li>{`등급마다 팀원 좌석이 포함되어 있고(스타터 1석 · 스탠다드 3석 · 프로 5석), 더 필요하면 1석당 월 ${BRAND_SEAT_PRICE.toLocaleString()}원으로 추가할 수 있습니다. 결제 주기 중간에 늘리면 다음 결제일까지 남은 기간만큼만 바로 결제되고, 줄이면 다음 결제일부터 반영됩니다.`}</li>
