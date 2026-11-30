@@ -8046,4 +8046,9 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "정산 정보 입력": "Enter payout info",
   "정산 정보 입력 링크": "Payout info link",
   "진행 단계와 별개로, 정산금을 보내기 전에 인플루언서에게 보내는 링크예요. 가입 없이 신분증 사본 또는 사업자등록증과 통장 사본을 올려요. 파일은 암호화해 보관해요.": "Separate from the progress stages, send this link to the creator before paying. They upload an ID copy or business registration and a bankbook copy without signing up. Files are stored encrypted.",
+  "완료된 단계예요. 링크를 열면 입력한 내용을 다시 볼 수 있어요.": "This stage is complete. Open the link to view what was entered.",
+  "배송 정보 입력 링크": "Shipping info link",
+  "업로드 정보 입력 링크": "Upload info link",
+  "기획안 입력 링크": "Plan link",
+  "영상 초안 입력 링크": "Draft video link",
 };
