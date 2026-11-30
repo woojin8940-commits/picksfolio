@@ -1445,7 +1445,12 @@ export default async (req: Request, context: Context) => {
             ((await stageLinksP) as any[]).filter((l) => String(l.stage) !== "payout").map((l) => [String(l.stage), String(l.token)]),
           ),
           /** 정산 정보 링크 토큰(없으면 '') · 받은 서류 요약(가린 값). */
-          payoutLink: String(((await stageLinksP) as any[]).find((l) => String(l.stage) === "payout")?.token || ""),
+          // 화면을 열자마자 링크가 보이도록, 아직 없으면 여기서 만든다.
+          payoutLink:
+            String(((await stageLinksP) as any[]).find((l) => String(l.stage) === "payout")?.token || "") ||
+            (collab.self_managed === true && (role === "brand" || role === "manager") && collab.status !== "cancelled"
+              ? await ensurePayoutLink(db, collabId, String(collab.campaign_id || ""), caller.username).catch(() => "")
+              : ""),
           payoutDocs: payoutSummary(await payoutP),
           createdAt: collab.created_at,
         },
