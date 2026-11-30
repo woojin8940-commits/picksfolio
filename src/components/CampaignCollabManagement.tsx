@@ -10,6 +10,7 @@ import { COLLAB_SETTLEMENT_STEP_ENABLED } from '../utils/collabNextAction';
 import { externalLinkProps } from '../utils/externalLink';
 import CampaignListupBoard from './collab/CampaignListupBoard';
 import CampaignInfluencerAdder from './collab/CampaignInfluencerAdder';
+import ListupRequestBar from './collab/ListupRequestBar';
 import { CAMPAIGN_TOOL_MODE } from '../utils/featureFlags';
 import CampaignGuidelineEditor, { parseGuidelineFiles } from './collab/CampaignGuidelineEditor';
 import InfluencerCandidateCard, { candidateSortValues } from './collab/InfluencerCandidateCard';
@@ -1334,6 +1335,11 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
             </button>
           ))}
         </div>
+
+        {/* 픽스폴리오에 인플루언서 리스트업 맡기기 — 직접 추가하는 도구 모드에서도 고를 수 있다. */}
+        {CAMPAIGN_TOOL_MODE && isOwner && (
+          <ListupRequestBar key={`lr-${selectedCampaign.id}`} campaignId={selectedCampaign.id} onNotify={notify} />
+        )}
 
         {/* ------------------------------------------------ 인플루언서 */}
         {activeTab === 'influencer' && (

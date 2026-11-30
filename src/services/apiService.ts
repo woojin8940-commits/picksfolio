@@ -2978,6 +2978,53 @@ export const apiService = {
   },
 
   // 메타 광고로 받은 브랜드 서비스 소개서 신청(/brand-deck). 운영자 전용.
+  /** 인플루언서 리스트업 요청 — 브랜드(campaignId 있음) · 운영자(없음). */
+  async getListupRequests(campaignId?: string, token?: string): Promise<{ requests?: any[]; error?: string }> {
+    try {
+      const res = await fetch(`/api/listup-requests${campaignId ? `?campaign_id=${encodeURIComponent(campaignId)}` : ''}`, {
+        credentials: 'same-origin',
+        headers: await collabHeaders(token),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { requests: [], error: json?.error || '요청 내역을 불러오지 못했어요.' };
+      return json;
+    } catch {
+      return { requests: [], error: '네트워크 오류' };
+    }
+  },
+
+  async createListupRequest(campaignId: string, criteria: Record<string, any>, note: string): Promise<{ request?: any; error?: string }> {
+    try {
+      const res = await fetch('/api/listup-requests', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: await collabHeaders(),
+        body: JSON.stringify({ campaignId, criteria, note }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: json?.error || '요청하지 못했어요. 잠시 후 다시 시도해 주세요.' };
+      return json;
+    } catch {
+      return { error: '네트워크 오류' };
+    }
+  },
+
+  async updateListupRequest(id: number, patch: { status?: string; memo?: string }, token?: string): Promise<{ request?: any; error?: string }> {
+    try {
+      const res = await fetch('/api/listup-requests', {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: await collabHeaders(token),
+        body: JSON.stringify({ id, ...patch }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: json?.error || '저장하지 못했습니다.' };
+      return json;
+    } catch {
+      return { error: '네트워크 오류' };
+    }
+  },
+
   async getBrandDeckRequests(token?: string): Promise<{ requests?: any[]; error?: string }> {
     try {
       const res = await fetch('/api/brand-deck-requests', {

@@ -2964,4 +2964,8 @@ export const platformTextPatternsJa = [
     "source": "^제출됨 · (.+)$",
     "replacement": "提出済み・$1"
   },
+  {
+    "source": "^(\\d+)월 (\\d+)일 요청 · (\\d+)명$",
+    "replacement": "$1月$2日依頼・$3名"
+  },
 ] as const;
