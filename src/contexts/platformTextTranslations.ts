@@ -8043,4 +8043,5 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "인플루언서가 업로드 단계에 남긴 광고 파트너십 코드로, 연동한 Meta 계정에서 조회수 · 도달 · 좋아요 · 댓글 · 공유 · 저장과 게시물 사진을 가져옵니다. 파트너십 코드가 없으면 인플루언서가 채널을 연동한 경우에만 집계됩니다. 인플루언서가 직접 적은 숫자는 성과 근거로 쓰지 않습니다. 지표는 이력을 열 때와 매일 아침에 새로 받아 옵니다.": "Using the ad partnership code the creator left at the upload stage, we fetch views, reach, likes, comments, shares, saves and the post image from your connected Meta account. Without a code, metrics are collected only if the creator connected their channel. Numbers typed in by creators are not used. Metrics refresh when you open history and every morning.",
   "파트너십 코드 확인 필요": "Check partnership code",
   "캠페인을 등록하고 인플루언서를 추가해 배송 · 기획안 · 초안 영상 · 업로드 · 정산 서류까지 링크로 진행하세요.": "Register a campaign, add creators, and run shipping, plans, draft videos, uploads and payout documents through links.",
+  "정산 정보 입력": "Enter payout info",
 };
