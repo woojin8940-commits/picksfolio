@@ -24,7 +24,7 @@ const RESERVED_PATHS = new Set([
   // 어필리에이트 스토어 구매자 마이페이지(/my/orders …)
   'my', 'shop',
   // 단계 링크 미리보기 이미지(/og/stage-*.png)
-  'og',
+  'og', 'pay',
 ])
 
 export default async (req: Request, context: Context) => {
@@ -40,6 +40,10 @@ export default async (req: Request, context: Context) => {
   if (url.pathname.startsWith('/w/')) {
     return isCrawler(req) ? renderStageLinkForCrawler(context, url) : undefined
   }
+  // 정산 정보 링크(/pay/<토큰>)도 같은 방식으로 미리보기를 만든다.
+  if (url.pathname.startsWith('/pay/')) {
+    return isCrawler(req) ? renderStageLinkForCrawler(context, url, 'payout') : undefined
+  }
 
   // Skip non-user routes, static assets, and API calls
   if (
@@ -53,7 +57,8 @@ export default async (req: Request, context: Context) => {
     // 어필리에이트 인플루언서 전용 상품 링크(/shop/<코드>)도 사용자 페이지가 아니다.
     url.pathname.startsWith('/shop/') ||
     // 단계별 입력 링크(/w/<토큰>)도 사용자 페이지가 아니다. 미리보기에 프로필이 뜨면 안 된다.
-    url.pathname.startsWith('/w/')
+    url.pathname.startsWith('/w/') ||
+    url.pathname.startsWith('/pay/')
   ) {
     return
   }
@@ -339,6 +344,7 @@ const STAGE_OG: Record<string, { title: string; description: string; image: stri
   shipping: { title: '배송 정보 입력', description: '링크를 눌러 받으실 주소를 입력해 주세요.', image: '/og/stage-shipping.png' },
   plan: { title: '기획안 제출', description: '링크를 눌러 장면별 기획안을 적어 제출해 주세요.', image: '/og/stage-plan.png' },
   video: { title: '영상 초안 제출', description: '링크를 눌러 촬영한 초안 영상을 올려 주세요.', image: '/og/stage-video.png' },
+  payout: { title: '정산 정보 입력', description: '링크를 눌러 정산받을 계좌와 서류를 보내 주세요.', image: '/og/stage-payout.png' },
   upload: { title: '업로드 정보 입력', description: '링크를 눌러 게시물 링크와 파트너십 코드를 입력해 주세요.', image: '/og/stage-upload.png' },
 }
 
@@ -346,14 +352,15 @@ const STAGE_OG: Record<string, { title: string; description: string; image: stri
  * 단계 링크 미리보기. 토큰으로 단계와 캠페인 이름만 읽는다(연락처 · 주소 같은 내용은 싣지 않는다).
  * 읽지 못하면 아무것도 바꾸지 않고 기본 미리보기로 둔다.
  */
-async function renderStageLinkForCrawler(context: Context, url: URL) {
+async function renderStageLinkForCrawler(context: Context, url: URL, fixedStage = '') {
   try {
     const token = url.pathname.split('/')[2] || ''
     if (!token) return
-    const res = await fetch(new URL(`/api/collab-link?t=${encodeURIComponent(token)}`, url.origin).toString())
+    const api = fixedStage === 'payout' ? '/api/collab-payout' : '/api/collab-link'
+    const res = await fetch(new URL(`${api}?t=${encodeURIComponent(token)}`, url.origin).toString())
     if (!res.ok) return
     const data = (await res.json()) as { stage?: string; campaign?: { title?: string; brandName?: string } }
-    const og = STAGE_OG[String(data.stage || '')]
+    const og = STAGE_OG[fixedStage || String(data.stage || '')]
     if (!og) return
     const campaign = String(data.campaign?.title || '').trim()
     const title = campaign ? `${og.title} · ${campaign}` : og.title

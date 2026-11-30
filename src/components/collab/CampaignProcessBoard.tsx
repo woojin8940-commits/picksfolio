@@ -86,6 +86,157 @@ const StageLinkRow: React.FC<{ token: string; label: string; onNotify: (m: strin
   );
 };
 
+/**
+ * 정산 정보(직접 운영 협업) — 링크를 보내 인플루언서에게 정산 서류를 받고, 받은 내용을 연다.
+ * 주민등록번호 · 계좌번호 원문과 서류 파일은 누를 때만 서버에서 받아 온다(목록에는 가린 값만).
+ */
+const PayoutPanel: React.FC<{
+  collabId: string;
+  token: string;
+  docs: any;
+  onRefresh: () => Promise<any> | void;
+  onNotify: (m: string, t?: 'success' | 'error') => void;
+}> = ({ collabId, token, docs, onRefresh, onNotify }) => {
+  const [busy, setBusy] = useState(false);
+  const [revealed, setRevealed] = useState<{ rrn: string; accountNumber: string } | null>(null);
+  useEffect(() => { setRevealed(null); }, [docs?.submittedAt]);
+  const url = token ? `${window.location.origin}/pay/${token}` : '';
+  const call = async (action: string, payload: Record<string, any> = {}) => {
+    setBusy(true);
+    const res = await apiService.collabAction(collabId, action, payload, undefined, 'brand');
+    setBusy(false);
+    if (res.error) onNotify(res.error, 'error');
+    return res.error ? null : res;
+  };
+  const makeLink = async (rotate: boolean) => {
+    if (rotate && !window.confirm('새 링크를 만들면 지금 링크는 더 이상 열리지 않아요. 바꿀까요?')) return;
+    const res = await call('payout_link', { rotate });
+    if (!res) return;
+    await onRefresh();
+    const next = `${window.location.origin}/pay/${res.token}`;
+    const ok = await copyText(next);
+    onNotify(ok ? '정산 정보 링크를 복사했어요.' : '링크를 만들었어요.');
+  };
+  const openFile = async (which: 'doc' | 'bankbook') => {
+    const win = window.open('', '_blank');
+    const res = await call('payout_doc_file', { which });
+    if (!res) { win?.close(); return; }
+    const bin = atob(String(res.data || ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blobUrl = URL.createObjectURL(new Blob([bytes], { type: String(res.type || 'application/octet-stream') }));
+    if (win) win.location.href = blobUrl;
+    else window.location.href = blobUrl;
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+  };
+  const copy = async (text: string, label: string) => {
+    onNotify((await copyText(text)) ? `${label}를 복사했어요.` : '복사하지 못했어요.', 'success');
+  };
+  const individual = docs?.payeeType === 'individual';
+  const row = (label: string, value: React.ReactNode) => (
+    <div className="flex items-start gap-3 py-1.5">
+      <span className="w-24 shrink-0 text-[12.5px] font-bold text-slate-400">{label}</span>
+      <span className="min-w-0 flex-1 text-[13px] font-bold text-slate-800 break-all">{value}</span>
+    </div>
+  );
+  return (
+    <div className="border-t border-slate-100 px-4 py-4">
+      <div className="flex items-center gap-2">
+        <p className="text-sm font-black text-slate-900">정산 정보</p>
+        <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${docs ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+          {docs ? '제출 완료' : '미제출'}
+        </span>
+      </div>
+      <p className="text-[12.5px] text-slate-500 font-medium mt-0.5 break-keep">
+        링크를 보내면 인플루언서가 가입 없이 신분증 또는 사업자등록증, 통장 사본과 입금 계좌를 보내요. 입력한 내용은 암호화해 보관해요.
+      </p>
+
+      {token ? (
+        <div className="mt-2 flex items-center gap-1.5">
+          <input readOnly value={url} onFocus={(e) => e.target.select()} className="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-slate-600" />
+          <button type="button" onClick={() => void copy(url, '링크')} className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[12.5px] font-black whitespace-nowrap">복사</button>
+          <a href={url} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-600 whitespace-nowrap">열기</a>
+          <button type="button" disabled={busy} onClick={() => void makeLink(true)} className="px-2.5 py-1.5 rounded-lg text-[12px] font-black text-slate-400 hover:text-slate-700 whitespace-nowrap disabled:opacity-40">새 링크</button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void makeLink(false)}
+          className="mt-2 w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-black disabled:opacity-50"
+        >
+          정산 정보 링크 만들기
+        </button>
+      )}
+
+      {docs && (
+        <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
+          {row('구분', individual ? '개인(프리랜서) · 3.3% 원천징수 대상' : '사업자 · 세금계산서 확인')}
+          {row(individual ? '이름' : '상호', docs.payeeName)}
+          {individual
+            ? row('주민등록번호', (
+                <span className="inline-flex items-center gap-2">
+                  {revealed?.rrn || docs.rrnMasked}
+                  {revealed?.rrn && <button type="button" onClick={() => void copy(revealed.rrn, '주민등록번호')} className="text-[12px] font-black text-blue-600">복사</button>}
+                </span>
+              ))
+            : row('사업자등록번호', (
+                <span className="inline-flex items-center gap-2">
+                  {docs.businessNumber}
+                  <button type="button" onClick={() => void copy(docs.businessNumber, '사업자등록번호')} className="text-[12px] font-black text-blue-600">복사</button>
+                </span>
+              ))}
+          {row('입금 계좌', (
+            <span className="inline-flex items-center gap-2 flex-wrap">
+              {`${docs.bankName} ${revealed?.accountNumber || docs.accountMasked} · ${docs.accountHolder}`}
+              {revealed?.accountNumber && <button type="button" onClick={() => void copy(revealed.accountNumber, '계좌번호')} className="text-[12px] font-black text-blue-600">복사</button>}
+            </span>
+          ))}
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {!revealed && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  const res = await call('payout_docs_reveal');
+                  if (res) setRevealed({ rrn: String(res.rrn || ''), accountNumber: String(res.accountNumber || '') });
+                }}
+                className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[12.5px] font-black disabled:opacity-50"
+              >
+                {individual ? '주민번호 · 계좌번호 보기' : '계좌번호 보기'}
+              </button>
+            )}
+            {docs.hasDoc && (
+              <button type="button" disabled={busy} onClick={() => void openFile('doc')} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-700 disabled:opacity-50">
+                {individual ? '신분증 사본' : '사업자등록증'}
+              </button>
+            )}
+            {docs.hasBankbook && (
+              <button type="button" disabled={busy} onClick={() => void openFile('bankbook')} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-700 disabled:opacity-50">
+                통장 사본
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                if (!window.confirm('받은 정산 정보(주민등록번호 · 계좌 · 서류 사본)를 삭제할까요? 되돌릴 수 없어요.')) return;
+                if (await call('payout_docs_delete')) {
+                  onNotify('정산 정보를 삭제했어요.');
+                  await onRefresh();
+                }
+              }}
+              className="ml-auto px-3 py-1.5 rounded-lg text-[12.5px] font-black text-red-500 hover:bg-red-50 disabled:opacity-50"
+            >
+              삭제
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 /** 마감일 바꾸기 한 줄. 날짜를 고르고 '변경'을 누른다. */
 const DueChanger: React.FC<{ current: string; busy: boolean; onChange: (nextDue: string) => Promise<boolean> }> = ({ current, busy, onChange }) => {
   const [value, setValue] = React.useState(current.slice(0, 10));
@@ -2505,6 +2656,16 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
             {showAllSteps ? '이 단계만 보기' : '전체 단계 보기'}
           </button>
         </div>
+      )}
+
+      {selfRun && (
+        <PayoutPanel
+          collabId={collabId}
+          token={String(collab.payoutLink || '')}
+          docs={collab.payoutDocs || null}
+          onRefresh={onRefresh}
+          onNotify={onNotify}
+        />
       )}
     </div>
   );
