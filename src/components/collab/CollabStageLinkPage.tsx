@@ -646,7 +646,7 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
                       <input type="date" value={resubmitDue} min={seoulToday()} onChange={(e) => setResubmitDue(e.target.value)} className={INPUT} />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <button type="button" onClick={() => void requestRevision()} disabled={busy || !comment.trim()} className="py-3 rounded-xl bg-red-600 text-white text-sm font-black disabled:opacity-40">수정 요청 전달</button>
+                      <button type="button" onClick={() => void requestRevision()} disabled={busy || !comment.trim()} className="py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-black disabled:opacity-60 disabled:hover:bg-orange-500">수정 요청 전달</button>
                       <button type="button" onClick={() => void approve()} disabled={busy} className="py-3 rounded-xl bg-emerald-600 text-white text-sm font-black disabled:opacity-50">
                         {stage === 'upload' ? '업로드 확인' : '승인'}
                       </button>
