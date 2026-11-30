@@ -21,6 +21,7 @@ import AdminLegacyUsernameTransfer from './admin/AdminLegacyUsernameTransfer';
 import AdminDmQueue from './admin/AdminDmQueue';
 import AdminInfluencerApplications from './admin/AdminInfluencerApplications';
 import AdminBrandDeckRequests from './admin/AdminBrandDeckRequests';
+import AdminListupRequests from './admin/AdminListupRequests';
 import AdminEnterpriseInquiries from './admin/AdminEnterpriseInquiries';
 import AdminBrandMembershipGrant from './admin/AdminBrandMembershipGrant';
 import AdminAffiliateStoreApplications from './admin/AdminAffiliateStoreApplications';
@@ -69,6 +70,7 @@ type OperatorTab =
   | 'directory'
   | 'applicants'
   | 'brandleads'
+  | 'listup-requests'
   | 'enterprise'
   | 'brand-membership'
   | 'affiliate-store'
@@ -374,6 +376,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
       group: '캠페인',
       tabs: [
         { key: 'campaigns', label: '1. 캠페인 승인', badge: pendingCampaigns },
+        { key: 'listup-requests', label: '리스트업 요청' },
         { key: 'listup', label: '2. 인플루언서 리스트업' },
         { key: 'collabs', label: '3. 캠페인 관리' },
         { key: 'commerce', label: '커머스 캠페인', badge: newCommerceSelections },
@@ -926,6 +929,20 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
         {activeTab === 'affiliate-payouts' && adminToken && <AdminAffiliatePayouts token={adminToken} />}
         {activeTab === 'affiliate-selections' && adminToken && <AdminAffiliateSelections token={adminToken} onNewCountChange={setNewAffiliateSelections} />}
         {activeTab === 'creator-applications' && adminToken && <AdminCreatorApplications token={adminToken} />}
+        {activeTab === 'listup-requests' && (
+          adminToken
+            ? (
+              <div className="space-y-4">
+                <TabIntro
+                  title="인플루언서 리스트업 요청"
+                  body="브랜드가 캠페인 상세에서 '인플루언서 리스트업 요청'으로 보낸 조건입니다. 조건에 맞는 인플루언서를 찾아 전달한 뒤 상태를 '리스트업 중' 또는 '전달 완료'로 바꾸고 메모를 남겨 두면, 아직 손대지 않은 요청만 추려 볼 수 있습니다."
+                />
+                <AdminListupRequests token={adminToken} />
+              </div>
+            )
+            : <EmptyTabState message="아직 데이터가 없습니다." subMessage="관리자 인증이 완료되면 요청 목록이 표시됩니다." />
+        )}
+
         {activeTab === 'brandleads' && (
           adminToken
             ? (

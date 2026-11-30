@@ -2948,4 +2948,8 @@ export const platformTextPatterns = [
     "source": "^제출됨 · (.+)$",
     "replacement": "Submitted · $1"
   },
+  {
+    "source": "^(\\d+)월 (\\d+)일 요청 · (\\d+)명$",
+    "replacement": "Requested $1/$2 · $3"
+  },
 ] as const;
