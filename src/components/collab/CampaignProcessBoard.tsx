@@ -4,7 +4,6 @@ import { copyText } from '../../utils/clipboard';
 import { openPostcodeSearch } from '../../utils/daumPostcode';
 import { formatPhone, formatPhoneInput } from '../../utils/formatters';
 import {
-  CAPTION_ANCHOR,
   CAPTION_MAX_LENGTH,
   StoryboardScene,
   emptyScene,
@@ -982,38 +981,6 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
   );
 
   /**
-   * 특정 자리에 붙는 피드백 칸 — 지금은 영상 단계의 본문 캡션 하나다.
-   *
-   * 단계 전체 칸(renderFeedbackBox)과 따로 두는 이유는 저장되는 위치가 다르기
-   * 때문이다. 여기 쓴 말은 `caption` 위치로 저장되어 인플루언서 화면의 캡션 칸 바로
-   * 아래에 붙는다. 같은 칸을 공유하면 브랜드는 "영상 얘기"와 "본문 얘기"를 한
-   * 글상자에 섞어 쓰게 되고, 받는 쪽에서 다시 나눠 읽어야 한다.
-   */
-  const renderAnchoredFeedbackBox = (step: StepKey, anchor: string, title: string, placeholder: string) => {
-    const key = `${step}:${anchor}`;
-    const text = reply[key] || '';
-    return (
-      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-        <p className="text-[10px] font-black text-slate-500 mb-1.5">{title}</p>
-        <AutoGrowTextarea
-          value={text}
-          onChange={e => setReply(prev => ({ ...prev, [key]: e.target.value }))}
-          rows={3}
-          placeholder={placeholder}
-          className={`${inputCls} resize-none`}
-        />
-        <button
-          onClick={() => sendFeedback(step, anchor)}
-          disabled={busy || !text.trim()}
-          className="mt-2 px-4 py-2 rounded-lg bg-slate-900 text-white text-[11px] font-black hover:bg-slate-700 disabled:opacity-40 transition-colors"
-        >
-          피드백 보내기
-        </button>
-      </div>
-    );
-  };
-
-  /**
    * 적어 둔 기획안 피드백을 한 번에 저장하는 줄.
    *
    * 장면 칸들과 전체 칸 아래에 하나만 선다. 몇 개가 저장될지 숫자로 적어 두는 것이
@@ -1291,7 +1258,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
         controls
         playsInline
         preload="metadata"
-        className="w-full rounded-lg bg-black max-h-[60vh]"
+        className="block mx-auto w-auto max-w-full rounded-lg max-h-[60vh]"
       />
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 flex-1 text-[11px] font-bold text-slate-500 truncate">{name}</span>
@@ -1829,20 +1796,13 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
             )}
 
             {renderFeedbackThread('video')}
-            {isBrandSide && videoWork && renderFeedbackBox('video', '수정이 필요한 장면과 이유를 적어 주세요.')}
+            {isBrandSide && videoWork && renderFeedbackBox('video', '영상이나 본문 캡션에서 수정이 필요한 부분과 이유를 입력해 주세요.')}
 
-            {/* 본문 캡션에 대한 의견은 캡션 아래에만 모인다. 영상 편집 얘기와 섞이면
-                무엇을 고쳐야 하는지 인플루언서가 문장으로 판단해야 한다. */}
-            {(videoWork?.payload?.caption || feedbacksOf('video').some((f: any) => parseAnchor(f.anchor).kind === 'caption')) && (
+            {/* 피드백 칸은 영상 · 본문 캡션을 하나로 받는다. 예전에 캡션 자리에 따로 남긴 피드백만 기록으로 보여 준다. */}
+            {feedbacksOf('video').some((f: any) => parseAnchor(f.anchor).kind === 'caption') && (
               <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-3 space-y-2">
                 <p className="text-[10px] font-black text-slate-500">본문 캡션 피드백</p>
                 {renderFeedbackThread('video', -2, 'caption')}
-                {isBrandSide && videoWork && renderAnchoredFeedbackBox(
-                  'video',
-                  CAPTION_ANCHOR,
-                  '본문 캡션에 남기는 피드백',
-                  '고쳤으면 하는 문장과 이유를 적어 주세요. (예: 첫 줄에 제품명이 들어가야 합니다 / #광고 표기를 맨 앞으로)',
-                )}
               </div>
             )}
 

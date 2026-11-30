@@ -740,7 +740,7 @@ const VersionCard: React.FC<{ v: Version; feedbacks: Feedback[]; highlight?: boo
     {v.body && <p className="text-sm text-slate-700 whitespace-pre-wrap mt-1.5">{v.body}</p>}
     {v.fileUrl && (
       /\.(mp4|mov|webm|m4v)(\?|$)/i.test(v.fileUrl) ? (
-        <video src={v.fileUrl} controls playsInline className="w-full rounded-lg mt-2 bg-black max-h-[420px]" />
+        <video src={v.fileUrl} controls playsInline className="block mx-auto w-auto max-w-full rounded-lg mt-2 max-h-[420px]" />
       ) : (
         <a href={v.fileUrl} target="_blank" rel="noopener noreferrer" className="block text-xs font-black text-blue-600 mt-1.5 truncate">{`📎 ${v.fileName || '첨부 파일'}`}</a>
       )
