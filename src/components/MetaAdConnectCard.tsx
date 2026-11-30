@@ -220,7 +220,7 @@ const MetaAdConnectCard: React.FC<MetaAdConnectCardProps> = ({
         <div className="mt-4">
           <p className="text-[12.5px] font-black text-slate-500">광고 계정 선택</p>
           <p className="text-[12px] text-slate-400 font-medium mt-0.5">
-            광고 현황과 부스팅 집행이 여기서 고른 계정을 기준으로 동작합니다.
+            Meta 광고현황과 부스팅 집행이 여기서 고른 계정을 기준으로 동작합니다.
           </p>
           {accounts.length === 0 ? (
             /*
@@ -284,7 +284,7 @@ const MetaAdConnectCard: React.FC<MetaAdConnectCardProps> = ({
               onClick={onBack}
               className="flex-1 min-w-[140px] py-3 rounded-xl bg-slate-900 text-white text-[12px] font-black hover:bg-slate-800 transition-colors"
             >
-              광고 현황으로 돌아가기
+              Meta 광고현황으로 돌아가기
             </button>
           )}
           <button

@@ -482,7 +482,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
 
   /** 아직 채우지 않은 필수 항목. 위에서부터 순서대로 하나씩 안내한다. */
   const problems = [
-    !selectedAccount ? '광고를 만들 Meta 광고 계정이 필요합니다. 광고 현황에서 Meta 계정을 연동해 주세요.' : '',
+    !selectedAccount ? '광고를 만들 Meta 광고 계정이 필요합니다. Meta 광고현황에서 Meta 계정을 연동해 주세요.' : '',
     !page ? '브랜드 계정(페이스북 페이지)을 골라 주세요.' : '',
     page && !page.instagramUsername ? 'Instagram 계정이 연결된 브랜드 페이지를 골라 주세요.' : '',
     toWebsite && !cleanUrl ? '버튼을 누르면 이동할 주소를 입력해 주세요.' : '',
@@ -716,8 +716,8 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                 </p>
                 <p className="text-[12.5px] text-blue-600 font-bold mt-3 leading-relaxed">
                   {startPaused
-                    ? '일시중지 상태로 만들어 노출·과금은 시작되지 않습니다. 광고 현황에서 재개할 수 있습니다.'
-                    : 'Meta 광고 검토가 끝나면 노출이 시작됩니다. 검토 상태는 광고 현황에 Meta가 알려 주는 그대로 표시됩니다.'}
+                    ? '일시중지 상태로 만들어 노출·과금은 시작되지 않습니다. Meta 광고현황에서 재개할 수 있습니다.'
+                    : 'Meta 광고 검토가 끝나면 노출이 시작됩니다. 검토 상태는 Meta 광고현황에 Meta가 알려 주는 그대로 표시됩니다.'}
                 </p>
               </div>
             ) : (
@@ -726,7 +726,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                   {runError ? '광고를 만드는 중 멈췄습니다' : 'Meta에 광고를 만드는 중'}
                 </p>
                 <p className="text-[12.5px] text-slate-400 font-bold mt-0.5">
-                  창을 닫아도 만들어진 단계는 남습니다. 광고 현황에서 이어서 만들 수 있습니다.
+                  창을 닫아도 만들어진 단계는 남습니다. Meta 광고현황에서 이어서 만들 수 있습니다.
                 </p>
               </div>
             )}
@@ -766,7 +766,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                   onClick={() => { if (record?.adAccountId || selectedAccount?.id) selectAccount(record?.adAccountId || selectedAccount!.id); onClose(); onViewAdStatus(); }}
                   className="w-full py-3 rounded-xl bg-slate-900 text-white text-[12px] font-black hover:bg-slate-800 transition-colors"
                 >
-                  광고 현황에서 보기
+                  Meta 광고현황에서 보기
                 </button>
               )}
               <button
@@ -897,7 +897,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
                       <div className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2.5">
                         <p className="text-[12.5px] font-black text-amber-800">Meta 계정이 연동되지 않았습니다</p>
                         <p className="text-[12px] text-amber-700 font-medium mt-0.5 leading-relaxed">
-                          광고 현황 화면에서 Meta 계정을 연동하면 브랜드 계정을 고르고 바로 광고를 올릴 수 있습니다.
+                          Meta 광고현황 화면에서 Meta 계정을 연동하면 브랜드 계정을 고르고 바로 광고를 올릴 수 있습니다.
                         </p>
                       </div>
                     )}

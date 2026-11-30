@@ -29,7 +29,7 @@ const StartPausedToggle: React.FC<{ checked: boolean; onChange: (next: boolean) 
     <span>
       <span className="block text-[12px] font-black text-slate-800">일시중지 상태로 만들기(과금 없음)</span>
       <span className="block text-[12px] text-slate-500 font-medium mt-0.5 leading-relaxed">
-        Meta에 광고는 만들어지지만 노출·과금은 시작되지 않습니다. 광고 현황에서 언제든 재개할 수 있습니다.
+        Meta에 광고는 만들어지지만 노출·과금은 시작되지 않습니다. Meta 광고현황에서 언제든 재개할 수 있습니다.
       </span>
     </span>
   </button>
