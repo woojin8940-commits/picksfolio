@@ -92,24 +92,38 @@ function parse(text: string): any[] {
 /** 프로필 여러 개를 한 번에 분류한다. 답이 없거나 형식이 틀린 계정은 결과에서 빠진다. */
 export async function classifyProfiles(items: ClassifyInput[], categories: { key: string; label: string }[]): Promise<ClassifyResult[]> {
   if (!items.length) return [];
-  const res = await fetch(`${process.env.ANTHROPIC_BASE_URL!.replace(/\/$/, "")}/v1/messages`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": process.env.ANTHROPIC_API_KEY!,
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify({
-      model: DISCOVERY_AI_MODEL,
-      max_tokens: 4000,
-      temperature: 0,
-      system: systemPrompt(categories),
-      messages: [{ role: "user", content: userPrompt(items) }],
-    }),
-  });
-  if (!res.ok) throw new Error(`AI 분류 요청 실패 (${res.status})`);
-  const body = (await res.json().catch(() => null)) as any;
-  const text = (body?.content || []).filter((c: any) => c?.type === "text").map((c: any) => c.text).join("");
+  const base = process.env.ANTHROPIC_BASE_URL!.replace(/\/+$/, "");
+  const url = /\/v1$/.test(base) ? `${base}/messages` : `${base}/v1/messages`;
+  // 게이트웨이에 설정한 모델이 없으면 다음 후보로 한 번 더 시도한다.
+  const models = [...new Set([DISCOVERY_AI_MODEL, "claude-haiku-4-5"])];
+  let text = "";
+  let lastError = "";
+  for (const model of models) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": process.env.ANTHROPIC_API_KEY!,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 4000,
+        temperature: 0,
+        system: systemPrompt(categories),
+        messages: [{ role: "user", content: userPrompt(items) }],
+      }),
+    });
+    const body = (await res.json().catch(() => null)) as any;
+    if (res.ok) {
+      text = (body?.content || []).filter((c: any) => c?.type === "text").map((c: any) => c.text).join("");
+      break;
+    }
+    // 원문 대신 상태 · 오류 종류 · 짧은 사유만 남긴다.
+    lastError = `AI 분류 요청 실패 (${res.status} ${String(body?.error?.type || "")} ${String(body?.error?.message || "").slice(0, 120)})`.trim();
+    if (res.status !== 404 && res.status !== 400) break;
+  }
+  if (!text) throw new Error(lastError || "AI 분류 응답이 비어 있어요.");
   const keys = new Set(categories.map((c) => c.key));
   const asked = new Set(items.map((i) => i.username));
 

@@ -92,17 +92,27 @@ async function advanceOne(db: any, run: any) {
       `;
     }
 
+    // 다시 계산하는 실행(이미 프로필을 받아 둔 경우)은 새로 수집하지 않고 받아 둔 결과를 다시 읽는다.
+    const reuse = Boolean(run.profile_run_id);
     const candidates = all
-      .filter((u) => !skip.has(u))
+      .filter((u) => reuse || !skip.has(u))
       // 반응 좋은 릴스를 올린 사람부터. 조회수가 없으면 좋아요 · 댓글로, 같으면 여러 번 나온 사람을 먼저.
       .sort((a, b) => owners.get(b)!.reaction - owners.get(a)!.reaction || owners.get(b)!.hits - owners.get(a)!.hits)
       .slice(0, MAX_PROFILES_PER_RUN);
-    const best = Object.fromEntries(candidates.map((u) => [u, owners.get(u)!.best]));
+    const best = Object.fromEntries(candidates.map((u) => [u, { ...owners.get(u)!.best, reelViews: owners.get(u)!.reelViews }]));
     const nextStats = { ...stats, posts: items.length, sources: counts, failedSources, owners: owners.size, reused: fresh.length, candidates: candidates.length, best };
 
     if (!candidates.length) {
       await db.sql`
         UPDATE discovery_runs SET stage = 'done', stats = ${JSON.stringify(nextStats)}::jsonb, finished_at = NOW(), updated_at = NOW()
+        WHERE id = ${id}
+      `;
+      return;
+    }
+
+    if (reuse) {
+      await db.sql`
+        UPDATE discovery_runs SET stage = 'profiles', stats = ${JSON.stringify(nextStats)}::jsonb, updated_at = NOW() - INTERVAL '1 minute'
         WHERE id = ${id}
       `;
       return;
@@ -129,10 +139,13 @@ async function advanceOne(db: any, run: any) {
     // 멈췄다 다시 시도한 수집은 같은 프로필이 두 번 들어 있을 수 있다. 한 사람당 한 줄만 남긴다.
     const unique = new Map<string, NonNullable<ReturnType<typeof profileToRow>>>();
     for (const it of items) {
-      const row = profileToRow(it);
+      const row = profileToRow(it, Date.now(), Array.isArray(best[String(it?.username || "").toLowerCase()]?.reelViews) ? best[String(it?.username || "").toLowerCase()].reelViews : []);
       if (row) unique.set(row.username, row);
     }
-    const rows = [...unique.values()].map((row) => ({ ...row, top_post: best[row.username] || {} }));
+    const rows = [...unique.values()].map((row) => {
+      const { reelViews: _views, ...top } = best[row.username] || {};
+      return { ...row, top_post: top };
+    });
 
     if (rows.length) {
       const payload = JSON.stringify(rows);
@@ -218,6 +231,9 @@ async function advanceOne(db: any, run: any) {
     const settled = await Promise.allSettled(batches.map((b) => classifyProfiles(b.map((p) => ({ ...p, followers: Number(p.followers || 0) })), cats)));
     const results = settled.flatMap((s) => (s.status === "fulfilled" ? s.value : []));
     const failed = settled.filter((s) => s.status === "rejected").length;
+    const aiError = settled.find((s): s is PromiseRejectedResult => s.status === "rejected")?.reason?.message || (results.length ? "" : "AI 답에서 분류 결과를 읽지 못했어요.");
+    if (aiError) stats.aiError = String(aiError).slice(0, 200);
+    else delete stats.aiError;
 
     if (results.length) {
       await db.sql`
@@ -305,13 +321,18 @@ export async function advanceDiscoveryRuns(db: any) {
   return claimed.length;
 }
 
-/** 실패한 실행을 다시 처리한다. 이미 받은 결과(업체에 남아 있는 것)를 다시 읽을 뿐, 새로 수집하지 않는다. */
+/**
+ * 실패했거나 끝난 실행을 다시 계산한다. 업체에 남아 있는 릴스 · 프로필 결과를 다시 읽을 뿐, 프로필을 받아 둔
+ * 실행은 새로 수집하지 않는다(프로필 수집 전에 멈춘 실행만 프로필 수집을 새로 시작한다).
+ */
 export async function retryDiscoveryRun(db: any, id: number) {
   const rows = (await db.sql`
     UPDATE discovery_runs SET
-      stage = CASE WHEN profile_run_id <> '' THEN 'profiles' ELSE 'hashtags' END,
+      -- 받아 둔 릴스부터 다시 읽어야 조회수 · 대표 릴스가 함께 계산된다. 프로필은 새로 받지 않는다.
+      stage = 'hashtags',
+      stats = stats - 'classifyMisses' - 'aiError',
       error = '', finished_at = NULL, locked_until = NULL, updated_at = NOW() - INTERVAL '1 minute'
-    WHERE id = ${id} AND stage = 'failed' AND (profile_run_id <> '' OR hashtag_run_id <> '' OR keyword_run_id <> '')
+    WHERE id = ${id} AND (stage = 'failed' OR (stage = 'done' AND profile_run_id <> '')) AND (profile_run_id <> '' OR hashtag_run_id <> '' OR keyword_run_id <> '')
     RETURNING id
   `) as any[];
   return Boolean(rows[0]);
