@@ -11,7 +11,7 @@ import { advanceDiscoveryRuns, startDiscoveryRun } from "./_shared/influencer-di
  *   GET                                      카테고리 · 등급별 인원 · 최근 수집 실행
  *   GET  ?category=beauty&tier=micro&q=약사  그 카테고리 · 등급의 TOP 100 (q: 직업 · 특징 · 소개 검색)
  *   POST { action: "advance" }               진행 중인 수집을 한 단계 넘긴다(화면이 열려 있는 동안 주기적으로)
- *   POST { action: "saveCategory", key, label, hashtags }
+ *   POST { action: "saveCategory", key, label, hashtags, keywords }
  *   POST { action: "deleteCategory", key }
  *   POST { action: "run", category, resultsLimit }
  *   POST { action: "exclude", username, excluded }
@@ -20,7 +20,7 @@ import { advanceDiscoveryRuns, startDiscoveryRun } from "./_shared/influencer-di
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const clip = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
 const TIER_KEYS = TIERS.map((t) => t.key) as string[];
-const LIMITS = [30, 50, 100, 200];
+const LIMITS = [20, 30, 50, 100];
 
 const cleanHashtags = (raw: unknown) =>
   [...new Set(
@@ -29,6 +29,15 @@ const cleanHashtags = (raw: unknown) =>
       .filter(Boolean),
   )].slice(0, 30);
 
+/** 인스타 검색어: 띄어쓰기를 살린다. */
+const cleanKeywords = (raw: unknown) =>
+  [...new Set(
+    (Array.isArray(raw) ? raw : String(raw || "").split(/[,\n]+/))
+      .map((k) => String(k || "").replace(/[#\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40))
+      .filter(Boolean),
+  )].slice(0, 30);
+const arr = (v: any) => (typeof v === "string" ? JSON.parse(v || "[]") : v || []);
+
 const shapeRun = (r: any) => {
   const stats = typeof r.stats === "string" ? JSON.parse(r.stats || "{}") : r.stats || {};
   const { best: _best, usernames: _usernames, ...rest } = stats;
@@ -36,7 +45,8 @@ const shapeRun = (r: any) => {
     id: Number(r.id),
     category: String(r.category_key),
     stage: String(r.stage),
-    hashtags: typeof r.hashtags === "string" ? JSON.parse(r.hashtags) : r.hashtags || [],
+    hashtags: arr(r.hashtags),
+    keywords: arr(r.keywords),
     resultsLimit: Number(r.results_limit || 0),
     stats: rest,
     error: String(r.error || ""),
@@ -127,7 +137,8 @@ export default async (req: Request) => {
         categories: (categories as any[]).map((c) => ({
           key: String(c.key),
           label: String(c.label),
-          hashtags: typeof c.hashtags === "string" ? JSON.parse(c.hashtags) : c.hashtags || [],
+          hashtags: arr(c.hashtags),
+          keywords: arr(c.keywords),
           counts: countMap[String(c.key)] || {},
         })),
         runs: (runs as any[]).map(shapeRun),
@@ -146,14 +157,15 @@ export default async (req: Request) => {
     if (action === "saveCategory") {
       const label = clip(body.label, 30);
       const hashtags = cleanHashtags(body.hashtags);
+      const keywords = cleanKeywords(body.keywords);
       let key = clip(body.key, 40).toLowerCase().replace(/[^a-z0-9_-]/g, "");
       if (!label) return json({ error: "카테고리 이름을 적어 주세요." }, 400);
-      if (!hashtags.length) return json({ error: "해시태그를 하나 이상 적어 주세요." }, 400);
+      if (!hashtags.length && !keywords.length) return json({ error: "검색어나 해시태그를 하나 이상 적어 주세요." }, 400);
       if (!key) key = `c${Date.now().toString(36)}`;
       await db.sql`
-        INSERT INTO discovery_categories (key, label, hashtags, sort)
-        VALUES (${key}, ${label}, ${JSON.stringify(hashtags)}::jsonb, (SELECT COALESCE(MAX(sort), 0) + 1 FROM discovery_categories))
-        ON CONFLICT (key) DO UPDATE SET label = EXCLUDED.label, hashtags = EXCLUDED.hashtags, updated_at = NOW()
+        INSERT INTO discovery_categories (key, label, hashtags, keywords, sort)
+        VALUES (${key}, ${label}, ${JSON.stringify(hashtags)}::jsonb, ${JSON.stringify(keywords)}::jsonb, (SELECT COALESCE(MAX(sort), 0) + 1 FROM discovery_categories))
+        ON CONFLICT (key) DO UPDATE SET label = EXCLUDED.label, hashtags = EXCLUDED.hashtags, keywords = EXCLUDED.keywords, updated_at = NOW()
       `;
       return json({ ok: true, key });
     }
@@ -169,14 +181,15 @@ export default async (req: Request) => {
       const key = clip(body.category, 40);
       const rows = (await db.sql`SELECT * FROM discovery_categories WHERE key = ${key}`) as any[];
       if (!rows[0]) return json({ error: "카테고리를 찾지 못했어요." }, 404);
-      const hashtags = cleanHashtags(typeof rows[0].hashtags === "string" ? JSON.parse(rows[0].hashtags) : rows[0].hashtags);
-      if (!hashtags.length) return json({ error: "이 카테고리에 해시태그가 없어요." }, 400);
+      const hashtags = cleanHashtags(arr(rows[0].hashtags));
+      const keywords = cleanKeywords(arr(rows[0].keywords));
+      if (!hashtags.length && !keywords.length) return json({ error: "이 카테고리에 검색어나 해시태그가 없어요." }, 400);
       const active = (await db.sql`
         SELECT id FROM discovery_runs WHERE category_key = ${key} AND stage IN ('hashtags', 'profiles', 'classify') LIMIT 1
       `) as any[];
       if (active[0]) return json({ error: "이 카테고리는 이미 수집 중이에요. 끝난 뒤 다시 실행해 주세요." }, 409);
-      const limit = LIMITS.includes(Number(body.resultsLimit)) ? Number(body.resultsLimit) : 100;
-      const run = await startDiscoveryRun(db, { categoryKey: key, hashtags, resultsLimit: limit, createdBy: operator.username });
+      const limit = LIMITS.includes(Number(body.resultsLimit)) ? Number(body.resultsLimit) : 30;
+      const run = await startDiscoveryRun(db, { categoryKey: key, hashtags, keywords, resultsLimit: limit, createdBy: operator.username });
       return json({ run: shapeRun(run) }, 201);
     }
 
