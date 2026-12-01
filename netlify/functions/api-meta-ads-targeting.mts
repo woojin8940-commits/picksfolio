@@ -173,21 +173,54 @@ export default async (req: Request, context: Context) => {
 
   if (body.action === "createPixel") {
     const name = String(body?.name || "").trim().slice(0, 100) || `${username} 픽셀`;
-    const res = await graphPost(`${account}/adspixels`, token, { name }, proof);
-    if (!res.ok) {
-      // 광고 계정에서 바로 만드는 픽셀은 계정당 하나다(6200 · 6202). 이미 있으면 그 픽셀을 쓰면 된다.
-      const code = Number(res.errorCode || 0);
-      if (code === 6200 || code === 6202 || /pixel already exists/i.test(String(res.error || ""))) {
-        return Response.json(
-          { error: "이 광고 계정에는 이미 픽셀이 있어서 새로 만들 수 없어요. 있는 픽셀을 이어서 쓰면 돼요.", code: "pixel_exists" },
-          { status: 409 },
+    /*
+     * 광고 계정에서 바로 만드는 픽셀(POST /act_…/adspixels)은 계정당 하나뿐이다(6200 · 6202).
+     * 그래서 광고 계정이 비즈니스에 속해 있으면 비즈니스에 만들고(POST /{business}/adspixels — 여러 개
+     * 가능) 이 광고 계정에 공유한다. 이벤트 관리자에서 '데이터 세트 추가' 를 누른 것과 같다.
+     * 비즈니스가 없는 개인 광고 계정이거나 비즈니스 쪽 권한이 없으면 광고 계정에 바로 만든다.
+     */
+    const businessId = String((diagnosis?.accounts || []).find((a) => a.id === account)?.businessId || "");
+    let id = "";
+    let shareWarning = "";
+    let firstError: any = null;
+    if (businessId) {
+      const created = await graphPost(`${businessId}/adspixels`, token, { name }, proof);
+      if (created.ok && (created.data as any)?.id) {
+        id = String((created.data as any).id);
+        const shared = await graphPost(
+          `${id}/shared_accounts`,
+          token,
+          { account_id: account.replace(/^act_/, ""), business: businessId },
+          proof,
         );
+        if (!shared.ok) {
+          shareWarning = "픽셀은 만들었지만 광고 계정에 연결하지 못했어요. Meta 비즈니스 설정 → 데이터 세트에서 이 광고 계정을 연결해 주세요.";
+        }
+      } else {
+        firstError = created;
       }
-      return graphErrorResponse(res, "픽셀을 만들지 못했습니다.");
     }
-    const id = String((res.data as any)?.id || "");
+    if (!id) {
+      const res = await graphPost(`${account}/adspixels`, token, { name }, proof);
+      if (!res.ok) {
+        const code = Number(res.errorCode || 0);
+        if (code === 6200 || code === 6202 || /pixel already exists/i.test(String(res.error || ""))) {
+          return Response.json(
+            {
+              error: firstError?.error
+                ? `새 픽셀을 만들지 못했어요. ${firstError.error}`
+                : "이 광고 계정에는 이미 픽셀이 있어서 새로 만들 수 없어요. 광고 계정을 Meta 비즈니스에 연결하면 여러 개 만들 수 있어요.",
+              code: "pixel_exists",
+            },
+            { status: 409 },
+          );
+        }
+        return graphErrorResponse(res, "픽셀을 만들지 못했습니다.");
+      }
+      id = String((res.data as any)?.id || "");
+    }
     if (!id) return Response.json({ error: "픽셀을 만들지 못했습니다." }, { status: 502 });
-    return Response.json({ pixel: { id, name, lastFiredTime: "" } });
+    return Response.json({ pixel: { id, name, lastFiredTime: "" }, warning: shareWarning || undefined });
   }
 
   const draft = (body?.draft || {}) as any;

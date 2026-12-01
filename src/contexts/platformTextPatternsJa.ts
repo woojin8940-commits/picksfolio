@@ -3140,4 +3140,8 @@ export const platformTextPatternsJa = [
     "source": "^· 픽셀\\(데이터 세트\\): (.+)$",
     "replacement": "・ピクセル（データセット）：$1"
   },
+  {
+    "source": "^새 픽셀을 만들지 못했어요\\. (.+)$",
+    "replacement": "新しいピクセルを作成できませんでした。$1"
+  },
 ] as const;

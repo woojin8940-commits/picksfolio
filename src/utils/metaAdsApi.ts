@@ -643,7 +643,7 @@ export const eventsManagerUrl = (pixelId: string) =>
 
 /** 광고 계정에 새 픽셀(데이터 세트)을 만든다. */
 export const createMetaPixel = (username: string, adAccountId: string, name: string) =>
-  call<{ pixel: MetaPixel }>(username, targetingPath(username), {
+  call<{ pixel: MetaPixel; warning?: string }>(username, targetingPath(username), {
     method: 'POST',
     body: JSON.stringify({ action: 'createPixel', adAccountId, name }),
   });
