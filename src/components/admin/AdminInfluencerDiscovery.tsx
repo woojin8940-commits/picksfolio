@@ -60,6 +60,36 @@ const daysAgo = (v: string | null) => {
 const tierRange = (t: Tier) => `${compact(t.min)}~${compact(t.max)}`;
 const isActive = (r: Run) => r.stage === 'hashtags' || r.stage === 'profiles' || r.stage === 'classify';
 
+/** 프로필 사진. 인스타 사진 주소는 다른 사이트에서 바로 못 쓰고 며칠 뒤 만료돼서, 서버가 받아 둔 사본을 쓴다. */
+const Avatar: React.FC<{ username: string }> = ({ username }) => {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold uppercase text-slate-400">
+        {username.slice(0, 1)}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={`/api/discovery-avatar?u=${encodeURIComponent(username)}`}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className="h-12 w-12 shrink-0 rounded-full bg-slate-100 object-cover ring-1 ring-slate-200"
+    />
+  );
+};
+
+const Stat: React.FC<{ label: string; value: string; hint?: string; href?: string }> = ({ label, value, hint, href }) => (
+  <span className="inline-flex items-baseline gap-1 whitespace-nowrap" title={hint}>
+    <span className="text-xs text-slate-400">{label}</span>
+    {href && value !== '-'
+      ? <a href={href} target="_blank" rel="noreferrer" className="font-semibold tabular-nums text-blue-600 hover:underline">{value}</a>
+      : <span className="font-semibold tabular-nums text-slate-900">{value}</span>}
+  </span>
+);
+
 const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
   const [data, setData] = useState<{ configured: boolean; ai: string; tiers: Tier[]; limits: number[]; categories: Category[]; runs: Run[] } | null>(null);
   const [error, setError] = useState('');
@@ -346,79 +376,65 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
             </button>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[1100px] text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
-                <tr>
-                  <th className="px-3 py-3 text-left">순위</th>
-                  <th className="px-3 py-3 text-left">계정</th>
-                  <th className="px-3 py-3 text-right">팔로워</th>
-                  <th className="px-3 py-3 text-right" title="최근 릴스 조회수의 중앙값">릴스 조회수</th>
-                  <th className="px-3 py-3 text-right" title="릴스 조회수 ÷ 팔로워">조회/팔로워</th>
-                  <th className="px-3 py-3 text-right" title="최근 게시물 평균 좋아요">평균 좋아요</th>
-                  <th className="px-3 py-3 text-right" title="최근 게시물 평균 댓글">평균 댓글</th>
-                  <th className="px-3 py-3 text-right" title="(평균 좋아요 + 평균 댓글) ÷ 팔로워">참여율</th>
-                  <th className="px-3 py-3 text-right">30일 게시물</th>
-                  <th className="px-3 py-3 text-right">최근 게시</th>
-                  <th className="px-3 py-3 text-right">점수</th>
-                  <th className="px-3 py-3 text-center">대표 릴스</th>
-                  <th className="px-3 py-3" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {listLoading && profiles.length === 0 && (
-                  <tr><td colSpan={13} className="px-3 py-12 text-center text-slate-400">불러오는 중…</td></tr>
-                )}
-                {!listLoading && profiles.length === 0 && (
-                  <tr><td colSpan={13} className="px-3 py-12 text-center text-slate-400">{q ? `'${q}'에 맞는 인플루언서가 없어요.` : '아직 이 등급에 해당하는 인플루언서가 없어요. 위에서 수집을 실행해 주세요.'}</td></tr>
-                )}
-                {profiles.map((p) => (
-                  <tr key={p.username} className="align-top hover:bg-slate-50/60">
-                    <td className="px-3 py-3 font-bold text-slate-900">{p.rank}</td>
-                    <td className="max-w-[280px] px-3 py-3">
-                      <a href={`https://www.instagram.com/${p.username}/`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-slate-900 hover:text-blue-600">
-                        @{p.username}{p.isVerified && <span className="text-blue-500" title="인증 계정">✓</span>}
-                        <ExternalLink className="h-3 w-3 text-slate-400" />
-                      </a>
-                      {p.fullName && <p className="text-xs text-slate-500">{p.fullName}{p.businessCategory ? ` · ${p.businessCategory}` : ''}</p>}
-                      {p.ai?.summary
-                        ? <p className="mt-1 text-xs text-slate-600">{p.ai.summary}</p>
-                        : p.biography && <p className="mt-1 line-clamp-2 text-xs text-slate-400">{p.biography}</p>}
-                      {p.ai && (p.ai.jobs.length > 0 || p.ai.tags.length > 0) && (
-                        <div className="mt-1.5 flex flex-wrap gap-1">
-                          {p.ai.jobs.map((j: string) => <span key={`j${j}`} className="rounded bg-violet-100 px-1.5 py-0.5 text-[11px] font-semibold text-violet-700">{j}</span>)}
-                          {p.ai.tags.map((t: string) => <span key={`t${t}`} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{t}</span>)}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-3 py-3 text-right tabular-nums">{compact(p.followers)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{p.avgViews ? compact(p.avgViews) : '-'}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{p.viewRate ? `${p.viewRate.toFixed(2)}배` : '-'}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{compact(p.avgLikes)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{compact(p.avgComments)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{p.engagementRate.toFixed(1)}%</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{p.posts30d}개</td>
-                    <td className="px-3 py-3 text-right text-slate-500">{daysAgo(p.lastPostAt)}</td>
-                    <td className="px-3 py-3 text-right font-bold tabular-nums text-blue-600">{Math.round(p.score)}</td>
-                    <td className="px-3 py-3 text-center">
-                      {p.topPost?.url
-                        ? <a href={p.topPost.url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-blue-600 hover:underline">{p.topPost.views ? `${compact(p.topPost.views)}회` : '보기'}</a>
-                        : <span className="text-xs text-slate-300">-</span>}
-                    </td>
-                    <td className="px-3 py-3 text-right">
-                      {excludeAsk === p.username ? (
-                        <span className="inline-flex gap-1">
-                          <button type="button" onClick={() => exclude(p.username)} className="rounded-md bg-red-600 px-2 py-1 text-xs font-semibold text-white">제외</button>
-                          <button type="button" onClick={() => setExcludeAsk('')} className="rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100">취소</button>
-                        </span>
-                      ) : (
-                        <button type="button" onClick={() => setExcludeAsk(p.username)} className="rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-600">제외</button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+            {listLoading && profiles.length === 0 && <p className="px-4 py-12 text-center text-sm text-slate-400">불러오는 중…</p>}
+            {!listLoading && profiles.length === 0 && (
+              <p className="px-4 py-12 text-center text-sm text-slate-400">
+                {q ? `'${q}'에 맞는 인플루언서가 없어요.` : '아직 이 등급에 해당하는 인플루언서가 없어요. 위에서 수집을 실행해 주세요.'}
+              </p>
+            )}
+            {profiles.map((p) => (
+              <div key={p.username} className="flex gap-3 px-4 py-4 hover:bg-slate-50/60 md:gap-4">
+                <span className="w-7 shrink-0 pt-3 text-center text-base font-bold text-slate-900">{p.rank}</span>
+                <Avatar username={p.username} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <a href={`https://www.instagram.com/${p.username}/`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-slate-900 hover:text-blue-600">
+                      @{p.username}{p.isVerified && <span className="text-blue-500" title="인증 계정">✓</span>}
+                      <ExternalLink className="h-3 w-3 text-slate-400" />
+                    </a>
+                    {p.fullName && <span className="text-xs text-slate-500">{p.fullName}</span>}
+                  </div>
+
+                  {/* 핵심 숫자 */}
+                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700">
+                    <Stat label="팔로워" value={compact(p.followers)} />
+                    <Stat label="평균 릴스 조회수" value={p.avgViews ? compact(p.avgViews) : '-'} hint="최근 릴스 조회수의 중앙값" />
+                    <Stat label="대표 릴스" value={p.topPost?.views ? `${compact(p.topPost.views)}회` : '-'} href={p.topPost?.url} />
+                    <Stat label="조회/팔로워" value={p.viewRate ? `${p.viewRate.toFixed(2)}배` : '-'} />
+                    <Stat label="평균 좋아요" value={compact(p.avgLikes)} />
+                    <Stat label="평균 댓글" value={compact(p.avgComments)} />
+                    <Stat label="참여율" value={`${p.engagementRate.toFixed(1)}%`} />
+                    <Stat label="30일 게시물" value={`${p.posts30d}개`} />
+                    <Stat label="최근 게시" value={daysAgo(p.lastPostAt)} />
+                  </div>
+
+                  {p.ai?.summary
+                    ? <p className="mt-1.5 text-xs text-slate-600">{p.ai.summary}</p>
+                    : p.biography && <p className="mt-1.5 line-clamp-2 text-xs text-slate-400">{p.biography}</p>}
+                  {p.ai && (p.ai.jobs.length > 0 || p.ai.tags.length > 0) && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {p.ai.jobs.map((j: string) => <span key={`j${j}`} className="rounded bg-violet-100 px-1.5 py-0.5 text-[11px] font-semibold text-violet-700">{j}</span>)}
+                      {p.ai.tags.map((t: string) => <span key={`t${t}`} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{t}</span>)}
+                    </div>
+                  )}
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  <span className="text-right">
+                    <span className="block text-[11px] text-slate-400">점수</span>
+                    <span className="text-xl font-bold tabular-nums text-blue-600">{Math.round(p.score)}</span>
+                  </span>
+                  {excludeAsk === p.username ? (
+                    <span className="inline-flex gap-1">
+                      <button type="button" onClick={() => exclude(p.username)} className="rounded-md bg-red-600 px-2 py-1 text-xs font-semibold text-white">제외</button>
+                      <button type="button" onClick={() => setExcludeAsk('')} className="rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100">취소</button>
+                    </span>
+                  ) : (
+                    <button type="button" onClick={() => setExcludeAsk(p.username)} className="rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-600">제외</button>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
           <p className="text-xs leading-relaxed text-slate-400">
             점수는 같은 등급 안에서 비교하는 값이에요. 반응(70%)은 릴스 조회수 ÷ 팔로워(30%), 좋아요 ÷ 팔로워(20%), 댓글 ÷ 팔로워(20%)를 합치고, 최근 30일 게시 빈도(15%)와 마지막 게시일(15%)을 더해요.
