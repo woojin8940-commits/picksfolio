@@ -126,10 +126,13 @@ async function advanceOne(db: any, run: any) {
     if (!items.length) return fail(db, id, `프로필 수집이 끝나지 못했어요 (${r.status})`);
     if (r.status !== "SUCCEEDED") stats.partialProfiles = r.status;
     const best = stats.best || {};
-    const rows = items
-      .map((it) => profileToRow(it))
-      .filter((x): x is NonNullable<typeof x> => Boolean(x))
-      .map((row) => ({ ...row, top_post: best[row.username] || {} }));
+    // 멈췄다 다시 시도한 수집은 같은 프로필이 두 번 들어 있을 수 있다. 한 사람당 한 줄만 남긴다.
+    const unique = new Map<string, NonNullable<ReturnType<typeof profileToRow>>>();
+    for (const it of items) {
+      const row = profileToRow(it);
+      if (row) unique.set(row.username, row);
+    }
+    const rows = [...unique.values()].map((row) => ({ ...row, top_post: best[row.username] || {} }));
 
     if (rows.length) {
       const payload = JSON.stringify(rows);
@@ -281,9 +284,16 @@ export async function advanceDiscoveryRuns(db: any) {
   for (const run of claimed) {
     try {
       await advanceOne(db, run);
-      await db.sql`UPDATE discovery_runs SET locked_until = NULL WHERE id = ${Number(run.id)}`;
+      await db.sql`UPDATE discovery_runs SET locked_until = NULL, error = '' WHERE id = ${Number(run.id)} AND stage <> 'failed'`;
     } catch (err) {
-      await db.sql`UPDATE discovery_runs SET locked_until = NULL WHERE id = ${Number(run.id)}`.catch(() => null);
+      const message = String((err as Error)?.message || "수집 중 오류가 났어요.").slice(0, 300);
+      // 원인을 화면에서 볼 수 있게 남기고(실패로 끝내지는 않는다) 잠금을 푼다. 업체 응답 원문은 남기지 않는다.
+      console.error("[discovery] advance failed", Number(run.id), run.stage, message);
+      try {
+        await db.sql`UPDATE discovery_runs SET locked_until = NULL, error = ${`다시 시도 중: ${message}`} WHERE id = ${Number(run.id)}`;
+      } catch {
+        // 다음 차례에 잠금 시간이 지나면 다시 집는다.
+      }
       // 업체가 잠시 응답하지 않는 경우가 있다. 실패로 끝내지 않고 다음 차례에 다시 본다.
       // 단, 6시간이 넘도록 끝나지 않으면 실패로 정리한다.
       const age = Date.now() - Date.parse(String(run.created_at));
