@@ -204,67 +204,11 @@ async function advanceOne(db: any, run: any) {
     });
 
     if (rows.length) {
-      const payload = JSON.stringify(rows);
-      const cat = JSON.stringify([category]);
-      await db.sql`
-        INSERT INTO discovery_profiles (
-          username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
-          is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
-          posts_30d, last_post_at, tier, eligible, score, categories, top_post, recent_captions, recent_images, ad_count, ad_retention, collected_at
-        )
-        SELECT
-          username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
-          is_korean, COALESCE(followers, 0), COALESCE(follows, 0), COALESCE(posts_count, 0), COALESCE(avg_likes, 0), COALESCE(avg_comments, 0),
-          COALESCE(avg_views, 0), COALESCE(engagement_rate, 0), COALESCE(view_rate, 0),
-          COALESCE(posts_30d, 0), last_post_at, COALESCE(tier, ''), COALESCE(eligible, false), COALESCE(score, 0), ${cat}::jsonb, top_post, recent_captions, recent_images, ad_count, ad_retention, NOW()
-        FROM jsonb_to_recordset(${payload}::jsonb) AS x(
-          username TEXT, full_name TEXT, biography TEXT, profile_pic_url TEXT, business_category TEXT,
-          is_business BOOLEAN, is_private BOOLEAN, is_verified BOOLEAN, is_korean BOOLEAN,
-          followers INT, follows INT, posts_count INT, avg_likes NUMERIC, avg_comments NUMERIC, avg_views NUMERIC,
-          engagement_rate NUMERIC, view_rate NUMERIC, posts_30d INT, last_post_at TIMESTAMPTZ, tier TEXT,
-          eligible BOOLEAN, score NUMERIC, top_post JSONB, recent_captions TEXT, recent_images JSONB, ad_count INT, ad_retention NUMERIC
-        )
-        ON CONFLICT (username) DO UPDATE SET
-          full_name = EXCLUDED.full_name,
-          biography = EXCLUDED.biography,
-          profile_pic_url = EXCLUDED.profile_pic_url,
-          business_category = EXCLUDED.business_category,
-          is_business = EXCLUDED.is_business,
-          is_private = EXCLUDED.is_private,
-          is_verified = EXCLUDED.is_verified,
-          is_korean = EXCLUDED.is_korean,
-          followers = EXCLUDED.followers,
-          follows = EXCLUDED.follows,
-          posts_count = EXCLUDED.posts_count,
-          avg_likes = EXCLUDED.avg_likes,
-          avg_comments = EXCLUDED.avg_comments,
-          -- 프로필 수집 결과에는 조회수가 없다. 최근 릴스로 받아 둔 조회수가 있으면 지우지 않고, 새 팔로워로 비율만 다시 계산한다.
-          avg_views = CASE WHEN discovery_profiles.reels_collected_at IS NOT NULL AND discovery_profiles.avg_views > 0 THEN discovery_profiles.avg_views
-                           WHEN EXCLUDED.avg_views > 0 THEN EXCLUDED.avg_views ELSE discovery_profiles.avg_views END,
-          engagement_rate = EXCLUDED.engagement_rate,
-          view_rate = COALESCE(ROUND((CASE WHEN discovery_profiles.reels_collected_at IS NOT NULL AND discovery_profiles.avg_views > 0 THEN discovery_profiles.avg_views
-                                  WHEN EXCLUDED.avg_views > 0 THEN EXCLUDED.avg_views ELSE discovery_profiles.avg_views END)
-                            / NULLIF(EXCLUDED.followers, 0), 3), 0),
-          posts_30d = EXCLUDED.posts_30d,
-          last_post_at = EXCLUDED.last_post_at,
-          tier = EXCLUDED.tier,
-          eligible = EXCLUDED.eligible AND discovery_profiles.ai_account_type IN ('', 'creator') AND discovery_profiles.ai_style <> 'product',
-          recent_captions = EXCLUDED.recent_captions,
-          recent_images = EXCLUDED.recent_images,
-          ad_count = EXCLUDED.ad_count,
-          ad_retention = EXCLUDED.ad_retention,
-          score = EXCLUDED.score,
-          categories = CASE WHEN discovery_profiles.categories @> EXCLUDED.categories
-            THEN discovery_profiles.categories ELSE discovery_profiles.categories || EXCLUDED.categories END,
-          top_post = CASE WHEN COALESCE((EXCLUDED.top_post->>'views')::numeric, 0) >= COALESCE((discovery_profiles.top_post->>'views')::numeric, 0)
-            THEN EXCLUDED.top_post ELSE discovery_profiles.top_post END,
-          collected_at = NOW()
-      `;
-      await db.sql`
-        INSERT INTO discovery_profile_snapshots (username, followers, avg_views, engagement_rate, score)
-        SELECT username, followers, avg_views, engagement_rate, score
-        FROM jsonb_to_recordset(${payload}::jsonb) AS x(username TEXT, followers INT, avg_views NUMERIC, engagement_rate NUMERIC, score NUMERIC)
-      `;
+      const saved = await saveProfiles(db, rows, category);
+      if (saved.skipped) {
+        stats.skippedRows = saved.skipped;
+        stats.skipReason = saved.reason;
+      }
     }
 
     // 인스타 사진 주소는 몇 시간 뒤 막히므로, 순위 대상의 프로필 사진은 지금 받아 둔다.
@@ -392,6 +336,106 @@ async function advanceOne(db: any, run: any) {
     if (r.status !== "SUCCEEDED") stats.partialReels = r.status;
     return finish(db, id, stats);
   }
+}
+
+/**
+ * 프로필 저장. 한 번에 저장하다 실패하면(값 하나가 DB 조건에 안 맞는 경우) 25명씩, 그래도 실패하면
+ * 한 명씩 저장하고 안 되는 사람만 건너뛴다. 한 명 때문에 수집 전체가 멈추지 않게 하려는 것이다.
+ */
+async function saveProfiles(db: any, rows: any[], category: string): Promise<{ skipped: number; reason: string }> {
+  const cat = JSON.stringify([category]);
+  const write = async (part: any[]) => {
+    const payload = JSON.stringify(part);
+        await db.sql`
+          INSERT INTO discovery_profiles (
+            username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
+            is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
+            posts_30d, last_post_at, tier, eligible, score, categories, top_post, recent_captions, recent_images, ad_count, ad_retention, collected_at
+          )
+          SELECT
+            username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
+            is_korean, COALESCE(followers, 0), COALESCE(follows, 0), COALESCE(posts_count, 0), COALESCE(avg_likes, 0), COALESCE(avg_comments, 0),
+            COALESCE(avg_views, 0), COALESCE(engagement_rate, 0), COALESCE(view_rate, 0),
+            COALESCE(posts_30d, 0), last_post_at, COALESCE(tier, ''), COALESCE(eligible, false), COALESCE(score, 0), ${cat}::jsonb, top_post, recent_captions, recent_images, ad_count, ad_retention, NOW()
+          FROM jsonb_to_recordset(${payload}::jsonb) AS x(
+            username TEXT, full_name TEXT, biography TEXT, profile_pic_url TEXT, business_category TEXT,
+            is_business BOOLEAN, is_private BOOLEAN, is_verified BOOLEAN, is_korean BOOLEAN,
+            followers INT, follows INT, posts_count INT, avg_likes NUMERIC, avg_comments NUMERIC, avg_views NUMERIC,
+            engagement_rate NUMERIC, view_rate NUMERIC, posts_30d INT, last_post_at TIMESTAMPTZ, tier TEXT,
+            eligible BOOLEAN, score NUMERIC, top_post JSONB, recent_captions TEXT, recent_images JSONB, ad_count INT, ad_retention NUMERIC
+          )
+          ON CONFLICT (username) DO UPDATE SET
+            full_name = EXCLUDED.full_name,
+            biography = EXCLUDED.biography,
+            profile_pic_url = EXCLUDED.profile_pic_url,
+            business_category = EXCLUDED.business_category,
+            is_business = EXCLUDED.is_business,
+            is_private = EXCLUDED.is_private,
+            is_verified = EXCLUDED.is_verified,
+            is_korean = EXCLUDED.is_korean,
+            followers = EXCLUDED.followers,
+            follows = EXCLUDED.follows,
+            posts_count = EXCLUDED.posts_count,
+            avg_likes = EXCLUDED.avg_likes,
+            avg_comments = EXCLUDED.avg_comments,
+            -- 프로필 수집 결과에는 조회수가 없다. 최근 릴스로 받아 둔 조회수가 있으면 지우지 않고, 새 팔로워로 비율만 다시 계산한다.
+            avg_views = CASE WHEN discovery_profiles.reels_collected_at IS NOT NULL AND discovery_profiles.avg_views > 0 THEN discovery_profiles.avg_views
+                             WHEN EXCLUDED.avg_views > 0 THEN EXCLUDED.avg_views ELSE discovery_profiles.avg_views END,
+            engagement_rate = EXCLUDED.engagement_rate,
+            view_rate = COALESCE(ROUND((CASE WHEN discovery_profiles.reels_collected_at IS NOT NULL AND discovery_profiles.avg_views > 0 THEN discovery_profiles.avg_views
+                                    WHEN EXCLUDED.avg_views > 0 THEN EXCLUDED.avg_views ELSE discovery_profiles.avg_views END)
+                              / NULLIF(EXCLUDED.followers, 0), 3), 0),
+            posts_30d = EXCLUDED.posts_30d,
+            last_post_at = EXCLUDED.last_post_at,
+            tier = EXCLUDED.tier,
+            eligible = EXCLUDED.eligible AND discovery_profiles.ai_account_type IN ('', 'creator') AND discovery_profiles.ai_style <> 'product',
+            recent_captions = EXCLUDED.recent_captions,
+            recent_images = EXCLUDED.recent_images,
+            ad_count = EXCLUDED.ad_count,
+            ad_retention = EXCLUDED.ad_retention,
+            score = EXCLUDED.score,
+            categories = CASE WHEN discovery_profiles.categories @> EXCLUDED.categories
+              THEN discovery_profiles.categories ELSE discovery_profiles.categories || EXCLUDED.categories END,
+            top_post = CASE WHEN COALESCE((EXCLUDED.top_post->>'views')::numeric, 0) >= COALESCE((discovery_profiles.top_post->>'views')::numeric, 0)
+              THEN EXCLUDED.top_post ELSE discovery_profiles.top_post END,
+            collected_at = NOW()
+        `;
+        await db.sql`
+          INSERT INTO discovery_profile_snapshots (username, followers, avg_views, engagement_rate, score)
+          SELECT username, followers, avg_views, engagement_rate, score
+          FROM jsonb_to_recordset(${payload}::jsonb) AS x(username TEXT, followers INT, avg_views NUMERIC, engagement_rate NUMERIC, score NUMERIC)
+        `;
+  };
+  try {
+    await write(rows);
+    return { skipped: 0, reason: "" };
+  } catch {
+    // 아래에서 나눠 저장한다.
+  }
+  let skipped = 0;
+  let reason = "";
+  for (let i = 0; i < rows.length; i += 25) {
+    const part = rows.slice(i, i + 25);
+    try {
+      await write(part);
+      continue;
+    } catch {
+      // 한 명씩.
+    }
+    for (const row of part) {
+      try {
+        await write([row]);
+      } catch (e) {
+        skipped += 1;
+        if (!reason) {
+          const c = (e as any)?.cause || {};
+          reason = String(c.column ? `${c.column}: ${c.message || ""}` : c.message || (e as Error)?.message || "").slice(0, 160);
+          console.error("[discovery] skip row", reason);
+        }
+      }
+    }
+  }
+  return { skipped, reason };
 }
 
 /**
