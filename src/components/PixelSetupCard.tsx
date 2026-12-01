@@ -62,9 +62,10 @@ function CopyButton({ text, label = '복사' }: { text: string; label?: string }
 const PLATFORMS = [
   { key: 'cafe24', label: '카페24' },
   { key: 'imweb', label: '아임웹' },
+  { key: 'godomall', label: '고도몰' },
+  { key: 'sixshop', label: '식스샵' },
   { key: 'shopify', label: 'Shopify' },
-  { key: 'code', label: '직접 만든 사이트' },
-  { key: 'naver', label: '스마트스토어' },
+  { key: 'code', label: '그 외 · 직접 만든 사이트' },
 ] as const;
 type PlatformKey = (typeof PLATFORMS)[number]['key'];
 
@@ -112,39 +113,45 @@ export function PixelInstallGuide({
       <ol className={`${fixedPlatform ? '' : 'mt-3 '}space-y-2`}>
         {platform === 'cafe24' && (
           <>
-            {step(1, <>카페24 관리자에서 {b('판매 채널 → 페이스북 → 페이스북 채널')}로 들어가 페이스북 채널 앱을 설치하고 실행해요.</>)}
-            {step(2, <>{b('시작하기')}를 누르고 Meta 계정으로 로그인한 뒤, 비즈니스 · 페이스북 페이지 · 인스타그램 계정을 차례로 골라요.</>)}
-            {step(3, <>데이터 세트(픽셀)를 고르는 단계에서 {b(`ID ${pixelId}`)} 픽셀을 선택해요. 새로 만들지 말고 이 픽셀을 골라야 픽스폴리오에서 성과가 이어져요.</>)}
-            {step(4, <>마지막 단계의 {b('자동 고급 매칭')}은 켜 두세요. 구매가 더 정확하게 잡혀요.</>)}
+            {step(1, <>카페24 관리자 왼쪽 메뉴에서 {b('판매 채널 → 페이스북 → 픽셀 설정')}으로 들어가요.</>)}
+            {step(2, <>사용여부를 {b('사용함')}으로 바꾸고, 페이스북 픽셀ID 칸에 {b(pixelId)}를 붙여 넣어요.</>)}
+            {step(3, <>{b('설정')}을 누르면 끝이에요. 상품 보기 · 장바구니 · 구매(결제 금액 포함)가 자동으로 잡혀요.</>)}
+            {step(4, <>네이버페이 구매 버튼을 쓰고 있다면 옵션의 {b('네이버페이 구매버튼 성과 측정')}도 체크해 주세요.</>)}
           </>
         )}
         {platform === 'imweb' && (
           <>
             {step(1, <>아임웹 관리자에서 {b('마케팅 관리 → 페이스북 마케팅(FBE)')}으로 들어가 {b('시작하기')}를 눌러요.</>)}
-            {step(2, <>Meta 계정으로 로그인하고 요청 권한을 확인한 뒤 계속 진행해요.</>)}
-            {step(3, <>데이터 세트(픽셀)를 고르는 단계가 나오면 {b(`ID ${pixelId}`)} 픽셀을 선택해요.</>)}
-            {step(4, <>연동이 끝나면 구매 · 장바구니 · 결제 이벤트가 자동으로 보내져요.</>)}
+            {step(2, <>Meta 계정으로 로그인하고 안내에 따라 {b('계속')}을 눌러요.</>)}
+            {step(3, <>픽셀(데이터 세트)을 고르는 단계에서 {b(pixelId)}를 골라요. 새로 만들지 않아도 돼요.</>)}
+            {step(4, <>연동이 끝나면 구매 · 장바구니 · 결제가 자동으로 잡혀요.</>)}
+          </>
+        )}
+        {platform === 'godomall' && (
+          <>
+            {step(1, <>고도몰 관리자에서 {b('마케팅 → SNS/바이럴 광고 → 페이스북 광고 설정')}으로 들어가요.</>)}
+            {step(2, <>안내에 따라 Meta 계정으로 로그인하고 연결을 진행해요.</>)}
+            {step(3, <>픽셀을 고르는 단계에서 {b(pixelId)}를 골라요. 연결이 끝나면 픽셀이 자동으로 설치돼요.</>)}
+            {step(4, <>예전에 픽셀 코드를 직접 넣어 둔 적이 있다면 지워 주세요. 구매가 두 번 잡힐 수 있어요.</>)}
+          </>
+        )}
+        {platform === 'sixshop' && (
+          <>
+            {step(1, <>식스샵 관리자에서 {b('관리하기 → 애드온')}으로 들어가 {b('페이스북 픽셀')}을 설치해요.</>)}
+            {step(2, <>픽셀 ID 칸에 {b(pixelId)}를 붙여 넣고 저장해요.</>)}
           </>
         )}
         {platform === 'shopify' && (
           <>
-            {step(1, <>Shopify 관리자에서 {b('Facebook & Instagram')} 앱(판매 채널)을 설치해요.</>)}
-            {step(2, <>Meta 계정을 연결하고, 데이터 공유 설정에서 {b(`ID ${pixelId}`)} 픽셀을 선택해요.</>)}
-            {step(3, <>데이터 공유 수준은 {b('최대')}로 두면 구매 이벤트가 서버에서도 함께 보내져요.</>)}
+            {step(1, <>Shopify 관리자에서 {b('Facebook & Instagram')} 앱을 설치해요.</>)}
+            {step(2, <>Meta 계정을 연결하고, 픽셀(데이터 세트)을 고르는 단계에서 {b(pixelId)}를 골라요.</>)}
           </>
         )}
         {platform === 'code' && (
           <>
-            {step(1, <>아래 {b('기본 코드')}를 사이트 모든 페이지의 {b('<head>')} 안에 붙여 넣어요. 방문(PageView)이 잡히기 시작해요.</>)}
-            {step(2, <>결제 완료 페이지에 {b('구매 이벤트')} 코드를 더 넣고, 결제금액 자리에 실제 주문 금액이 들어가게 해 주세요. 금액이 빠지면 구매 수는 잡혀도 ROAS 가 0으로 나와요.</>)}
-            {step(3, <>사이트 개발을 맡긴 곳이 있다면 이 두 코드를 그대로 전달하면 돼요.</>)}
+            {step(1, <>쇼핑몰 관리자에 {b('페이스북 픽셀')} 또는 {b('Meta 픽셀')} 메뉴가 있으면, 그 칸에 {b(pixelId)}만 넣으면 돼요. 가장 간단해요.</>)}
+            {step(2, <>그런 메뉴가 없으면 아래 {b('기본 코드')}를 모든 페이지의 {b('<head>')} 안에 넣고, 결제 완료 페이지에 {b('구매 코드')}를 더 넣어요. 사이트 제작을 맡긴 곳에 두 코드를 그대로 전달하면 돼요.</>)}
           </>
-        )}
-        {platform === 'naver' && (
-          <li className="text-[12.5px] font-medium text-slate-600 leading-relaxed break-keep">
-            네이버 스마트스토어에는 Meta 픽셀을 설치할 수 없어요. 스마트스토어 주문은 Meta 광고현황의 구매로 잡히지 않아요.
-            자사몰(카페24 · 아임웹 · Shopify 등)로 연결하는 광고에서만 구매와 ROAS 를 볼 수 있어요.
-          </li>
         )}
       </ol>
 
@@ -161,7 +168,7 @@ export function PixelInstallGuide({
           </div>
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[12px] font-black text-slate-500">구매 이벤트 (결제 완료 페이지)</span>
+              <span className="text-[12px] font-black text-slate-500">구매 코드 (결제 완료 페이지)</span>
               <CopyButton text={purchaseSnippet} label="코드 복사" />
             </div>
             <pre className="mt-1 overflow-auto rounded-xl bg-slate-900 text-slate-100 text-[12px] leading-relaxed p-3 whitespace-pre-wrap break-all">
@@ -171,11 +178,9 @@ export function PixelInstallGuide({
         </div>
       )}
 
-      {platform !== 'naver' && (
-        <p className="mt-3 text-[12px] font-bold text-slate-400 leading-relaxed break-keep">
-          쇼핑몰 화면의 메뉴 이름은 업데이트로 조금 다를 수 있어요.
-        </p>
-      )}
+      <p className="mt-3 text-[12px] font-bold text-slate-400 leading-relaxed break-keep">
+        쇼핑몰 화면의 메뉴 이름은 업데이트로 조금 다를 수 있어요.
+      </p>
     </div>
   );
 }
@@ -189,11 +194,12 @@ const firedLabel = (iso: string) => {
 };
 
 const PLATFORM_CARDS: { key: PlatformKey; label: string; sub: string }[] = [
-  { key: 'cafe24', label: '카페24', sub: '앱으로 연결 · 약 3분' },
-  { key: 'imweb', label: '아임웹', sub: '메뉴에서 연결 · 약 3분' },
-  { key: 'shopify', label: 'Shopify', sub: '앱으로 연결 · 약 3분' },
-  { key: 'code', label: '직접 만든 사이트', sub: '코드 2개를 넣어요 · 개발자 필요' },
-  { key: 'naver', label: '스마트스토어', sub: '설치할 수 없어요' },
+  { key: 'cafe24', label: '카페24', sub: '번호만 붙여 넣기 · 1분' },
+  { key: 'imweb', label: '아임웹', sub: 'Meta 로그인으로 연결 · 3분' },
+  { key: 'godomall', label: '고도몰', sub: 'Meta 로그인으로 연결 · 3분' },
+  { key: 'sixshop', label: '식스샵', sub: '번호만 붙여 넣기 · 1분' },
+  { key: 'shopify', label: 'Shopify', sub: '앱으로 연결 · 3분' },
+  { key: 'code', label: '그 외 · 직접 만든 사이트', sub: '메뉴가 없으면 코드 넣기' },
 ];
 
 const platformKey = (username: string) => `picks_pixel_platform_${username}`;
@@ -213,9 +219,9 @@ const savePlatform = (username: string, v: PlatformKey) => {
   }
 };
 
-type WizardStep = 'intro' | 'create' | 'install' | 'verify' | 'naver';
+type WizardStep = 'intro' | 'create' | 'install' | 'verify';
 const STEP_ORDER: WizardStep[] = ['intro', 'create', 'install', 'verify'];
-const STEP_LABEL: Record<string, string> = { intro: '판매처 고르기', create: '픽셀 만들기', install: '쇼핑몰에 연결', verify: '연결 확인' };
+const STEP_LABEL: Record<string, string> = { intro: '쇼핑몰 고르기', create: '픽셀 만들기', install: '쇼핑몰에 연결', verify: '연결 확인' };
 
 /**
  * Meta 광고현황의 '구매 추적(픽셀)'.
@@ -388,7 +394,7 @@ export default function PixelSetupCard({
   }
 
   // ------------------------------------------------------------------ 단계별 설정 창
-  const stepIndex = STEP_ORDER.indexOf(step === 'naver' ? 'intro' : step);
+  const stepIndex = STEP_ORDER.indexOf(step);
   const primaryBtn = 'px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-black disabled:opacity-40';
   const ghostBtn = 'px-4 py-2.5 rounded-xl border border-slate-200 text-[13px] font-black text-slate-500 hover:bg-slate-50';
 
@@ -407,7 +413,7 @@ export default function PixelSetupCard({
               ×
             </button>
           </div>
-          {step !== 'naver' && (
+          {(
             <div className="mt-3 grid grid-cols-4 gap-1.5">
               {STEP_ORDER.map((k, i) => (
                 <div key={k}>
@@ -440,7 +446,7 @@ export default function PixelSetupCard({
                 </div>
               </div>
               <div>
-                <p className="text-[14px] font-black text-slate-900">어디서 판매하고 있나요?</p>
+                <p className="text-[14px] font-black text-slate-900">어떤 쇼핑몰을 쓰고 있나요?</p>
                 <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {PLATFORM_CARDS.map((p) => (
                     <button
@@ -452,7 +458,7 @@ export default function PixelSetupCard({
                       }`}
                     >
                       <p className="text-[13.5px] font-black text-slate-900">{p.label}</p>
-                      <p className={`text-[12px] font-bold mt-0.5 ${p.key === 'naver' ? 'text-rose-500' : 'text-slate-400'}`}>{p.sub}</p>
+                      <p className="text-[12px] font-bold mt-0.5 text-slate-400">{p.sub}</p>
                     </button>
                   ))}
                 </div>
@@ -461,33 +467,10 @@ export default function PixelSetupCard({
                 <button
                   type="button"
                   disabled={!platform}
-                  onClick={() => setStep(platform === 'naver' ? 'naver' : selected ? 'install' : 'create')}
+                  onClick={() => setStep(selected ? 'install' : 'create')}
                   className={primaryBtn}
                 >
                   다음
-                </button>
-              </div>
-            </>
-          )}
-
-          {step === 'naver' && (
-            <>
-              <div className="rounded-2xl bg-rose-50 p-4">
-                <p className="text-[14px] font-black text-rose-700">스마트스토어에는 픽셀을 설치할 수 없어요</p>
-                <p className="mt-1.5 text-[12.5px] font-medium text-rose-600 leading-relaxed break-keep">
-                  네이버 스마트스토어는 Meta 픽셀 설치를 지원하지 않아서, 스마트스토어 주문은 구매로 잡히지 않아요. 광고 성과는 지출 · 노출 ·
-                  링크 클릭으로 확인해 주세요.
-                </p>
-              </div>
-              <p className="text-[12.5px] font-medium text-slate-500 leading-relaxed break-keep">
-                자사몰(카페24 · 아임웹 · Shopify 등)도 함께 운영한다면, 광고를 자사몰 상품 페이지로 연결하고 픽셀을 연결하면 구매를 볼 수 있어요.
-              </p>
-              <div className="flex justify-between">
-                <button type="button" onClick={() => setStep('intro')} className={ghostBtn}>
-                  판매처 다시 고르기
-                </button>
-                <button type="button" onClick={() => setOpen(false)} className={primaryBtn}>
-                  확인
                 </button>
               </div>
             </>
@@ -544,12 +527,12 @@ export default function PixelSetupCard({
             </>
           )}
 
-          {step === 'install' && selected && platform && platform !== 'naver' && (
+          {step === 'install' && selected && platform && (
             <>
               <div>
                 <p className="text-[15px] font-black text-slate-900">{`${PLATFORM_CARDS.find((p) => p.key === platform)?.label}에 픽셀을 연결해요`}</p>
                 <p className="mt-1 text-[12.5px] font-medium text-slate-500 leading-relaxed break-keep">
-                  쇼핑몰 관리자 화면을 새 창으로 열어 두고, 아래 순서대로 따라 하세요. 중간에 픽셀을 고르라고 나오면 이 번호를 고르면 돼요.
+                  쇼핑몰 관리자 화면을 새 창으로 열어 두고 아래 순서대로 따라 하세요. 번호를 넣거나 고르라고 나오면 이 번호를 쓰면 돼요.
                 </p>
               </div>
               <div className="rounded-2xl bg-slate-900 text-white px-4 py-3.5 flex items-center justify-between gap-3">
@@ -623,7 +606,7 @@ export default function PixelSetupCard({
               )}
               <div className="flex flex-wrap justify-between gap-2">
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => setStep(platform && platform !== 'naver' ? 'install' : 'intro')} className={ghostBtn}>
+                  <button type="button" onClick={() => setStep(platform ? 'install' : 'intro')} className={ghostBtn}>
                     연결 방법 다시 보기
                   </button>
                   <a href={eventsManagerUrl(selected.id)} target="_blank" rel="noreferrer" className={`${ghostBtn} inline-flex items-center gap-1`}>
