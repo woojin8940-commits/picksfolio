@@ -8,6 +8,8 @@
  * 읽으라고 못박고, 답은 정해진 칸만 받아 다시 검사한다.
  */
 
+import { safeText } from "./influencer-discovery.mts";
+
 export const DISCOVERY_AI_MODEL = process.env.DISCOVERY_AI_MODEL || "claude-haiku-5-5";
 export const ACCOUNT_TYPES = ["creator", "brand", "shop", "media", "other"] as const;
 
@@ -33,7 +35,7 @@ export type ClassifyResult = {
   summary: string;
 };
 
-const clip = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+const clip = (v: unknown, n: number) => safeText(String(v ?? "").replace(/[<>]/g, " ").replace(/\s+/g, " ").trim(), n);
 const words = (v: unknown, max: number, len: number) =>
   [...new Set((Array.isArray(v) ? v : []).map((x) => clip(x, len)).filter(Boolean))].slice(0, max);
 
