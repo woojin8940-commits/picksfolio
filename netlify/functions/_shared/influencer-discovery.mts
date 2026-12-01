@@ -121,6 +121,19 @@ export function ownersFromHashtagItems(items: any[]) {
 const BRAND_CATEGORIES = /^(brand|product\/service|shopping & retail|retail company|cosmetics store|clothing \(brand\)|clothing store|company|business center|local business|e-commerce website|furniture store|interior design studio|skin care service|hair salon|beauty salon|commercial & industrial|consulting agency|advertising\/marketing|media\/news company|magazine|news & media website)$/i;
 const BRAND_BIO = /(공식\s*(계정|인스타|스토어)|official\b|고객\s*센터|사업자\s*(등록)?\s*번호|통신판매업|자사몰|공식몰|온라인\s*몰|스마트\s*스토어|입점\s*문의|도매|대량\s*구매|본사|영업\s*시간)/i;
 
+/**
+ * AI 로 만든 가상 인물(버추얼 인플루언서) 계정인지(1차 규칙). 실제 사람이 아니라 협업 대상이 아니다.
+ * 인스타의 'AI로 생성한 프로필' 표시, 소개 · 캡션의 가상인간 · AI 모델 표현을 본다. AI 분류가 한 번 더 본다.
+ */
+const VIRTUAL_TEXT = /(AI\s*로\s*생성|AI\s*생성|AI\s*(인플루언서|모델|캐릭터|휴먼|아티스트|그림|이미지)|가상\s*(인간|인물|인플루언서)|버추얼\s*(인플루언서|휴먼)|virtual\s*(influencer|human|model)|ai[\s-]*generated|made\s*(with|by)\s*ai|#ai(art|model|girl|influencer|generated|beauty)?\b)/i;
+
+export function looksVirtual(p: any): boolean {
+  const posts: any[] = Array.isArray(p?.latestPosts) ? p.latestPosts.slice(0, 12) : [];
+  const text = `${p?.fullName || ""} ${p?.biography || ""} ${posts.map((x) => x?.caption || "").join(" ")}`;
+  if (p?.isAiGenerated || p?.is_ai_generated || p?.aiGenerated) return true;
+  return VIRTUAL_TEXT.test(text);
+}
+
 export function looksLikeBrand(p: any): boolean {
   const cat = String(p?.businessCategoryName || "").trim();
   if (cat && BRAND_CATEGORIES.test(cat)) return true;
@@ -185,6 +198,8 @@ export type ProfileRow = {
   recent_images: string[];
   /** 회사 · 브랜드 규칙에 걸렸는지(집계용, 저장하지 않는다). */
   brand_rule: boolean;
+  /** AI 가상 인물 규칙에 걸렸는지(집계용, 저장하지 않는다). */
+  virtual_rule: boolean;
 };
 
 /**
@@ -224,7 +239,8 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [])
   const tier = tierOf(followers);
   const isPrivate = Boolean(p?.private);
   const brand = looksLikeBrand(p);
-  const eligible = !brand && Boolean(tier) && !isPrivate && korean && num(p?.postsCount) >= 9 && last > 0 && now - last <= 30 * DAY && er >= 0.3;
+  const virtual = looksVirtual(p);
+  const eligible = !brand && !virtual && Boolean(tier) && !isPrivate && korean && num(p?.postsCount) >= 9 && last > 0 && now - last <= 30 * DAY && er >= 0.3;
 
   const v = Math.min(vr / 3, 1);
   const l = followers ? Math.min((avgLikes / followers) * 100 / 5, 1) : 0;
@@ -266,6 +282,7 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [])
       .filter((u) => /^https:\/\//.test(u))
       .slice(0, 4),
     brand_rule: brand,
+    virtual_rule: virtual,
     recent_captions: safeText(posts.slice(0, 6).map((x) => safeText(stripContacts(String(x?.caption || "").replace(/\s+/g, " ")), 160)).filter(Boolean).join(" / "), 1000),
   };
 }
