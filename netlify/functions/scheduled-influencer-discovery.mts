@@ -12,7 +12,7 @@ export default async () => {
   try {
     // 진행 중인 수집이 있으면 백그라운드 작업을 깨운다(일은 거기서 한다).
     const active = (await getDatabase().sql`
-      SELECT COUNT(*)::int AS n FROM discovery_runs WHERE stage IN ('hashtags', 'profiles', 'classify')
+      SELECT COUNT(*)::int AS n FROM discovery_runs WHERE stage IN ('hashtags', 'profiles', 'classify', 'reels')
     `) as any[];
     if (Number(active[0]?.n)) await wakeDiscoveryWorker();
   } catch {

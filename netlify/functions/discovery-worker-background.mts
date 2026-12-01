@@ -23,7 +23,7 @@ export default async (req: Request) => {
     let active = 0;
     try {
       const rows = (await db.sql`
-        SELECT COUNT(*)::int AS n FROM discovery_runs WHERE stage IN ('hashtags', 'profiles', 'classify')
+        SELECT COUNT(*)::int AS n FROM discovery_runs WHERE stage IN ('hashtags', 'profiles', 'classify', 'reels')
       `) as any[];
       active = Number(rows[0]?.n || 0);
     } catch {

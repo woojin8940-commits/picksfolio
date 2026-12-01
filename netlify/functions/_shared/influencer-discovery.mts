@@ -12,6 +12,9 @@
 const APIFY_BASE = "https://api.apify.com/v2";
 export const HASHTAG_ACTOR = "apify~instagram-hashtag-scraper";
 export const PROFILE_ACTOR = "apify~instagram-profile-scraper";
+export const REEL_ACTOR = "apify~instagram-reel-scraper";
+/** 평소 릴스 반응을 볼 최근 릴스 수. */
+export const RECENT_REELS = 5;
 
 /** 한 번의 수집에서 프로필을 받을 최대 인원(비용 상한). */
 export const MAX_PROFILES_PER_RUN = 400;
@@ -127,10 +130,20 @@ const BRAND_BIO = /(공식\s*(계정|인스타|스토어)|official\b|고객\s*�
  */
 const VIRTUAL_TEXT = /(AI\s*로\s*생성|AI\s*생성|AI\s*(인플루언서|모델|캐릭터|휴먼|아티스트|그림|이미지)|가상\s*(인간|인물|인플루언서)|버추얼\s*(인플루언서|휴먼)|virtual\s*(influencer|human|model)|ai[\s-]*generated|made\s*(with|by)\s*ai|#ai(art|model|girl|influencer|generated|beauty)?\b)/i;
 
+const AI_FLAG_KEY = /"(is_?ai\w*|ai_?(generated|agent\w*|info|label|creator)\w*)"\s*:\s*(true|"[^"]{1,40}")/i;
+
 export function looksVirtual(p: any): boolean {
   const posts: any[] = Array.isArray(p?.latestPosts) ? p.latestPosts.slice(0, 12) : [];
   const text = `${p?.fullName || ""} ${p?.biography || ""} ${posts.map((x) => x?.caption || "").join(" ")}`;
   if (p?.isAiGenerated || p?.is_ai_generated || p?.aiGenerated) return true;
+  // 인스타의 'AI로 생성한 프로필' 표시가 어떤 이름의 칸으로 오는지 업체마다 달라서, 원본 전체에서 AI 표시 칸을 찾는다.
+  try {
+    const raw = JSON.stringify(p).slice(0, 200_000);
+    if (AI_FLAG_KEY.test(raw)) return true;
+    if (/AI\s*로\s*생성한\s*프로필|AI[-\s]*generated\s*profile|made\s*with\s*AI/i.test(raw)) return true;
+  } catch {
+    // 원본을 못 읽으면 글만 본다.
+  }
   return VIRTUAL_TEXT.test(text);
 }
 
@@ -159,6 +172,13 @@ export function stripContacts(v: unknown): string {
     .replace(/0\d{1,2}[-\s.]\d{3,4}[-\s.]\d{4}/g, "")
     .replace(/\s{2,}/g, " ")
     .trim();
+}
+
+/** 광고 · 협찬 게시물인지(캡션 표기 또는 인스타 유료 파트너십 표시). */
+const AD_TEXT = /(#\s*(광고|협찬|유료광고|제품제공)(?!아님)|#\s*(ad|sponsored|pr)\b|유료\s*광고|광고\s*포함|제품\s*(을|를)?\s*제공\s*받|협찬\s*(을|를)?\s*받|paid\s*partnership|sponsored)/i;
+export function isAdPost(x: any): boolean {
+  if (x?.isSponsored || x?.paidPartnership || x?.isPaidPartnership) return true;
+  return AD_TEXT.test(String(x?.caption || ""));
 }
 
 const HANGUL = /[가-힣]/;
@@ -194,6 +214,9 @@ export type ProfileRow = {
   eligible: boolean;
   score: number;
   recent_captions: string;
+  /** 최근 게시물 중 광고 · 협찬 수와, 광고 반응 ÷ 일반 반응(둘 다 있을 때만). */
+  ad_count: number;
+  ad_retention: number | null;
   /** 최근 게시물 썸네일 주소(최대 4개). AI 가 본인이 직접 나오는 계정인지 볼 때 쓴다. */
   recent_images: string[];
   /** 회사 · 브랜드 규칙에 걸렸는지(집계용, 저장하지 않는다). */
@@ -238,6 +261,14 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [])
   const korean = HANGUL.test(text);
   const tier = tierOf(followers);
   const isPrivate = Boolean(p?.private);
+  // 광고 반응 유지율: 광고 게시물 반응(좋아요 + 댓글) 중앙값 ÷ 일반 게시물 반응 중앙값.
+  const reactionOf = (x: any) => num(x?.likesCount) + num(x?.commentsCount);
+  const adPosts = posts.filter(isAdPost);
+  const plainPosts = posts.filter((x) => !isAdPost(x));
+  const adMed = median(adPosts.map(reactionOf));
+  const plainMed = median(plainPosts.map(reactionOf));
+  const adRetention = adPosts.length && plainPosts.length && plainMed > 0 ? Math.round((adMed / plainMed) * 1000) / 1000 : null;
+
   const brand = looksLikeBrand(p);
   const virtual = looksVirtual(p);
   const eligible = !brand && !virtual && Boolean(tier) && !isPrivate && korean && num(p?.postsCount) >= 9 && last > 0 && now - last <= 30 * DAY && er >= 0.3;
@@ -281,8 +312,33 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [])
       .map((x) => safeText(x?.displayUrl || x?.thumbnailUrl || "", 800))
       .filter((u) => /^https:\/\//.test(u))
       .slice(0, 4),
+    ad_count: adPosts.length,
+    ad_retention: adRetention,
     brand_rule: brand,
     virtual_rule: virtual,
     recent_captions: safeText(posts.slice(0, 6).map((x) => safeText(stripContacts(String(x?.caption || "").replace(/\s+/g, " ")), 160)).filter(Boolean).join(" / "), 1000),
   };
 }
+
+/** 최근 릴스 결과 → 사람별 최근 릴스 조회수(최신순, 최대 RECENT_REELS 개). */
+export function recentReelViews(items: any[]): Map<string, number[]> {
+  const by = new Map<string, { t: number; v: number }[]>();
+  const seen = new Set<string>();
+  for (const it of items) {
+    const u = cleanUsername(it?.ownerUsername || it?.owner?.username || it?.username);
+    if (!u) continue;
+    const key = String(it?.shortCode || it?.id || it?.url || "");
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    const v = viewsOf(it);
+    const t = Date.parse(String(it?.timestamp || "")) || 0;
+    (by.get(u) || by.set(u, []).get(u)!).push({ t, v });
+  }
+  const out = new Map<string, number[]>();
+  for (const [u, list] of by) {
+    out.set(u, list.sort((a, b) => b.t - a.t).slice(0, RECENT_REELS).map((x) => x.v));
+  }
+  return out;
+}
+
+export const medianOf = (xs: number[]) => median(xs);
