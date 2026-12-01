@@ -2,7 +2,8 @@ import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
-import { TIER_LIMIT, scoreRows } from "./_shared/discovery-score.mts";
+import { TIER_LIMIT } from "./_shared/discovery-score.mts";
+import { publishWeekly, rankTier, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
 import { retryDiscoveryRun, startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
 import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
@@ -109,30 +110,53 @@ export default async (req: Request) => {
 
       if (category && tier) {
         if (!TIER_KEYS.includes(tier)) return json({ error: "등급이 올바르지 않아요." }, 400);
-        const aiOn = aiConfigured();
         const q = clip(url.searchParams.get("q"), 30).replace(/[%_\\]/g, "");
-        const like = `%${q}%`;
-        // AI 가 분류한 계정은 AI 카테고리로, 아직 안 된 계정은 수집한 해시태그 카테고리로 묶는다.
-        // 같은 카테고리 · 등급 전체를 읽어 상대 점수를 매긴 뒤 상위만 돌려준다(메가는 30명).
-        const rows = (await db.sql`
-          SELECT p.*,
-            (SELECT s.followers FROM discovery_profile_snapshots s
-              WHERE s.username = p.username AND s.collected_at < NOW() - INTERVAL '6 days'
-              ORDER BY s.collected_at DESC LIMIT 1) AS past_followers,
-            (SELECT EXTRACT(EPOCH FROM (NOW() - s.collected_at)) / 86400 FROM discovery_profile_snapshots s
-              WHERE s.username = p.username AND s.collected_at < NOW() - INTERVAL '6 days'
-              ORDER BY s.collected_at DESC LIMIT 1) AS past_days
-          FROM discovery_profiles p
-          WHERE eligible AND NOT excluded AND tier = ${tier}
-            -- AI 를 쓸 수 있으면, 본인이 직접 나오는 계정인지 AI 가 확인한 계정만 순위에 올린다.
-            AND (${aiOn} = false OR ai_classified_at IS NOT NULL)
-            AND (CASE WHEN ai_classified_at IS NOT NULL THEN ai_categories ELSE categories END) @> ${JSON.stringify([category])}::jsonb
-            AND (${q} = '' OR ai_jobs::text ILIKE ${like} OR ai_tags::text ILIKE ${like} OR ai_summary ILIKE ${like}
-                 OR biography ILIKE ${like} OR full_name ILIKE ${like} OR username ILIKE ${like})
-        `) as any[];
-        const ranked = scoreRows(rows).sort((a, b) => b.score - a.score).slice(0, TIER_LIMIT[tier] || 100);
+        const limit = TIER_LIMIT[tier] || 100;
+        const view = url.searchParams.get("view") === "live" ? "live" : "week";
+
+        // 이번 주 확정 순위(월 09:00). 없거나 실시간 보기면 지금 데이터로 계산한다.
+        if (view === "week") {
+          const weeks = (await db.sql`
+            SELECT DISTINCT week_start FROM discovery_rank_snapshots
+            WHERE category_key = ${category} AND tier = ${tier} ORDER BY week_start DESC LIMIT 2
+          `) as any[];
+          if (weeks[0]) {
+            const cur = weeks[0].week_start;
+            const prev = weeks[1]?.week_start || null;
+            const snap = (await db.sql`
+              SELECT s.rank, s.score, s.breakdown, s.pool, p.*,
+                (SELECT ps.rank FROM discovery_rank_snapshots ps
+                  WHERE ps.week_start = ${prev} AND ps.category_key = ${category} AND ps.tier = ${tier} AND ps.username = s.username) AS prev_rank
+              FROM discovery_rank_snapshots s
+              JOIN discovery_profiles p ON p.username = s.username
+              WHERE s.week_start = ${cur} AND s.category_key = ${category} AND s.tier = ${tier} AND NOT p.excluded
+              ORDER BY s.rank
+            `) as any[];
+            const ql = q.toLowerCase();
+            const hit = (r: any) =>
+              !ql || [r.username, r.full_name, r.biography, r.ai_summary, JSON.stringify(r.ai_jobs), JSON.stringify(r.ai_tags)].some((v) => String(v || "").toLowerCase().includes(ql));
+            const list = snap.filter(hit);
+            return json({
+              view: "week",
+              weekStart: cur,
+              hasPrev: Boolean(prev),
+              pool: Number(snap[0]?.pool || 0),
+              limit,
+              profiles: list.map((r) => ({
+                ...shapeProfile(r, Number(r.rank)),
+                score: Number(r.score),
+                breakdown: typeof r.breakdown === "string" ? JSON.parse(r.breakdown) : r.breakdown,
+                prevRank: prev ? (r.prev_rank === null || r.prev_rank === undefined ? null : Number(r.prev_rank)) : undefined,
+              })),
+            });
+          }
+        }
+
+        const { pool, ranked } = await rankTier(db, category, tier, q);
         return json({
-          limit: TIER_LIMIT[tier] || 100,
+          view: "live",
+          pool,
+          limit,
           profiles: ranked.map((x, i) => ({
             ...shapeProfile(x.row, i + 1),
             score: x.score,
@@ -158,6 +182,7 @@ export default async (req: Request) => {
       for (const r of counts as any[]) (countMap[r.category] ||= {})[r.tier] = Number(r.n);
       return json({
         configured: apifyConfigured(),
+        weekly: await weeklySettings(db),
         ai: aiConfigured() ? DISCOVERY_AI_MODEL : "",
         tiers: TIERS.map((t) => ({ ...t, limit: TIER_LIMIT[t.key] || 100 })),
         limits: LIMITS,
@@ -178,6 +203,26 @@ export default async (req: Request) => {
 
     if (action === "advance") {
       return json({ ok: true, woke: await wakeDiscoveryWorker() });
+    }
+
+    if (action === "weeklySettings") {
+      return json({ weekly: await saveWeeklySettings(db, { enabled: body.enabled, resultsLimit: body.resultsLimit }) });
+    }
+
+    if (action === "fill") {
+      const res = await startFill(db, operator.username);
+      if (res.started) await wakeDiscoveryWorker();
+      return json(res);
+    }
+
+    if (action === "publishNow") {
+      return json(await publishWeekly(db));
+    }
+
+    if (action === "weeklyNow") {
+      const res = await startWeekly(db, operator.username);
+      if (res.started) await wakeDiscoveryWorker();
+      return json(res);
     }
 
     if (action === "aiPing") {

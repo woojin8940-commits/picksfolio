@@ -9,6 +9,7 @@ import {
   apifyConfigured,
   medianOf,
   recentReelViews,
+  bestRecentReel,
   datasetItems,
   getRun,
   ownersFromHashtagItems,
@@ -28,7 +29,19 @@ import { AI_VERSION, DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describ
 
 export async function startDiscoveryRun(
   db: any,
-  opts: { categoryKey: string; hashtags: string[]; keywords: string[]; resultsLimit: number; createdBy: string },
+  opts: {
+    categoryKey: string;
+    hashtags: string[];
+    keywords: string[];
+    resultsLimit: number;
+    createdBy: string;
+    kind?: "manual" | "weekly";
+    /** 꼭 다시 받을 사람(순위에 든 사람). */
+    refresh?: string[];
+    /** 순위에 든 사람이 태그한 계정(처음 보는 사람만 받는다). */
+    mentions?: string[];
+    maxProfiles?: number;
+  },
 ) {
   // 해시태그 수집과 인스타 키워드 검색 수집을 함께 돌린다. 둘 다 최근 릴스만 받는다.
   const tagRun = opts.hashtags.length
@@ -40,11 +53,13 @@ export async function startDiscoveryRun(
   const rows = (await db.sql`
     INSERT INTO discovery_runs (
       category_key, stage, hashtags, keywords, results_limit,
-      hashtag_run_id, hashtag_dataset_id, keyword_run_id, keyword_dataset_id, created_by
+      hashtag_run_id, hashtag_dataset_id, keyword_run_id, keyword_dataset_id, created_by, kind, stats
     )
     VALUES (
       ${opts.categoryKey}, 'hashtags', ${JSON.stringify(opts.hashtags)}::jsonb, ${JSON.stringify(opts.keywords)}::jsonb, ${opts.resultsLimit},
-      ${tagRun?.id || ""}, ${tagRun?.datasetId || ""}, ${keyRun?.id || ""}, ${keyRun?.datasetId || ""}, ${opts.createdBy}
+      ${tagRun?.id || ""}, ${tagRun?.datasetId || ""}, ${keyRun?.id || ""}, ${keyRun?.datasetId || ""}, ${opts.createdBy},
+      ${opts.kind || "manual"},
+      ${JSON.stringify({ refresh: opts.refresh || [], mentions: opts.mentions || [], maxProfiles: opts.maxProfiles || 0 })}::jsonb
     )
     RETURNING *
   `) as any[];
@@ -104,9 +119,38 @@ async function advanceOne(db: any, run: any) {
       .filter((u) => reuse || !skip.has(u))
       // 반응 좋은 릴스를 올린 사람부터. 조회수가 없으면 좋아요 · 댓글로, 같으면 여러 번 나온 사람을 먼저.
       .sort((a, b) => owners.get(b)!.reaction - owners.get(a)!.reaction || owners.get(b)!.hits - owners.get(a)!.hits)
-      .slice(0, MAX_PROFILES_PER_RUN);
-    const best = Object.fromEntries(candidates.map((u) => [u, { ...owners.get(u)!.best, reelViews: owners.get(u)!.reelViews }]));
-    const nextStats = { ...stats, posts: items.length, sources: counts, failedSources, owners: owners.size, reused: fresh.length, candidates: candidates.length, best };
+      .slice(0, Number(stats.maxProfiles) || MAX_PROFILES_PER_RUN);
+    // 매주 갱신: 순위에 든 사람은 꼭 다시 받고(제외한 사람 빼고), 그들이 태그한 처음 보는 계정도 후보에 넣는다.
+    if (!reuse) {
+      const cap = Number(stats.maxProfiles) || MAX_PROFILES_PER_RUN;
+      const refresh: string[] = Array.isArray(stats.refresh) ? stats.refresh : [];
+      const mentions: string[] = Array.isArray(stats.mentions) ? stats.mentions : [];
+      const excluded = new Set(known.filter((k) => k.excluded).map((k) => String(k.username)));
+      const mentionKnown = mentions.length
+        ? ((await db.sql`
+            SELECT username, excluded, collected_at > NOW() - make_interval(days => ${PROFILE_FRESH_DAYS}) AS fresh
+            FROM discovery_profiles
+            WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(mentions)}::jsonb))
+          `) as any[])
+        : [];
+      const mentionSkip = new Set(mentionKnown.filter((k) => k.excluded || k.fresh).map((k) => String(k.username)));
+      const picked = new Set<string>();
+      const merged: string[] = [];
+      const add = (u: string) => {
+        if (!u || picked.has(u) || merged.length >= cap) return;
+        picked.add(u);
+        merged.push(u);
+      };
+      for (const u of refresh) if (!excluded.has(u)) add(u);
+      for (const u of candidates) add(u);
+      for (const u of mentions) if (!mentionSkip.has(u) && !skip.has(u)) add(u);
+      stats.fromRefresh = refresh.filter((u) => picked.has(u)).length;
+      stats.fromMentions = mentions.filter((u) => picked.has(u) && !candidates.includes(u)).length;
+      candidates.splice(0, candidates.length, ...merged);
+    }
+    const { refresh: _r, mentions: _m, ...statsBase } = stats;
+    const best = Object.fromEntries(candidates.filter((u) => owners.has(u)).map((u) => [u, { ...owners.get(u)!.best, reelViews: owners.get(u)!.reelViews }]));
+    const nextStats = { ...statsBase, posts: items.length, sources: counts, failedSources, owners: owners.size, reused: fresh.length, candidates: candidates.length, best };
 
     if (!candidates.length) {
       await db.sql`
@@ -293,6 +337,7 @@ async function advanceOne(db: any, run: any) {
     // 중간에 멈췄어도 받은 릴스는 쓴다. 못 받은 사람은 검색으로 걸린 릴스 조회수가 그대로 남는다.
     const items = await datasetItems(r.datasetId || run.reel_dataset_id, 20000);
     const byUser = recentReelViews(items);
+    const bestReel = bestRecentReel(items);
     const users = [...byUser.keys()];
     if (users.length) {
       const fol = (await db.sql`
@@ -312,6 +357,7 @@ async function advanceOne(db: any, run: any) {
             median: Math.round(med),
             rate: Math.round((med / f) * 1000) / 1000,
             hit: Math.round((views.filter((v) => v >= f).length / views.length) * 1000) / 1000,
+            top: bestReel.get(u) || {},
           };
         })
         .filter(Boolean);
@@ -322,8 +368,11 @@ async function advanceOne(db: any, run: any) {
             avg_views = x.median,
             view_rate = x.rate,
             hit_rate = x.hit,
-            reels_collected_at = NOW()
-          FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS x(username TEXT, views JSONB, median NUMERIC, rate NUMERIC, hit NUMERIC)
+            reels_collected_at = NOW(),
+            -- 대표 릴스: 최근 릴스 중 더 많이 본 것이 있으면 바꾼다.
+            top_post = CASE WHEN COALESCE((x.top->>'views')::numeric, 0) > COALESCE((p.top_post->>'views')::numeric, 0) OR COALESCE(p.top_post->>'url', '') = ''
+              THEN x.top ELSE p.top_post END
+          FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS x(username TEXT, views JSONB, median NUMERIC, rate NUMERIC, hit NUMERIC, top JSONB)
           WHERE p.username = x.username
         `;
       }
@@ -335,8 +384,8 @@ async function advanceOne(db: any, run: any) {
 }
 
 /**
- * 분류가 끝난 뒤: 순위에 오를 계정(본인이 나오는 인플루언서)만 최근 릴스 5개를 받는다. 최근 7일 안에 이미
- * 받았거나 요청한 사람은 건너뛴다. 받을 사람이 없거나 수집 업체를 쓸 수 없으면 바로 끝낸다.
+ * 분류가 끝난 뒤: 순위에 오를 계정(본인이 나오는 인플루언서)만 최근 릴스 5개를 받는다. 최근 6일 안에 이미
+ * 받았거나 요청한 사람은 건너뛴다(매주 갱신 때는 다시 받는다). 받을 사람이 없거나 수집 업체를 쓸 수 없으면 바로 끝낸다.
  */
 async function afterClassify(db: any, id: number, stats: any) {
   const usernames: string[] = Array.isArray(stats.usernames) ? stats.usernames : [];
@@ -345,7 +394,9 @@ async function afterClassify(db: any, id: number, stats: any) {
     UPDATE discovery_profiles SET reels_requested_at = NOW()
     WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(usernames)}::jsonb))
       AND eligible AND NOT excluded
-      AND (reels_requested_at IS NULL OR reels_requested_at < NOW() - INTERVAL '7 days')
+      AND (reels_requested_at IS NULL OR reels_requested_at < NOW() - INTERVAL '6 days'
+           -- 요청했는데 아무것도 못 받은 사람은 30분 뒤 다시 요청할 수 있다.
+           OR (reels_collected_at IS NULL AND reels_requested_at < NOW() - INTERVAL '30 minutes'))
     RETURNING username
   `) as any[];
   const list = targets.map((t) => String(t.username));
@@ -449,4 +500,20 @@ export async function retryDiscoveryRun(db: any, id: number) {
     RETURNING id
   `) as any[];
   return Boolean(rows[0]);
+}
+
+/**
+ * 순위 대상 다시 받기(새 수집 없이): 프로필(최신 사진 주소 · 숫자) → AI 재확인(최신 사진으로) → 최근 릴스.
+ * 사진이 비어 있거나 릴스 · 대표 릴스가 빈 계정을 채우고, AI 계정을 다시 거른다.
+ */
+export async function startFillRun(db: any, categoryKey: string, usernames: string[], createdBy: string) {
+  if (!usernames.length) return null;
+  const run = await startActor(PROFILE_ACTOR, { usernames });
+  const rows = (await db.sql`
+    INSERT INTO discovery_runs (category_key, stage, profile_run_id, profile_dataset_id, created_by, kind, stats)
+    VALUES (${categoryKey}, 'profiles', ${run.id}, ${run.datasetId}, ${createdBy}, 'fill',
+      ${JSON.stringify({ candidates: usernames.length, fill: true })}::jsonb)
+    RETURNING *
+  `) as any[];
+  return rows[0];
 }

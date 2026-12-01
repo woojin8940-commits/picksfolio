@@ -3039,9 +3039,9 @@ export const apiService = {
   },
 
   /** 인플루언서 발굴 — 카테고리 · 등급 TOP 100. */
-  async getInfluencerDiscoveryTop(category: string, tier: string, token?: string, q = ''): Promise<{ profiles?: any[]; error?: string }> {
+  async getInfluencerDiscoveryTop(category: string, tier: string, token?: string, q = '', view: 'week' | 'live' = 'week'): Promise<any> {
     try {
-      const res = await fetch(`/api/influencer-discovery?category=${encodeURIComponent(category)}&tier=${encodeURIComponent(tier)}${q ? `&q=${encodeURIComponent(q)}` : ''}`, {
+      const res = await fetch(`/api/influencer-discovery?category=${encodeURIComponent(category)}&tier=${encodeURIComponent(tier)}&view=${view}${q ? `&q=${encodeURIComponent(q)}` : ''}`, {
         credentials: 'same-origin',
         headers: await collabHeaders(token),
       });
