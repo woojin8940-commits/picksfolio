@@ -14,7 +14,7 @@ export const DISCOVERY_AI_MODEL = process.env.DISCOVERY_AI_MODEL || "claude-haik
 export const ACCOUNT_TYPES = ["creator", "brand", "shop", "media", "virtual", "other"] as const;
 export const CONTENT_STYLES = ["person", "product", "unknown"] as const;
 /** 분류 기준이 바뀌면 올린다. 이보다 낮은 계정은 다시 분류한다. */
-export const AI_VERSION = 3;
+export const AI_VERSION = 4;
 
 export function aiConfigured() {
   return Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_BASE_URL);
@@ -54,7 +54,10 @@ function systemPrompt(categories: { key: string; label: string }[]) {
    - brand: 회사·브랜드·제조사의 공식 계정. 반응이 아무리 좋아도 회사가 운영하면 brand 입니다(예: 화장품 브랜드 공식 계정, 패션 브랜드 계정, 가구·생활용품 브랜드 계정)
    - shop: 쇼핑몰·편집숍·매장·병원·피부과·미용실·공동구매 전용 판매 계정
    - media: 매거진·커뮤니티·정보 큐레이션·리뷰 모음·밈 계정처럼 특정 개인이 아닌 매체
-   - virtual: AI 로 만든 가상 인물 · 버추얼 인플루언서 계정(사진 속 인물이 실제 사람이 아니라 AI 생성 이미지인 경우, 소개에 'AI로 생성', '가상인간' 등이 있는 경우). 반응이 좋아도 virtual 입니다
+   - virtual: AI 로 만든 가상 인물 · 버추얼 인플루언서 · AI 콘텐츠 제작 계정. 반응이 좋아도, 인증 배지가 있어도 virtual 입니다.
+     사진에서 이런 특징이 여러 장에 걸쳐 보이면 virtual 로 봅니다: 인형 · 3D 렌더링처럼 매끈한 피부, 모든 사진에서 똑같이 완벽한 얼굴 비율과 조명,
+     손가락 · 글자 · 소품 · 배경의 어색한 왜곡, 실사 같지만 질감이 지나치게 균일함, 사진마다 같은 인물이 같은 포즈 · 표정을 반복함.
+     소개에 'AI로 생성', '가상인간', 'AI 모델', '버추얼', 캐릭터 · 인형(바비 등) 콘셉트가 있으면 사진과 함께 판단합니다. 애매하면 virtual 로 둡니다.
    - other: 판단할 수 없음
    개인 크리에이터가 자기 이름으로 작은 브랜드를 함께 운영하더라도, 계정이 본인 콘텐츠 중심이면 creator 입니다. 반대로 제품 사진·상품 홍보·할인 공지가 대부분이면 brand 또는 shop 입니다.
 2. contentStyle: 콘텐츠에 누가 나오는지. 사진이 함께 주어지면 사진을 가장 중요하게 봅니다.

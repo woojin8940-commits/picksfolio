@@ -10,7 +10,7 @@ import { apiService } from '../../services/apiService';
  * 걸리며, 화면을 닫아도 서버에서 끝까지 진행된다.
  */
 
-type Tier = { key: string; label: string; min: number; max: number };
+type Tier = { key: string; label: string; min: number; max: number; limit?: number };
 type Category = { key: string; label: string; hashtags: string[]; keywords: string[]; counts: Record<string, number> };
 type Run = {
   id: number;
@@ -356,7 +356,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                 onClick={() => setTier(t.key)}
                 className={`rounded-xl px-4 py-2 text-left transition ${tier === t.key ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}
               >
-                <span className="block text-sm font-bold">{t.label} <span className="font-normal opacity-80">{Math.min(cat.counts[t.key] || 0, 100)}/100</span></span>
+                <span className="block text-sm font-bold">{t.label} <span className="font-normal opacity-80">{Math.min(cat.counts[t.key] || 0, t.limit || 100)}/{t.limit || 100}</span></span>
                 <span className={`block text-xs ${tier === t.key ? 'text-white/70' : 'text-slate-400'}`}>팔로워 {tierRange(t)}</span>
               </button>
             ))}
@@ -400,12 +400,25 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                   {/* 핵심 숫자 */}
                   <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700">
                     <Stat label="팔로워" value={compact(p.followers)} />
-                    <Stat label="평균 릴스 조회수" value={p.avgViews ? compact(p.avgViews) : '-'} hint="최근 릴스 조회수의 중앙값" />
+                    <Stat
+                      label={p.reelsCollected ? '최근 릴스 5개 조회수' : '검색 릴스 조회수'}
+                      value={p.avgViews ? compact(p.avgViews) : '-'}
+                      hint={p.reelsCollected ? `최근 릴스 5개 조회수 중앙값 (${(p.reelViews || []).map((v: number) => compact(v)).join(' · ')})` : '검색 · 해시태그로 걸린 릴스 조회수(최근 릴스를 받으면 바뀌어요)'}
+                    />
                     <Stat label="대표 릴스" value={p.topPost?.views ? `${compact(p.topPost.views)}회` : '-'} href={p.topPost?.url} />
                     <Stat label="조회/팔로워" value={p.viewRate ? `${p.viewRate.toFixed(2)}배` : '-'} />
                     <Stat label="평균 좋아요" value={compact(p.avgLikes)} />
                     <Stat label="평균 댓글" value={compact(p.avgComments)} />
                     <Stat label="참여율" value={`${p.engagementRate.toFixed(1)}%`} />
+                    {p.reelsCollected && p.hitRate !== null && (
+                      <Stat label="터진 릴스" value={`${Math.round(p.hitRate * (p.reelViews?.length || 5))}/${p.reelViews?.length || 5}`} hint="최근 릴스 중 팔로워 수 이상 조회된 릴스" />
+                    )}
+                    {p.adRetention !== null && (
+                      <Stat label="광고 반응" value={`${Math.round(p.adRetention * 100)}%`} hint={`광고 · 협찬 게시물 ${p.adCount}개의 반응이 일반 게시물 대비 이만큼 나와요`} />
+                    )}
+                    {p.growthWeekly !== null && p.growthWeekly !== undefined && (
+                      <Stat label="성장" value={`${p.growthWeekly > 0 ? '+' : ''}${p.growthWeekly}%/주`} hint="1주 이상 전 기록 대비 주당 팔로워 증가율" />
+                    )}
                     <Stat label="30일 게시물" value={`${p.posts30d}개`} />
                     <Stat label="최근 게시" value={daysAgo(p.lastPostAt)} />
                   </div>
@@ -423,7 +436,12 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                 <div className="flex shrink-0 flex-col items-end gap-2">
                   <span className="text-right">
                     <span className="block text-[11px] text-slate-400">점수</span>
-                    <span className="text-xl font-bold tabular-nums text-blue-600">{Math.round(p.score)}</span>
+                    <span
+                      className="text-xl font-bold tabular-nums text-blue-600"
+                      title={p.breakdown ? `평소 릴스 ${p.breakdown.reels ?? '-'} · 꾸준히 터짐 ${p.breakdown.hits ?? '-'} · 좋아요·댓글 ${p.breakdown.engagement ?? '-'} · 광고 반응 ${p.breakdown.ad ?? '-'} · 성장 ${p.breakdown.growth ?? '-'} · 활동 ${p.breakdown.activity ?? '-'} (각 100점 기준, - 는 자료 없음)` : undefined}
+                    >
+                      {Math.round(p.score)}
+                    </span>
                   </span>
                   {excludeAsk === p.username ? (
                     <span className="inline-flex gap-1">
@@ -438,8 +456,9 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
             ))}
           </div>
           <p className="text-xs leading-relaxed text-slate-400">
-            점수는 같은 등급 안에서 비교하는 값이에요. 반응(70%)은 릴스 조회수 ÷ 팔로워(30%), 좋아요 ÷ 팔로워(20%), 댓글 ÷ 팔로워(20%)를 합치고, 최근 30일 게시 빈도(15%)와 마지막 게시일(15%)을 더해요.
-            회사 · 브랜드 · 쇼핑몰 · 매체 계정, 비공개 계정, 한국어가 없는 계정, 30일 넘게 게시하지 않은 계정은 빠져요. 제외한 계정은 이후 수집에서도 빠져요.
+            점수는 같은 카테고리 · 같은 등급 안에서의 상대 순위예요. 평소 릴스 반응(최근 릴스 5개 조회수 ÷ 팔로워) 30%, 꾸준히 터짐(팔로워 이상 조회된 릴스 비율) 15%,
+            좋아요 · 댓글 반응(이벤트 게시물 포함) 15%, 광고 반응(일반 게시물 대비, 60% 이상이면 만점) 15%, 성장세(주당 팔로워 증가) 15%, 활동 10%로 매겨요.
+            자료가 없는 항목은 빼고 나머지로 계산해요. 회사 · 브랜드 · 쇼핑몰 · 매체 계정, 제품만 나오는 계정, AI 가상 인물 계정, 비공개 · 한국어 없는 계정, 30일 넘게 게시하지 않은 계정은 빠져요. 메가는 상위 30명까지 보여 줘요.
           </p>
         </div>
       )}

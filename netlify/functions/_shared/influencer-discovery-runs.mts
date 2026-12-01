@@ -4,6 +4,11 @@ import {
   PROFILE_ACTOR,
   PROFILE_FRESH_DAYS,
   RUN_FINISHED,
+  REEL_ACTOR,
+  RECENT_REELS,
+  apifyConfigured,
+  medianOf,
+  recentReelViews,
   datasetItems,
   getRun,
   ownersFromHashtagItems,
@@ -155,18 +160,18 @@ async function advanceOne(db: any, run: any) {
         INSERT INTO discovery_profiles (
           username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
           is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
-          posts_30d, last_post_at, tier, eligible, score, categories, top_post, recent_captions, recent_images, collected_at
+          posts_30d, last_post_at, tier, eligible, score, categories, top_post, recent_captions, recent_images, ad_count, ad_retention, collected_at
         )
         SELECT
           username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
           is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
-          posts_30d, last_post_at, tier, eligible, score, ${cat}::jsonb, top_post, recent_captions, recent_images, NOW()
+          posts_30d, last_post_at, tier, eligible, score, ${cat}::jsonb, top_post, recent_captions, recent_images, ad_count, ad_retention, NOW()
         FROM jsonb_to_recordset(${payload}::jsonb) AS x(
           username TEXT, full_name TEXT, biography TEXT, profile_pic_url TEXT, business_category TEXT,
           is_business BOOLEAN, is_private BOOLEAN, is_verified BOOLEAN, is_korean BOOLEAN,
           followers INT, follows INT, posts_count INT, avg_likes NUMERIC, avg_comments NUMERIC, avg_views NUMERIC,
           engagement_rate NUMERIC, view_rate NUMERIC, posts_30d INT, last_post_at TIMESTAMPTZ, tier TEXT,
-          eligible BOOLEAN, score NUMERIC, top_post JSONB, recent_captions TEXT, recent_images JSONB
+          eligible BOOLEAN, score NUMERIC, top_post JSONB, recent_captions TEXT, recent_images JSONB, ad_count INT, ad_retention NUMERIC
         )
         ON CONFLICT (username) DO UPDATE SET
           full_name = EXCLUDED.full_name,
@@ -191,6 +196,8 @@ async function advanceOne(db: any, run: any) {
           eligible = EXCLUDED.eligible AND discovery_profiles.ai_account_type IN ('', 'creator') AND discovery_profiles.ai_style <> 'product',
           recent_captions = EXCLUDED.recent_captions,
           recent_images = EXCLUDED.recent_images,
+          ad_count = EXCLUDED.ad_count,
+          ad_retention = EXCLUDED.ad_retention,
           score = EXCLUDED.score,
           categories = CASE WHEN discovery_profiles.categories @> EXCLUDED.categories
             THEN discovery_profiles.categories ELSE discovery_profiles.categories || EXCLUDED.categories END,
@@ -219,7 +226,7 @@ async function advanceOne(db: any, run: any) {
       await db.sql`UPDATE discovery_runs SET stage = 'classify', stats = ${JSON.stringify(nextStats)}::jsonb, updated_at = NOW() WHERE id = ${id}`;
       return;
     }
-    return finish(db, id, nextStats);
+    return afterClassify(db, id, nextStats);
   }
 
   if (run.stage === "classify") {
@@ -232,7 +239,7 @@ async function advanceOne(db: any, run: any) {
       ORDER BY score DESC
       LIMIT ${CLASSIFY_PER_TICK}
     `) as any[];
-    if (!pending.length) return finish(db, id, stats);
+    if (!pending.length) return afterClassify(db, id, stats);
 
     const cats = ((await db.sql`SELECT key, label FROM discovery_categories ORDER BY sort`) as any[]).map((c) => ({ key: String(c.key), label: String(c.label) }));
     const batches: any[][] = [];
@@ -276,10 +283,87 @@ async function advanceOne(db: any, run: any) {
     // 조금이라도 분류되면 다시 센다. 아무것도 못 한 차례가 6번 이어질 때만 분류 없이 끝낸다.
     const misses = results.length ? 0 : Number(stats.classifyMisses || 0) + 1;
     void failed;
-    if (misses >= 6) return finish(db, id, { ...stats, classifyMisses: misses });
+    if (misses >= 6) return afterClassify(db, id, { ...stats, classifyMisses: misses });
     await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify({ ...stats, classifyMisses: misses })}::jsonb, updated_at = NOW() WHERE id = ${id}`;
   }
+
+  if (run.stage === "reels") {
+    const r = await getRun(run.reel_run_id);
+    if (!RUN_FINISHED.has(r.status)) return;
+    // 중간에 멈췄어도 받은 릴스는 쓴다. 못 받은 사람은 검색으로 걸린 릴스 조회수가 그대로 남는다.
+    const items = await datasetItems(r.datasetId || run.reel_dataset_id, 20000);
+    const byUser = recentReelViews(items);
+    const users = [...byUser.keys()];
+    if (users.length) {
+      const fol = (await db.sql`
+        SELECT username, followers FROM discovery_profiles
+        WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(users)}::jsonb))
+      `) as any[];
+      const followers = new Map(fol.map((x) => [String(x.username), Number(x.followers || 0)]));
+      const rows = users
+        .map((u) => {
+          const views = (byUser.get(u) || []).filter((v) => v > 0);
+          const f = followers.get(u) || 0;
+          if (!views.length || !f) return null;
+          const med = medianOf(views);
+          return {
+            username: u,
+            views,
+            median: Math.round(med),
+            rate: Math.round((med / f) * 1000) / 1000,
+            hit: Math.round((views.filter((v) => v >= f).length / views.length) * 1000) / 1000,
+          };
+        })
+        .filter(Boolean);
+      if (rows.length) {
+        await db.sql`
+          UPDATE discovery_profiles p SET
+            reel_views = x.views,
+            avg_views = x.median,
+            view_rate = x.rate,
+            hit_rate = x.hit,
+            reels_collected_at = NOW()
+          FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS x(username TEXT, views JSONB, median NUMERIC, rate NUMERIC, hit NUMERIC)
+          WHERE p.username = x.username
+        `;
+      }
+      stats.reels = rows.length;
+    }
+    if (r.status !== "SUCCEEDED") stats.partialReels = r.status;
+    return finish(db, id, stats);
+  }
 }
+
+/**
+ * 분류가 끝난 뒤: 순위에 오를 계정(본인이 나오는 인플루언서)만 최근 릴스 5개를 받는다. 최근 7일 안에 이미
+ * 받았거나 요청한 사람은 건너뛴다. 받을 사람이 없거나 수집 업체를 쓸 수 없으면 바로 끝낸다.
+ */
+async function afterClassify(db: any, id: number, stats: any) {
+  const usernames: string[] = Array.isArray(stats.usernames) ? stats.usernames : [];
+  if (!usernames.length || !apifyConfigured()) return finish(db, id, stats);
+  const targets = (await db.sql`
+    UPDATE discovery_profiles SET reels_requested_at = NOW()
+    WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(usernames)}::jsonb))
+      AND eligible AND NOT excluded
+      AND (reels_requested_at IS NULL OR reels_requested_at < NOW() - INTERVAL '7 days')
+    RETURNING username
+  `) as any[];
+  const list = targets.map((t) => String(t.username));
+  if (!list.length) return finish(db, id, stats);
+  try {
+    const run = await startActor(REEL_ACTOR, { username: list, resultsLimit: RECENT_REELS, skipPinnedPosts: true });
+    await db.sql`
+      UPDATE discovery_runs SET stage = 'reels', reel_run_id = ${run.id}, reel_dataset_id = ${run.datasetId},
+        stats = ${JSON.stringify({ ...stats, reelTargets: list.length })}::jsonb, updated_at = NOW()
+      WHERE id = ${id}
+    `;
+  } catch (e) {
+    // 릴스를 못 받아도 순위는 낼 수 있다(검색 릴스 조회수로). 요청 표시를 되돌리고 끝낸다.
+    await db.sql`UPDATE discovery_profiles SET reels_requested_at = NULL WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(list)}::jsonb))`;
+    return finish(db, id, { ...stats, reelError: String((e as Error)?.message || "").slice(0, 160) });
+  }
+}
+
 
 const CLASSIFY_BATCH = 10;
 const CLASSIFY_PER_TICK = 20;
@@ -321,7 +405,7 @@ export async function advanceDiscoveryRuns(db: any) {
   // 처리하는 동안 6분간 잠근다(사진 보관까지). 처리가 끝나면 바로 푼다.
   const claimed = (await db.sql`
     UPDATE discovery_runs SET updated_at = NOW(), locked_until = NOW() + INTERVAL '6 minutes'
-    WHERE stage IN ('hashtags', 'profiles', 'classify')
+    WHERE stage IN ('hashtags', 'profiles', 'classify', 'reels')
       AND updated_at < NOW() - INTERVAL '20 seconds'
       AND (locked_until IS NULL OR locked_until < NOW())
     RETURNING *

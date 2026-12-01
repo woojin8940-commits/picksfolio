@@ -2,6 +2,7 @@ import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
+import { TIER_LIMIT, scoreRows } from "./_shared/discovery-score.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
 import { retryDiscoveryRun, startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
 import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
@@ -72,6 +73,11 @@ const shapeProfile = (r: any, rank: number) => ({
   engagementRate: Number(r.engagement_rate || 0),
   viewRate: Number(r.view_rate || 0),
   posts30d: Number(r.posts_30d || 0),
+  reelViews: typeof r.reel_views === "string" ? JSON.parse(r.reel_views || "[]") : r.reel_views || [],
+  reelsCollected: Boolean(r.reels_collected_at),
+  hitRate: r.hit_rate === null || r.hit_rate === undefined ? null : Number(r.hit_rate),
+  adCount: Number(r.ad_count || 0),
+  adRetention: r.ad_retention === null || r.ad_retention === undefined ? null : Number(r.ad_retention),
   lastPostAt: r.last_post_at,
   score: Number(r.score || 0),
   tier: String(r.tier || ""),
@@ -107,18 +113,33 @@ export default async (req: Request) => {
         const q = clip(url.searchParams.get("q"), 30).replace(/[%_\\]/g, "");
         const like = `%${q}%`;
         // AI 가 분류한 계정은 AI 카테고리로, 아직 안 된 계정은 수집한 해시태그 카테고리로 묶는다.
+        // 같은 카테고리 · 등급 전체를 읽어 상대 점수를 매긴 뒤 상위만 돌려준다(메가는 30명).
         const rows = (await db.sql`
-          SELECT * FROM discovery_profiles
+          SELECT p.*,
+            (SELECT s.followers FROM discovery_profile_snapshots s
+              WHERE s.username = p.username AND s.collected_at < NOW() - INTERVAL '6 days'
+              ORDER BY s.collected_at DESC LIMIT 1) AS past_followers,
+            (SELECT EXTRACT(EPOCH FROM (NOW() - s.collected_at)) / 86400 FROM discovery_profile_snapshots s
+              WHERE s.username = p.username AND s.collected_at < NOW() - INTERVAL '6 days'
+              ORDER BY s.collected_at DESC LIMIT 1) AS past_days
+          FROM discovery_profiles p
           WHERE eligible AND NOT excluded AND tier = ${tier}
             -- AI 를 쓸 수 있으면, 본인이 직접 나오는 계정인지 AI 가 확인한 계정만 순위에 올린다.
             AND (${aiOn} = false OR ai_classified_at IS NOT NULL)
             AND (CASE WHEN ai_classified_at IS NOT NULL THEN ai_categories ELSE categories END) @> ${JSON.stringify([category])}::jsonb
             AND (${q} = '' OR ai_jobs::text ILIKE ${like} OR ai_tags::text ILIKE ${like} OR ai_summary ILIKE ${like}
                  OR biography ILIKE ${like} OR full_name ILIKE ${like} OR username ILIKE ${like})
-          ORDER BY score DESC, view_rate DESC
-          LIMIT 100
         `) as any[];
-        return json({ profiles: rows.map((r, i) => shapeProfile(r, i + 1)) });
+        const ranked = scoreRows(rows).sort((a, b) => b.score - a.score).slice(0, TIER_LIMIT[tier] || 100);
+        return json({
+          limit: TIER_LIMIT[tier] || 100,
+          profiles: ranked.map((x, i) => ({
+            ...shapeProfile(x.row, i + 1),
+            score: x.score,
+            breakdown: x.breakdown,
+            growthWeekly: x.growthWeekly,
+          })),
+        });
       }
 
       const [categories, counts, runs] = await Promise.all([
@@ -138,7 +159,7 @@ export default async (req: Request) => {
       return json({
         configured: apifyConfigured(),
         ai: aiConfigured() ? DISCOVERY_AI_MODEL : "",
-        tiers: TIERS,
+        tiers: TIERS.map((t) => ({ ...t, limit: TIER_LIMIT[t.key] || 100 })),
         limits: LIMITS,
         categories: (categories as any[]).map((c) => ({
           key: String(c.key),
@@ -200,7 +221,7 @@ export default async (req: Request) => {
       const keywords = cleanKeywords(arr(rows[0].keywords));
       if (!hashtags.length && !keywords.length) return json({ error: "이 카테고리에 검색어나 해시태그가 없어요." }, 400);
       const active = (await db.sql`
-        SELECT id FROM discovery_runs WHERE category_key = ${key} AND stage IN ('hashtags', 'profiles', 'classify') LIMIT 1
+        SELECT id FROM discovery_runs WHERE category_key = ${key} AND stage IN ('hashtags', 'profiles', 'classify', 'reels') LIMIT 1
       `) as any[];
       if (active[0]) return json({ error: "이 카테고리는 이미 수집 중이에요. 끝난 뒤 다시 실행해 주세요." }, 409);
       const limit = LIMITS.includes(Number(body.resultsLimit)) ? Number(body.resultsLimit) : 30;
