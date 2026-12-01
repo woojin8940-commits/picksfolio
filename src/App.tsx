@@ -1984,13 +1984,14 @@ const App: React.FC = () => {
     return <AuthLoadingScreen message="로그아웃 중입니다" />;
   }
 
-  const handleOperatorLoginSuccess = (info?: { username: string; token: string }) => {
+  const handleOperatorLoginSuccess = (info?: { username: string; token: string; refreshToken?: string }) => {
     // 이 탭은 운영자 슬롯이 된다 — 같은 브라우저의 일반 유저 탭과 로그인이
     // 섞이지 않도록 아래 저장은 모두 운영자 슬롯 키로 들어간다.
     const slotChanged = setAccountScope('operator');
     if (info?.username && info?.token) {
       sessionSet('picks_user_session', info.username);
       sessionSet('picks_admin_token', info.token);
+      if (info.refreshToken) sessionSet('picks_admin_refresh', info.refreshToken);
       setUserName(info.username);
       setIsLoggedIn(true);
       setProfileChecked(true);

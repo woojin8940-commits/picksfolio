@@ -1,7 +1,7 @@
 import { Block, DesignSettings, BusinessProposal, CollabRecord, ProductFolder, OpenScheduleItem, SellerVerification, Settlement } from '../types';
 import type { MembershipTier } from '../utils/membershipTiers';
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY, withTimeout } from './supabase';
-import { scopedKey, getAccountScope, sessionGet } from '../utils/accountScope';
+import { scopedKey, getAccountScope, sessionGet, sessionSet } from '../utils/accountScope';
 
 const BIZ_SESSION_KEY = 'picks_business_session';
 const BIZ_TOKEN_KEY = 'picks_business_access_token';
@@ -108,6 +108,46 @@ let businessRefreshInFlight: Promise<string> | null = null;
  * 오래 붙잡고 쓰는 화면에서는 저장할 때 이미 만료돼 있는 일이 흔하다. 리프레시 토큰으로
  * auth 엔드포인트를 직접 불러 갱신하고, 새 토큰을 같은 자리에 저장한다.
  */
+let operatorRefreshInFlight: Promise<string> | null = null;
+
+/**
+ * 운영자(아이디 로그인) 토큰을 갱신한다.
+ *
+ * 운영자 로그인도 서버 함수가 토큰만 넘겨주는 방식이라 자동 갱신이 없어서, 운영 콘솔을 1시간 넘게
+ * 열어 두면 "관리자 권한이 필요합니다."가 떴다. 로그인 때 받은 리프레시 토큰으로 직접 갱신하고 같은
+ * 자리(운영자 슬롯)에 저장한다. 리프레시 토큰이 없으면(예전 로그인) 빈 값을 돌려준다.
+ */
+export async function refreshOperatorToken(): Promise<string> {
+  if (operatorRefreshInFlight) return operatorRefreshInFlight;
+  const refreshToken = sessionGet('picks_admin_refresh') || '';
+  if (!refreshToken) return '';
+  operatorRefreshInFlight = (async () => {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+      if (!res.ok) return '';
+      const data = await res.json().catch(() => null);
+      const nextAccess = String(data?.access_token || '');
+      if (!nextAccess) return '';
+      sessionSet('picks_admin_token', nextAccess);
+      if (data?.refresh_token) sessionSet('picks_admin_refresh', String(data.refresh_token));
+      return nextAccess;
+    } catch {
+      return '';
+    } finally {
+      operatorRefreshInFlight = null;
+    }
+  })();
+  return operatorRefreshInFlight;
+}
+
 async function refreshBusinessToken(refreshToken: string): Promise<string> {
   if (businessRefreshInFlight) return businessRefreshInFlight;
   businessRefreshInFlight = (async () => {
