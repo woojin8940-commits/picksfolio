@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Play, Plus, RefreshCw, X } from 'lucide-react';
+import { ExternalLink, Play, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 
 /**
@@ -15,7 +15,7 @@ type Category = { key: string; label: string; hashtags: string[]; counts: Record
 type Run = {
   id: number;
   category: string;
-  stage: 'hashtags' | 'profiles' | 'done' | 'failed';
+  stage: 'hashtags' | 'profiles' | 'classify' | 'done' | 'failed';
   hashtags: string[];
   resultsLimit: number;
   stats: Record<string, any>;
@@ -27,12 +27,14 @@ type Run = {
 const STAGE_LABEL: Record<Run['stage'], string> = {
   hashtags: '해시태그 릴스 수집 중',
   profiles: '작성자 프로필 수집 중',
+  classify: 'AI 분류 중',
   done: '완료',
   failed: '실패',
 };
 const STAGE_STYLE: Record<Run['stage'], string> = {
   hashtags: 'bg-amber-100 text-amber-700',
   profiles: 'bg-amber-100 text-amber-700',
+  classify: 'bg-violet-100 text-violet-700',
   done: 'bg-emerald-100 text-emerald-700',
   failed: 'bg-red-100 text-red-700',
 };
@@ -55,9 +57,10 @@ const daysAgo = (v: string | null) => {
   return days <= 0 ? '오늘' : `${days}일 전`;
 };
 const tierRange = (t: Tier) => `${compact(t.min)}~${compact(t.max)}`;
+const isActive = (r: Run) => r.stage === 'hashtags' || r.stage === 'profiles' || r.stage === 'classify';
 
 const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
-  const [data, setData] = useState<{ configured: boolean; tiers: Tier[]; limits: number[]; categories: Category[]; runs: Run[] } | null>(null);
+  const [data, setData] = useState<{ configured: boolean; ai: string; tiers: Tier[]; limits: number[]; categories: Category[]; runs: Run[] } | null>(null);
   const [error, setError] = useState('');
   const [category, setCategory] = useState('');
   const [tier, setTier] = useState('micro');
@@ -68,6 +71,8 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
   const [editing, setEditing] = useState<{ key: string; label: string; hashtags: string } | null>(null);
   const [excludeAsk, setExcludeAsk] = useState('');
   const [toast, setToast] = useState('');
+  const [query, setQuery] = useState('');
+  const [q, setQ] = useState('');
 
   const notify = (m: string) => {
     setToast(m);
@@ -85,22 +90,23 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
   const loadList = useCallback(async () => {
     if (!category) return;
     setListLoading(true);
-    const res = await apiService.getInfluencerDiscoveryTop(category, tier, token);
+    const res = await apiService.getInfluencerDiscoveryTop(category, tier, token, q);
     setListLoading(false);
     if (res.error) return setError(res.error);
     setProfiles(res.profiles || []);
-  }, [category, tier, token]);
+  }, [category, tier, token, q]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { void loadList(); }, [loadList]);
 
-  const active = useMemo(() => (data?.runs || []).some((r) => r.stage === 'hashtags' || r.stage === 'profiles'), [data]);
+  const active = useMemo(() => (data?.runs || []).some(isActive), [data]);
 
-  // 수집이 진행 중이면 20초마다 확인한다(확인할 때 서버가 다음 단계로 넘긴다).
+  // 수집이 진행 중이면 20초마다 서버에 다음 단계로 넘기라고 한 뒤 상태를 다시 읽는다.
   useEffect(() => {
     if (!active) return;
     const t = window.setInterval(async () => {
-      const before = (data?.runs || []).filter((r) => r.stage === 'hashtags' || r.stage === 'profiles').map((r) => r.id);
+      const before = (data?.runs || []).filter(isActive).map((r) => r.id);
+      await apiService.influencerDiscoveryAction({ action: 'advance' }, token);
       const res = await apiService.getInfluencerDiscovery(token);
       if (res.error) return;
       setData(res);
@@ -112,7 +118,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
 
   const cat = data?.categories.find((c) => c.key === category) || null;
   const catRuns = (data?.runs || []).filter((r) => r.category === category).slice(0, 5);
-  const catActive = catRuns.some((r) => r.stage === 'hashtags' || r.stage === 'profiles');
+  const catActive = catRuns.some(isActive);
 
   const run = async () => {
     if (!cat) return;
@@ -162,6 +168,12 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           수집 업체 연결(APIFY_TOKEN)이 아직 적용되지 않았어요. Netlify 환경변수를 넣은 뒤 다시 배포하면 수집할 수 있어요.
         </div>
+      )}
+
+      {data?.ai && (
+        <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+          <Sparkles className="h-3.5 w-3.5 text-violet-500" /> 수집한 계정은 AI({data.ai})가 계정 종류 · 카테고리 · 직업 · 특징을 분류해요. 브랜드 · 쇼핑몰 · 매체 계정은 순위에서 빠져요.
+        </p>
       )}
 
       {/* 카테고리 */}
@@ -260,6 +272,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                   {r.stats.posts != null && <span className="text-slate-600">릴스 {r.stats.posts}개 · 작성자 {r.stats.owners}명</span>}
                   {r.stats.candidates != null && <span className="text-slate-600">· 새로 받은 프로필 {r.stats.candidates}명{r.stats.reused ? ` (최근 수집 ${r.stats.reused}명 재사용)` : ''}</span>}
                   {r.stage === 'done' && r.stats.eligible != null && <span className="font-semibold text-emerald-700">· 순위 대상 {r.stats.eligible}명</span>}
+                  {r.stage === 'done' && r.stats.classified > 0 && r.stats.nonCreators > 0 && <span className="text-slate-500">(브랜드 · 쇼핑몰 · 매체 {r.stats.nonCreators}개 제외)</span>}
                   {r.error && <span className="text-red-600">{r.error}</span>}
                 </div>
               ))}
@@ -283,7 +296,19 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                 <span className={`block text-xs ${tier === t.key ? 'text-white/70' : 'text-slate-400'}`}>팔로워 {tierRange(t)}</span>
               </button>
             ))}
-            <button type="button" onClick={() => { void load(); void loadList(); }} className="ml-auto inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-slate-100">
+            <form
+              onSubmit={(e) => { e.preventDefault(); setQ(query.trim()); }}
+              className="ml-auto flex items-center gap-1 rounded-lg bg-white px-2 ring-1 ring-slate-200"
+            >
+              <Search className="h-4 w-4 text-slate-400" />
+              <input
+                value={query}
+                onChange={(e) => { setQuery(e.target.value); if (!e.target.value) setQ(''); }}
+                placeholder="직업 · 특징 검색 (예: 약사, 육아맘)"
+                className="w-52 py-2 text-sm outline-none"
+              />
+            </form>
+            <button type="button" onClick={() => { void load(); void loadList(); }} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-slate-100">
               <RefreshCw className="h-4 w-4" /> 새로고침
             </button>
           </div>
@@ -310,7 +335,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                   <tr><td colSpan={11} className="px-3 py-12 text-center text-slate-400">불러오는 중…</td></tr>
                 )}
                 {!listLoading && profiles.length === 0 && (
-                  <tr><td colSpan={11} className="px-3 py-12 text-center text-slate-400">아직 이 등급에 해당하는 인플루언서가 없어요. 위에서 수집을 실행해 주세요.</td></tr>
+                  <tr><td colSpan={11} className="px-3 py-12 text-center text-slate-400">{q ? `'${q}'에 맞는 인플루언서가 없어요.` : '아직 이 등급에 해당하는 인플루언서가 없어요. 위에서 수집을 실행해 주세요.'}</td></tr>
                 )}
                 {profiles.map((p) => (
                   <tr key={p.username} className="align-top hover:bg-slate-50/60">
@@ -321,7 +346,15 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                         <ExternalLink className="h-3 w-3 text-slate-400" />
                       </a>
                       {p.fullName && <p className="text-xs text-slate-500">{p.fullName}{p.businessCategory ? ` · ${p.businessCategory}` : ''}</p>}
-                      {p.biography && <p className="mt-1 line-clamp-2 text-xs text-slate-400">{p.biography}</p>}
+                      {p.ai?.summary
+                        ? <p className="mt-1 text-xs text-slate-600">{p.ai.summary}</p>
+                        : p.biography && <p className="mt-1 line-clamp-2 text-xs text-slate-400">{p.biography}</p>}
+                      {p.ai && (p.ai.jobs.length > 0 || p.ai.tags.length > 0) && (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {p.ai.jobs.map((j: string) => <span key={`j${j}`} className="rounded bg-violet-100 px-1.5 py-0.5 text-[11px] font-semibold text-violet-700">{j}</span>)}
+                          {p.ai.tags.map((t: string) => <span key={`t${t}`} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{t}</span>)}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums">{compact(p.followers)}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{p.avgViews ? compact(p.avgViews) : '-'}</td>
