@@ -2,7 +2,7 @@ import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
-import { DISCOVERY_AI_MODEL, aiConfigured } from "./_shared/influencer-discovery-ai.mts";
+import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
 import { advanceDiscoveryRuns, retryDiscoveryRun, startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
 
 /**
@@ -153,6 +153,10 @@ export default async (req: Request) => {
     if (action === "advance") {
       const n = await advanceDiscoveryRuns(db);
       return json({ ok: true, advanced: n });
+    }
+
+    if (action === "aiPing") {
+      return json({ ai: await pingAi() });
     }
 
     if (action === "retry") {

@@ -10,7 +10,7 @@ import {
   profileToRow,
   startActor,
 } from "./influencer-discovery.mts";
-import { DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles } from "./influencer-discovery-ai.mts";
+import { DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describeFetchError } from "./influencer-discovery-ai.mts";
 
 /**
  * 발굴 수집 실행을 한 단계씩 진행한다.
@@ -231,7 +231,8 @@ async function advanceOne(db: any, run: any) {
     const settled = await Promise.allSettled(batches.map((b) => classifyProfiles(b.map((p) => ({ ...p, followers: Number(p.followers || 0) })), cats)));
     const results = settled.flatMap((s) => (s.status === "fulfilled" ? s.value : []));
     const failed = settled.filter((s) => s.status === "rejected").length;
-    const aiError = settled.find((s): s is PromiseRejectedResult => s.status === "rejected")?.reason?.message || (results.length ? "" : "AI 답에서 분류 결과를 읽지 못했어요.");
+    const rejected = settled.find((s): s is PromiseRejectedResult => s.status === "rejected");
+    const aiError = (rejected ? describeFetchError(rejected.reason) : "") || (results.length ? "" : "AI 답에서 분류 결과를 읽지 못했어요.");
     if (aiError) stats.aiError = String(aiError).slice(0, 200);
     else delete stats.aiError;
 
