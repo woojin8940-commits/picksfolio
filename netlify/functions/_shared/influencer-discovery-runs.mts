@@ -231,9 +231,13 @@ async function advanceOne(db: any, run: any) {
           posts_count = EXCLUDED.posts_count,
           avg_likes = EXCLUDED.avg_likes,
           avg_comments = EXCLUDED.avg_comments,
-          avg_views = EXCLUDED.avg_views,
+          -- 프로필 수집 결과에는 조회수가 없다. 최근 릴스로 받아 둔 조회수가 있으면 지우지 않고, 새 팔로워로 비율만 다시 계산한다.
+          avg_views = CASE WHEN discovery_profiles.reels_collected_at IS NOT NULL AND discovery_profiles.avg_views > 0 THEN discovery_profiles.avg_views
+                           WHEN EXCLUDED.avg_views > 0 THEN EXCLUDED.avg_views ELSE discovery_profiles.avg_views END,
           engagement_rate = EXCLUDED.engagement_rate,
-          view_rate = EXCLUDED.view_rate,
+          view_rate = ROUND((CASE WHEN discovery_profiles.reels_collected_at IS NOT NULL AND discovery_profiles.avg_views > 0 THEN discovery_profiles.avg_views
+                                  WHEN EXCLUDED.avg_views > 0 THEN EXCLUDED.avg_views ELSE discovery_profiles.avg_views END)
+                            / NULLIF(EXCLUDED.followers, 0), 3),
           posts_30d = EXCLUDED.posts_30d,
           last_post_at = EXCLUDED.last_post_at,
           tier = EXCLUDED.tier,
@@ -516,4 +520,38 @@ export async function startFillRun(db: any, categoryKey: string, usernames: stri
     RETURNING *
   `) as any[];
   return rows[0];
+}
+
+/**
+ * 조회수 복구: 받아 둔 최근 릴스(reel_views)에서 조회수 중앙값 · 비율 · 터진 비율을 다시 계산한다.
+ * 그래도 조회수가 없는 순위 대상은 다음 수집 때 최근 릴스를 다시 받도록 요청 표시를 지운다.
+ */
+export async function repairReelViews(db: any) {
+  const fixed = (await db.sql`
+    UPDATE discovery_profiles p SET
+      avg_views = x.med,
+      view_rate = ROUND(x.med / NULLIF(p.followers, 0), 3),
+      hit_rate = ROUND(x.hits::numeric / NULLIF(x.n, 0), 3)
+    FROM (
+      SELECT username,
+        (percentile_cont(0.5) WITHIN GROUP (ORDER BY v))::numeric AS med,
+        COUNT(*) AS n,
+        COUNT(*) FILTER (WHERE v >= followers) AS hits
+      FROM (
+        SELECT username, followers, (jsonb_array_elements_text(reel_views))::numeric AS v
+        FROM discovery_profiles
+        WHERE reels_collected_at IS NOT NULL AND jsonb_array_length(reel_views) > 0
+      ) t
+      WHERE v > 0
+      GROUP BY username
+    ) x
+    WHERE p.username = x.username
+    RETURNING p.username
+  `) as any[];
+  const reset = (await db.sql`
+    UPDATE discovery_profiles SET reels_requested_at = NULL
+    WHERE eligible AND NOT excluded AND avg_views = 0
+    RETURNING username
+  `) as any[];
+  return { fixed: fixed.length, needReels: reset.length };
 }
