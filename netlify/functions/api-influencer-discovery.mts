@@ -3,7 +3,8 @@ import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
-import { advanceDiscoveryRuns, retryDiscoveryRun, startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
+import { retryDiscoveryRun, startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
+import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
 
 /**
  * 인플루언서 발굴(운영자 전용).
@@ -11,7 +12,7 @@ import { advanceDiscoveryRuns, retryDiscoveryRun, startDiscoveryRun } from "./_s
  *   GET                                      카테고리 · 등급별 인원 · 최근 수집 실행
  *   GET  ?category=beauty&tier=micro&q=약사  그 카테고리 · 등급의 TOP 100 (q: 직업 · 특징 · 소개 검색)
  *   POST { action: "retry", id }               실패한 수집을 받은 결과로 다시 처리(새로 수집하지 않음)
- *   POST { action: "advance" }               진행 중인 수집을 한 단계 넘긴다(화면이 열려 있는 동안 주기적으로)
+ *   POST { action: "advance" }               진행 중인 수집을 맡은 백그라운드 작업을 깨운다(화면이 열려 있는 동안 주기적으로)
  *   POST { action: "saveCategory", key, label, hashtags, keywords }
  *   POST { action: "deleteCategory", key }
  *   POST { action: "run", category, resultsLimit }
@@ -155,8 +156,7 @@ export default async (req: Request) => {
     const action = String(body.action || "");
 
     if (action === "advance") {
-      const n = await advanceDiscoveryRuns(db);
-      return json({ ok: true, advanced: n });
+      return json({ ok: true, woke: await wakeDiscoveryWorker() });
     }
 
     if (action === "aiPing") {
@@ -166,8 +166,7 @@ export default async (req: Request) => {
     if (action === "retry") {
       const ok = await retryDiscoveryRun(db, Number(body.id) || 0);
       if (!ok) return json({ error: "다시 처리할 수 없는 수집이에요." }, 400);
-      const n = await advanceDiscoveryRuns(db);
-      return json({ ok: true, advanced: n });
+      return json({ ok: true, woke: await wakeDiscoveryWorker() });
     }
 
     if (action === "saveCategory") {
@@ -206,6 +205,7 @@ export default async (req: Request) => {
       if (active[0]) return json({ error: "이 카테고리는 이미 수집 중이에요. 끝난 뒤 다시 실행해 주세요." }, 409);
       const limit = LIMITS.includes(Number(body.resultsLimit)) ? Number(body.resultsLimit) : 30;
       const run = await startDiscoveryRun(db, { categoryKey: key, hashtags, keywords, resultsLimit: limit, createdBy: operator.username });
+      await wakeDiscoveryWorker();
       return json({ run: shapeRun(run) }, 201);
     }
 
