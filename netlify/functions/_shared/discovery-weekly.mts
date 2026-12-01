@@ -72,9 +72,10 @@ export function seoulDate(d = new Date()) {
 const MENTION = /@([a-z0-9._]{2,30})/gi;
 
 /** 월요일 새벽: 카테고리마다 자동 수집을 시작한다. 이미 수집 중인 카테고리는 건너뛴다. */
-export async function startWeekly(db: any, createdBy = "weekly") {
+export async function startWeekly(db: any, createdBy = "weekly", force = false) {
   const settings = await weeklySettings(db);
-  if (!settings.enabled) return { started: 0, skipped: "disabled" };
+  // 자동 갱신을 꺼 두면 월요일 예약 수집은 건너뛴다. 운영자가 직접 누른 대규모 수집(force)은 돈다.
+  if (!settings.enabled && !force) return { started: 0, skipped: "disabled" };
   const cats = (await db.sql`SELECT * FROM discovery_categories ORDER BY sort`) as any[];
   let started = 0;
   for (const c of cats) {

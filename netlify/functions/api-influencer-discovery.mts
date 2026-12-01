@@ -220,7 +220,7 @@ export default async (req: Request) => {
     }
 
     if (action === "weeklyNow") {
-      const res = await startWeekly(db, operator.username);
+      const res = await startWeekly(db, operator.username, true);
       if (res.started) await wakeDiscoveryWorker();
       return json(res);
     }
