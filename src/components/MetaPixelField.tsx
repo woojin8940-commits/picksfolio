@@ -1,8 +1,45 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Loader2, Plus, RotateCcw } from 'lucide-react';
-import { PixelInstallGuide } from './PixelSetupCard';
-import { MetaPixel, createMetaPixel, fetchMetaPixels } from '../utils/metaAdsApi';
+import { Check, ChevronDown, Copy, ExternalLink, Loader2, Plus, RotateCcw } from 'lucide-react';
+import { MetaPixel, createMetaPixel, eventsManagerUrl, fetchMetaPixels } from '../utils/metaAdsApi';
 import { inputCls, labelCls, selectCls } from './AdDeliveryFields';
+
+/** 메타 픽셀 기본 코드. 쇼핑몰에 픽셀 메뉴가 없을 때 <head> 에 넣는다. */
+export const pixelBaseCode = (id: string) => `<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '${id}');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=${id}&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->`;
+
+function CopyBtn({ text, label }: { text: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void navigator.clipboard?.writeText(text).then(() => {
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-[12px] font-black text-slate-600 hover:bg-slate-50 flex-shrink-0"
+    >
+      {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+      {copied ? '복사됨' : label}
+    </button>
+  );
+}
 
 const firedLabel = (iso: string) => {
   if (!iso) return '';
@@ -91,6 +128,11 @@ export default function MetaPixelField({
     if (request !== creationRequest.current || currentScope.current !== requestScope) return;
     setCreating(false);
     if (!res.ok) {
+      if (res.code === 'pixel_exists') {
+        setCreateError(res.error);
+        setReload((n) => n + 1);
+        return;
+      }
       setCreateError(
         res.metaErrorCode === 200 || res.metaErrorCode === 10
           ? '이 광고 계정에 픽셀을 만들 권한이 없습니다. 메타 비즈니스 관리자에서 광고 계정 관리자 권한을 확인해 주세요.'
@@ -160,7 +202,7 @@ export default function MetaPixelField({
         <p className={`text-[12px] font-bold ${fired ? 'text-emerald-600' : 'text-amber-600'}`}>
           {fired
             ? `이벤트 수신 중 · 마지막 이벤트 ${fired}`
-            : '아직 이벤트가 들어오지 않았어요. 쇼핑몰에 설치하는 방법을 확인해 주세요.'}
+            : '아직 이벤트가 들어오지 않았어요. 쇼핑몰에 픽셀을 연결하면 신호가 들어와요.'}
         </p>
       )}
 
@@ -177,7 +219,7 @@ export default function MetaPixelField({
           )}
           {selected && (
             <button type="button" onClick={() => setShowCode((v) => !v)} className="text-[12.5px] font-black text-slate-600">
-              {showCode ? '설치 방법 닫기' : '쇼핑몰에 설치하는 방법'}
+              {showCode ? '픽셀 정보 닫기' : '픽셀 ID · 설치 코드'}
             </button>
           )}
         </div>
@@ -217,7 +259,37 @@ export default function MetaPixelField({
         </div>
       )}
 
-      {selected && showCode && <PixelInstallGuide pixelId={selected.id} />}
+      {/* Meta 이벤트 관리자처럼 ID 와 기본 코드만 준다. 쇼핑몰 연결은 마케터가 쇼핑몰의 픽셀 메뉴에서 한다. */}
+      {selected && showCode && (
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+          <div className="flex items-center gap-2">
+            <span className="text-[12px] font-bold text-slate-400">픽셀 ID</span>
+            <span className="font-mono text-[13px] font-black text-slate-800">{selected.id}</span>
+            <CopyBtn text={selected.id} label="ID 복사" />
+            <a
+              href={eventsManagerUrl(selected.id)}
+              target="_blank"
+              rel="noreferrer"
+              className="ml-auto inline-flex items-center gap-1 text-[12px] font-black text-slate-500 hover:text-slate-700"
+            >
+              이벤트 관리자 <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+          <p className="text-[12px] font-bold text-slate-500 leading-relaxed break-keep">
+            쇼핑몰(카페24 · 아임웹 등)의 Meta 픽셀 연동 메뉴에 이 ID 를 넣거나 골라 주세요. 픽셀 메뉴가 없는 사이트는 아래 기본 코드를
+            모든 페이지의 &lt;head&gt; 에 넣으면 돼요.
+          </p>
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-black text-slate-500">기본 코드</span>
+              <CopyBtn text={pixelBaseCode(selected.id)} label="코드 복사" />
+            </div>
+            <pre className="mt-1 max-h-32 overflow-auto rounded-xl bg-slate-900 text-slate-100 text-[12px] leading-relaxed p-3 whitespace-pre-wrap break-all">
+              {pixelBaseCode(selected.id)}
+            </pre>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -8288,4 +8288,8 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "업로드한 소재로 구매 전환을 목적으로 집행합니다. 쇼핑몰에 연결한 Meta 픽셀의 구매 신호로 살 만한 사람을 찾아 노출합니다. 판매 성과는 쇼핑몰 통계나 Meta 광고 관리자에서 확인해 주세요.": "Runs your uploaded creative with a purchase goal. Meta uses purchase signals from the pixel on your store to find likely buyers. Check sales results in your store analytics or Meta Ads Manager.",
   "이 광고 계정에는 아직 픽셀이 없습니다. 만들어서 쇼핑몰에 연결하면 광고를 보고 들어온 사람의 구매 · 장바구니를 Meta 가 측정해요.": "This ad account has no pixel yet. Create one and connect it to your store so Meta can measure purchases and add-to-carts from your ads.",
   "심화 분석 보기 · 페이지 게시물 반응": "View advanced analytics · Page post engagement",
+  "픽셀 정보 닫기": "Close pixel info",
+  "픽셀 ID · 설치 코드": "Pixel ID · install code",
+  "쇼핑몰(카페24 · 아임웹 등)의 Meta 픽셀 연동 메뉴에 이 ID 를 넣거나 골라 주세요. 픽셀 메뉴가 없는 사이트는 아래 기본 코드를 모든 페이지의 <head> 에 넣으면 돼요.": "Enter or choose this ID in your store's Meta Pixel menu (Cafe24, imweb, etc.). For sites without a pixel menu, add the base code below to the <head> of every page.",
+  "아직 이벤트가 들어오지 않았어요. 쇼핑몰에 픽셀을 연결하면 신호가 들어와요.": "No events yet. Signals will come in once the pixel is connected to your store.",
 };
