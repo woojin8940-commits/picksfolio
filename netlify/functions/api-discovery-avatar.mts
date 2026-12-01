@@ -12,11 +12,12 @@ import type { Config } from "@netlify/functions";
 
 const ALLOWED_HOST = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/i;
 const MAX_BYTES = 1_000_000;
+const miss = (reason: string) => new Response("Not found", { status: 404, headers: { "X-Avatar-Reason": reason, "Cache-Control": "no-store" } });
 
 export default async (req: Request) => {
   const u = new URL(req.url).searchParams.get("u") || "";
   const username = u.toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 60);
-  if (!username) return new Response("Not found", { status: 404 });
+  if (!username) return miss("username");
 
   const store = getStore("discovery-avatars");
   const cached = await store.getWithMetadata(username, { type: "arrayBuffer" }).catch(() => null);
@@ -36,18 +37,23 @@ export default async (req: Request) => {
   } catch {
     host = "";
   }
-  if (!src.startsWith("https://") || !ALLOWED_HOST.test(host)) return new Response("Not found", { status: 404 });
+  if (!src) return miss("no-url");
+  if (!src.startsWith("https://") || !ALLOWED_HOST.test(host)) return miss(`host:${host.slice(0, 60)}`);
 
   try {
-    const res = await fetch(src, { redirect: "follow", signal: AbortSignal.timeout(8_000) });
+    const res = await fetch(src, {
+      redirect: "follow",
+      signal: AbortSignal.timeout(8_000),
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", Accept: "image/*" },
+    });
     const type = res.headers.get("content-type") || "";
-    if (!res.ok || !type.startsWith("image/")) return new Response("Not found", { status: 404 });
+    if (!res.ok || !type.startsWith("image/")) return miss(`upstream:${res.status}`);
     const buf = await res.arrayBuffer();
-    if (buf.byteLength > MAX_BYTES) return new Response("Not found", { status: 404 });
+    if (buf.byteLength > MAX_BYTES) return miss("too-large");
     await store.set(username, buf, { metadata: { type } }).catch(() => null);
     return new Response(buf, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=604800" } });
-  } catch {
-    return new Response("Not found", { status: 404 });
+  } catch (e) {
+    return miss(`fetch:${String((e as Error)?.name || "error")}`);
   }
 };
 
