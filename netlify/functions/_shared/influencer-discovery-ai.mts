@@ -100,6 +100,7 @@ export async function classifyProfiles(items: ClassifyInput[], categories: { key
   let lastError = "";
   for (const model of models) {
     const res = await fetch(url, {
+      signal: AbortSignal.timeout(45_000),
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -142,4 +143,37 @@ export async function classifyProfiles(items: ClassifyInput[], categories: { key
     });
   }
   return out;
+}
+
+/** 네트워크 오류의 원인(코드 · 접속 호스트)만 짧게 꺼낸다. 키나 응답 원문은 담지 않는다. */
+export function describeFetchError(err: unknown): string {
+  const e = err as any;
+  const cause = e?.cause || {};
+  const code = String(cause.code || cause.name || e?.name || "");
+  const host = String(cause.hostname || cause.host || "");
+  return [String(e?.message || "오류"), code, host].filter(Boolean).join(" · ").slice(0, 200);
+}
+
+/** 운영자 점검용: 게이트웨이에 아주 짧은 요청을 보내 연결 상태를 본다. */
+export async function pingAi() {
+  const base = String(process.env.ANTHROPIC_BASE_URL || "");
+  let host = "";
+  try {
+    host = new URL(base).host;
+  } catch {
+    host = base ? "(주소 형식 아님)" : "(없음)";
+  }
+  const url = /\/v1\/?$/.test(base) ? `${base.replace(/\/+$/, "")}/messages` : `${base.replace(/\/+$/, "")}/v1/messages`;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      signal: AbortSignal.timeout(30_000),
+      headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model: DISCOVERY_AI_MODEL, max_tokens: 5, messages: [{ role: "user", content: "ok" }] }),
+    });
+    const body = (await res.json().catch(() => null)) as any;
+    return { host, status: res.status, error: body?.error ? `${body.error.type || ""} ${String(body.error.message || "").slice(0, 120)}` : "" };
+  } catch (err) {
+    return { host, status: 0, error: describeFetchError(err) };
+  }
 }
