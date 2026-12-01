@@ -321,6 +321,21 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [])
 }
 
 /** 최근 릴스 결과 → 사람별 최근 릴스 조회수(최신순, 최대 RECENT_REELS 개). */
+/** 최근 릴스 결과 → 사람별 가장 반응 좋은 릴스(대표 릴스). */
+export function bestRecentReel(items: any[]): Map<string, { url: string; views: number; likes: number; comments: number }> {
+  const out = new Map<string, { url: string; views: number; likes: number; comments: number }>();
+  for (const it of items) {
+    const u = cleanUsername(it?.ownerUsername || it?.owner?.username || it?.username);
+    if (!u) continue;
+    const views = viewsOf(it);
+    const cur = out.get(u);
+    if (!cur || views > cur.views) {
+      out.set(u, { url: safeText(it?.url || (it?.shortCode ? `https://www.instagram.com/reel/${it.shortCode}/` : ""), 300), views, likes: num(it?.likesCount), comments: num(it?.commentsCount) });
+    }
+  }
+  return out;
+}
+
 export function recentReelViews(items: any[]): Map<string, number[]> {
   const by = new Map<string, { t: number; v: number }[]>();
   const seen = new Set<string>();

@@ -1,0 +1,172 @@
+import { aiConfigured } from "./influencer-discovery-ai.mts";
+import { TIERS } from "./influencer-discovery.mts";
+import { startDiscoveryRun, startFillRun } from "./influencer-discovery-runs.mts";
+import { TIER_LIMIT, scoreRows } from "./discovery-score.mts";
+
+/**
+ * 인플루언서 발굴 — 매주 월요일 갱신.
+ *
+ *   월 03:00(KST)  카테고리마다 자동 수집 시작: 검색어 · 해시태그(검색어당 최근 릴스 N개)
+ *                 + 지금 순위에 든 사람 다시 받기(성장세 · 최신 반응) + 그들이 태그한 처음 보는 계정
+ *   월 09:00(KST)  등급별 순위 확정 · 기록(지난주 대비 순위 변화를 보여 주기 위해)
+ */
+
+export type WeeklySettings = { enabled: boolean; resultsLimit: number; maxProfiles: number; mentionLimit: number };
+const DEFAULTS: WeeklySettings = { enabled: true, resultsLimit: 50, maxProfiles: 1500, mentionLimit: 300 };
+
+export async function weeklySettings(db: any): Promise<WeeklySettings> {
+  const rows = (await db.sql`SELECT value FROM discovery_settings WHERE key = 'weekly'`) as any[];
+  const v = typeof rows[0]?.value === "string" ? JSON.parse(rows[0].value) : rows[0]?.value || {};
+  return { ...DEFAULTS, ...v };
+}
+
+export async function saveWeeklySettings(db: any, patch: Partial<WeeklySettings>) {
+  const cur = await weeklySettings(db);
+  const next: WeeklySettings = {
+    enabled: patch.enabled === undefined ? cur.enabled : Boolean(patch.enabled),
+    resultsLimit: [20, 30, 50, 100].includes(Number(patch.resultsLimit)) ? Number(patch.resultsLimit) : cur.resultsLimit,
+    maxProfiles: cur.maxProfiles,
+    mentionLimit: cur.mentionLimit,
+  };
+  await db.sql`
+    INSERT INTO discovery_settings (key, value) VALUES ('weekly', ${JSON.stringify(next)}::jsonb)
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+  `;
+  return next;
+}
+
+/** 카테고리 · 등급의 순위 후보 전체(점수 계산 전). q 는 직업 · 특징 · 소개 검색. */
+export async function loadTierRows(db: any, category: string, tier: string, q = "") {
+  const aiOn = aiConfigured();
+  const like = `%${q}%`;
+  return (await db.sql`
+    SELECT p.*,
+      (SELECT s.followers FROM discovery_profile_snapshots s
+        WHERE s.username = p.username AND s.collected_at < NOW() - INTERVAL '6 days'
+        ORDER BY s.collected_at DESC LIMIT 1) AS past_followers,
+      (SELECT EXTRACT(EPOCH FROM (NOW() - s.collected_at)) / 86400 FROM discovery_profile_snapshots s
+        WHERE s.username = p.username AND s.collected_at < NOW() - INTERVAL '6 days'
+        ORDER BY s.collected_at DESC LIMIT 1) AS past_days
+    FROM discovery_profiles p
+    WHERE eligible AND NOT excluded AND tier = ${tier}
+      AND (${aiOn} = false OR ai_classified_at IS NOT NULL)
+      -- 릴스 조회수를 하나도 못 받은 계정(릴스가 없는 계정)은 순위에서 뺀다.
+      AND avg_views > 0
+      AND (CASE WHEN ai_classified_at IS NOT NULL THEN ai_categories ELSE categories END) @> ${JSON.stringify([category])}::jsonb
+      AND (${q} = '' OR ai_jobs::text ILIKE ${like} OR ai_tags::text ILIKE ${like} OR ai_summary ILIKE ${like}
+           OR biography ILIKE ${like} OR full_name ILIKE ${like} OR username ILIKE ${like})
+  `) as any[];
+}
+
+export async function rankTier(db: any, category: string, tier: string, q = "") {
+  const rows = await loadTierRows(db, category, tier, q);
+  const ranked = scoreRows(rows).sort((a, b) => b.score - a.score);
+  return { pool: rows.length, ranked: ranked.slice(0, TIER_LIMIT[tier] || 100) };
+}
+
+/** 서울 날짜(YYYY-MM-DD). */
+export function seoulDate(d = new Date()) {
+  return new Date(d.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
+}
+
+const MENTION = /@([a-z0-9._]{2,30})/gi;
+
+/** 월요일 새벽: 카테고리마다 자동 수집을 시작한다. 이미 수집 중인 카테고리는 건너뛴다. */
+export async function startWeekly(db: any, createdBy = "weekly") {
+  const settings = await weeklySettings(db);
+  if (!settings.enabled) return { started: 0, skipped: "disabled" };
+  const cats = (await db.sql`SELECT * FROM discovery_categories ORDER BY sort`) as any[];
+  let started = 0;
+  for (const c of cats) {
+    const key = String(c.key);
+    const active = (await db.sql`
+      SELECT id FROM discovery_runs WHERE category_key = ${key} AND stage IN ('hashtags', 'profiles', 'classify', 'reels') LIMIT 1
+    `) as any[];
+    if (active[0]) continue;
+    const arr = (v: any) => (typeof v === "string" ? JSON.parse(v || "[]") : v || []);
+    const hashtags = arr(c.hashtags);
+    const keywords = arr(c.keywords);
+    if (!hashtags.length && !keywords.length) continue;
+
+    // 지금 순위에 든 사람(등급별 상위)과, 그들이 캡션에서 태그한 계정.
+    const refresh: string[] = [];
+    const captions: string[] = [];
+    for (const t of TIERS) {
+      const { ranked } = await rankTier(db, key, t.key);
+      for (const x of ranked) {
+        refresh.push(String(x.row.username));
+        captions.push(String(x.row.recent_captions || ""));
+      }
+    }
+    const self = new Set(refresh);
+    const mentions = [
+      ...new Set(
+        captions.flatMap((text) => [...text.matchAll(MENTION)].map((m) => m[1].toLowerCase().replace(/\.+$/, ""))).filter((u) => u && !self.has(u)),
+      ),
+    ].slice(0, settings.mentionLimit);
+
+    await startDiscoveryRun(db, {
+      categoryKey: key,
+      hashtags,
+      keywords,
+      resultsLimit: settings.resultsLimit,
+      createdBy,
+      kind: "weekly",
+      refresh,
+      mentions,
+      maxProfiles: settings.maxProfiles,
+    });
+    started += 1;
+  }
+  return { started };
+}
+
+/** 월요일 09:00: 카테고리 · 등급마다 순위를 확정해 기록한다. 같은 주에 다시 확정하면 덮어쓴다. */
+export async function publishWeekly(db: any) {
+  const week = seoulDate();
+  const cats = (await db.sql`SELECT key FROM discovery_categories ORDER BY sort`) as any[];
+  let rows = 0;
+  for (const c of cats) {
+    const key = String(c.key);
+    for (const t of TIERS) {
+      const { pool, ranked } = await rankTier(db, key, t.key);
+      await db.sql`DELETE FROM discovery_rank_snapshots WHERE week_start = ${week} AND category_key = ${key} AND tier = ${t.key}`;
+      if (!ranked.length) continue;
+      const payload = ranked.map((x, i) => ({ rank: i + 1, username: String(x.row.username), score: x.score, breakdown: x.breakdown }));
+      await db.sql`
+        INSERT INTO discovery_rank_snapshots (week_start, category_key, tier, rank, username, score, breakdown, pool)
+        SELECT ${week}, ${key}, ${t.key}, x.rank, x.username, x.score, x.breakdown, ${pool}
+        FROM jsonb_to_recordset(${JSON.stringify(payload)}::jsonb) AS x(rank INT, username TEXT, score NUMERIC, breakdown JSONB)
+      `;
+      rows += payload.length;
+    }
+  }
+  return { week, rows };
+}
+
+/** 순위 대상 전체를 다시 받는다(카테고리마다 한 번, 여러 카테고리에 겹친 사람은 한 번만). */
+export async function startFill(db: any, createdBy: string) {
+  const cats = (await db.sql`SELECT key FROM discovery_categories ORDER BY sort`) as any[];
+  const seen = new Set<string>();
+  let started = 0;
+  let total = 0;
+  for (const c of cats) {
+    const key = String(c.key);
+    const active = (await db.sql`
+      SELECT id FROM discovery_runs WHERE category_key = ${key} AND stage IN ('hashtags', 'profiles', 'classify', 'reels') LIMIT 1
+    `) as any[];
+    if (active[0]) continue;
+    const rows = (await db.sql`
+      SELECT username FROM discovery_profiles
+      WHERE eligible AND NOT excluded AND ai_classified_at IS NOT NULL
+        AND ai_categories @> ${JSON.stringify([key])}::jsonb
+    `) as any[];
+    const list = rows.map((r) => String(r.username)).filter((u) => !seen.has(u));
+    list.forEach((u) => seen.add(u));
+    if (!list.length) continue;
+    await startFillRun(db, key, list, createdBy);
+    started += 1;
+    total += list.length;
+  }
+  return { started, total };
+}

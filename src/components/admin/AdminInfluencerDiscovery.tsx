@@ -52,11 +52,6 @@ const when = (v: string | null) => {
   if (Number.isNaN(d.getTime())) return '';
   return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
-const daysAgo = (v: string | null) => {
-  if (!v) return '-';
-  const days = Math.floor((Date.now() - new Date(v).getTime()) / 86_400_000);
-  return days <= 0 ? '오늘' : `${days}일 전`;
-};
 const tierRange = (t: Tier) => `${compact(t.min)}~${compact(t.max)}`;
 const isActive = (r: Run) => r.stage === 'hashtags' || r.stage === 'profiles' || r.stage === 'classify';
 
@@ -91,7 +86,7 @@ const Stat: React.FC<{ label: string; value: string; hint?: string; href?: strin
 );
 
 const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
-  const [data, setData] = useState<{ configured: boolean; ai: string; tiers: Tier[]; limits: number[]; categories: Category[]; runs: Run[] } | null>(null);
+  const [data, setData] = useState<{ configured: boolean; ai: string; weekly?: { enabled: boolean; resultsLimit: number }; tiers: Tier[]; limits: number[]; categories: Category[]; runs: Run[] } | null>(null);
   const [error, setError] = useState('');
   const [category, setCategory] = useState('');
   const [tier, setTier] = useState('micro');
@@ -104,6 +99,8 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
   const [toast, setToast] = useState('');
   const [query, setQuery] = useState('');
   const [q, setQ] = useState('');
+  const [view, setView] = useState<'week' | 'live'>('week');
+  const [meta, setMeta] = useState<{ view: string; weekStart?: string; pool?: number; hasPrev?: boolean }>({ view: 'live' });
 
   const notify = (m: string) => {
     setToast(m);
@@ -121,11 +118,29 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
   const loadList = useCallback(async () => {
     if (!category) return;
     setListLoading(true);
-    const res = await apiService.getInfluencerDiscoveryTop(category, tier, token, q);
+    const res = await apiService.getInfluencerDiscoveryTop(category, tier, token, q, view);
     setListLoading(false);
     if (res.error) return setError(res.error);
     setProfiles(res.profiles || []);
-  }, [category, tier, token, q]);
+    setMeta({ view: res.view, weekStart: res.weekStart, pool: res.pool, hasPrev: res.hasPrev });
+  }, [category, tier, token, q, view]);
+
+  const saveWeekly = async (patch: { enabled?: boolean; resultsLimit?: number }) => {
+    const res = await apiService.influencerDiscoveryAction({ action: 'weeklySettings', ...patch }, token);
+    if (res.error) return setError(res.error);
+    setData((d) => (d ? { ...d, weekly: res.weekly } : d));
+    notify('저장했어요.');
+  };
+
+  const publishNow = async () => {
+    setBusy(true);
+    const res = await apiService.influencerDiscoveryAction({ action: 'publishNow' }, token);
+    setBusy(false);
+    if (res.error) return setError(res.error);
+    notify('지금 데이터로 이번 주 순위를 확정했어요.');
+    setView('week');
+    void loadList();
+  };
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { void loadList(); }, [loadList]);
@@ -205,6 +220,39 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
         <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
           <Sparkles className="h-3.5 w-3.5 text-violet-500" /> 수집한 계정은 AI({data.ai})가 최근 게시물 사진과 글을 보고 계정 종류 · 카테고리 · 직업 · 특징을 분류해요. 본인이 직접 나와 쓰는 계정만 순위에 오르고, 제품 · 손만 나오는 계정, AI 가상 인물 계정, 브랜드 · 쇼핑몰 · 매체 계정은 빠져요.
         </p>
+      )}
+
+      {/* 매주 갱신 */}
+      {data?.weekly && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm">
+          <span className="font-bold text-slate-900">매주 월요일 자동 갱신</span>
+          <span className="text-slate-600">03:00 수집 시작 → 09:00 순위 확정</span>
+          <label className="flex items-center gap-2 text-slate-600">
+            검색어당 릴스
+            <select
+              value={data.weekly.resultsLimit}
+              onChange={(e) => void saveWeekly({ resultsLimit: Number(e.target.value) })}
+              className="rounded-lg border border-slate-200 px-2 py-1 text-sm text-slate-900"
+            >
+              {[20, 30, 50, 100].map((n) => <option key={n} value={n}>{n}개</option>)}
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={() => void saveWeekly({ enabled: !data.weekly!.enabled })}
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${data.weekly.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}
+          >
+            {data.weekly.enabled ? '켜짐' : '꺼짐'}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void publishNow()}
+            className="ml-auto rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
+          >
+            지금 데이터로 순위 확정
+          </button>
+        </div>
       )}
 
       {/* 카테고리 */}
@@ -348,6 +396,19 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
       {/* 등급 */}
       {cat && (
         <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <div className="inline-flex rounded-lg bg-slate-100 p-1">
+              <button type="button" onClick={() => setView('week')} className={`rounded-md px-3 py-1.5 font-semibold ${view === 'week' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>이번 주 순위</button>
+              <button type="button" onClick={() => setView('live')} className={`rounded-md px-3 py-1.5 font-semibold ${view === 'live' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>실시간</button>
+            </div>
+            <span className="text-slate-500">
+              {meta.view === 'week' && meta.weekStart
+                ? `${Number(String(meta.weekStart).slice(5, 7))}월 ${Number(String(meta.weekStart).slice(8, 10))}일 09:00 확정 · 후보 ${meta.pool ?? 0}명 중`
+                : view === 'week'
+                  ? '아직 확정된 순위가 없어 지금 데이터로 보여 드려요'
+                  : `지금 데이터 기준 · 후보 ${meta.pool ?? 0}명 중`}
+            </span>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             {(data?.tiers || []).map((t) => (
               <button
@@ -386,7 +447,18 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
             )}
             {profiles.map((p) => (
               <div key={p.username} className="flex gap-3 px-4 py-4 hover:bg-slate-50/60 md:gap-4">
-                <span className="w-7 shrink-0 pt-3 text-center text-base font-bold text-slate-900">{p.rank}</span>
+                <span className="w-9 shrink-0 pt-2 text-center">
+                  <span className="block text-base font-bold text-slate-900">{p.rank}</span>
+                  {p.prevRank !== undefined && (
+                    p.prevRank === null
+                      ? <span className="block text-[10px] font-bold text-emerald-600">NEW</span>
+                      : p.prevRank > p.rank
+                        ? <span className="block text-[11px] font-semibold text-red-500">▲{p.prevRank - p.rank}</span>
+                        : p.prevRank < p.rank
+                          ? <span className="block text-[11px] font-semibold text-blue-500">▼{p.rank - p.prevRank}</span>
+                          : <span className="block text-[11px] text-slate-300">–</span>
+                  )}
+                </span>
                 <Avatar username={p.username} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -398,29 +470,16 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                   </div>
 
                   {/* 핵심 숫자 */}
-                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700">
+                  <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-700">
                     <Stat label="팔로워" value={compact(p.followers)} />
                     <Stat
-                      label={p.reelsCollected ? '최근 릴스 5개 조회수' : '검색 릴스 조회수'}
+                      label="릴스 평균 조회수"
                       value={p.avgViews ? compact(p.avgViews) : '-'}
-                      hint={p.reelsCollected ? `최근 릴스 5개 조회수 중앙값 (${(p.reelViews || []).map((v: number) => compact(v)).join(' · ')})` : '검색 · 해시태그로 걸린 릴스 조회수(최근 릴스를 받으면 바뀌어요)'}
+                      hint={p.reelsCollected ? `최근 릴스 ${(p.reelViews || []).length}개 조회수 중앙값 (${(p.reelViews || []).map((v: number) => compact(v)).join(' · ')})` : '검색으로 걸린 릴스 조회수(최근 릴스를 받으면 바뀌어요)'}
                     />
-                    <Stat label="대표 릴스" value={p.topPost?.views ? `${compact(p.topPost.views)}회` : '-'} href={p.topPost?.url} />
-                    <Stat label="조회/팔로워" value={p.viewRate ? `${p.viewRate.toFixed(2)}배` : '-'} />
+                    <Stat label="대표 릴스 조회수" value={p.topPost?.views ? `${compact(p.topPost.views)}회` : '-'} href={p.topPost?.url} />
                     <Stat label="평균 좋아요" value={compact(p.avgLikes)} />
                     <Stat label="평균 댓글" value={compact(p.avgComments)} />
-                    <Stat label="참여율" value={`${p.engagementRate.toFixed(1)}%`} />
-                    {p.reelsCollected && p.hitRate !== null && (
-                      <Stat label="터진 릴스" value={`${Math.round(p.hitRate * (p.reelViews?.length || 5))}/${p.reelViews?.length || 5}`} hint="최근 릴스 중 팔로워 수 이상 조회된 릴스" />
-                    )}
-                    {p.adRetention !== null && (
-                      <Stat label="광고 반응" value={`${Math.round(p.adRetention * 100)}%`} hint={`광고 · 협찬 게시물 ${p.adCount}개의 반응이 일반 게시물 대비 이만큼 나와요`} />
-                    )}
-                    {p.growthWeekly !== null && p.growthWeekly !== undefined && (
-                      <Stat label="성장" value={`${p.growthWeekly > 0 ? '+' : ''}${p.growthWeekly}%/주`} hint="1주 이상 전 기록 대비 주당 팔로워 증가율" />
-                    )}
-                    <Stat label="30일 게시물" value={`${p.posts30d}개`} />
-                    <Stat label="최근 게시" value={daysAgo(p.lastPostAt)} />
                   </div>
 
                   {p.ai?.summary
