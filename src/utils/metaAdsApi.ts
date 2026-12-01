@@ -599,7 +599,14 @@ const targetingPath = (username: string) => `/api/meta-ads/targeting/${encodeURI
 
 export type MetaInterest = { id: string; name: string; path: string; audienceSize: number };
 export type MetaAudience = { id: string; name: string; subtype: string; size: number };
-export type MetaPixel = { id: string; name: string; lastFiredTime: string };
+export type MetaPixel = {
+  id: string;
+  name: string;
+  lastFiredTime: string;
+  /** 이 픽셀을 가진 Meta 비즈니스. 비즈니스 미연결 광고 계정의 픽셀이면 빈 값. */
+  ownerBusinessId?: string;
+  ownerBusinessName?: string;
+};
 
 /** 상세 타겟팅 검색(관심사 · 행동 · 인구 통계). GET /search?type=adinterest */
 export const searchMetaInterests = (username: string, q: string) =>

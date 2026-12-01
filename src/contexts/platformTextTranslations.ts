@@ -8280,4 +8280,9 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "쇼핑몰 관리자 화면을 새 창으로 열어 두고 아래 순서대로 따라 하세요. 번호를 넣거나 고르라고 나오면 이 번호를 쓰면 돼요.": "Open your store admin in a new window and follow the steps below. When asked to enter or choose a pixel, use this ID.",
   "구매 코드 (결제 완료 페이지)": "Purchase code (order complete page)",
   "안내에 따라 Meta 계정으로 로그인하고 연결을 진행해요.": "Log in with your Meta account and follow the steps to connect.",
+  "Meta 로그인할 때 이렇게 고르세요": "Choose these when you log in to Meta",
+  "다른 계정으로 로그인하거나 다른 비즈니스를 고르면 이 픽셀이 목록에 나오지 않아요.": "If you log in with another account or choose another business, this pixel won't appear in the list.",
+  "이 픽셀은 쇼핑몰 연결 목록에 안 나올 수 있어요": "This pixel may not appear in your store's list",
+  "비즈니스에 연결되지 않은 개인 광고 계정의 픽셀이라, Meta 로그인 후 비즈니스를 고르는 쇼핑몰 연결 화면에는 보이지 않을 수 있어요. 광고현황 위쪽에서 비즈니스에 연결된 광고 계정을 고른 뒤 그 계정의 픽셀로 연결해 주세요.": "This pixel belongs to a personal ad account with no business, so it may not show up in store setup screens that ask you to choose a business after Meta login. Select an ad account connected to a business at the top of Ad Status and use that account's pixel.",
+  "이 광고 계정에는 이미 픽셀이 있어서 새로 만들 수 없어요. 있는 픽셀을 이어서 쓰면 돼요.": "This ad account already has a pixel, so a new one can't be created. Just continue with the existing pixel.",
 };

@@ -84,12 +84,23 @@ export default async (req: Request, context: Context) => {
     }
 
     if (kind === "pixels") {
-      const res = await graphGet(`${account}/adspixels`, token, { fields: "id,name,last_fired_time", limit: 50 }, proof);
+      // 어느 비즈니스 소유인지도 같이 읽는다. 아임웹 · 고도몰 · Shopify 는 Meta 로그인 뒤 "비즈니스 →
+      // 픽셀" 순서로 고르게 해서, 브랜드가 어느 비즈니스를 골라야 이 픽셀이 보이는지 알려 줘야 한다.
+      // 비즈니스 소유가 아닌 픽셀(비즈니스 미연결 광고 계정에서 만든 것)은 그 목록에 안 나올 수 있다.
+      let res = await graphGet(
+        `${account}/adspixels`,
+        token,
+        { fields: "id,name,last_fired_time,owner_business{id,name}", limit: 50 },
+        proof,
+      );
+      if (!res.ok) res = await graphGet(`${account}/adspixels`, token, { fields: "id,name,last_fired_time", limit: 50 }, proof);
       if (!res.ok) return graphErrorResponse(res, "픽셀을 불러오지 못했습니다.");
       const pixels = (Array.isArray(res.data?.data) ? res.data.data : []).map((row: any) => ({
         id: String(row?.id || ""),
         name: String(row?.name || "픽셀"),
         lastFiredTime: String(row?.last_fired_time || ""),
+        ownerBusinessId: String(row?.owner_business?.id || ""),
+        ownerBusinessName: String(row?.owner_business?.name || ""),
       }));
       return Response.json({ pixels });
     }
@@ -163,7 +174,17 @@ export default async (req: Request, context: Context) => {
   if (body.action === "createPixel") {
     const name = String(body?.name || "").trim().slice(0, 100) || `${username} 픽셀`;
     const res = await graphPost(`${account}/adspixels`, token, { name }, proof);
-    if (!res.ok) return graphErrorResponse(res, "픽셀을 만들지 못했습니다.");
+    if (!res.ok) {
+      // 광고 계정에서 바로 만드는 픽셀은 계정당 하나다(6200 · 6202). 이미 있으면 그 픽셀을 쓰면 된다.
+      const code = Number(res.errorCode || 0);
+      if (code === 6200 || code === 6202 || /pixel already exists/i.test(String(res.error || ""))) {
+        return Response.json(
+          { error: "이 광고 계정에는 이미 픽셀이 있어서 새로 만들 수 없어요. 있는 픽셀을 이어서 쓰면 돼요.", code: "pixel_exists" },
+          { status: 409 },
+        );
+      }
+      return graphErrorResponse(res, "픽셀을 만들지 못했습니다.");
+    }
     const id = String((res.data as any)?.id || "");
     if (!id) return Response.json({ error: "픽셀을 만들지 못했습니다." }, { status: 502 });
     return Response.json({ pixel: { id, name, lastFiredTime: "" } });

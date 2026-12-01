@@ -3128,4 +3128,16 @@ export const platformTextPatternsJa = [
     "source": "^최근 28일 ([\\d,]+)건이 들어왔어요$",
     "replacement": "直近28日で$1件届きました"
   },
+  {
+    "source": "^· 로그인 계정: (.+) \\(픽스폴리오에 연동한 계정\\)$",
+    "replacement": "・ログインアカウント：$1（Picksfolioに連携したアカウント）"
+  },
+  {
+    "source": "^· 비즈니스: (.+)$",
+    "replacement": "・ビジネス：$1"
+  },
+  {
+    "source": "^· 픽셀\\(데이터 세트\\): (.+)$",
+    "replacement": "・ピクセル（データセット）：$1"
+  },
 ] as const;
