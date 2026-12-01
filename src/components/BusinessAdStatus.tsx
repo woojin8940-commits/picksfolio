@@ -26,6 +26,7 @@ import MetaAdDeleteDialog from './MetaAdDeleteDialog';
 import MetaPageEngagementPanel from './MetaPageEngagement';
 import AdOverview, { OverviewView } from './AdOverview';
 import AdPixelPanel from './AdPixelPanel';
+import PixelSetupCard from './PixelSetupCard';
 
 /**
  * 광고 현황 — 픽스폴리오 안에서 돌리고 있는 콘텐츠 광고.
@@ -639,7 +640,7 @@ const metaAdsErrorText = (code: string): string => {
   }
 };
 
-const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername }) => {
+const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, companyName }) => {
   const cleanUsername = (businessUsername || '').replace(/^biz\//, '').toLowerCase();
 
   // 필터는 이력 화면과 같은 방식으로 둔다 — 건수가 적어 화면에서 추리는 편이 빠르다.
@@ -1053,6 +1054,9 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
             </div>
             <LiveNotice fetchedAt={fetchedAt} loading={adsLoading} onRefresh={() => void loadAds()} />
           </div>
+
+          {/* 구매 · ROAS 가 잡히려면 픽셀이 있어야 한다. 만들기 · 설치 안내 · 수신 확인을 맨 위에 둔다. */}
+          <PixelSetupCard key={`${cleanUsername}:${account.id}`} username={cleanUsername} adAccountId={account.id} brandName={companyName || ""} />
 
           {adsError && (
             <div className="mb-3 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3">
