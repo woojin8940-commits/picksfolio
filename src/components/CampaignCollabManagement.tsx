@@ -809,11 +809,6 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
     campaign.status === 'admin_rejected' ||
     (campaign.status === 'active' && isPastDeadline(campaign.end_date));
 
-  const typeLabel = (type: string) => {
-    const m: Record<string, string> = { ad_collab: '광고 협업', group_buy: '커머스', other: '기타', collaboration: '협업', advertisement: '광고/협찬', review: '리뷰', event: '이벤트' };
-    return m[type] || type;
-  };
-
   /**
    * 마감까지 남은 기간. 한국 시간 기준으로 계산하며, 3일 이내면 임박으로 본다.
    * 종료일이 없거나(상시 모집) 이미 지났으면 null.
@@ -1025,8 +1020,8 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                     {phasePill.label}
                   </span>
                 )}
-                <span className="text-xs text-slate-400 font-bold">{typeLabel(selectedCampaign.type)}</span>
-                <span className="text-xs text-slate-400 font-bold">· {mode.label}</span>
+                {/* 진행 방식(광고 협업 · 기타) 구분은 없앴다. 보수 방식만 적는다. */}
+                <span className="text-xs text-slate-400 font-bold">{mode.label}</span>
                 {openApply && (
                   <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[12.5px] font-black">
                     {mode.tagline}
@@ -1786,7 +1781,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
               <div className="min-w-0">
                 <p className="text-[12.5px] font-black text-slate-400">{mode.label}</p>
                 <p className="text-sm font-black text-slate-900 truncate">
-                  진행 {activeCollabs.length}명
+                  {`협업 ${activeCollabs.length}명`}
                   {selectedCampaign.max_applicants > 0 && ` / 예정 ${selectedCampaign.max_applicants}명`}
                   {isBarter
                     ? barterHeadcount > 0 && ` · 협찬 ${barterHeadcount}명`
@@ -1810,13 +1805,23 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                   진행이 화면 밖에서 일어나므로, 버튼 대신 지금 어디까지 왔는지만
                   적는다 — 눌러도 아무 데도 가지 않는 버튼을 남기지 않는다. */}
               {mode.hasWorkroom ? (
-                <button
-                  onClick={openProgress}
-                  disabled={!hasCollab}
-                  className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-black hover:bg-slate-800 disabled:opacity-40 flex-shrink-0 transition-colors"
-                >
-                  {hasCollab ? '진행사항 보기' : '진행 대기'}
-                </button>
+                /* 이미 진행사항 탭에 있으면 같은 곳으로 가는 버튼 대신 인플루언서 탭으로 돌아가는 버튼을 둔다. */
+                activeTab === 'progress' ? (
+                  <button
+                    onClick={() => setDetailTab('influencer')}
+                    className="px-5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-sm font-black hover:bg-slate-50 flex-shrink-0 transition-colors"
+                  >
+                    인플루언서 보기
+                  </button>
+                ) : (
+                  <button
+                    onClick={openProgress}
+                    disabled={!hasCollab}
+                    className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-black hover:bg-slate-800 disabled:opacity-40 flex-shrink-0 transition-colors"
+                  >
+                    {hasCollab ? '진행사항 보기' : '진행 대기'}
+                  </button>
+                )
               ) : (
                 <p className="text-[12.5px] font-bold text-slate-400 text-right flex-shrink-0 max-w-[13rem] leading-snug break-keep">
                   {hasCollab

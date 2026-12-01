@@ -188,6 +188,12 @@ export const toAdConnection = (
   } catch {
     selected = null;
   }
+  // 이 브라우저에서 고른 적이 없을 때: 쓸 수 있는 원화 계정이 하나뿐이면 그 계정으로 본다.
+  // (다른 기기 · 팀원 · 캐시를 지운 브라우저에서 매번 연동 설정 화면이 뜨지 않게)
+  if (!selected) {
+    const krw = accounts.filter((a) => a.currency?.toUpperCase() === 'KRW');
+    if (krw.length === 1) selected = krw[0].id;
+  }
   return {
     connected: true,
     connectedAt: diagnosis.connectedAt || null,

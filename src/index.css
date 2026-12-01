@@ -50,6 +50,9 @@ html {
 @media (min-width: 769px) and (min-height: 600px) {
   html {
     zoom: 0.75;
+    /* 내용 길이에 따라 세로 스크롤바가 생겼다 사라지면 화면 전체가 좌우로 흔들린다
+       (예: 캠페인 목록 ↔ 캘린더 탭). 스크롤바 자리를 항상 비워 둔다. */
+    scrollbar-gutter: stable;
   }
 
   .min-h-screen {

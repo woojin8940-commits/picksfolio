@@ -816,6 +816,17 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername })
 
   const accountAds = useMemo(() => metaAds.map(recordToAd), [metaAds]);
 
+  /**
+   * 광고 계정을 이 브라우저에서 아직 고르지 않았는데, 이미 집행한 광고 기록이 있으면
+   * 그 광고가 나간 계정을 자동으로 고른다. 고른 계정은 브라우저에만 남아서 다른 기기나
+   * 팀원 계정에서는 매번 비어 있었고, 그때마다 광고 목록 대신 연동 설정 화면이 떴다.
+   */
+  useEffect(() => {
+    if (!connected || account || !accounts.length || !accountAds.length) return;
+    const used = accountAds.find((ad) => !!ad.adAccountId && accounts.some((a) => a.id === ad.adAccountId));
+    if (used?.adAccountId) selectAccount(used.adAccountId);
+  }, [connected, account, accounts, accountAds, selectAccount]);
+
   /** 필터 선택지 — 지금 계정에 실제로 있는 목적 · 인플루언서만. */
   const objectiveOptions = useMemo(() => [...new Set(accountAds.map((a) => a.objectiveLabel))], [accountAds]);
   const creatorOptions = useMemo(

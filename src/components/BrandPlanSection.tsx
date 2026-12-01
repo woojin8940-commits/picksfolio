@@ -37,6 +37,13 @@ const formatDate = (iso: string | null | undefined) => {
   return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일`;
 };
 
+/** 연도까지 적는 날짜. 1년짜리 제공 멤버십은 "11월 28일"만 쓰면 이미 지난 날로 읽힌다. */
+const formatFullDate = (iso: string | null | undefined) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+};
+
 const Meter: React.FC<{ label: string; used: number; total: number; unit: string }> = ({ label, used, total, unit }) => {
   const unlimited = total >= UNLIMITED;
   const pct = !unlimited && total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
@@ -154,7 +161,7 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
         <ul className="mt-4 space-y-2 text-sm text-slate-600 flex-1">
           <li className="flex justify-between"><span>캠페인</span><strong className="text-slate-900">무제한</strong></li>
           <li className="flex justify-between"><span>월 인플루언서</span><strong className="text-slate-900">{limitText(limits.selected, '명')}</strong></li>
-          <li className="flex justify-between"><span>팀원</span><strong className="text-slate-900">{`${BRAND_PLAN_INCLUDED_SEATS[tier]}명`}</strong></li>
+          <li className="flex justify-between"><span>팀원 초대</span><strong className="text-slate-900">{`${BRAND_PLAN_INCLUDED_SEATS[tier]}명`}<span className="text-[11.5px] font-bold text-slate-400">{' + 대표 계정'}</span></strong></li>
           <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>단계별 입력 링크 · 진행 관리</li>
           <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>픽스폴리오 리스트업 요청</li>
           <li className={`flex items-start gap-2 ${insights ? '' : 'text-slate-300 line-through'}`}><span className={insights ? 'text-green-500 font-bold' : 'font-bold'}>{insights ? '✓' : '–'}</span>성과 집계</li>
@@ -230,7 +237,7 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
             <p className="text-xs font-bold text-amber-600 mt-2">{`${formatDate(plan.nextBillingDate)}부터 ${TIER_NAME[plan.scheduledTier]}로 바뀌어요.`}</p>
           )}
           {plan?.granted && (
-            <p className="text-xs font-bold text-emerald-700 mt-2">{`픽스폴리오가 제공한 멤버십이에요. ${formatDate(plan.nextBillingDate)}까지 결제 없이 이용해요. 한도 추가는 담당자에게 문의해 주세요.`}</p>
+            <p className="text-xs font-bold text-emerald-700 mt-2">{`픽스폴리오가 제공한 멤버십이에요. ${formatFullDate(plan.nextBillingDate)}까지 결제 없이 이용해요. 한도 추가는 담당자에게 문의해 주세요.`}</p>
           )}
           {isOwner && (
             <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col md:flex-row gap-2">

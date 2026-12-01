@@ -6,6 +6,13 @@ import AdBoostModal from './AdBoostModal';
 import { instagramPostUrl } from '../utils/instagramPostUrl';
 import { useLanguage } from '../contexts/LanguageContext';
 
+/** 캠페인 카테고리 값(beauty 등)의 화면 이름. 필터에 영문 값이 그대로 보이지 않게 한다. */
+const CATEGORY_LABEL: Record<string, string> = {
+  beauty: '뷰티', fashion: '패션', food: '식품', lifestyle: '라이프스타일', travel: '여행', health: '건강',
+  tech: 'IT/테크', parenting: '육아', pet: '반려동물', interior: '인테리어', sports: '스포츠',
+  entertainment: '엔터테인먼트', education: '교육', other: '기타',
+};
+
 /**
  * 캠페인 이력 — 지난 캠페인에서 올라간 게시물의 성과.
  *
@@ -946,7 +953,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
               >
                 <option value="">모든 카테고리</option>
                 {categories.map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                  <option key={c} value={c}>{CATEGORY_LABEL[c] || c}</option>
                 ))}
               </select>
             )}

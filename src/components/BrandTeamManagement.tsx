@@ -127,7 +127,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
       <header className="mb-8">
         <h2 className="text-xl md:text-3xl font-black text-slate-900">팀원 관리</h2>
         <p className="text-slate-500 mt-2 text-sm md:text-base leading-relaxed max-w-3xl">
-빈 좌석마다 초대 링크를 보내 팀원 계정을 추가하세요. 팀원은 링크로 자기 아이디와 비밀번호를 만들어 회사 워크스페이스에 들어옵니다. 팀원 좌석은 멤버십 등급에 포함된 만큼 쓸 수 있어요(스타터 1석 · 스탠다드 3석 · 프로 5석).
+빈 좌석마다 초대 링크를 보내 팀원 계정을 추가하세요. 팀원은 링크로 자기 아이디와 비밀번호를 만들어 회사 워크스페이스에 들어옵니다. 팀원 좌석은 멤버십 등급에 포함된 만큼 쓸 수 있어요(대표 계정과 별도로 스타터 1석 · 스탠다드 3석 · 프로 5석).
         </p>
       </header>
 
@@ -142,7 +142,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
         <section className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 md:p-8 shadow-sm">
           <h3 className="text-lg font-black text-slate-900 mb-2">멤버십을 구독하면 직원 계정을 추가할 수 있어요</h3>
           <p className="text-sm text-slate-500 leading-relaxed mb-5">
-            멤버십에는 관리자 계정 1개와 팀원 좌석이 들어 있어요(스타터 1석 · 스탠다드 3석 · 프로 5석). 팀원이 더 필요하면 등급을 올려 주세요.
+            멤버십에는 대표 계정 1개와 팀원 좌석이 들어 있어요(스타터 1석 · 스탠다드 3석 · 프로 5석). 팀원이 더 필요하면 등급을 올려 주세요.
           </p>
           {isOwner && onOpenMembership && !native && (
             <button
@@ -159,8 +159,8 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
           {/* 좌석 현황 */}
           <section className="max-w-3xl grid grid-cols-3 gap-2 md:gap-4 mb-6">
             {[
-              { label: '전체 좌석', value: `${seats.total}석`, sub: seats.extra > 0 ? `관리자 1 + 팀원 ${seats.included} + 예전 추가 ${seats.extra}` : `관리자 1 + 팀원 ${seats.included}` },
-              { label: '사용 중', value: `${seats.used + 1}석`, sub: `직원 ${data.members.length} · 초대 ${data.invites.length}` },
+              { label: '전체 좌석', value: `${seats.total}석`, sub: seats.extra > 0 ? `대표 1 + 팀원 ${seats.included} + 예전 추가 ${seats.extra}` : `대표 1 + 팀원 ${seats.included}` },
+              { label: '사용 중', value: `${seats.used + 1}석`, sub: `대표 1 · 직원 ${data.members.length} · 초대 중 ${data.invites.length}` },
               { label: '빈 좌석', value: `${seats.available}석`, sub: seats.available > 0 ? '바로 초대할 수 있어요' : '등급을 올리면 늘어나요' },
             ].map((card) => (
               <div key={card.label} className="bg-white rounded-2xl border border-slate-100 p-4 md:p-5 shadow-sm">
