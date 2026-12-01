@@ -90,7 +90,7 @@ const cleanUsername = (v: unknown) => String(v || "").trim().toLowerCase().repla
  * 같은 릴스가 해시태그 · 키워드 양쪽에서 나오면 한 번만 센다.
  */
 export function ownersFromHashtagItems(items: any[]) {
-  const owners = new Map<string, { hits: number; reaction: number; best: { url: string; views: number; likes: number; comments: number } }>();
+  const owners = new Map<string, { hits: number; reaction: number; reelViews: number[]; best: { url: string; views: number; likes: number; comments: number } }>();
   const seen = new Set<string>();
   for (const it of items) {
     const u = cleanUsername(it?.ownerUsername);
@@ -102,8 +102,9 @@ export function ownersFromHashtagItems(items: any[]) {
     const likes = num(it?.likesCount);
     const comments = num(it?.commentsCount);
     const reaction = views + likes * 20 + comments * 100;
-    const cur = owners.get(u) || { hits: 0, reaction: 0, best: { url: "", views: 0, likes: 0, comments: 0 } };
+    const cur = owners.get(u) || { hits: 0, reaction: 0, reelViews: [], best: { url: "", views: 0, likes: 0, comments: 0 } };
     cur.hits += 1;
+    if (views > 0 && cur.reelViews.length < 20) cur.reelViews.push(views);
     if (reaction > cur.reaction) {
       cur.reaction = reaction;
       cur.best = { url: safeText(it?.url, 300), views, likes, comments };
@@ -135,6 +136,16 @@ export function safeText(v: unknown, max: number): string {
     .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
   return Array.from(cleaned).slice(0, max).join("");
+}
+
+/** 소개글 · 캡션에 적힌 연락처(이메일 · 전화번호)는 저장하지 않는다. */
+export function stripContacts(v: unknown): string {
+  return String(v ?? "")
+    .replace(/[A-Za-z0-9._%+-]+\s*@\s*[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/g, "")
+    .replace(/(\+?82[-\s.]?)?0?1[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, "")
+    .replace(/0\d{1,2}[-\s.]\d{3,4}[-\s.]\d{4}/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 const HANGUL = /[가-힣]/;
@@ -185,7 +196,7 @@ export type ProfileRow = {
  *   최근성 15    — 마지막 게시물이 3일 안이면 만점, 7일 0.7, 30일 0.4.
  * 릴스 조회수가 없으면 조회 반응 몫을 좋아요 · 댓글에 반씩 나눈다. 참여율이 25%를 넘으면 비정상으로 보고 절반만 준다.
  */
-export function profileToRow(p: any, now = Date.now()): ProfileRow | null {
+export function profileToRow(p: any, now = Date.now(), reelViews: number[] = []): ProfileRow | null {
   const username = cleanUsername(p?.username);
   if (!username) return null;
   const followers = Math.round(num(p?.followersCount));
@@ -198,7 +209,9 @@ export function profileToRow(p: any, now = Date.now()): ProfileRow | null {
   const comments = posts.map((x) => num(x?.commentsCount));
   const avgLikes = posts.length ? likes.reduce((a, b) => a + b, 0) / posts.length : 0;
   const avgComments = posts.length ? comments.reduce((a, b) => a + b, 0) / posts.length : 0;
-  const views = posts.map(viewsOf).filter((v) => v > 0);
+  // 프로필 수집 결과에는 조회수가 빠져 있는 경우가 많다. 그때는 검색 · 해시태그로 받은 이 사람의 릴스 조회수를 쓴다.
+  const postViews = posts.map(viewsOf).filter((v) => v > 0);
+  const views = postViews.length ? postViews : reelViews.filter((v) => v > 0);
   const medViews = median(views);
 
   const er = followers ? ((avgLikes + avgComments) / followers) * 100 : 0;
@@ -225,8 +238,8 @@ export function profileToRow(p: any, now = Date.now()): ProfileRow | null {
   const round = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
   return {
     username,
-    full_name: safeText(p?.fullName, 120),
-    biography: safeText(p?.biography, 600),
+    full_name: safeText(stripContacts(p?.fullName), 120),
+    biography: safeText(stripContacts(p?.biography), 600),
     profile_pic_url: safeText(p?.profilePicUrlHD || p?.profilePicUrl, 600),
     business_category: safeText(p?.businessCategoryName, 80),
     is_business: Boolean(p?.isBusinessAccount),
@@ -247,6 +260,6 @@ export function profileToRow(p: any, now = Date.now()): ProfileRow | null {
     eligible,
     score: round(score, 1),
     brand_rule: brand,
-    recent_captions: safeText(posts.slice(0, 6).map((x) => safeText(String(x?.caption || "").replace(/\s+/g, " ").trim(), 160)).filter(Boolean).join(" / "), 1000),
+    recent_captions: safeText(posts.slice(0, 6).map((x) => safeText(stripContacts(String(x?.caption || "").replace(/\s+/g, " ")), 160)).filter(Boolean).join(" / "), 1000),
   };
 }

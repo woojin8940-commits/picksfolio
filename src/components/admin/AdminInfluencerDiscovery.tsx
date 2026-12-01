@@ -288,7 +288,8 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                   )}
                   {r.stats.partialProfiles && r.stage !== 'failed' && <span className="text-amber-600">(프로필 수집이 중간에 멈춰 받은 만큼만 반영)</span>}
                   {r.error && <span className="text-red-600">{r.error}</span>}
-                  {r.stage === 'failed' && (
+                  {r.stats.aiError && <span className="text-amber-600">AI 분류 오류: {r.stats.aiError}</span>}
+                  {(r.stage === 'failed' || r.stage === 'done') && (
                     <button
                       type="button"
                       disabled={busy}
@@ -297,12 +298,12 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                         const res = await apiService.influencerDiscoveryAction({ action: 'retry', id: r.id }, token);
                         setBusy(false);
                         if (res.error) return setError(res.error);
-                        notify('이미 받은 결과로 다시 처리하고 있어요. 새로 수집하지 않아 비용이 들지 않아요.');
+                        notify('받아 둔 결과로 다시 계산하고 있어요. 새로 수집하지 않아 Apify 비용이 들지 않아요.');
                         void load();
                       }}
                       className="rounded-md px-2 py-0.5 text-xs font-semibold text-blue-600 ring-1 ring-blue-200 hover:bg-blue-50 disabled:opacity-50"
                     >
-                      받은 결과로 다시 처리
+                      {r.stage === 'failed' ? '받은 결과로 다시 처리' : '다시 계산'}
                     </button>
                   )}
                 </div>
@@ -363,7 +364,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                   <th className="px-3 py-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 text-slate-700">
                 {listLoading && profiles.length === 0 && (
                   <tr><td colSpan={13} className="px-3 py-12 text-center text-slate-400">불러오는 중…</td></tr>
                 )}
