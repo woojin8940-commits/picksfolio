@@ -10,6 +10,7 @@ import {
   profileToRow,
   startActor,
 } from "./influencer-discovery.mts";
+import { cacheAvatars } from "./discovery-avatars.mts";
 import { AI_VERSION, DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describeFetchError } from "./influencer-discovery-ai.mts";
 
 /**
@@ -204,6 +205,13 @@ async function advanceOne(db: any, run: any) {
       `;
     }
 
+    // 인스타 사진 주소는 몇 시간 뒤 막히므로, 순위 대상의 프로필 사진은 지금 받아 둔다.
+    try {
+      await cacheAvatars(rows.filter((x) => x.eligible).map((x) => ({ username: x.username, url: x.profile_pic_url })));
+    } catch {
+      // 사진은 없어도 순위에는 지장이 없다.
+    }
+
     const { best: _drop, ...rest } = stats;
     const nextStats = { ...rest, profiles: rows.length, brandRule: rows.filter((x) => x.brand_rule).length, usernames: rows.filter((x) => x.eligible).map((x) => x.username) };
     // 순위 대상 후보는 Claude 가 계정 종류 · 카테고리 · 직업을 붙인다. AI 를 쓸 수 없으면 바로 끝낸다.
@@ -309,9 +317,9 @@ async function finish(db: any, id: number, stats: any) {
 
 /** 진행 중인 실행을 한 단계씩 넘긴다. 다른 곳에서 방금 손댄 실행은 건너뛴다. */
 export async function advanceDiscoveryRuns(db: any) {
-  // 처리하는 동안 3분간 잠근다. 처리가 끝나면 바로 푼다.
+  // 처리하는 동안 6분간 잠근다(사진 보관까지). 처리가 끝나면 바로 푼다.
   const claimed = (await db.sql`
-    UPDATE discovery_runs SET updated_at = NOW(), locked_until = NOW() + INTERVAL '3 minutes'
+    UPDATE discovery_runs SET updated_at = NOW(), locked_until = NOW() + INTERVAL '6 minutes'
     WHERE stage IN ('hashtags', 'profiles', 'classify')
       AND updated_at < NOW() - INTERVAL '20 seconds'
       AND (locked_until IS NULL OR locked_until < NOW())

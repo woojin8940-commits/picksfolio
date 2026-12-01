@@ -1,17 +1,15 @@
 import { getDatabase } from "@picks/netlify-database";
 import { getStore } from "@netlify/blobs";
 import type { Config } from "@netlify/functions";
+import { AVATAR_STORE, fetchAvatar } from "./_shared/discovery-avatars.mts";
 
 /**
  * 인플루언서 발굴 — 프로필 사진.
  *
- * 인스타 사진 주소는 다른 사이트에서 바로 띄우면 막히는 경우가 있고, 며칠 뒤 만료된다. 처음 요청 때 서버가
- * 받아 블롭에 보관하고 그 사본을 돌려준다. 발굴 목록에 있는 계정의 공개 프로필 사진만, 인스타 · 페이스북
- * 이미지 서버 주소만 받는다.
+ * 수집할 때 받아 둔 사본(블롭)을 돌려준다. 사본이 없으면 저장된 주소로 한 번 받아 보고, 인스타가 막으면
+ * (주소 만료) 404 를 돌려준다 — 화면은 첫 글자를 보여 주고, 다음 수집 때 다시 받는다.
  */
 
-const ALLOWED_HOST = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/i;
-const MAX_BYTES = 1_000_000;
 const miss = (reason: string) => new Response("Not found", { status: 404, headers: { "X-Avatar-Reason": reason, "Cache-Control": "no-store" } });
 
 export default async (req: Request) => {
@@ -19,7 +17,7 @@ export default async (req: Request) => {
   const username = u.toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 60);
   if (!username) return miss("username");
 
-  const store = getStore("discovery-avatars");
+  const store = getStore(AVATAR_STORE);
   const cached = await store.getWithMetadata(username, { type: "arrayBuffer" }).catch(() => null);
   if (cached?.data) {
     return new Response(cached.data, {
@@ -31,30 +29,11 @@ export default async (req: Request) => {
     SELECT profile_pic_url FROM discovery_profiles WHERE username = ${username} AND NOT excluded
   `) as any[];
   const src = String(rows[0]?.profile_pic_url || "");
-  let host = "";
-  try {
-    host = new URL(src).hostname;
-  } catch {
-    host = "";
-  }
   if (!src) return miss("no-url");
-  if (!src.startsWith("https://") || !ALLOWED_HOST.test(host)) return miss(`host:${host.slice(0, 60)}`);
-
-  try {
-    const res = await fetch(src, {
-      redirect: "follow",
-      signal: AbortSignal.timeout(8_000),
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", Accept: "image/*" },
-    });
-    const type = res.headers.get("content-type") || "";
-    if (!res.ok || !type.startsWith("image/")) return miss(`upstream:${res.status}`);
-    const buf = await res.arrayBuffer();
-    if (buf.byteLength > MAX_BYTES) return miss("too-large");
-    await store.set(username, buf, { metadata: { type } }).catch(() => null);
-    return new Response(buf, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=604800" } });
-  } catch (e) {
-    return miss(`fetch:${String((e as Error)?.name || "error")}`);
-  }
+  const got = await fetchAvatar(src);
+  if ("error" in got) return miss(got.error);
+  await store.set(username, got.buf, { metadata: { type: got.type } }).catch(() => null);
+  return new Response(got.buf, { headers: { "Content-Type": got.type, "Cache-Control": "public, max-age=604800" } });
 };
 
 export const config: Config = {
