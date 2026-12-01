@@ -77,8 +77,11 @@ const purchaseSnippet = `<script>
 export function PixelInstallGuide({
   pixelId,
   platform: fixedPlatform,
+  businessName = '',
 }: {
   pixelId: string;
+  /** 픽셀을 가진 Meta 비즈니스 이름. Meta 로그인으로 연결하는 쇼핑몰에서 "이 비즈니스를 고르세요"로 쓴다. */
+  businessName?: string;
   /** 정해 두면 탭 없이 그 쇼핑몰 안내만 보인다(설정 창에서 쇼핑몰을 먼저 고른 경우). */
   platform?: PlatformKey;
 }) {
@@ -92,6 +95,8 @@ export function PixelInstallGuide({
     </li>
   );
   const b = (t: string) => <b className="font-black text-slate-800">{t}</b>;
+  // Meta 로그인 연결(FBE)은 비즈니스를 먼저 고르고 그 안의 픽셀을 고른다. 비즈니스를 잘못 고르면 이 픽셀이 목록에 없다.
+  const pickBiz = businessName ? <>비즈니스는 {b(businessName)}를 고르고, </> : null;
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
@@ -123,7 +128,7 @@ export function PixelInstallGuide({
           <>
             {step(1, <>아임웹 관리자에서 {b('마케팅 관리 → 페이스북 마케팅(FBE)')}으로 들어가 {b('시작하기')}를 눌러요.</>)}
             {step(2, <>Meta 계정으로 로그인하고 안내에 따라 {b('계속')}을 눌러요.</>)}
-            {step(3, <>픽셀(데이터 세트)을 고르는 단계에서 {b(pixelId)}를 골라요. 새로 만들지 않아도 돼요.</>)}
+            {step(3, <>{pickBiz}픽셀(데이터 세트)을 고르는 단계에서 {b(pixelId)}를 골라요. 새로 만들지 않아도 돼요.</>)}
             {step(4, <>연동이 끝나면 구매 · 장바구니 · 결제가 자동으로 잡혀요.</>)}
           </>
         )}
@@ -131,7 +136,7 @@ export function PixelInstallGuide({
           <>
             {step(1, <>고도몰 관리자에서 {b('마케팅 → SNS/바이럴 광고 → 페이스북 광고 설정')}으로 들어가요.</>)}
             {step(2, <>안내에 따라 Meta 계정으로 로그인하고 연결을 진행해요.</>)}
-            {step(3, <>픽셀을 고르는 단계에서 {b(pixelId)}를 골라요. 연결이 끝나면 픽셀이 자동으로 설치돼요.</>)}
+            {step(3, <>{pickBiz}픽셀을 고르는 단계에서 {b(pixelId)}를 골라요. 연결이 끝나면 픽셀이 자동으로 설치돼요.</>)}
             {step(4, <>예전에 픽셀 코드를 직접 넣어 둔 적이 있다면 지워 주세요. 구매가 두 번 잡힐 수 있어요.</>)}
           </>
         )}
@@ -144,7 +149,7 @@ export function PixelInstallGuide({
         {platform === 'shopify' && (
           <>
             {step(1, <>Shopify 관리자에서 {b('Facebook & Instagram')} 앱을 설치해요.</>)}
-            {step(2, <>Meta 계정을 연결하고, 픽셀(데이터 세트)을 고르는 단계에서 {b(pixelId)}를 골라요.</>)}
+            {step(2, <>Meta 계정을 연결하고, {pickBiz}픽셀(데이터 세트)을 고르는 단계에서 {b(pixelId)}를 골라요.</>)}
           </>
         )}
         {platform === 'code' && (
@@ -220,6 +225,8 @@ const savePlatform = (username: string, v: PlatformKey) => {
 };
 
 type WizardStep = 'intro' | 'create' | 'install' | 'verify';
+/** Meta 로그인 → 비즈니스 → 픽셀 순서로 고르는 쇼핑몰(FBE). 번호를 붙여 넣는 쇼핑몰은 소유 비즈니스와 상관없다. */
+const LOGIN_PLATFORMS = new Set<string>(['imweb', 'godomall', 'shopify']);
 const STEP_ORDER: WizardStep[] = ['intro', 'create', 'install', 'verify'];
 const STEP_LABEL: Record<string, string> = { intro: '쇼핑몰 고르기', create: '픽셀 만들기', install: '쇼핑몰에 연결', verify: '연결 확인' };
 
@@ -234,10 +241,13 @@ export default function PixelSetupCard({
   username,
   adAccountId,
   brandName,
+  metaUserName = '',
 }: {
   username: string;
   adAccountId: string;
   brandName: string;
+  /** 픽스폴리오에 Meta 를 연동한 사람 이름. 쇼핑몰에서 Meta 로그인할 때 같은 계정을 쓰라고 안내한다. */
+  metaUserName?: string;
 }) {
   const [pixels, setPixels] = useState<MetaPixel[]>([]);
   const [pixelId, setPixelId] = useState('');
@@ -325,6 +335,12 @@ export default function PixelSetupCard({
     const res = await createMetaPixel(username, adAccountId, `${brandName || username} 픽셀`);
     setCreating(false);
     if (!res.ok) {
+      if (res.code === 'pixel_exists') {
+        // 계정당 하나라 이미 있다. 목록을 다시 읽어 그 픽셀로 이어 간다.
+        setCreateError(res.error);
+        setReload((n) => n + 1);
+        return;
+      }
       setCreateError(
         res.metaErrorCode === 200 || res.metaErrorCode === 10
           ? '이 광고 계정에 픽셀을 만들 권한이 없어요. Meta 비즈니스 설정에서 광고 계정 관리 권한을 확인해 주세요.'
@@ -543,7 +559,30 @@ export default function PixelSetupCard({
                 </div>
                 <CopyButton text={selected.id} label="번호 복사" />
               </div>
-              <PixelInstallGuide pixelId={selected.id} platform={platform} />
+              {LOGIN_PLATFORMS.has(platform) && (
+                selected.ownerBusinessName ? (
+                  <div className="rounded-2xl border border-blue-100 bg-blue-50/60 px-4 py-3">
+                    <p className="text-[13px] font-black text-blue-800">Meta 로그인할 때 이렇게 고르세요</p>
+                    <ul className="mt-1.5 space-y-1 text-[12.5px] font-bold text-blue-700/90">
+                      {metaUserName && <li>{`· 로그인 계정: ${metaUserName} (픽스폴리오에 연동한 계정)`}</li>}
+                      <li>{`· 비즈니스: ${selected.ownerBusinessName}`}</li>
+                      <li>{`· 픽셀(데이터 세트): ${selected.name} · ${selected.id}`}</li>
+                    </ul>
+                    <p className="mt-1.5 text-[12px] font-bold text-blue-600/80 break-keep">
+                      다른 계정으로 로그인하거나 다른 비즈니스를 고르면 이 픽셀이 목록에 나오지 않아요.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+                    <p className="text-[13px] font-black text-amber-800">이 픽셀은 쇼핑몰 연결 목록에 안 나올 수 있어요</p>
+                    <p className="mt-1 text-[12.5px] font-bold text-amber-700 break-keep">
+                      비즈니스에 연결되지 않은 개인 광고 계정의 픽셀이라, Meta 로그인 후 비즈니스를 고르는 쇼핑몰 연결 화면에는 보이지 않을 수
+                      있어요. 광고현황 위쪽에서 비즈니스에 연결된 광고 계정을 고른 뒤 그 계정의 픽셀로 연결해 주세요.
+                    </p>
+                  </div>
+                )
+              )}
+              <PixelInstallGuide pixelId={selected.id} platform={platform} businessName={selected.ownerBusinessName || ''} />
               <div className="flex justify-between">
                 <button type="button" onClick={() => setStep(pixels.length ? 'intro' : 'create')} className={ghostBtn}>
                   이전

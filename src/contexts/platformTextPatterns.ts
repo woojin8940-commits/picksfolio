@@ -3112,4 +3112,16 @@ export const platformTextPatterns = [
     "source": "^최근 28일 ([\\d,]+)건이 들어왔어요$",
     "replacement": "$1 in the last 28 days"
   },
+  {
+    "source": "^· 로그인 계정: (.+) \\(픽스폴리오에 연동한 계정\\)$",
+    "replacement": "· Login account: $1 (the account connected to Picksfolio)"
+  },
+  {
+    "source": "^· 비즈니스: (.+)$",
+    "replacement": "· Business: $1"
+  },
+  {
+    "source": "^· 픽셀\\(데이터 세트\\): (.+)$",
+    "replacement": "· Pixel (dataset): $1"
+  },
 ] as const;
