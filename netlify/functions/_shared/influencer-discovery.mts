@@ -106,7 +106,7 @@ export function ownersFromHashtagItems(items: any[]) {
     cur.hits += 1;
     if (reaction > cur.reaction) {
       cur.reaction = reaction;
-      cur.best = { url: String(it?.url || "").slice(0, 300), views, likes, comments };
+      cur.best = { url: safeText(it?.url, 300), views, likes, comments };
     }
     owners.set(u, cur);
   }
@@ -124,6 +124,17 @@ export function looksLikeBrand(p: any): boolean {
   const cat = String(p?.businessCategoryName || "").trim();
   if (cat && BRAND_CATEGORIES.test(cat)) return true;
   return BRAND_BIO.test(`${p?.fullName || ""} ${p?.biography || ""}`);
+}
+
+/**
+ * 저장용 글자 정리. 이모지가 많은 캡션을 글자 수로 자르면 이모지 한가운데가 잘려 깨진 문자가 남고,
+ * DB(JSON)가 그 문자를 거부한다. 글자 단위로 자르고, 깨진 문자와 제어 문자를 지운다.
+ */
+export function safeText(v: unknown, max: number): string {
+  const cleaned = String(v ?? "")
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
+  return Array.from(cleaned).slice(0, max).join("");
 }
 
 const HANGUL = /[가-힣]/;
@@ -214,10 +225,10 @@ export function profileToRow(p: any, now = Date.now()): ProfileRow | null {
   const round = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
   return {
     username,
-    full_name: String(p?.fullName || "").slice(0, 120),
-    biography: String(p?.biography || "").slice(0, 600),
-    profile_pic_url: String(p?.profilePicUrlHD || p?.profilePicUrl || "").slice(0, 600),
-    business_category: String(p?.businessCategoryName || "").slice(0, 80),
+    full_name: safeText(p?.fullName, 120),
+    biography: safeText(p?.biography, 600),
+    profile_pic_url: safeText(p?.profilePicUrlHD || p?.profilePicUrl, 600),
+    business_category: safeText(p?.businessCategoryName, 80),
     is_business: Boolean(p?.isBusinessAccount),
     is_private: isPrivate,
     is_verified: Boolean(p?.verified),
@@ -236,6 +247,6 @@ export function profileToRow(p: any, now = Date.now()): ProfileRow | null {
     eligible,
     score: round(score, 1),
     brand_rule: brand,
-    recent_captions: posts.slice(0, 6).map((x) => String(x?.caption || "").replace(/\s+/g, " ").trim().slice(0, 160)).filter(Boolean).join(" / ").slice(0, 1000),
+    recent_captions: safeText(posts.slice(0, 6).map((x) => safeText(String(x?.caption || "").replace(/\s+/g, " ").trim(), 160)).filter(Boolean).join(" / "), 1000),
   };
 }

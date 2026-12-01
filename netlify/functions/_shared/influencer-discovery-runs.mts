@@ -286,7 +286,9 @@ export async function advanceDiscoveryRuns(db: any) {
       await advanceOne(db, run);
       await db.sql`UPDATE discovery_runs SET locked_until = NULL, error = '' WHERE id = ${Number(run.id)} AND stage <> 'failed'`;
     } catch (err) {
-      const message = String((err as Error)?.message || "수집 중 오류가 났어요.").slice(0, 300);
+      // DB 오류는 "Failed query: (쿼리 전문)" 으로 감싸여 와서 원인이 잘린다. 원인 문장을 먼저 쓴다.
+      const cause = (err as any)?.cause?.message || (err as any)?.cause?.detail || "";
+      const message = String(cause || (err as Error)?.message || "수집 중 오류가 났어요.").replace(/^Failed query:[\s\S]*$/, "DB 저장 오류").slice(0, 300);
       // 원인을 화면에서 볼 수 있게 남기고(실패로 끝내지는 않는다) 잠금을 푼다. 업체 응답 원문은 남기지 않는다.
       console.error("[discovery] advance failed", Number(run.id), run.stage, message);
       try {
