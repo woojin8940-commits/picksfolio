@@ -8227,5 +8227,4 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "연동이 끝나면 구매 · 장바구니 · 결제 이벤트가 자동으로 보내져요.": "Once connected, purchase, add-to-cart and checkout events are sent automatically.",
   "이 광고 계정에 연결됐어요": "Connected to this ad account",
   "픽스폴리오에서 바로 만들 수 있어요": "You can create one right here in Picksfolio",
-  "선택 사항이에요. 자사몰(카페24 · 아임웹 · Shopify 등)에 Meta 픽셀을 연결하면 광고별 구매 · ROAS 를 볼 수 있어요. 구매가 한 건이라도 잡히면 광고현황에 구매 · ROAS 칸이 자동으로 생겨요.": "Optional. Connect a Meta Pixel to your own store (Cafe24, imweb, Shopify, etc.) to see purchases and ROAS per ad. Purchase and ROAS columns appear automatically once the first purchase is recorded.",
 };

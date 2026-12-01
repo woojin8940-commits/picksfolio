@@ -3104,8 +3104,4 @@ export const platformTextPatternsJa = [
     "source": "^픽셀 정보를 불러오지 못했어요\\. (.*)$",
     "replacement": "ピクセル情報を読み込めませんでした。$1"
   },
-  {
-    "source": "^평균 빈도 ([\\d.]+)회$",
-    "replacement": "平均頻度 $1回"
-  },
 ] as const;
