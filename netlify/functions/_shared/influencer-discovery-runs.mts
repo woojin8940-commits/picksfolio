@@ -213,7 +213,7 @@ async function advanceOne(db: any, run: any) {
     }
 
     const { best: _drop, ...rest } = stats;
-    const nextStats = { ...rest, profiles: rows.length, brandRule: rows.filter((x) => x.brand_rule).length, usernames: rows.filter((x) => x.eligible).map((x) => x.username) };
+    const nextStats = { ...rest, profiles: rows.length, brandRule: rows.filter((x) => x.brand_rule).length, virtualRule: rows.filter((x) => x.virtual_rule).length, usernames: rows.filter((x) => x.eligible).map((x) => x.username) };
     // 순위 대상 후보는 Claude 가 계정 종류 · 카테고리 · 직업을 붙인다. AI 를 쓸 수 없으면 바로 끝낸다.
     if (aiConfigured() && nextStats.usernames.length) {
       await db.sql`UPDATE discovery_runs SET stage = 'classify', stats = ${JSON.stringify(nextStats)}::jsonb, updated_at = NOW() WHERE id = ${id}`;
@@ -303,12 +303,13 @@ async function finish(db: any, id: number, stats: any) {
     classified += Number(r.classified);
   }
   const extra = (await db.sql`
-    SELECT COUNT(*) FILTER (WHERE ai_style = 'product')::int AS product_only
+    SELECT COUNT(*) FILTER (WHERE ai_style = 'product')::int AS product_only,
+           COUNT(*) FILTER (WHERE ai_account_type = 'virtual')::int AS virtual_ai
     FROM discovery_profiles
     WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(usernames)}::jsonb))
   `) as any[];
   const { usernames: _u, ...rest } = stats;
-  const done = { ...rest, eligible, byTier, classified, productOnly: Number(extra[0]?.product_only || 0), nonCreators: Math.max(0, usernames.length - eligible) };
+  const done = { ...rest, eligible, byTier, classified, productOnly: Number(extra[0]?.product_only || 0), virtual: Number(extra[0]?.virtual_ai || 0) + Number(rest.virtualRule || 0), nonCreators: Math.max(0, usernames.length - eligible) };
   await db.sql`
     UPDATE discovery_runs SET stage = 'done', stats = ${JSON.stringify(done)}::jsonb, finished_at = NOW(), updated_at = NOW()
     WHERE id = ${id}
