@@ -73,6 +73,8 @@ interface Props {
   businessUsername: string;
   onNotify: (message: string, type?: 'success' | 'error') => void;
   onOpenProgress?: () => void;
+  /** 인원이 늘거나 줄었을 때. 하단 요약 바의 협업 수를 다시 읽게 한다. */
+  onChanged?: () => void;
 }
 
 const STAGE_LABEL: Record<string, string> = {
@@ -92,7 +94,7 @@ const stageText = (row: Row) => {
 /** 캠페인마다 마지막으로 받은 목록. 다시 열면 바로 그리고, 뒤에서 새로 받아 바꾼다. */
 const listCache = new Map<string, Row[]>();
 
-const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername, onNotify, onOpenProgress }) => {
+const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername, onNotify, onOpenProgress, onChanged }) => {
   const [rows, setRows] = useState<Row[]>(() => listCache.get(campaignId) || []);
   const [loading, setLoading] = useState(() => !listCache.has(campaignId));
   const [error, setError] = useState('');
@@ -191,6 +193,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
         onNotify('추가하지 못했어요. 줄마다 사유를 확인해 주세요.', 'error');
       }
       await load(true);
+      if (added > 0) onChanged?.();
       // 프로필 사진 · 팔로워는 뒤에서 받아 온다. 잠시 뒤 한두 번 다시 읽어 채운다.
       if (added > 0) {
         window.setTimeout(() => void load(true), 4000);
@@ -221,6 +224,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
       }
       onNotify(`@${row.handle} 님을 삭제했어요.`);
       setRows((prev) => prev.filter((r) => r.collabId !== row.collabId));
+      onChanged?.();
     } catch {
       onNotify('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
     } finally {

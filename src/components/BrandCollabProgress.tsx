@@ -825,36 +825,6 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
 
   const hasGuideline = guidelineFiles.length > 0 || !!guidelineNote.trim() || !!guidelineUrl.trim();
 
-  /** 캠페인 일괄 지급 완료 — 업로드 확인까지 끝난 직접 운영 협업 중 아직 지급 표시가 없는 사람 전부. */
-  const [payingAll, setPayingAll] = useState(false);
-  const payAll = async () => {
-    if (!campaignId || payingAll) return;
-    setPayingAll(true);
-    try {
-      const res = await fetch('/api/campaign-influencers', {
-        method: 'POST',
-        headers: await authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ action: 'mark_all_paid', campaignId }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        notify(json?.error || '처리하지 못했어요.', 'error');
-        return;
-      }
-      const now = new Date().toISOString();
-      setCollabs(prev => prev.map(c => (
-        c.campaignId === campaignId && c.selfManaged && !c.viaPicksfolioListup && c.uploadConfirmedAt && !c.paidAt && c.status !== 'cancelled'
-          ? { ...c, paidAt: now }
-          : c
-      )));
-      notify(Number(json?.count || 0) > 0 ? `${json.count}명을 지급 완료로 표시했어요.` : '지급할 사람이 없어요.');
-    } catch {
-      notify('처리하지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
-    } finally {
-      setPayingAll(false);
-    }
-  };
-
   /** 직접 운영하는 협업의 지급 완료 표시(되돌리기 포함). 인플루언서 확인은 받지 않는다. */
   const [payingId, setPayingId] = useState('');
   const togglePaid = async (collab: CollabRow) => {
@@ -1357,7 +1327,8 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
           {/* 브랜드가 아직 가이드를 올리지 않았으면 이 줄이 진행사항의 첫 할 일이다.
               다른 줄과 같은 흰 카드로 두면 보드 위의 안내문처럼 읽혀 지나치게 되므로,
               올리기 전에는 색을 입히고 올리기 버튼을 크게 세운다. */}
-          {campaignId && !isManager && !hasGuideline && (
+          {/* 도구 모드에서는 캠페인을 등록할 때 가이드를 필수로 받으므로 이 안내를 띄우지 않는다. */}
+          {campaignId && !isManager && !hasGuideline && !CAMPAIGN_TOOL_MODE && (
             <section className="rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50 px-4 py-4 md:px-5 md:py-5">
               <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4">
                 <span className="w-10 h-10 rounded-xl bg-orange-500 text-white flex items-center justify-center flex-shrink-0">
@@ -1566,23 +1537,6 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                       </span>
                     )}
                   </div>
-                  {/* 마지막 칸: 업로드 확인이 끝난 사람을 한 번에 지급 완료로(직접 운영 캠페인). */}
-                  {column.terminal && !isManager && campaignId && (() => {
-                    const unpaid = cards.filter(({ collab }) => collab.selfManaged && !collab.viaPicksfolioListup && collab.uploadConfirmedAt && !collab.paidAt).length;
-                    if (!cards.some(({ collab }) => collab.selfManaged)) return null;
-                    return (
-                      <div className="px-2 pt-2">
-                        <button
-                          type="button"
-                          onClick={() => void payAll()}
-                          disabled={payingAll || unpaid === 0}
-                          className="w-full px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-black hover:bg-emerald-500 disabled:opacity-40"
-                        >
-                          {unpaid > 0 ? `일괄 지급 완료 (${unpaid}명)` : '모두 지급 완료'}
-                        </button>
-                      </div>
-                    );
-                  })()}
 
                   {/* 세로로도 밀어 본다. 한 칸에 열 명이 몰리면 칸이 화면보다 길어져서
                       옆 칸의 머리글까지 아래로 밀려나고, 보드 전체를 스크롤해야 다음 칸의

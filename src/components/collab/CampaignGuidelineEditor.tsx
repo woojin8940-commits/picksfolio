@@ -188,8 +188,7 @@ const CampaignGuidelineEditor: React.FC<CampaignGuidelineEditorProps> = ({
               <span className="ml-1.5 px-1.5 py-0.5 rounded-md bg-blue-600 text-white text-[12px] align-middle">필수</span>
             </p>
             <p className="text-[12.5px] text-blue-600 font-medium mt-1 leading-relaxed">
-              가이드라인 파일(PDF·이미지)을 올려 주세요. 진행 중인 인플루언서가 진행사항 화면에서 바로 열어 봅니다.
-              올리기 전에는 촬영이 시작되지 않습니다.
+              가이드라인 파일(PDF·이미지)을 올려 주세요. 인플루언서가 진행사항과 모든 단계 링크에서 바로 열어 봅니다.
             </p>
           </div>
           {isOwner && (

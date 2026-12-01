@@ -70,7 +70,11 @@ const ListupRequestBar: React.FC<{
   const total = TIERS.reduce((n, t) => n + tiers[t.key], 0);
   const budgetNum = Number(budgetMan) || 0;
   const perHead = budgetNum && total ? Math.floor(budgetNum / total) : 0;
-  const setTier = (k: TierKey, v: number) => setTiers((p) => ({ ...p, [k]: Math.max(0, Math.min(100, Math.floor(v) || 0)) }));
+  const setTier = (k: TierKey, v: number) => {
+    setTiers((p) => ({ ...p, [k]: Math.max(0, Math.min(100, Math.floor(v) || 0)) }));
+    // 인원을 고치면 "한 명 이상 정해 주세요" 같은 지난 안내는 지운다.
+    setError('');
+  };
 
   const submit = async () => {
     setError('');

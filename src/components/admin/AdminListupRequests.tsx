@@ -212,7 +212,7 @@ const AdminListupRequests: React.FC<{ token: string }> = ({ token }) => {
                   )}
                   <span className={`absolute top-3 left-3 px-2 py-0.5 rounded-md text-[12px] font-black shadow-sm ${STATUS_STYLE[st]}`}>{STATUS_LABEL[st]}</span>
                   {r.listedCount > 0 && (
-                    <span className="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-white/90 text-slate-700 text-[12px] font-black shadow-sm">{`명단 ${r.listedCount}명`}</span>
+                    <span className="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-white/90 text-slate-700 text-[12px] font-black shadow-sm">{r.selectedCount > 0 ? `명단 ${r.listedCount}명 · 선정 ${r.selectedCount}명` : `명단 ${r.listedCount}명`}</span>
                   )}
                 </div>
                 <div className="p-4 flex-1 flex flex-col">

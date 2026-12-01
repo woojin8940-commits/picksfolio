@@ -546,9 +546,9 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
    * 확정된 협업 건수. 하단 요약 바에 "몇 명이 진행 중인지"를 보여 주기 위한 값이다.
    * 예정 인원(max_applicants)만 보여 주면 실제로 몇 명이 촬영 중인지 알 수 없다.
    */
-  const fetchCollabSummary = async (campaignId: string) => {
+  const fetchCollabSummary = async (campaignId: string, refresh = false) => {
     try {
-      const res = await apiService.getCollabs('brand');
+      const res = await apiService.getCollabs('brand', { refresh });
       if (res.error || selectedIdRef.current !== campaignId) return;
       collabsRef.current = res.collabs || [];
       const rows = (res.collabs || []) as Array<{
@@ -1355,7 +1355,11 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                   key={`pl-${selectedCampaign.id}`}
                   campaignId={selectedCampaign.id}
                   onNotify={notify}
-                  onSelected={() => setAdderVersion((v) => v + 1)}
+                  onSelected={() => {
+                    setAdderVersion((v) => v + 1);
+                    // 선정하면 협업이 바로 생긴다. 하단 바(협업 N명 · 진행사항 보기)도 바로 맞춘다.
+                    void fetchCollabSummary(selectedCampaign.id, true);
+                  }}
                   onOpenProgress={mode.hasWorkroom ? () => setDetailTab('progress') : undefined}
                 />
               )}
@@ -1366,6 +1370,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                   businessUsername={selectedCampaign.business_username || ''}
                   onNotify={notify}
                   onOpenProgress={mode.hasWorkroom ? () => setDetailTab('progress') : undefined}
+                  onChanged={() => void fetchCollabSummary(selectedCampaign.id, true)}
                 />
               )}
               {mode.managerListup && !CAMPAIGN_TOOL_MODE && (
