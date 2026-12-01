@@ -1,0 +1,198 @@
+import {
+  HASHTAG_ACTOR,
+  MAX_PROFILES_PER_RUN,
+  PROFILE_ACTOR,
+  PROFILE_FRESH_DAYS,
+  RUN_FINISHED,
+  datasetItems,
+  getRun,
+  ownersFromHashtagItems,
+  profileToRow,
+  startActor,
+} from "./influencer-discovery.mts";
+
+/**
+ * 발굴 수집 실행을 한 단계씩 진행한다.
+ *
+ * 수집은 몇 분씩 걸리므로 요청 하나에서 끝까지 기다리지 않는다. 운영자 화면이 열려 있으면 화면이,
+ * 닫혀 있으면 5분마다 도는 예약 함수가 이 함수를 불러 다음 단계로 넘긴다. 둘이 동시에 같은 실행을
+ * 건드리지 않도록, 마지막으로 손댄 지 20초가 안 된 실행은 건너뛴다.
+ */
+
+export async function startDiscoveryRun(db: any, opts: { categoryKey: string; hashtags: string[]; resultsLimit: number; createdBy: string }) {
+  const run = await startActor(HASHTAG_ACTOR, {
+    hashtags: opts.hashtags,
+    resultsType: "reels",
+    resultsLimit: opts.resultsLimit,
+    keywordSearch: false,
+  });
+  const rows = (await db.sql`
+    INSERT INTO discovery_runs (category_key, stage, hashtags, results_limit, hashtag_run_id, hashtag_dataset_id, created_by)
+    VALUES (${opts.categoryKey}, 'hashtags', ${JSON.stringify(opts.hashtags)}::jsonb, ${opts.resultsLimit}, ${run.id}, ${run.datasetId}, ${opts.createdBy})
+    RETURNING *
+  `) as any[];
+  return rows[0];
+}
+
+async function fail(db: any, id: number, message: string) {
+  await db.sql`UPDATE discovery_runs SET stage = 'failed', error = ${message.slice(0, 300)}, finished_at = NOW(), updated_at = NOW() WHERE id = ${id}`;
+}
+
+const parse = (v: any) => (typeof v === "string" ? JSON.parse(v || "{}") : v || {});
+
+async function advanceOne(db: any, run: any) {
+  const id = Number(run.id);
+  const stats = parse(run.stats);
+  const category = String(run.category_key);
+
+  if (run.stage === "hashtags") {
+    const r = await getRun(run.hashtag_run_id);
+    if (!RUN_FINISHED.has(r.status)) return;
+    if (r.status !== "SUCCEEDED") return fail(db, id, `해시태그 수집이 끝나지 못했어요 (${r.status})`);
+
+    const items = await datasetItems(r.datasetId || run.hashtag_dataset_id);
+    const owners = ownersFromHashtagItems(items);
+    const all = [...owners.keys()];
+    const allJson = JSON.stringify(all);
+
+    const known = (await db.sql`
+      SELECT username, excluded, collected_at > NOW() - make_interval(days => ${PROFILE_FRESH_DAYS}) AS fresh
+      FROM discovery_profiles
+      WHERE username IN (SELECT jsonb_array_elements_text(${allJson}::jsonb))
+    `) as any[];
+    const skip = new Set(known.filter((k) => k.excluded || k.fresh).map((k) => String(k.username)));
+    const fresh = known.filter((k) => !k.excluded && k.fresh).map((k) => String(k.username));
+
+    // 최근에 이미 받은 사람은 다시 받지 않고 이 카테고리 표시만 붙인다.
+    if (fresh.length) {
+      await db.sql`
+        UPDATE discovery_profiles
+        SET categories = categories || ${JSON.stringify([category])}::jsonb
+        WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(fresh)}::jsonb))
+          AND NOT categories @> ${JSON.stringify([category])}::jsonb
+      `;
+    }
+
+    const candidates = all
+      .filter((u) => !skip.has(u))
+      .sort((a, b) => owners.get(b)!.hits - owners.get(a)!.hits || owners.get(b)!.best.views - owners.get(a)!.best.views)
+      .slice(0, MAX_PROFILES_PER_RUN);
+    const best = Object.fromEntries(candidates.map((u) => [u, owners.get(u)!.best]));
+    const nextStats = { ...stats, posts: items.length, owners: owners.size, reused: fresh.length, candidates: candidates.length, best };
+
+    if (!candidates.length) {
+      await db.sql`
+        UPDATE discovery_runs SET stage = 'done', stats = ${JSON.stringify(nextStats)}::jsonb, finished_at = NOW(), updated_at = NOW()
+        WHERE id = ${id}
+      `;
+      return;
+    }
+
+    const p = await startActor(PROFILE_ACTOR, { usernames: candidates });
+    await db.sql`
+      UPDATE discovery_runs
+      SET stage = 'profiles', profile_run_id = ${p.id}, profile_dataset_id = ${p.datasetId},
+          stats = ${JSON.stringify(nextStats)}::jsonb, updated_at = NOW()
+      WHERE id = ${id}
+    `;
+    return;
+  }
+
+  if (run.stage === "profiles") {
+    const r = await getRun(run.profile_run_id);
+    if (!RUN_FINISHED.has(r.status)) return;
+    if (r.status !== "SUCCEEDED") return fail(db, id, `프로필 수집이 끝나지 못했어요 (${r.status})`);
+
+    const items = await datasetItems(r.datasetId || run.profile_dataset_id);
+    const best = stats.best || {};
+    const rows = items
+      .map((it) => profileToRow(it))
+      .filter((x): x is NonNullable<typeof x> => Boolean(x))
+      .map((row) => ({ ...row, top_post: best[row.username] || {} }));
+
+    if (rows.length) {
+      const payload = JSON.stringify(rows);
+      const cat = JSON.stringify([category]);
+      await db.sql`
+        INSERT INTO discovery_profiles (
+          username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
+          is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
+          posts_30d, last_post_at, tier, eligible, score, categories, top_post, collected_at
+        )
+        SELECT
+          username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
+          is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
+          posts_30d, last_post_at, tier, eligible, score, ${cat}::jsonb, top_post, NOW()
+        FROM jsonb_to_recordset(${payload}::jsonb) AS x(
+          username TEXT, full_name TEXT, biography TEXT, profile_pic_url TEXT, business_category TEXT,
+          is_business BOOLEAN, is_private BOOLEAN, is_verified BOOLEAN, is_korean BOOLEAN,
+          followers INT, follows INT, posts_count INT, avg_likes NUMERIC, avg_comments NUMERIC, avg_views NUMERIC,
+          engagement_rate NUMERIC, view_rate NUMERIC, posts_30d INT, last_post_at TIMESTAMPTZ, tier TEXT,
+          eligible BOOLEAN, score NUMERIC, top_post JSONB
+        )
+        ON CONFLICT (username) DO UPDATE SET
+          full_name = EXCLUDED.full_name,
+          biography = EXCLUDED.biography,
+          profile_pic_url = EXCLUDED.profile_pic_url,
+          business_category = EXCLUDED.business_category,
+          is_business = EXCLUDED.is_business,
+          is_private = EXCLUDED.is_private,
+          is_verified = EXCLUDED.is_verified,
+          is_korean = EXCLUDED.is_korean,
+          followers = EXCLUDED.followers,
+          follows = EXCLUDED.follows,
+          posts_count = EXCLUDED.posts_count,
+          avg_likes = EXCLUDED.avg_likes,
+          avg_comments = EXCLUDED.avg_comments,
+          avg_views = EXCLUDED.avg_views,
+          engagement_rate = EXCLUDED.engagement_rate,
+          view_rate = EXCLUDED.view_rate,
+          posts_30d = EXCLUDED.posts_30d,
+          last_post_at = EXCLUDED.last_post_at,
+          tier = EXCLUDED.tier,
+          eligible = EXCLUDED.eligible,
+          score = EXCLUDED.score,
+          categories = CASE WHEN discovery_profiles.categories @> EXCLUDED.categories
+            THEN discovery_profiles.categories ELSE discovery_profiles.categories || EXCLUDED.categories END,
+          top_post = CASE WHEN COALESCE((EXCLUDED.top_post->>'views')::numeric, 0) >= COALESCE((discovery_profiles.top_post->>'views')::numeric, 0)
+            THEN EXCLUDED.top_post ELSE discovery_profiles.top_post END,
+          collected_at = NOW()
+      `;
+      await db.sql`
+        INSERT INTO discovery_profile_snapshots (username, followers, avg_views, engagement_rate, score)
+        SELECT username, followers, avg_views, engagement_rate, score
+        FROM jsonb_to_recordset(${payload}::jsonb) AS x(username TEXT, followers INT, avg_views NUMERIC, engagement_rate NUMERIC, score NUMERIC)
+      `;
+    }
+
+    const { best: _drop, ...rest } = stats;
+    const eligible = rows.filter((x) => x.eligible).length;
+    const byTier: Record<string, number> = {};
+    for (const x of rows) if (x.eligible) byTier[x.tier] = (byTier[x.tier] || 0) + 1;
+    const doneStats = { ...rest, profiles: rows.length, eligible, byTier };
+    await db.sql`
+      UPDATE discovery_runs SET stage = 'done', stats = ${JSON.stringify(doneStats)}::jsonb, finished_at = NOW(), updated_at = NOW()
+      WHERE id = ${id}
+    `;
+  }
+}
+
+/** 진행 중인 실행을 한 단계씩 넘긴다. 다른 곳에서 방금 손댄 실행은 건너뛴다. */
+export async function advanceDiscoveryRuns(db: any) {
+  const claimed = (await db.sql`
+    UPDATE discovery_runs SET updated_at = NOW()
+    WHERE stage IN ('hashtags', 'profiles') AND updated_at < NOW() - INTERVAL '20 seconds'
+    RETURNING *
+  `) as any[];
+  for (const run of claimed) {
+    try {
+      await advanceOne(db, run);
+    } catch (err) {
+      // 업체가 잠시 응답하지 않는 경우가 있다. 실패로 끝내지 않고 다음 차례에 다시 본다.
+      // 단, 6시간이 넘도록 끝나지 않으면 실패로 정리한다.
+      const age = Date.now() - Date.parse(String(run.created_at));
+      if (age > 6 * 3_600_000) await fail(db, Number(run.id), (err as Error)?.message || "수집 중 오류가 났어요.");
+    }
+  }
+  return claimed.length;
+}
