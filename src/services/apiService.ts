@@ -3026,6 +3026,50 @@ export const apiService = {
     }
   },
 
+  /** 인플루언서 발굴(운영자) — 카테고리 · 등급별 인원 · 수집 실행 목록. 진행 중인 수집을 한 단계 넘긴다. */
+  async getInfluencerDiscovery(token?: string): Promise<any> {
+    try {
+      const res = await fetch('/api/influencer-discovery', { credentials: 'same-origin', headers: await collabHeaders(token) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: json?.error || '불러오지 못했어요.' };
+      return json;
+    } catch {
+      return { error: '네트워크 오류' };
+    }
+  },
+
+  /** 인플루언서 발굴 — 카테고리 · 등급 TOP 100. */
+  async getInfluencerDiscoveryTop(category: string, tier: string, token?: string): Promise<{ profiles?: any[]; error?: string }> {
+    try {
+      const res = await fetch(`/api/influencer-discovery?category=${encodeURIComponent(category)}&tier=${encodeURIComponent(tier)}`, {
+        credentials: 'same-origin',
+        headers: await collabHeaders(token),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { profiles: [], error: json?.error || '목록을 불러오지 못했어요.' };
+      return json;
+    } catch {
+      return { profiles: [], error: '네트워크 오류' };
+    }
+  },
+
+  /** 인플루언서 발굴 — saveCategory · deleteCategory · run · exclude. */
+  async influencerDiscoveryAction(body: Record<string, unknown>, token?: string): Promise<any> {
+    try {
+      const res = await fetch('/api/influencer-discovery', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: await collabHeaders(token),
+        body: JSON.stringify(body),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: json?.error || '처리하지 못했어요.' };
+      return json;
+    } catch {
+      return { error: '네트워크 오류' };
+    }
+  },
+
   async getBrandDeckRequests(token?: string): Promise<{ requests?: any[]; error?: string }> {
     try {
       const res = await fetch('/api/brand-deck-requests', {

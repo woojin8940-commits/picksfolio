@@ -22,6 +22,7 @@ import AdminDmQueue from './admin/AdminDmQueue';
 import AdminInfluencerApplications from './admin/AdminInfluencerApplications';
 import AdminBrandDeckRequests from './admin/AdminBrandDeckRequests';
 import AdminListupRequests from './admin/AdminListupRequests';
+import AdminInfluencerDiscovery from './admin/AdminInfluencerDiscovery';
 import AdminEnterpriseInquiries from './admin/AdminEnterpriseInquiries';
 import AdminBrandMembershipGrant from './admin/AdminBrandMembershipGrant';
 import AdminAffiliateStoreApplications from './admin/AdminAffiliateStoreApplications';
@@ -71,6 +72,7 @@ type OperatorTab =
   | 'applicants'
   | 'brandleads'
   | 'listup-requests'
+  | 'discovery'
   | 'enterprise'
   | 'brand-membership'
   | 'affiliate-store'
@@ -386,6 +388,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
       group: '모집',
       tabs: [
         ...(CAMPAIGN_MENUS_HIDDEN ? [] : [{ key: 'creator-applications' as OperatorTab, label: '크리에이터 승인' }]),
+        { key: 'discovery', label: '인플루언서 발굴 TOP 100' },
         { key: 'influencerdb', label: '인플루언서 DB' },
         { key: 'applicants', label: '인플루언서 지원자' },
         { key: 'brandleads', label: '브랜드 신청자' },
@@ -941,6 +944,20 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
               </div>
             )
             : <EmptyTabState message="아직 데이터가 없습니다." subMessage="관리자 인증이 완료되면 요청 목록이 표시됩니다." />
+        )}
+
+        {activeTab === 'discovery' && (
+          adminToken
+            ? (
+              <div className="space-y-4">
+                <TabIntro
+                  title="인플루언서 발굴 TOP 100"
+                  body="카테고리마다 해시태그를 등록하고 수집을 실행하면, 그 해시태그의 최근 릴스 작성자를 모아 나노 · 마이크로 · 매크로 · 메가 등급별로 순위를 매깁니다. 가입하지 않은 인플루언서도 찾을 수 있어요. 수집은 몇 분 걸리고, 화면을 닫아도 끝까지 진행됩니다."
+                />
+                <AdminInfluencerDiscovery token={adminToken} />
+              </div>
+            )
+            : <EmptyTabState message="아직 데이터가 없습니다." subMessage="관리자 인증이 완료되면 표시됩니다." />
         )}
 
         {activeTab === 'brandleads' && (
