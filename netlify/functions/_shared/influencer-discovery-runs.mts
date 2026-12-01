@@ -275,6 +275,7 @@ async function advanceOne(db: any, run: any) {
 
 const CLASSIFY_BATCH = 10;
 const CLASSIFY_PER_TICK = 20;
+// 한 차례에 묶음 2개(약 1분)를 넘지 않게 해 3분 잠금 안에서 끝낸다.
 
 /** 결과를 집계해 끝낸다. 순위 대상 수는 AI 가 인플루언서가 아니라고 본 계정을 뺀 값이다. */
 async function finish(db: any, id: number, stats: any) {
