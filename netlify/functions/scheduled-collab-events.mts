@@ -2,6 +2,7 @@ import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { sendPushToUser } from "./_shared/push.mts";
 import { sendKakaoAlimtalk } from "./_shared/kakao-message.mts";
+import { CAMPAIGN_TOOL_MODE } from "./_shared/campaign-tool-mode.mts";
 import {
   type AlimtalkTemplate,
   planApprovedAlimtalk,
@@ -279,6 +280,9 @@ export default async () => {
         console.error(`[collab-events] 푸시 실패 (${username}):`, pushErr);
       }
 
+      // 도구 모드에서는 알림톡을 보내지 않는다. 단계 링크를 담당자가 복사해 인플루언서에게
+      // 직접 넘기므로, 같은 소식이 알림톡으로 한 번 더 가면 중복이 된다(앱 푸시는 그대로 둔다).
+      if (CAMPAIGN_TOOL_MODE) continue;
       const template = rule.alimtalk?.(event, audience) || null;
       if (!template) continue;
 

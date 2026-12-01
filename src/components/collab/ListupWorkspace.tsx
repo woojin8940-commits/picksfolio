@@ -12,6 +12,7 @@ import KakaoMessageButton from './KakaoMessageButton';
 import ProposalAlimtalkButton, { type ProposalDefaults } from './ProposalAlimtalkButton';
 import { CONTENT_FORMATS, contentFormatLabel } from '../../utils/campaignBrief';
 import { parseCategoryList } from '../../utils/creatorCategories';
+import { CAMPAIGN_TOOL_MODE } from '../../utils/featureFlags';
 
 /**
  * 리스트업 작업대 — 후보를 찾아 명단에 올리고, 골라진 후보에게 제안한다.
@@ -395,6 +396,8 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
   const [campaign, setCampaign] = useState<any>(null);
   const [brandQuota, setBrandQuota] = useState<BrandQuota | null>(null);
   const [pool, setPool] = useState<any[]>([]);
+  /** 후보 풀을 못 불러온 이유. 비어 있는 것과 못 불러온 것을 구분해 "후보 0명"으로 보이지 않게 한다. */
+  const [poolError, setPoolError] = useState('');
   const [offerDraft, setOfferDraft] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -470,9 +473,11 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
       const res = await apiService.getCampaignListup(campaignId, { token, pool: true, q });
       setLoading(false);
       if (res.error) {
+        setPoolError(res.error);
         notify(res.error, 'error');
         return;
       }
+      setPoolError('');
       setCandidates(res.candidates || []);
       setCampaign(res.campaign || null);
       setBrandQuota(res.brandQuota || null);
@@ -927,7 +932,18 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                 : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 items-start'
             }`}
           >
-            {poolView.length === 0 ? (
+            {poolView.length === 0 && (loading || poolError) ? (
+              <div className="text-center py-8 col-span-full">
+                <p className="text-[12.5px] text-slate-400 font-bold">
+                  {loading ? '후보를 불러오는 중이에요...' : `후보를 불러오지 못했어요. ${poolError}`}
+                </p>
+                {!loading && (
+                  <button type="button" onClick={() => void load(query)} className="mt-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[12px] font-black">
+                    다시 불러오기
+                  </button>
+                )}
+              </div>
+            ) : poolView.length === 0 ? (
               <p className="text-[12.5px] text-slate-400 font-bold text-center py-8 col-span-full">
                 {pool.length > 0
                   ? '고른 조건에 맞는 후보가 없습니다. 조건을 지워 보세요.'
@@ -959,7 +975,8 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                     onNotify={notify}
                   />
                 );
-                const proposalButton = (
+                // 도구 모드에서는 제안 알림톡을 보내지 않는다. 담당자가 단계 링크를 직접 넘긴다.
+                const proposalButton = CAMPAIGN_TOOL_MODE ? null : (
                   <ProposalAlimtalkButton
                     username={p.username}
                     campaignId={campaignId}
@@ -1110,7 +1127,9 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
           <div className="px-4 py-3.5 border-b border-slate-100">
             <h4 className="text-sm font-black text-slate-900">명단 ({candidates.length})</h4>
             <p className="text-[12px] text-slate-400 font-medium mt-0.5">
-              브랜드가 진행 요청한 후보에게만 제안을 보낼 수 있습니다.
+              {CAMPAIGN_TOOL_MODE
+                ? '브랜드 캠페인 화면의 "픽스폴리오 리스트업" 칸에 그대로 보여요. 브랜드가 선정하면 바로 진행사항에 협업이 생깁니다.'
+                : '브랜드가 진행 요청한 후보에게만 제안을 보낼 수 있습니다.'}
             </p>
           </div>
 
@@ -1147,7 +1166,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                         )}
                         {/* 브랜드가 직접 요청한 인플루언서. 캠페인당 2명까지 선정 한도에서 빠진다.
                             확정 전에는 눌러서 켜고 끌 수 있다(요청 목록과 아이디가 맞으면 자동으로 켜진다). */}
-                        <button
+                        {!CAMPAIGN_TOOL_MODE && <button
                           type="button"
                           disabled={busy || !!c.contactSharedAt}
                           onClick={() => act(c.id, 'brand_request', { requested: !c.brandRequested })}
@@ -1159,13 +1178,22 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                           }`}
                         >
                           {c.brandRequested ? '브랜드 요청' : '+ 브랜드 요청'}
-                        </button>
-                        <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${decision.cls}`}>
-                          {decision.label}
-                        </span>
-                        <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${outreach.cls}`}>
-                          {outreach.label}
-                        </span>
+                        </button>}
+                        {CAMPAIGN_TOOL_MODE ? (
+                          // 도구 모드: 브랜드가 선정하면 바로 협업이 생긴다. 제안 · 응답 단계가 없다.
+                          <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${c.collabId ? 'bg-emerald-50 text-emerald-600' : c.brandDecision === 'pass' ? 'bg-slate-100 text-slate-400' : 'bg-slate-100 text-slate-500'}`}>
+                            {c.collabId ? '브랜드 선정 · 진행 중' : c.brandDecision === 'pass' ? '브랜드 제외' : '브랜드 검토 중'}
+                          </span>
+                        ) : (
+                          <>
+                            <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${decision.cls}`}>
+                              {decision.label}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-md text-[12px] font-black ${outreach.cls}`}>
+                              {outreach.label}
+                            </span>
+                          </>
+                        )}
                         {c.influencerUsername && (
                           <KakaoMessageButton
                             username={c.influencerUsername}
@@ -1196,17 +1224,17 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                       </p>
                     )}
 
-                    {c.outreachStatus === 'accepted' ? (
+                    {c.outreachStatus === 'accepted' || (CAMPAIGN_TOOL_MODE && c.collabId) ? (
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <p className="text-[12.5px] text-emerald-600 font-bold">
-                          협업 생성 완료{c.collabId ? ` · ${c.collabId}` : ''}
+                          {CAMPAIGN_TOOL_MODE ? '브랜드가 선정해 진행사항에 추가됐어요' : `협업 생성 완료${c.collabId ? ` · ${c.collabId}` : ''}`}
                         </p>
                       </div>
                     ) : (
                       <div className="space-y-2">
                         {/* 브랜드가 고른 후보. 담당자가 다음에 할 일은 하나뿐이므로
                             제안 폼보다 앞에 둔다. */}
-                        {canSend && (
+                        {canSend && !CAMPAIGN_TOOL_MODE && (
                           <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap">
                             <div className="min-w-0">
                               <p className="text-[12.5px] font-black text-blue-700">
@@ -1226,7 +1254,7 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                           </div>
                         )}
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <button
+                          {!CAMPAIGN_TOOL_MODE && <button
                             onClick={() => openOffer(c)}
                             disabled={!canSend}
                             className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[12px] font-black hover:bg-slate-700 disabled:opacity-40"
@@ -1236,8 +1264,8 @@ const ListupWorkspace: React.FC<ListupWorkspaceProps> = ({ campaignId, token, on
                               : c.outreachStatus === 'sent'
                                 ? '조건 다시 보내기'
                                 : '일정·가이드·단가 제안'}
-                          </button>
-                          {c.outreachStatus === 'sent' && (
+                          </button>}
+                          {!CAMPAIGN_TOOL_MODE && c.outreachStatus === 'sent' && (
                             <button
                               onClick={() => act(c.id, 'withdraw_offer')}
                               disabled={busy}

@@ -3056,4 +3056,16 @@ export const platformTextPatterns = [
     "source": "^픽스폴리오가 제공한 멤버십이에요\\. (.+)까지 결제 없이 이용해요\\. 한도 추가는 담당자에게 문의해 주세요\\.$",
     "replacement": "This plan is provided by Picksfolio. You can use it free until $1. Contact your manager for more capacity."
   },
+  {
+    "source": "^후보를 불러오지 못했어요\\. (.*)$",
+    "replacement": "Couldn't load candidates. $1"
+  },
+  {
+    "source": "^명단 (\\d+)명 · 선정 (\\d+)명$",
+    "replacement": "$1 listed · $2 selected"
+  },
+  {
+    "source": "^(.+) · 이번 달 남은 인플루언서 (\\d+)/(\\d+)명$",
+    "replacement": "$1 · influencers left this month $2/$3"
+  },
 ] as const;

@@ -37,6 +37,8 @@ const shape = (r: any) => ({
   campaignThumbnail: String(r.campaign_thumbnail || ""),
   /** 이 캠페인 명단에 올린 후보 수(운영자 화면 진행 표시). */
   listedCount: Number(r.listed_count || 0),
+  /** 그중 브랜드가 선정해 협업이 만들어진 수. */
+  selectedCount: Number(r.selected_count || 0),
   brandName: String(r.brand_name || ""),
   businessUsername: String(r.business_username || ""),
   requestedBy: String(r.requested_by || ""),
@@ -114,7 +116,8 @@ export default async (req: Request) => {
     if (req.method === "GET") {
       const rows = (await db.sql`
         SELECT r.*, c.title AS campaign_title, c.brand_name, c.thumbnail_url AS campaign_thumbnail,
-               (SELECT COUNT(*)::int FROM campaign_listups l WHERE l.campaign_id = r.campaign_id) AS listed_count
+               (SELECT COUNT(*)::int FROM campaign_listups l WHERE l.campaign_id = r.campaign_id) AS listed_count,
+               (SELECT COUNT(*)::int FROM campaign_listups l WHERE l.campaign_id = r.campaign_id AND COALESCE(l.collab_id, '') <> '') AS selected_count
         FROM listup_requests r LEFT JOIN campaigns c ON c.id = r.campaign_id
         ORDER BY r.created_at DESC LIMIT 500
       `) as any[];

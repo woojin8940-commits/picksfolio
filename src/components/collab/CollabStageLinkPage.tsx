@@ -153,6 +153,14 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
     return () => window.clearTimeout(t);
   }, [toast]);
 
+  // 재제출 기한 기본값: 오늘+2일과 이 단계 마감 중 늦은 날. 마감이 한참 남았는데
+  // 기한이 이틀 뒤로 잡혀 있으면 원래 일정보다 인플루언서를 더 재촉하게 된다.
+  const stepDue = data?.step?.dueDate || '';
+  useEffect(() => {
+    const base = addDays(seoulToday(), 2);
+    setResubmitDue(/^\d{4}-\d{2}-\d{2}$/.test(stepDue) && stepDue > base ? stepDue : base);
+  }, [stepDue]);
+
   // 이전에 낸 내용이 있으면 고쳐 내기 쉽게 채워 둔다.
   useEffect(() => {
     if (!data) return;
@@ -207,6 +215,9 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
       sideTouched.current = true;
       window.scrollTo({ top: 0, behavior: 'smooth' });
       await load();
+      // 저장 직후 바로 읽으면 상단 상태(입력 대기 · 확인 대기)가 한 박자 늦게 오는 경우가 있었다.
+      // 한 번 더 읽어 상태 표시를 맞춘다.
+      window.setTimeout(() => void load(), 1500);
       return true;
     } catch {
       setToast({ text: '저장하지 못했어요. 잠시 후 다시 시도해 주세요.', error: true });
@@ -306,6 +317,10 @@ const CollabStageLinkPage: React.FC<{ token: string }> = ({ token }) => {
       return;
     }
     if (!postLink.trim()) { setToast({ text: '게시물 링크를 입력해 주세요.', error: true }); return; }
+    if (!/^https?:\/\/(www\.)?instagram\.com\/(p|reel|reels|tv)\/[A-Za-z0-9_-]+/i.test(postLink.trim())) {
+      setToast({ text: '인스타그램 게시물 링크(https://www.instagram.com/reel/...)를 넣어 주세요.', error: true });
+      return;
+    }
     if (!adCode.trim()) { setToast({ text: '파트너십 코드를 입력해 주세요.', error: true }); return; }
     await act('save_step_work', { stepKey: 'upload', link: postLink.trim(), adCode: adCode.trim() }, '업로드 정보를 저장했어요.');
   };

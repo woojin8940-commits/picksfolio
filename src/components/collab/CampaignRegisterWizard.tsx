@@ -522,7 +522,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       { label: '브랜드명', done: !!form.brand_name.trim(), required: true },
       { label: '제품명', done: !!form.product_name.trim(), required: true },
       { label: '제품 대표 이미지', done: !!form.thumbnail_url, required: false },
-      { label: '콘텐츠 가이드', done: guideFiles.length > 0, required: false },
+      { label: '콘텐츠 가이드', done: guideFiles.length > 0, required: CAMPAIGN_TOOL_MODE },
       { label: '제품 카테고리', done: !!form.category, required: true },
       { label: '제품 URL', done: !!form.product_url.trim(), required: !CAMPAIGN_TOOL_MODE },
       // 도구 모드에는 인플루언서가 지원하며 읽는 소개 · 제공 방식이 필요 없다(가이드로 전달한다).
@@ -591,7 +591,12 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       // 운영 콘솔에서 이 링크로 상품을 확인한 뒤 조건을 조율한다.
       if (!form.product_url.trim() && !CAMPAIGN_TOOL_MODE) return '제품 URL(상품 링크)을 입력해 주세요.';
       if (!CAMPAIGN_TOOL_MODE && !form.description.trim()) return '제품 소개를 입력해 주세요. 인플루언서가 가장 먼저 읽는 내용입니다.';
-      if (CAMPAIGN_TOOL_MODE) return '';
+      if (CAMPAIGN_TOOL_MODE) {
+        // 도구 모드에서는 가이드가 진행의 출발점이다. 모든 단계 링크에 같이 보이므로 등록할 때 받는다.
+        if (guideUploading) return '가이드 파일을 올리는 중이에요. 잠시만 기다려 주세요.';
+        if (guideFiles.length === 0) return '콘텐츠 가이드 파일(PDF · 이미지)을 올려 주세요.';
+        return '';
+      }
       if (!form.contact_person.trim()) return '캠페인 담당자 이름을 입력해 주세요.';
       if (!contactPhoneDigits) return '캠페인 담당자 연락처를 입력해 주세요.';
       // 휴대폰(10~11)뿐 아니라 02 지역번호(9)로 적는 브랜드가 있어 9자리부터 받는다.
@@ -985,7 +990,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
               </div>
 
               <div>
-                <label className={LABEL}>콘텐츠 가이드</label>
+                <label className={LABEL}>{CAMPAIGN_TOOL_MODE ? '콘텐츠 가이드 *' : '콘텐츠 가이드'}</label>
                 <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-4">
                   {guideFiles.length > 0 && (
                     <ul className="space-y-1.5 mb-3">
@@ -1017,7 +1022,11 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                     >
                       {guideUploading ? '올리는 중...' : guideFiles.length ? '파일 더 올리기' : '가이드 파일 올리기'}
                     </button>
-                    <p className="text-[12.5px] text-slate-400 font-medium">PDF · 이미지 · 선택 사항이에요. 나중에 진행사항에서 올려도 돼요.</p>
+                    <p className="text-[12.5px] text-slate-400 font-medium">
+                      {CAMPAIGN_TOOL_MODE
+                        ? 'PDF · 이미지. 인플루언서가 모든 단계 링크에서 바로 열어 봐요.'
+                        : 'PDF · 이미지 · 선택 사항이에요. 나중에 진행사항에서 올려도 돼요.'}
+                    </p>
                   </div>
                   <input
                     ref={guideInputRef}
