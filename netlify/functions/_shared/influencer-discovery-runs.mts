@@ -10,7 +10,7 @@ import {
   profileToRow,
   startActor,
 } from "./influencer-discovery.mts";
-import { DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describeFetchError } from "./influencer-discovery-ai.mts";
+import { AI_VERSION, DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describeFetchError } from "./influencer-discovery-ai.mts";
 
 /**
  * 발굴 수집 실행을 한 단계씩 진행한다.
@@ -154,18 +154,18 @@ async function advanceOne(db: any, run: any) {
         INSERT INTO discovery_profiles (
           username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
           is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
-          posts_30d, last_post_at, tier, eligible, score, categories, top_post, recent_captions, collected_at
+          posts_30d, last_post_at, tier, eligible, score, categories, top_post, recent_captions, recent_images, collected_at
         )
         SELECT
           username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
           is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
-          posts_30d, last_post_at, tier, eligible, score, ${cat}::jsonb, top_post, recent_captions, NOW()
+          posts_30d, last_post_at, tier, eligible, score, ${cat}::jsonb, top_post, recent_captions, recent_images, NOW()
         FROM jsonb_to_recordset(${payload}::jsonb) AS x(
           username TEXT, full_name TEXT, biography TEXT, profile_pic_url TEXT, business_category TEXT,
           is_business BOOLEAN, is_private BOOLEAN, is_verified BOOLEAN, is_korean BOOLEAN,
           followers INT, follows INT, posts_count INT, avg_likes NUMERIC, avg_comments NUMERIC, avg_views NUMERIC,
           engagement_rate NUMERIC, view_rate NUMERIC, posts_30d INT, last_post_at TIMESTAMPTZ, tier TEXT,
-          eligible BOOLEAN, score NUMERIC, top_post JSONB, recent_captions TEXT
+          eligible BOOLEAN, score NUMERIC, top_post JSONB, recent_captions TEXT, recent_images JSONB
         )
         ON CONFLICT (username) DO UPDATE SET
           full_name = EXCLUDED.full_name,
@@ -187,8 +187,9 @@ async function advanceOne(db: any, run: any) {
           posts_30d = EXCLUDED.posts_30d,
           last_post_at = EXCLUDED.last_post_at,
           tier = EXCLUDED.tier,
-          eligible = EXCLUDED.eligible AND discovery_profiles.ai_account_type IN ('', 'creator'),
+          eligible = EXCLUDED.eligible AND discovery_profiles.ai_account_type IN ('', 'creator') AND discovery_profiles.ai_style <> 'product',
           recent_captions = EXCLUDED.recent_captions,
+          recent_images = EXCLUDED.recent_images,
           score = EXCLUDED.score,
           categories = CASE WHEN discovery_profiles.categories @> EXCLUDED.categories
             THEN discovery_profiles.categories ELSE discovery_profiles.categories || EXCLUDED.categories END,
@@ -216,10 +217,10 @@ async function advanceOne(db: any, run: any) {
   if (run.stage === "classify") {
     const usernames: string[] = Array.isArray(stats.usernames) ? stats.usernames : [];
     const pending = (await db.sql`
-      SELECT username, full_name, biography, business_category, recent_captions, followers
+      SELECT username, full_name, biography, business_category, recent_captions, recent_images, followers
       FROM discovery_profiles
       WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(usernames)}::jsonb))
-        AND (ai_classified_at IS NULL OR ai_classified_at < ${run.created_at})
+        AND (ai_classified_at IS NULL OR ai_version < ${AI_VERSION} OR ai_classified_at < ${run.created_at})
       ORDER BY score DESC
       LIMIT ${CLASSIFY_PER_TICK}
     `) as any[];
@@ -232,7 +233,7 @@ async function advanceOne(db: any, run: any) {
     const settled: PromiseSettledResult<Awaited<ReturnType<typeof classifyProfiles>>>[] = [];
     for (const b of batches) {
       try {
-        settled.push({ status: "fulfilled", value: await classifyProfiles(b.map((p) => ({ ...p, followers: Number(p.followers || 0) })), cats) });
+        settled.push({ status: "fulfilled", value: await classifyProfiles(b.map((p) => ({ ...p, followers: Number(p.followers || 0), recent_images: typeof p.recent_images === "string" ? JSON.parse(p.recent_images || "[]") : p.recent_images || [] })), cats) });
       } catch (reason) {
         settled.push({ status: "rejected", reason });
       }
@@ -248,16 +249,18 @@ async function advanceOne(db: any, run: any) {
       await db.sql`
         UPDATE discovery_profiles p SET
           ai_account_type = x.account_type,
+          ai_style = x.style,
+          ai_version = ${AI_VERSION},
           ai_categories = x.categories,
           ai_jobs = x.jobs,
           ai_tags = x.tags,
           ai_summary = x.summary,
           ai_model = ${DISCOVERY_AI_MODEL},
           ai_classified_at = NOW(),
-          eligible = p.eligible AND x.account_type = 'creator'
+          eligible = p.eligible AND x.account_type = 'creator' AND x.style <> 'product'
         FROM jsonb_to_recordset(${JSON.stringify(results.map((r) => ({
-          username: r.username, account_type: r.accountType, categories: r.categories, jobs: r.jobs, tags: r.tags, summary: r.summary,
-        })))}::jsonb) AS x(username TEXT, account_type TEXT, categories JSONB, jobs JSONB, tags JSONB, summary TEXT)
+          username: r.username, account_type: r.accountType, style: r.contentStyle, categories: r.categories, jobs: r.jobs, tags: r.tags, summary: r.summary,
+        })))}::jsonb) AS x(username TEXT, account_type TEXT, style TEXT, categories JSONB, jobs JSONB, tags JSONB, summary TEXT)
         WHERE p.username = x.username
       `;
     }
@@ -290,8 +293,13 @@ async function finish(db: any, id: number, stats: any) {
     eligible += Number(r.n);
     classified += Number(r.classified);
   }
+  const extra = (await db.sql`
+    SELECT COUNT(*) FILTER (WHERE ai_style = 'product')::int AS product_only
+    FROM discovery_profiles
+    WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(usernames)}::jsonb))
+  `) as any[];
   const { usernames: _u, ...rest } = stats;
-  const done = { ...rest, eligible, byTier, classified, nonCreators: Math.max(0, usernames.length - eligible) };
+  const done = { ...rest, eligible, byTier, classified, productOnly: Number(extra[0]?.product_only || 0), nonCreators: Math.max(0, usernames.length - eligible) };
   await db.sql`
     UPDATE discovery_runs SET stage = 'done', stats = ${JSON.stringify(done)}::jsonb, finished_at = NOW(), updated_at = NOW()
     WHERE id = ${id}

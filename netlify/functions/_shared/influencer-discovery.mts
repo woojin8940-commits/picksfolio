@@ -181,6 +181,8 @@ export type ProfileRow = {
   eligible: boolean;
   score: number;
   recent_captions: string;
+  /** 최근 게시물 썸네일 주소(최대 4개). AI 가 본인이 직접 나오는 계정인지 볼 때 쓴다. */
+  recent_images: string[];
   /** 회사 · 브랜드 규칙에 걸렸는지(집계용, 저장하지 않는다). */
   brand_rule: boolean;
 };
@@ -259,6 +261,10 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [])
     tier,
     eligible,
     score: round(score, 1),
+    recent_images: posts
+      .map((x) => safeText(x?.displayUrl || x?.thumbnailUrl || "", 800))
+      .filter((u) => /^https:\/\//.test(u))
+      .slice(0, 4),
     brand_rule: brand,
     recent_captions: safeText(posts.slice(0, 6).map((x) => safeText(stripContacts(String(x?.caption || "").replace(/\s+/g, " ")), 160)).filter(Boolean).join(" / "), 1000),
   };
