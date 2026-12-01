@@ -173,7 +173,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
 
       {data?.ai && (
         <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-          <Sparkles className="h-3.5 w-3.5 text-violet-500" /> 수집한 계정은 AI({data.ai})가 계정 종류 · 카테고리 · 직업 · 특징을 분류해요. 브랜드 · 쇼핑몰 · 매체 계정은 순위에서 빠져요.
+          <Sparkles className="h-3.5 w-3.5 text-violet-500" /> 수집한 계정은 AI({data.ai})가 최근 게시물 사진과 글을 보고 계정 종류 · 카테고리 · 직업 · 특징을 분류해요. 본인이 직접 나와 쓰는 계정만 순위에 오르고, 제품 · 손만 나오는 계정과 브랜드 · 쇼핑몰 · 매체 계정은 빠져요.
         </p>
       )}
 
@@ -283,6 +283,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                   {r.stats.posts != null && <span className="text-slate-600">릴스 {r.stats.posts}개 · 작성자 {r.stats.owners}명</span>}
                   {r.stats.candidates != null && <span className="text-slate-600">· 새로 받은 프로필 {r.stats.candidates}명{r.stats.reused ? ` (최근 수집 ${r.stats.reused}명 재사용)` : ''}</span>}
                   {r.stage === 'done' && r.stats.eligible != null && <span className="font-semibold text-emerald-700">· 순위 대상 {r.stats.eligible}명</span>}
+                  {r.stage === 'done' && Number(r.stats.productOnly || 0) > 0 && <span className="text-slate-500">(제품만 나오는 계정 {r.stats.productOnly}개 제외)</span>}
                   {r.stage === 'done' && (Number(r.stats.brandRule || 0) + Number(r.stats.classified > 0 ? r.stats.nonCreators || 0 : 0)) > 0 && (
                     <span className="text-slate-500">(회사 · 브랜드 · 쇼핑몰 · 매체 {Number(r.stats.brandRule || 0) + Number(r.stats.classified > 0 ? r.stats.nonCreators || 0 : 0)}개 제외)</span>
                   )}

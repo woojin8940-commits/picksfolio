@@ -79,6 +79,7 @@ const shapeProfile = (r: any, rank: number) => ({
   ai: r.ai_classified_at
     ? {
         accountType: String(r.ai_account_type || ""),
+        contentStyle: String(r.ai_style || ""),
         categories: typeof r.ai_categories === "string" ? JSON.parse(r.ai_categories) : r.ai_categories || [],
         jobs: typeof r.ai_jobs === "string" ? JSON.parse(r.ai_jobs) : r.ai_jobs || [],
         tags: typeof r.ai_tags === "string" ? JSON.parse(r.ai_tags) : r.ai_tags || [],
@@ -101,12 +102,15 @@ export default async (req: Request) => {
 
       if (category && tier) {
         if (!TIER_KEYS.includes(tier)) return json({ error: "등급이 올바르지 않아요." }, 400);
+        const aiOn = aiConfigured();
         const q = clip(url.searchParams.get("q"), 30).replace(/[%_\\]/g, "");
         const like = `%${q}%`;
         // AI 가 분류한 계정은 AI 카테고리로, 아직 안 된 계정은 수집한 해시태그 카테고리로 묶는다.
         const rows = (await db.sql`
           SELECT * FROM discovery_profiles
           WHERE eligible AND NOT excluded AND tier = ${tier}
+            -- AI 를 쓸 수 있으면, 본인이 직접 나오는 계정인지 AI 가 확인한 계정만 순위에 올린다.
+            AND (${aiOn} = false OR ai_classified_at IS NOT NULL)
             AND (CASE WHEN ai_classified_at IS NOT NULL THEN ai_categories ELSE categories END) @> ${JSON.stringify([category])}::jsonb
             AND (${q} = '' OR ai_jobs::text ILIKE ${like} OR ai_tags::text ILIKE ${like} OR ai_summary ILIKE ${like}
                  OR biography ILIKE ${like} OR full_name ILIKE ${like} OR username ILIKE ${like})
@@ -123,7 +127,7 @@ export default async (req: Request) => {
           FROM discovery_profiles p
           JOIN discovery_categories c
             ON (CASE WHEN p.ai_classified_at IS NOT NULL THEN p.ai_categories ELSE p.categories END) @> jsonb_build_array(c.key)
-          WHERE p.eligible AND NOT p.excluded
+          WHERE p.eligible AND NOT p.excluded AND (${aiConfigured()} = false OR p.ai_classified_at IS NOT NULL)
           GROUP BY c.key, p.tier
         `,
         db.sql`SELECT * FROM discovery_runs ORDER BY created_at DESC LIMIT 20`,
