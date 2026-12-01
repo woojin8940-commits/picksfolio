@@ -145,6 +145,8 @@ export default function MetaPixelField({
     setCreateOpen(false);
     setName('');
     setShowCode(true);
+    // 비즈니스에 만들고 광고 계정 공유만 실패한 경우. 픽셀은 생겼으니 안내만 남긴다.
+    if (res.warning) setCreateError(res.warning);
   };
 
   const selected = pixels.find((p) => p.id === pixelId);
@@ -258,6 +260,8 @@ export default function MetaPixelField({
           </div>
         </div>
       )}
+
+      {!createOpen && createError && <p className="text-[12px] font-bold text-amber-600">{createError}</p>}
 
       {/* Meta 이벤트 관리자처럼 ID 와 기본 코드만 준다. 쇼핑몰 연결은 마케터가 쇼핑몰의 픽셀 메뉴에서 한다. */}
       {selected && showCode && (

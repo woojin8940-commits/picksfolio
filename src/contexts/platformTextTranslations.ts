@@ -8294,4 +8294,6 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "아직 이벤트가 들어오지 않았어요. 쇼핑몰에 픽셀을 연결하면 신호가 들어와요.": "No events yet. Signals will come in once the pixel is connected to your store.",
   "설치 코드": "Install code",
   "쇼핑몰(카페24 · 아임웹 등)의 Meta 픽셀 연동 메뉴에 이 ID 를 넣거나 골라 주세요. 픽셀 메뉴가 없는 사이트는 아래 설치 코드를 모든 페이지의 <head> 에 넣으면 돼요.": "Enter or choose this ID in your store's Meta Pixel menu (Cafe24, imweb, etc.). For sites without a pixel menu, add the install code below to the <head> of every page.",
+  "픽셀은 만들었지만 광고 계정에 연결하지 못했어요. Meta 비즈니스 설정 → 데이터 세트에서 이 광고 계정을 연결해 주세요.": "The pixel was created but couldn't be connected to the ad account. Connect this ad account in Meta Business settings → Datasets.",
+  "이 광고 계정에는 이미 픽셀이 있어서 새로 만들 수 없어요. 광고 계정을 Meta 비즈니스에 연결하면 여러 개 만들 수 있어요.": "This ad account already has a pixel, so a new one can't be created here. Connect the ad account to a Meta business to create more.",
 };

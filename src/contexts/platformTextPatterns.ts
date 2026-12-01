@@ -3124,4 +3124,8 @@ export const platformTextPatterns = [
     "source": "^· 픽셀\\(데이터 세트\\): (.+)$",
     "replacement": "· Pixel (dataset): $1"
   },
+  {
+    "source": "^새 픽셀을 만들지 못했어요\\. (.+)$",
+    "replacement": "Couldn't create a new pixel. $1"
+  },
 ] as const;
