@@ -192,9 +192,15 @@ async function advanceOne(db: any, run: any) {
       const row = profileToRow(it, Date.now(), Array.isArray(best[String(it?.username || "").toLowerCase()]?.reelViews) ? best[String(it?.username || "").toLowerCase()].reelViews : []);
       if (row) unique.set(row.username, row);
     }
+    // 숫자 칸에 빈 값 · 무한대가 섞이면 DB 가 저장 전체를 거부한다. 저장 전에 0 으로 바꾼다(광고 반응은 '없음'을 유지).
+    const NUM = ["followers", "follows", "posts_count", "avg_likes", "avg_comments", "avg_views", "engagement_rate", "view_rate", "posts_30d", "score", "ad_count"] as const;
     const rows = [...unique.values()].map((row) => {
       const { reelViews: _views, ...top } = best[row.username] || {};
-      return { ...row, top_post: top };
+      const clean: any = { ...row, top_post: top };
+      for (const k of NUM) clean[k] = Number.isFinite(Number(clean[k])) ? Number(clean[k]) : 0;
+      if (clean.ad_retention !== null && !Number.isFinite(Number(clean.ad_retention))) clean.ad_retention = null;
+      if (!clean.tier) clean.tier = "";
+      return clean;
     });
 
     if (rows.length) {
@@ -208,8 +214,9 @@ async function advanceOne(db: any, run: any) {
         )
         SELECT
           username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
-          is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
-          posts_30d, last_post_at, tier, eligible, score, ${cat}::jsonb, top_post, recent_captions, recent_images, ad_count, ad_retention, NOW()
+          is_korean, COALESCE(followers, 0), COALESCE(follows, 0), COALESCE(posts_count, 0), COALESCE(avg_likes, 0), COALESCE(avg_comments, 0),
+          COALESCE(avg_views, 0), COALESCE(engagement_rate, 0), COALESCE(view_rate, 0),
+          COALESCE(posts_30d, 0), last_post_at, COALESCE(tier, ''), COALESCE(eligible, false), COALESCE(score, 0), ${cat}::jsonb, top_post, recent_captions, recent_images, ad_count, ad_retention, NOW()
         FROM jsonb_to_recordset(${payload}::jsonb) AS x(
           username TEXT, full_name TEXT, biography TEXT, profile_pic_url TEXT, business_category TEXT,
           is_business BOOLEAN, is_private BOOLEAN, is_verified BOOLEAN, is_korean BOOLEAN,
