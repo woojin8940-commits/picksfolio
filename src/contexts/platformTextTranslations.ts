@@ -8292,4 +8292,6 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "픽셀 ID · 설치 코드": "Pixel ID · install code",
   "쇼핑몰(카페24 · 아임웹 등)의 Meta 픽셀 연동 메뉴에 이 ID 를 넣거나 골라 주세요. 픽셀 메뉴가 없는 사이트는 아래 기본 코드를 모든 페이지의 <head> 에 넣으면 돼요.": "Enter or choose this ID in your store's Meta Pixel menu (Cafe24, imweb, etc.). For sites without a pixel menu, add the base code below to the <head> of every page.",
   "아직 이벤트가 들어오지 않았어요. 쇼핑몰에 픽셀을 연결하면 신호가 들어와요.": "No events yet. Signals will come in once the pixel is connected to your store.",
+  "설치 코드": "Install code",
+  "쇼핑몰(카페24 · 아임웹 등)의 Meta 픽셀 연동 메뉴에 이 ID 를 넣거나 골라 주세요. 픽셀 메뉴가 없는 사이트는 아래 설치 코드를 모든 페이지의 <head> 에 넣으면 돼요.": "Enter or choose this ID in your store's Meta Pixel menu (Cafe24, imweb, etc.). For sites without a pixel menu, add the install code below to the <head> of every page.",
 };
