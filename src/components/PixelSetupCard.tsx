@@ -39,7 +39,6 @@ src="https://www.facebook.com/tr?id=${id}&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->`;
 
-type Stage = 'none' | 'created' | 'installed' | 'purchase';
 
 function CopyButton({ text, label = '복사' }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
@@ -74,8 +73,17 @@ const purchaseSnippet = `<script>
 </script>`;
 
 /** 쇼핑몰별 설치 안내. 광고 만들기 창의 데이터 세트 칸에서도 같은 안내를 쓴다. */
-export function PixelInstallGuide({ pixelId }: { pixelId: string }) {
-  const [platform, setPlatform] = useState<PlatformKey>('cafe24');
+export function PixelInstallGuide({
+  pixelId,
+  platform: fixedPlatform,
+}: {
+  pixelId: string;
+  /** 정해 두면 탭 없이 그 쇼핑몰 안내만 보인다(설정 창에서 쇼핑몰을 먼저 고른 경우). */
+  platform?: PlatformKey;
+}) {
+  const [picked, setPicked] = useState<PlatformKey>('cafe24');
+  const platform = fixedPlatform || picked;
+  const setPlatform = setPicked;
   const step = (n: number, body: ReactNode) => (
     <li className="flex gap-2">
       <span className="w-5 h-5 rounded-full bg-slate-900 text-white text-[11px] font-black flex items-center justify-center flex-shrink-0 mt-px">{n}</span>
@@ -86,7 +94,7 @@ export function PixelInstallGuide({ pixelId }: { pixelId: string }) {
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+      {!fixedPlatform && <div className="flex gap-1.5 overflow-x-auto pb-0.5">
         {PLATFORMS.map((p) => (
           <button
             key={p.key}
@@ -99,9 +107,9 @@ export function PixelInstallGuide({ pixelId }: { pixelId: string }) {
             {p.label}
           </button>
         ))}
-      </div>
+      </div>}
 
-      <ol className="mt-3 space-y-2">
+      <ol className={`${fixedPlatform ? '' : 'mt-3 '}space-y-2`}>
         {platform === 'cafe24' && (
           <>
             {step(1, <>카페24 관리자에서 {b('판매 채널 → 페이스북 → 페이스북 채널')}로 들어가 페이스북 채널 앱을 설치하고 실행해요.</>)}
@@ -165,8 +173,7 @@ export function PixelInstallGuide({ pixelId }: { pixelId: string }) {
 
       {platform !== 'naver' && (
         <p className="mt-3 text-[12px] font-bold text-slate-400 leading-relaxed break-keep">
-          쇼핑몰 화면의 메뉴 이름은 업데이트로 조금 다를 수 있어요. 설치한 뒤 사이트를 한 번 열고, 테스트로 결제까지 해 본 다음 이 카드의
-          새로고침을 누르면 설치 상태가 바뀌어요.
+          쇼핑몰 화면의 메뉴 이름은 업데이트로 조금 다를 수 있어요.
         </p>
       )}
     </div>
@@ -181,6 +188,42 @@ const firedLabel = (iso: string) => {
     : d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
+const PLATFORM_CARDS: { key: PlatformKey; label: string; sub: string }[] = [
+  { key: 'cafe24', label: '카페24', sub: '앱으로 연결 · 약 3분' },
+  { key: 'imweb', label: '아임웹', sub: '메뉴에서 연결 · 약 3분' },
+  { key: 'shopify', label: 'Shopify', sub: '앱으로 연결 · 약 3분' },
+  { key: 'code', label: '직접 만든 사이트', sub: '코드 2개를 넣어요 · 개발자 필요' },
+  { key: 'naver', label: '스마트스토어', sub: '설치할 수 없어요' },
+];
+
+const platformKey = (username: string) => `picks_pixel_platform_${username}`;
+const readPlatform = (username: string): PlatformKey | '' => {
+  try {
+    const v = localStorage.getItem(platformKey(username)) || '';
+    return PLATFORM_CARDS.some((p) => p.key === v) ? (v as PlatformKey) : '';
+  } catch {
+    return '';
+  }
+};
+const savePlatform = (username: string, v: PlatformKey) => {
+  try {
+    localStorage.setItem(platformKey(username), v);
+  } catch {
+    // 고른 쇼핑몰은 편의용 기억이다. 저장하지 못하면 다음에 다시 고르면 된다.
+  }
+};
+
+type WizardStep = 'intro' | 'create' | 'install' | 'verify' | 'naver';
+const STEP_ORDER: WizardStep[] = ['intro', 'create', 'install', 'verify'];
+const STEP_LABEL: Record<string, string> = { intro: '판매처 고르기', create: '픽셀 만들기', install: '쇼핑몰에 연결', verify: '연결 확인' };
+
+/**
+ * Meta 광고현황의 '구매 추적(픽셀)'.
+ *
+ * 화면 맨 위에는 한 줄짜리 상태 카드만 둔다(지금 몇 단계인지 + 이어서 하기). 실제 설정은 누르면 뜨는
+ * 단계별 창에서 한 번에 한 가지씩 한다 — 판매처 고르기 → 픽셀 만들기 → 쇼핑몰에 연결 → 연결 확인.
+ * 한 화면에 모든 안내를 늘어놓았더니 "무엇부터 해야 하는지" 가 보이지 않았다.
+ */
 export default function PixelSetupCard({
   username,
   adAccountId,
@@ -195,12 +238,18 @@ export default function PixelSetupCard({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [counts, setCounts] = useState<{ pageView: number; purchase: number } | null>(null);
-  const [statsLoading, setStatsLoading] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
-  const [guideOpen, setGuideOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<WizardStep>('intro');
+  const [platform, setPlatformState] = useState<PlatformKey | ''>(() => readPlatform(username));
   const [reload, setReload] = useState(0);
+
+  const choosePlatform = (v: PlatformKey) => {
+    setPlatformState(v);
+    savePlatform(username, v);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -221,14 +270,18 @@ export default function PixelSetupCard({
     };
   }, [username, adAccountId, reload]);
 
-  const loadStats = useCallback(async () => {
+  const check = useCallback(async () => {
     if (!pixelId) {
       setCounts(null);
       return;
     }
-    setStatsLoading(true);
-    const res = await fetchMetaPixelStats(username, adAccountId, pixelId, 28);
-    setStatsLoading(false);
+    setChecking(true);
+    const [list, res] = await Promise.all([
+      fetchMetaPixels(username, adAccountId),
+      fetchMetaPixelStats(username, adAccountId, pixelId, 28),
+    ]);
+    setChecking(false);
+    if (list.ok) setPixels(list.pixels);
     if (!res.ok) {
       setCounts(null);
       return;
@@ -238,8 +291,27 @@ export default function PixelSetupCard({
   }, [username, adAccountId, pixelId]);
 
   useEffect(() => {
-    void loadStats();
-  }, [loadStats, reload]);
+    void check();
+    // 픽셀이 바뀌거나 처음 열 때만 읽는다. 다시 확인은 버튼으로.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pixelId, reload]);
+
+  const selected = pixels.find((p) => p.id === pixelId) || null;
+  const visited = !!(counts?.pageView || selected?.lastFiredTime);
+  const purchased = !!counts?.purchase;
+  const stage: 'none' | 'created' | 'installed' | 'purchase' = !selected
+    ? 'none'
+    : purchased
+      ? 'purchase'
+      : visited
+        ? 'installed'
+        : 'created';
+
+  const openWizard = () => {
+    setCreateError('');
+    setStep(stage === 'none' ? 'intro' : stage === 'created' ? (platform ? 'install' : 'intro') : 'verify');
+    setOpen(true);
+  };
 
   const create = async () => {
     setCreating(true);
@@ -257,28 +329,19 @@ export default function PixelSetupCard({
     setPixels((prev) => [...prev, res.pixel]);
     setPixelId(res.pixel.id);
     setCounts({ pageView: 0, purchase: 0 });
-    setGuideOpen(true);
-    setExpanded(true);
+    setStep('install');
   };
 
-  const selected = pixels.find((p) => p.id === pixelId) || null;
-  const stage: Stage = !selected
-    ? 'none'
-    : counts?.purchase
-      ? 'purchase'
-      : counts?.pageView || selected.lastFiredTime
-        ? 'installed'
-        : 'created';
-
+  // ------------------------------------------------------------------ 상단 한 줄 카드
+  let card: ReactNode;
   if (loading) {
-    return (
+    card = (
       <div className="mb-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 flex items-center gap-2 text-[12.5px] font-bold text-slate-400">
         <Loader2 className="w-3.5 h-3.5 animate-spin" /> 구매 추적(픽셀) 상태를 확인하는 중…
       </div>
     );
-  }
-  if (loadError) {
-    return (
+  } else if (loadError) {
+    card = (
       <div className="mb-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 flex items-center justify-between gap-2">
         <p className="text-[12.5px] font-bold text-slate-500 min-w-0">{`픽셀 정보를 불러오지 못했어요. ${loadError}`}</p>
         <button type="button" onClick={() => setReload((n) => n + 1)} className="text-[12.5px] font-black text-blue-600 flex-shrink-0">
@@ -286,154 +349,309 @@ export default function PixelSetupCard({
         </button>
       </div>
     );
-  }
-
-  // 구매까지 들어오면 한 줄로 접는다. 매번 보는 카드가 아니다.
-  if (stage === 'purchase' && !expanded) {
-    return (
+  } else if (stage === 'purchase') {
+    card = (
       <div className="mb-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 px-4 py-2.5 flex items-center justify-between gap-2">
         <p className="text-[12.5px] font-black text-emerald-700 min-w-0 truncate">
-          {`구매 추적 정상 · ${selected?.name || '픽셀'} · 최근 28일 구매 이벤트 ${counts?.purchase.toLocaleString()}건`}
+          {`구매 추적 연결됨 · 최근 28일 구매 ${counts?.purchase.toLocaleString()}건이 픽셀로 들어왔어요`}
         </p>
-        <button type="button" onClick={() => setExpanded(true)} className="text-[12.5px] font-black text-emerald-700 flex-shrink-0">
+        <button type="button" onClick={openWizard} className="text-[12.5px] font-black text-emerald-700 flex-shrink-0">
           자세히
+        </button>
+      </div>
+    );
+  } else {
+    const done = stage === 'none' ? 0 : stage === 'created' ? 1 : 2;
+    card = (
+      <div className="mb-3 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-black text-slate-900">
+            {stage === 'none' ? '🛒 구매 · ROAS 를 보려면 픽셀을 연결해 주세요' : `🛒 픽셀 연결 중 · ${done + 1}/3 단계`}
+          </p>
+          <p className="text-[12.5px] font-medium text-slate-500 mt-0.5 break-keep">
+            {stage === 'none'
+              ? '픽셀은 쇼핑몰에서 구매가 일어나면 Meta 에 알려 주는 장치예요. 연결하면 광고마다 몇 건이 팔렸는지 여기서 볼 수 있어요. 약 5분이면 돼요.'
+              : stage === 'created'
+                ? '픽셀은 만들어 뒀어요. 이제 쇼핑몰에 연결하면 돼요.'
+                : '쇼핑몰 방문은 잡히고 있어요. 첫 구매가 들어오면 연결이 끝나요.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={openWizard}
+          className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-black flex-shrink-0"
+        >
+          {stage === 'none' ? '픽셀 연결하기' : '이어서 하기'}
         </button>
       </div>
     );
   }
 
-  const steps: { label: string; done: boolean; hint: string }[] = [
-    { label: '픽셀 만들기', done: stage !== 'none', hint: stage !== 'none' ? '이 광고 계정에 연결됐어요' : '픽스폴리오에서 바로 만들 수 있어요' },
-    {
-      label: '쇼핑몰에 설치',
-      done: stage === 'installed' || stage === 'purchase',
-      hint: selected?.lastFiredTime ? `마지막 신호 ${firedLabel(selected.lastFiredTime)}` : '아직 사이트에서 신호가 없어요',
-    },
-    {
-      label: '구매 이벤트 확인',
-      done: stage === 'purchase',
-      hint: counts?.purchase ? `최근 28일 ${counts.purchase.toLocaleString()}건` : '결제 완료 시 구매 이벤트가 아직 없어요',
-    },
-  ];
+  // ------------------------------------------------------------------ 단계별 설정 창
+  const stepIndex = STEP_ORDER.indexOf(step === 'naver' ? 'intro' : step);
+  const primaryBtn = 'px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-black disabled:opacity-40';
+  const ghostBtn = 'px-4 py-2.5 rounded-xl border border-slate-200 text-[13px] font-black text-slate-500 hover:bg-slate-50';
 
-  return (
-    <div className="mb-3 rounded-2xl border border-blue-100 bg-white shadow-sm overflow-hidden">
-      <div className="px-4 py-3.5 bg-gradient-to-r from-blue-50 via-white to-white border-b border-blue-50 flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[14px] font-black text-slate-900">구매 추적(픽셀)</p>
-          <p className="text-[12.5px] font-medium text-slate-500 mt-0.5 leading-relaxed break-keep">
-            구매 · ROAS 는 브랜드 쇼핑몰에 설치한 Meta 픽셀이 보낸 구매 이벤트로 잡혀요. 픽셀을 만들고 쇼핑몰에 연결하면 이 화면에서
-            광고별 구매를 볼 수 있어요.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {selected && (
-            <a
-              href={eventsManagerUrl(selected.id)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[12px] font-black text-slate-500 hover:text-slate-700"
-            >
-              이벤트 관리자 <ExternalLink className="w-3 h-3" />
-            </a>
-          )}
-          <button
-            type="button"
-            onClick={() => setReload((n) => n + 1)}
-            className="inline-flex items-center gap-1 text-[12px] font-black text-slate-500 hover:text-slate-700"
-          >
-            <RotateCcw className={`w-3 h-3 ${statsLoading ? 'animate-spin' : ''}`} /> 새로고침
-          </button>
-          {stage === 'purchase' && (
-            <button type="button" onClick={() => setExpanded(false)} className="text-[12px] font-black text-slate-400 hover:text-slate-600">
-              접기
+  const wizard = open && (
+    <div className="fixed inset-0 z-[70] bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setOpen(false)}>
+      <div
+        className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label="픽셀 연결하기"
+      >
+        <div className="sticky top-0 bg-white px-5 pt-5 pb-3 border-b border-slate-100 z-10">
+          <div className="flex items-center justify-between">
+            <p className="text-[16px] font-black text-slate-900">픽셀 연결하기</p>
+            <button type="button" onClick={() => setOpen(false)} className="w-9 h-9 -mr-2 rounded-full text-slate-400 hover:bg-slate-100 text-lg font-black" aria-label="닫기">
+              ×
             </button>
-          )}
-        </div>
-      </div>
-
-      <div className="p-4 space-y-3">
-        {/* 진행 단계 */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          {steps.map((s, i) => (
-            <div key={s.label} className={`rounded-xl border px-3 py-2.5 ${s.done ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'}`}>
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={`w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center ${
-                    s.done ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'
-                  }`}
-                >
-                  {s.done ? <Check className="w-3 h-3" /> : i + 1}
-                </span>
-                <span className={`text-[13px] font-black ${s.done ? 'text-emerald-700' : 'text-slate-800'}`}>{s.label}</span>
-              </div>
-              <p className="text-[12px] font-bold text-slate-400 mt-1">{s.hint}</p>
+          </div>
+          {step !== 'naver' && (
+            <div className="mt-3 grid grid-cols-4 gap-1.5">
+              {STEP_ORDER.map((k, i) => (
+                <div key={k}>
+                  <div className={`h-1.5 rounded-full ${i <= stepIndex ? 'bg-blue-600' : 'bg-slate-100'}`} />
+                  <p className={`mt-1 text-[11.5px] font-black ${i === stepIndex ? 'text-blue-600' : 'text-slate-400'}`}>{`${i + 1}. ${STEP_LABEL[k]}`}</p>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
 
-        {stage === 'none' ? (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void create()}
-              disabled={creating}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-black disabled:opacity-50"
-            >
-              {creating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              {creating ? '만드는 중…' : '픽셀 만들기'}
-            </button>
-            <p className="text-[12px] font-bold text-slate-400 break-keep">
-              {`이 광고 계정에 "${brandName || username} 픽셀"을 만들고 바로 연결해요. 만든 뒤 쇼핑몰에 넣는 방법을 안내해 드려요.`}
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            {pixels.length > 1 ? (
-              <div className="relative">
-                <select
-                  value={pixelId}
-                  onChange={(e) => setPixelId(e.target.value)}
-                  aria-label="픽셀"
-                  className="appearance-none pl-3 pr-8 py-1.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-bold text-slate-800"
-                >
-                  {pixels.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
+        <div className="px-5 py-5 space-y-4">
+          {step === 'intro' && (
+            <>
+              <div className="rounded-2xl bg-slate-50 p-4">
+                <p className="text-[13px] font-black text-slate-800">픽셀이 하는 일</p>
+                <div className="mt-3 grid grid-cols-4 gap-1 text-center">
+                  {[
+                    ['👀', '광고를 보고'],
+                    ['🛒', '쇼핑몰에서 구매'],
+                    ['📡', '픽셀이 Meta 에 알림'],
+                    ['📊', '여기서 구매 · ROAS 확인'],
+                  ].map(([icon, text], i) => (
+                    <div key={text} className="relative">
+                      <div className="text-2xl">{icon}</div>
+                      <p className="mt-1 text-[11.5px] font-bold text-slate-500 leading-snug break-keep">{text}</p>
+                      {i < 3 && <span className="absolute top-2 -right-1 text-slate-300 font-black">›</span>}
+                    </div>
                   ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
               </div>
-            ) : (
-              <span className="text-[12.5px] font-black text-slate-800">{selected?.name}</span>
-            )}
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">
-              <span className="text-[12px] font-bold text-slate-400">픽셀 ID</span>
-              <span className="font-mono text-[12.5px] font-black text-slate-800">{pixelId}</span>
-            </span>
-            <CopyButton text={pixelId} label="ID 복사" />
-            <button
-              type="button"
-              onClick={() => setGuideOpen((v) => !v)}
-              className="ml-auto px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[12.5px] font-black hover:bg-slate-700"
-            >
-              {guideOpen ? '설치 방법 닫기' : '쇼핑몰에 설치하는 방법'}
-            </button>
-          </div>
-        )}
+              <div>
+                <p className="text-[14px] font-black text-slate-900">어디서 판매하고 있나요?</p>
+                <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {PLATFORM_CARDS.map((p) => (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => choosePlatform(p.key)}
+                      className={`text-left rounded-xl border-2 px-3.5 py-3 transition-colors ${
+                        platform === p.key ? 'border-blue-600 bg-blue-50' : 'border-slate-100 hover:border-slate-200'
+                      }`}
+                    >
+                      <p className="text-[13.5px] font-black text-slate-900">{p.label}</p>
+                      <p className={`text-[12px] font-bold mt-0.5 ${p.key === 'naver' ? 'text-rose-500' : 'text-slate-400'}`}>{p.sub}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={!platform}
+                  onClick={() => setStep(platform === 'naver' ? 'naver' : selected ? 'install' : 'create')}
+                  className={primaryBtn}
+                >
+                  다음
+                </button>
+              </div>
+            </>
+          )}
 
-        {createError && <p className="text-[12.5px] font-bold text-rose-600">{createError}</p>}
+          {step === 'naver' && (
+            <>
+              <div className="rounded-2xl bg-rose-50 p-4">
+                <p className="text-[14px] font-black text-rose-700">스마트스토어에는 픽셀을 설치할 수 없어요</p>
+                <p className="mt-1.5 text-[12.5px] font-medium text-rose-600 leading-relaxed break-keep">
+                  네이버 스마트스토어는 Meta 픽셀 설치를 지원하지 않아서, 스마트스토어 주문은 구매로 잡히지 않아요. 광고 성과는 지출 · 노출 ·
+                  링크 클릭으로 확인해 주세요.
+                </p>
+              </div>
+              <p className="text-[12.5px] font-medium text-slate-500 leading-relaxed break-keep">
+                자사몰(카페24 · 아임웹 · Shopify 등)도 함께 운영한다면, 광고를 자사몰 상품 페이지로 연결하고 픽셀을 연결하면 구매를 볼 수 있어요.
+              </p>
+              <div className="flex justify-between">
+                <button type="button" onClick={() => setStep('intro')} className={ghostBtn}>
+                  판매처 다시 고르기
+                </button>
+                <button type="button" onClick={() => setOpen(false)} className={primaryBtn}>
+                  확인
+                </button>
+              </div>
+            </>
+          )}
 
-        {stage !== 'none' && guideOpen && <PixelInstallGuide pixelId={pixelId} />}
+          {step === 'create' && (
+            <>
+              <div>
+                <p className="text-[15px] font-black text-slate-900">픽셀을 만들어요</p>
+                <p className="mt-1 text-[12.5px] font-medium text-slate-500 leading-relaxed break-keep">
+                  버튼을 누르면 지금 연동한 Meta 광고 계정에 픽셀이 생기고 바로 연결돼요. Meta 사이트에 따로 들어갈 필요 없어요.
+                </p>
+              </div>
+              {pixels.length > 0 ? (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
+                  <p className="text-[13px] font-black text-emerald-700">이미 만들어 둔 픽셀이 있어요</p>
+                  {pixels.length > 1 ? (
+                    <div className="relative mt-2">
+                      <select
+                        value={pixelId}
+                        onChange={(e) => setPixelId(e.target.value)}
+                        aria-label="픽셀"
+                        className="w-full appearance-none pl-3 pr-8 py-2 rounded-lg border border-slate-200 bg-white text-[13px] font-bold text-slate-800"
+                      >
+                        {pixels.map((p) => (
+                          <option key={p.id} value={p.id}>{`${p.name} · ${p.id}`}</option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-[12.5px] font-bold text-slate-600">{`${selected?.name} · ID ${pixelId}`}</p>
+                  )}
+                  <p className="mt-2 text-[12px] font-bold text-slate-500">이 픽셀로 이어서 연결하면 돼요.</p>
+                </div>
+              ) : (
+                <div className="rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/50 p-5 text-center">
+                  <p className="text-[13px] font-bold text-slate-600">{`"${brandName || username} 픽셀" 이름으로 만들어요`}</p>
+                  <button type="button" onClick={() => void create()} disabled={creating} className={`${primaryBtn} mt-3 inline-flex items-center gap-1.5`}>
+                    {creating && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {creating ? '만드는 중…' : '픽셀 만들기'}
+                  </button>
+                </div>
+              )}
+              {createError && <p className="text-[12.5px] font-bold text-rose-600">{createError}</p>}
+              <div className="flex justify-between">
+                <button type="button" onClick={() => setStep('intro')} className={ghostBtn}>
+                  이전
+                </button>
+                <button type="button" disabled={!selected} onClick={() => setStep('install')} className={primaryBtn}>
+                  다음
+                </button>
+              </div>
+            </>
+          )}
 
-        {stage === 'installed' && !guideOpen && (
-          <p className="text-[12.5px] font-bold text-amber-600 break-keep">
-            사이트 방문 신호는 들어오고 있어요. 결제 완료 시 구매 이벤트가 아직 없으니, 테스트로 결제를 해 보거나 쇼핑몰 연동 설정에서
-            구매 이벤트가 켜져 있는지 확인해 주세요.
-          </p>
-        )}
+          {step === 'install' && selected && platform && platform !== 'naver' && (
+            <>
+              <div>
+                <p className="text-[15px] font-black text-slate-900">{`${PLATFORM_CARDS.find((p) => p.key === platform)?.label}에 픽셀을 연결해요`}</p>
+                <p className="mt-1 text-[12.5px] font-medium text-slate-500 leading-relaxed break-keep">
+                  쇼핑몰 관리자 화면을 새 창으로 열어 두고, 아래 순서대로 따라 하세요. 중간에 픽셀을 고르라고 나오면 이 번호를 고르면 돼요.
+                </p>
+              </div>
+              <div className="rounded-2xl bg-slate-900 text-white px-4 py-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11.5px] font-black text-slate-400">내 픽셀 번호</p>
+                  <p className="font-mono text-[17px] font-black tracking-wide truncate">{selected.id}</p>
+                  <p className="text-[11.5px] font-bold text-slate-400 truncate">{selected.name}</p>
+                </div>
+                <CopyButton text={selected.id} label="번호 복사" />
+              </div>
+              <PixelInstallGuide pixelId={selected.id} platform={platform} />
+              <div className="flex justify-between">
+                <button type="button" onClick={() => setStep(pixels.length ? 'intro' : 'create')} className={ghostBtn}>
+                  이전
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep('verify');
+                    void check();
+                  }}
+                  className={primaryBtn}
+                >
+                  연결했어요 · 확인하기
+                </button>
+              </div>
+            </>
+          )}
+
+          {step === 'verify' && selected && (
+            <>
+              <div>
+                <p className="text-[15px] font-black text-slate-900">제대로 연결됐는지 확인해요</p>
+                <p className="mt-1 text-[12.5px] font-medium text-slate-500 leading-relaxed break-keep">
+                  Meta 에 신호가 들어왔는지 바로 확인해요. 연결 직후에는 반영까지 몇 분에서 길게는 몇십 분 걸릴 수 있어요.
+                </p>
+              </div>
+              {[
+                {
+                  ok: visited,
+                  title: '쇼핑몰 방문 신호',
+                  okText: selected.lastFiredTime ? `들어오고 있어요 · 마지막 신호 ${firedLabel(selected.lastFiredTime)}` : '들어오고 있어요',
+                  waitText: '쇼핑몰 첫 화면을 새 창에서 한 번 열어 본 뒤 다시 확인해 주세요.',
+                },
+                {
+                  ok: purchased,
+                  title: '구매 신호',
+                  okText: `최근 28일 ${counts?.purchase.toLocaleString()}건이 들어왔어요`,
+                  waitText: '테스트로 주문을 한 번 하거나 첫 실제 주문이 들어오면 확인돼요. 주문은 바로 취소해도 괜찮아요.',
+                },
+              ].map((row) => (
+                <div key={row.title} className={`rounded-2xl border px-4 py-3.5 flex gap-3 ${row.ok ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'}`}>
+                  <span className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${row.ok ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                    {row.ok ? <Check className="w-4 h-4" /> : checking ? <Loader2 className="w-4 h-4 animate-spin" /> : '…'}
+                  </span>
+                  <div className="min-w-0">
+                    <p className={`text-[13.5px] font-black ${row.ok ? 'text-emerald-700' : 'text-slate-800'}`}>{row.title}</p>
+                    <p className="text-[12.5px] font-medium text-slate-500 mt-0.5 break-keep">{row.ok ? row.okText : row.waitText}</p>
+                  </div>
+                </div>
+              ))}
+              {visited && purchased ? (
+                <div className="rounded-2xl bg-emerald-600 text-white px-4 py-3.5 text-center">
+                  <p className="text-[14px] font-black">🎉 연결 완료</p>
+                  <p className="text-[12.5px] font-bold text-white/90 mt-0.5">이제 광고현황의 구매 · ROAS 칸에 광고별 판매가 잡혀요.</p>
+                </div>
+              ) : (
+                <p className="text-[12px] font-bold text-slate-400 break-keep">
+                  창을 닫아도 괜찮아요. 위쪽 카드의 "이어서 하기"로 언제든 다시 확인할 수 있어요.
+                </p>
+              )}
+              <div className="flex flex-wrap justify-between gap-2">
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setStep(platform && platform !== 'naver' ? 'install' : 'intro')} className={ghostBtn}>
+                    연결 방법 다시 보기
+                  </button>
+                  <a href={eventsManagerUrl(selected.id)} target="_blank" rel="noreferrer" className={`${ghostBtn} inline-flex items-center gap-1`}>
+                    Meta 에서 보기 <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+                <div className="flex gap-2">
+                  {!(visited && purchased) && (
+                    <button type="button" onClick={() => void check()} disabled={checking} className={`${ghostBtn} inline-flex items-center gap-1`}>
+                      <RotateCcw className={`w-3.5 h-3.5 ${checking ? 'animate-spin' : ''}`} /> 다시 확인
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setOpen(false)} className={primaryBtn}>
+                    {visited && purchased ? '완료' : '닫기'}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
+  );
+
+  return (
+    <>
+      {card}
+      {wizard}
+    </>
   );
 }
