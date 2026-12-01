@@ -160,7 +160,7 @@ const COLUMNS: { key: SortKey | null; label: string; hint?: string; align?: 'lef
 ];
 
 /** 숫자 열들. 광고 한 줄과 묶음 합계 줄이 같은 칸을 쓴다. */
-const NumberCells: React.FC<{ v: Totals | OverviewAd; result: AdResult | null; strong?: boolean }> = ({ v, result, strong }) => {
+const NumberCells: React.FC<{ v: Totals | OverviewAd; result: AdResult | null; strong?: boolean; showPurchase?: boolean }> = ({ v, result, strong, showPurchase = true }) => {
   const cls = `px-3 py-2.5 text-right whitespace-nowrap text-[12px] ${strong ? 'font-black text-slate-900' : 'font-bold text-slate-700'}`;
   return (
     <>
@@ -180,8 +180,8 @@ const NumberCells: React.FC<{ v: Totals | OverviewAd; result: AdResult | null; s
       <td className={cls}>{dash(v.linkClicks, count)}</td>
       <td className={cls}>{dash(ctrOf(v), (n) => `${n.toFixed(2)}%`)}</td>
       <td className={cls}>{dash(cpcOf(v), won)}</td>
-      <td className={cls}>{dash(v.conversions, count)}</td>
-      <td className={cls}>{dash(roasOf(v), (n) => `${n.toFixed(2)}배`)}</td>
+      {showPurchase && <td className={cls}>{dash(v.conversions, count)}</td>}
+      {showPurchase && <td className={cls}>{dash(roasOf(v), (n) => `${n.toFixed(2)}배`)}</td>}
     </>
   );
 };
@@ -219,9 +219,12 @@ interface AdOverviewProps {
   ads: OverviewAd[];
   view: OverviewView;
   renderDetail: (ad: OverviewAd) => React.ReactNode;
+  /** 구매 · ROAS 열을 보일지. 픽셀 구매가 한 건도 없는 계정에서는 숨긴다. */
+  showPurchase?: boolean;
 }
 
-const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
+const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail, showPurchase = true }) => {
+  const columns = showPurchase ? COLUMNS : COLUMNS.filter((c) => c.key !== 'purchases' && c.key !== 'roas');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'recent', dir: -1 });
   const [openId, setOpenId] = useState('');
   /** 접어 둔 묶음. 기본은 다 펴 둔다 — 묶음 합계만 보려는 사람이 접는다. */
@@ -314,11 +317,11 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
             <td className="px-3 py-2.5">
               <StatusCell ad={ad} />
             </td>
-            <NumberCells v={ad} result={ad.result} />
+            <NumberCells v={ad} result={ad.result} showPurchase={showPurchase} />
           </tr>
           {open && (
             <tr className="bg-slate-50/60">
-              <td colSpan={COLUMNS.length} className="px-3 py-3">
+              <td colSpan={columns.length} className="px-3 py-3">
                 {renderDetail(ad)}
               </td>
             </tr>
@@ -334,7 +337,7 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
         <table className="w-full min-w-[1040px]">
           <thead>
             <tr className="bg-slate-50">
-              {COLUMNS.map((c) => (
+              {columns.map((c) => (
                 <th
                   key={c.label}
                   title={c.hint}
@@ -369,7 +372,7 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
                         </span>
                       </div>
                     </td>
-                    <NumberCells v={g.totals} result={g.totals.result} strong />
+                    <NumberCells v={g.totals} result={g.totals.result} strong showPurchase={showPurchase} />
                   </tr>
                   {!collapsed.has(g.key) && rows(g.ads)}
                 </React.Fragment>
@@ -382,7 +385,7 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
                 <td className="px-3 py-2.5 text-[12px] font-black text-slate-900" colSpan={2}>
                   합계 · 광고 {allTotals.ads}개
                 </td>
-                <NumberCells v={allTotals} result={allTotals.result} strong />
+                <NumberCells v={allTotals} result={allTotals.result} strong showPurchase={showPurchase} />
               </tr>
             </tfoot>
           )}
@@ -400,7 +403,7 @@ const AdOverview: React.FC<AdOverviewProps> = ({ ads, view, renderDetail }) => {
               ['costPer', '결과당 비용'],
               ['roas', 'ROAS'],
             ] as [SortKey, string][]
-          ).map(([key, label]) => (
+          ).filter(([key]) => showPurchase || key !== 'roas').map(([key, label]) => (
             <button
               key={key}
               type="button"

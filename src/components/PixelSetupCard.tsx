@@ -322,8 +322,8 @@ export default function PixelSetupCard({
         <div className="min-w-0">
           <p className="text-[14px] font-black text-slate-900">구매 추적(픽셀)</p>
           <p className="text-[12.5px] font-medium text-slate-500 mt-0.5 leading-relaxed break-keep">
-            구매 · ROAS 는 브랜드 쇼핑몰에 설치한 Meta 픽셀이 보낸 구매 이벤트로 잡혀요. 픽셀을 만들고 쇼핑몰에 연결하면 이 화면에서
-            광고별 구매를 볼 수 있어요.
+            선택 사항이에요. 자사몰(카페24 · 아임웹 · Shopify 등)에 Meta 픽셀을 연결하면 광고별 구매 · ROAS 를 볼 수 있어요.
+            구매가 한 건이라도 잡히면 광고현황에 구매 · ROAS 칸이 자동으로 생겨요.
           </p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">

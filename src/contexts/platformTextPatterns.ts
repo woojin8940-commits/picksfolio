@@ -3088,4 +3088,8 @@ export const platformTextPatterns = [
     "source": "^픽셀 정보를 불러오지 못했어요\\. (.*)$",
     "replacement": "Couldn't load pixel info. $1"
   },
+  {
+    "source": "^평균 빈도 ([\\d.]+)회$",
+    "replacement": "Avg. frequency $1"
+  },
 ] as const;

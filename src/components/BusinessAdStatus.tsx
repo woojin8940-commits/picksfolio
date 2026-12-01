@@ -243,9 +243,11 @@ interface AdCardProps {
   onDelete: (ad: AdItem) => void;
   /** 지표가 '전체 기간' 인지. 다른 기간이면 예산 소진 막대 대신 그 기간 지출만 적는다. */
   rangeAll: boolean;
+  /** 구매 · 구매당 비용 · ROAS 를 보일지. 픽셀 구매가 잡히는 계정에서만 켠다. */
+  showPurchase?: boolean;
 }
 
-const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelete, rangeAll }) => {
+const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelete, rangeAll, showPurchase = true }) => {
   // 카드마다 따로 접는다 — 한 광고를 자세히 보는 중에 다른 카드가 같이 펴질 이유가 없다.
   const [open, setOpen] = useState(false);
   const badge = AD_STATUS_LABEL[ad.status];
@@ -390,7 +392,7 @@ const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelet
             hint="한 사람이 평균 본 횟수"
             pending={m.frequency === 0}
           />
-          <Metric
+          {showPurchase && <><Metric
             label="구매"
             value={ad.conversions > 0 ? formatNumberWithCommas(ad.conversions) : '—'}
             unit={ad.conversions > 0 ? '건' : undefined}
@@ -414,7 +416,7 @@ const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelet
                 : '전환 가치 ÷ 지출'
             }
             pending={m.roas === 0}
-          />
+          /></>}
           {/*
             픽셀로 잡힌 나머지 이벤트(구매 외). 광고 관리자에서 열을 하나씩 추가해야 보이던 값을
             있는 것만 모아 둔다.
@@ -818,6 +820,16 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
   const accountAds = useMemo(() => metaAds.map(recordToAd), [metaAds]);
 
   /**
+   * 구매 · ROAS 를 보일지. 구매는 브랜드 쇼핑몰의 Meta 픽셀로만 잡혀서, 픽셀을 설치하지 않은
+   * 브랜드(스마트스토어 판매 등)에게는 항상 '—' 인 칸이 된다. 이 계정 광고에 구매가 한 건이라도
+   * 잡혔을 때만 칸을 연다. 픽셀 만들기 · 설치 안내는 '연동 설정' 안에 둔다.
+   */
+  const showPurchase = useMemo(
+    () => accountAds.some((ad) => ad.conversions > 0 || ad.conversionValueKrw > 0),
+    [accountAds],
+  );
+
+  /**
    * 광고 계정을 이 브라우저에서 아직 고르지 않았는데, 이미 집행한 광고 기록이 있으면
    * 그 광고가 나간 계정을 자동으로 고른다. 고른 계정은 브라우저에만 남아서 다른 기기나
    * 팀원 계정에서는 매번 비어 있었고, 그때마다 광고 목록 대신 연동 설정 화면이 떴다.
@@ -994,6 +1006,13 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
             onSelectAccount={selectAccount}
             onBack={settingsOpen ? () => setSettingsOpen(false) : undefined}
           />
+          {/* 구매 추적(픽셀). 기본 화면에는 두지 않고 연동 설정 안에서만 만든다 · 안내한다.
+              픽셀을 설치한 계정은 구매가 잡히는 순간 광고현황에 구매 · ROAS 칸이 자동으로 열린다. */}
+          {connected && account && (
+            <div className="mt-4">
+              <PixelSetupCard key={`${cleanUsername}:${account.id}`} username={cleanUsername} adAccountId={account.id} brandName={companyName || ''} />
+            </div>
+          )}
           {(!connected || !account) && accountAds.length > 0 && (
             <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4">
               <h3 className="text-sm font-black text-slate-900">저장된 광고 기록</h3>
@@ -1055,8 +1074,6 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
             <LiveNotice fetchedAt={fetchedAt} loading={adsLoading} onRefresh={() => void loadAds()} />
           </div>
 
-          {/* 구매 · ROAS 가 잡히려면 픽셀이 있어야 한다. 만들기 · 설치 안내 · 수신 확인을 맨 위에 둔다. */}
-          <PixelSetupCard key={`${cleanUsername}:${account.id}`} username={cleanUsername} adAccountId={account.id} brandName={companyName || ""} />
 
           {adsError && (
             <div className="mb-3 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3">
@@ -1112,17 +1129,27 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
               pending={totals.linkClicks === 0}
               hint={avgCpc > 0 ? `CTR ${avgCtr.toFixed(2)}% · CPC ${formatNumberWithCommas(avgCpc)}원` : '클릭 후 표시'}
             />
-            <Kpi
-              label="구매 · ROAS"
-              value={totals.conversions > 0 ? formatNumberWithCommas(totals.conversions) : '—'}
-              unit={totals.conversions > 0 ? '건' : undefined}
-              pending={totals.conversions === 0}
-              hint={
-                totals.conversions > 0
-                  ? `ROAS ${avgRoas.toFixed(2)}배 · 구매당 ${formatNumberWithCommas(avgCpa)}원`
-                  : '픽셀로 측정한 웹사이트 구매'
-              }
-            />
+            {showPurchase ? (
+              <Kpi
+                label="구매 · ROAS"
+                value={totals.conversions > 0 ? formatNumberWithCommas(totals.conversions) : '—'}
+                unit={totals.conversions > 0 ? '건' : undefined}
+                pending={totals.conversions === 0}
+                hint={
+                  totals.conversions > 0
+                    ? `ROAS ${avgRoas.toFixed(2)}배 · 구매당 ${formatNumberWithCommas(avgCpa)}원`
+                    : '픽셀로 측정한 웹사이트 구매'
+                }
+              />
+            ) : (
+              <Kpi
+                label="총 도달"
+                value={totals.reach > 0 ? formatNumberWithCommas(totals.reach) : '—'}
+                unit={totals.reach > 0 ? '명' : undefined}
+                pending={totals.reach === 0}
+                hint={avgFrequency > 0 ? `평균 빈도 ${avgFrequency.toFixed(2)}회` : '노출 후 표시'}
+              />
+            )}
           </div>
 
           <MoreToggle
@@ -1134,13 +1161,13 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
 
           {summaryOpen && (
             <div className="mt-2 grid grid-cols-2 md:grid-cols-4 gap-3 animate-in fade-in duration-200">
-              <Kpi
+              {showPurchase && <Kpi
                 label="총 도달"
                 value={totals.reach > 0 ? formatNumberWithCommas(totals.reach) : '—'}
                 unit={totals.reach > 0 ? '명' : undefined}
                 pending={totals.reach === 0}
                 hint="광고별 도달의 합계입니다 (사람 단위 중복 제거 전)"
-              />
+              />}
               <Kpi
                 label="평균 빈도"
                 value={avgFrequency > 0 ? avgFrequency.toFixed(2) : '—'}
@@ -1155,13 +1182,13 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
                 pending={totals.clicks === 0}
                 hint="프로필 · 더보기 클릭까지 포함"
               />
-              <Kpi
+              {showPurchase && <Kpi
                 label="구매 전환 가치"
                 value={totals.conversionValue > 0 ? formatNumberWithCommas(totals.conversionValue) : '—'}
                 unit={totals.conversionValue > 0 ? '원' : undefined}
                 pending={totals.conversionValue === 0}
                 hint="픽셀 구매 이벤트에 실린 금액의 합계"
-              />
+              />}
             </div>
           )}
 
@@ -1292,6 +1319,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
             <AdOverview
               ads={visible}
               view={view}
+              showPurchase={showPurchase}
               renderDetail={(row) => {
                 const ad = visible.find((v) => v.id === row.id);
                 return ad ? (
@@ -1299,6 +1327,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
                     ad={ad}
                     busy={busyId === ad.id}
                     rangeAll={range === 'maximum'}
+                    showPurchase={showPurchase}
                     onToggle={(target, next) => void toggleAd(target, next)}
                     onContinue={continueAd}
                     onDelete={(target) => setDeleteTarget(target.source)}
