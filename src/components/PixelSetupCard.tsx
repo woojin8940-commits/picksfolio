@@ -303,7 +303,7 @@ export default function PixelSetupCard({
   }
 
   const steps: { label: string; done: boolean; hint: string }[] = [
-    { label: '픽셀 만들기', done: stage !== 'none', hint: '픽스폴리오에서 바로 만들 수 있어요' },
+    { label: '픽셀 만들기', done: stage !== 'none', hint: stage !== 'none' ? '이 광고 계정에 연결됐어요' : '픽스폴리오에서 바로 만들 수 있어요' },
     {
       label: '쇼핑몰에 설치',
       done: stage === 'installed' || stage === 'purchase',
