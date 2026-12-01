@@ -1045,6 +1045,8 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
 
   /** 진행 중인 사람 수와, 그중 지금 브랜드가 손대야 하는 건수. 화면 맨 위 한 줄. */
   const runningCount = collabs.filter(c => c.status === 'in_progress').length;
+  // 끝난 협업도 함께 적는다. 0명만 적혀 있으면 아래 보드의 '진행 완료' 카드와 어긋나 보인다.
+  const doneCount = collabs.filter(c => c.status === 'completed').length;
   const reviewCount = board.reduce((sum, c) => sum + c.reviewCount, 0);
   /** 배송지를 채워 둔 사람 수. 0명이면 내려받을 표가 없으니 버튼도 없다. */
   const addressCount = collabs.filter(c => c.status !== 'cancelled' && c.shipping?.filled).length;
@@ -1402,6 +1404,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1">
             <p className="text-base md:text-lg font-black text-slate-900">
               진행 중 인플루언서 {runningCount}명
+              {doneCount > 0 && <span className="text-slate-400">{` · 완료 ${doneCount}명`}</span>}
             </p>
             <span className="text-slate-300 font-black">·</span>
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">

@@ -67,9 +67,11 @@ const renderApp = () => {
   const shopCode = path.match(/^\/shop\/([A-Za-z0-9]{6,32})\/?$/)?.[1];
   if (shopCode) return renderStandalone(<AffiliateShopPage code={shopCode} />);
   if (/^\/my(\/|$)/.test(path)) return renderStandalone(<BuyerMyPage />);
-  const stageLinkToken = path.match(/^\/w\/([A-Za-z0-9_-]{20,64})\/?$/)?.[1];
+  // 토큰 모양이 어긋나도(잘린 링크 · 오타) 프로필 주소로 넘기지 않는다. 넘기면 "/pay/xxx" 를
+  // 사용자 이름으로 읽어 엉뚱한 404 가 뜬다. 각 화면이 서버 답을 보고 "링크를 열 수 없어요" 를 띄운다.
+  const stageLinkToken = path.match(/^\/w\/([^/]{1,128})\/?$/)?.[1];
   if (stageLinkToken) return renderStandalone(<CollabStageLinkPage token={stageLinkToken} />);
-  const payoutLinkToken = path.match(/^\/pay\/([A-Za-z0-9_-]{20,64})\/?$/)?.[1];
+  const payoutLinkToken = path.match(/^\/pay\/([^/]{1,128})\/?$/)?.[1];
   if (payoutLinkToken) return renderStandalone(<CollabPayoutLinkPage token={payoutLinkToken} />);
   return renderMain();
 };

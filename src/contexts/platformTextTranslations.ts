@@ -8182,4 +8182,12 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "아래에서 가입한 인플루언서를 검색해 명단에 올리고 광고비를 정해 주세요.": "Search registered influencers below, add them to the list and set the fee.",
   "올린 후보는 브랜드 캠페인 화면의 \"픽스폴리오 리스트업\" 칸에 바로 보이고, 브랜드가 선정하면 진행사항으로 넘어가요.": "Added candidates appear in the brand's \"PICKSFOLIO listup\" section; once selected they move to Progress.",
   "브랜드가 캠페인 상세에서 보낸 리스트업 요청입니다. 카드의 '리스트업하기'를 누르면 바로 그 캠페인 작업대가 열리고, 가입한 인플루언서를 검색해 명단에 올리면 브랜드 화면의 '픽스폴리오 리스트업' 칸에 나타납니다.": "Listup requests brands sent from their campaign page. Click 'List up' on a card to open that campaign's workspace, then search registered influencers and add them — they appear in the brand's 'PICKSFOLIO listup' section.",
+  "팀원 초대": "Team invites",
+  "+ 대표 계정": "+ owner account",
+  "인플루언서 보기": "View influencers",
+  "빈 좌석마다 초대 링크를 보내 팀원 계정을 추가하세요. 팀원은 링크로 자기 아이디와 비밀번호를 만들어 회사 워크스페이스에 들어옵니다. 팀원 좌석은 멤버십 등급에 포함된 만큼 쓸 수 있어요(대표 계정과 별도로 스타터 1석 · 스탠다드 3석 · 프로 5석).": "Send an invite link for each empty seat to add team members. Members create their own ID and password from the link and join your company workspace. You can use as many seats as your plan includes, in addition to the owner account (Starter 1 · Standard 3 · Pro 5).",
+  "멤버십에는 대표 계정 1개와 팀원 좌석이 들어 있어요(스타터 1석 · 스탠다드 3석 · 프로 5석). 팀원이 더 필요하면 등급을 올려 주세요.": "Each plan includes one owner account plus team seats (Starter 1 · Standard 3 · Pro 5). Upgrade your plan if you need more members.",
+  "등급마다 대표 계정과 별도로 팀원 좌석이 포함되어 있습니다(스타터 1석 · 스탠다드 3석 · 프로 5석). 좌석은 따로 추가 구매할 수 없고, 팀원이 더 필요하면 등급을 올려 주세요.": "Each plan includes team seats in addition to the owner account (Starter 1 · Standard 3 · Pro 5). Seats can't be purchased separately — upgrade your plan if you need more members.",
+  "예전 브랜드 멤버십(라이트 · 그로스)을 이용 중이라면 지금 조건 그대로 계속 이용할 수 있습니다. 새로 가입할 때는 스타터 · 스탠다드 · 프로 중에서 고르시면 됩니다.": "If you're on a previous brand plan (Lite · Growth), you can keep using it on the same terms. New sign-ups can choose Starter, Standard or Pro.",
+  "예전 멤버십(스탠다드 월 4,900원 · AI 협업 월 6,900원 · 프로 월 18,700원)은 판매를 종료했습니다. 지금의 브랜드 스탠다드 · 프로와는 다른 상품이며, 구독 중이었다면 다음 결제일에 추가 결제 없이 종료됩니다.": "The previous plans (Standard ₩4,900 · AI Collab ₩6,900 · Pro ₩18,700 per month) are no longer sold. They are different products from today's brand Standard and Pro; if you were subscribed, they end on the next billing date with no further charge.",
 };

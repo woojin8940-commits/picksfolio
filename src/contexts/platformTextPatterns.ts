@@ -3032,4 +3032,28 @@ export const platformTextPatterns = [
     "source": "^(.+) (\\d+)월 (\\d+)일 요청$",
     "replacement": "$1 · requested $2/$3"
   },
+  {
+    "source": "^대표 1 \\+ 팀원 (\\S+) \\+ 예전 추가 (\\S+)$",
+    "replacement": "Owner 1 + members $1 + legacy $2"
+  },
+  {
+    "source": "^대표 1 \\+ 팀원 (\\S+)$",
+    "replacement": "Owner 1 + members $1"
+  },
+  {
+    "source": "^대표 1 · 직원 (\\S+) · 초대 중 (\\S+)$",
+    "replacement": "Owner 1 · staff $1 · pending invites $2"
+  },
+  {
+    "source": "^ · 완료 (\\d+)명$",
+    "replacement": " · $1 done"
+  },
+  {
+    "source": "^협업 (\\d+)명$",
+    "replacement": "$1 collabs"
+  },
+  {
+    "source": "^픽스폴리오가 제공한 멤버십이에요\\. (.+)까지 결제 없이 이용해요\\. 한도 추가는 담당자에게 문의해 주세요\\.$",
+    "replacement": "This plan is provided by Picksfolio. You can use it free until $1. Contact your manager for more capacity."
+  },
 ] as const;
