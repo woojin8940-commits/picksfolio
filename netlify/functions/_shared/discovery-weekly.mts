@@ -52,6 +52,9 @@ export async function loadTierRows(db: any, category: string, tier: string, q = 
       AND (${aiOn} = false OR ai_classified_at IS NOT NULL)
       -- 릴스 조회수를 하나도 못 받은 계정(릴스가 없는 계정)은 순위에서 뺀다.
       AND avg_views > 0
+      -- 오래된 데이터는 빼기: 지금 기준 마지막 게시가 30일을 넘었거나, 마지막 수집이 45일을 넘은 계정.
+      AND last_post_at > NOW() - INTERVAL '30 days'
+      AND collected_at > NOW() - INTERVAL '45 days'
       AND (CASE WHEN ai_classified_at IS NOT NULL THEN ai_categories ELSE categories END) @> ${JSON.stringify([category])}::jsonb
       AND (${q} = '' OR ai_jobs::text ILIKE ${like} OR ai_tags::text ILIKE ${like} OR ai_summary ILIKE ${like}
            OR biography ILIKE ${like} OR full_name ILIKE ${like} OR username ILIKE ${like})
