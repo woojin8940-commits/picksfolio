@@ -3,13 +3,14 @@ import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured } from "./_shared/influencer-discovery-ai.mts";
-import { advanceDiscoveryRuns, startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
+import { advanceDiscoveryRuns, retryDiscoveryRun, startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
 
 /**
  * 인플루언서 발굴(운영자 전용).
  *
  *   GET                                      카테고리 · 등급별 인원 · 최근 수집 실행
  *   GET  ?category=beauty&tier=micro&q=약사  그 카테고리 · 등급의 TOP 100 (q: 직업 · 특징 · 소개 검색)
+ *   POST { action: "retry", id }               실패한 수집을 받은 결과로 다시 처리(새로 수집하지 않음)
  *   POST { action: "advance" }               진행 중인 수집을 한 단계 넘긴다(화면이 열려 있는 동안 주기적으로)
  *   POST { action: "saveCategory", key, label, hashtags, keywords }
  *   POST { action: "deleteCategory", key }
@@ -150,6 +151,13 @@ export default async (req: Request) => {
     const action = String(body.action || "");
 
     if (action === "advance") {
+      const n = await advanceDiscoveryRuns(db);
+      return json({ ok: true, advanced: n });
+    }
+
+    if (action === "retry") {
+      const ok = await retryDiscoveryRun(db, Number(body.id) || 0);
+      if (!ok) return json({ error: "다시 처리할 수 없는 수집이에요." }, 400);
       const n = await advanceDiscoveryRuns(db);
       return json({ ok: true, advanced: n });
     }
