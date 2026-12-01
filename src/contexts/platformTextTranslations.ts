@@ -8285,4 +8285,7 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "이 픽셀은 쇼핑몰 연결 목록에 안 나올 수 있어요": "This pixel may not appear in your store's list",
   "비즈니스에 연결되지 않은 개인 광고 계정의 픽셀이라, Meta 로그인 후 비즈니스를 고르는 쇼핑몰 연결 화면에는 보이지 않을 수 있어요. 광고현황 위쪽에서 비즈니스에 연결된 광고 계정을 고른 뒤 그 계정의 픽셀로 연결해 주세요.": "This pixel belongs to a personal ad account with no business, so it may not show up in store setup screens that ask you to choose a business after Meta login. Select an ad account connected to a business at the top of Ad Status and use that account's pixel.",
   "이 광고 계정에는 이미 픽셀이 있어서 새로 만들 수 없어요. 있는 픽셀을 이어서 쓰면 돼요.": "This ad account already has a pixel, so a new one can't be created. Just continue with the existing pixel.",
+  "업로드한 소재로 구매 전환을 목적으로 집행합니다. 쇼핑몰에 연결한 Meta 픽셀의 구매 신호로 살 만한 사람을 찾아 노출합니다. 판매 성과는 쇼핑몰 통계나 Meta 광고 관리자에서 확인해 주세요.": "Runs your uploaded creative with a purchase goal. Meta uses purchase signals from the pixel on your store to find likely buyers. Check sales results in your store analytics or Meta Ads Manager.",
+  "이 광고 계정에는 아직 픽셀이 없습니다. 만들어서 쇼핑몰에 연결하면 광고를 보고 들어온 사람의 구매 · 장바구니를 Meta 가 측정해요.": "This ad account has no pixel yet. Create one and connect it to your store so Meta can measure purchases and add-to-carts from your ads.",
+  "심화 분석 보기 · 페이지 게시물 반응": "View advanced analytics · Page post engagement",
 };

@@ -25,8 +25,6 @@ import AdBoostModal from './AdBoostModal';
 import MetaAdDeleteDialog from './MetaAdDeleteDialog';
 import MetaPageEngagementPanel from './MetaPageEngagement';
 import AdOverview, { OverviewView } from './AdOverview';
-import AdPixelPanel from './AdPixelPanel';
-import PixelSetupCard from './PixelSetupCard';
 
 /**
  * 광고 현황 — 픽스폴리오 안에서 돌리고 있는 콘텐츠 광고.
@@ -234,6 +232,13 @@ const MoreToggle: React.FC<{ open: boolean; onClick: () => void; openLabel: stri
   </button>
 );
 
+/**
+ * 구매 · 구매 금액 · ROAS 는 보여 주지 않는다. 구매는 브랜드 쇼핑몰에 Meta 픽셀을 연결해야만
+ * 잡히는데, 대부분의 브랜드가 그 설정을 하지 않아 늘 빈 칸이었다. 광고현황은 지출 · 노출 · 도달 ·
+ * 클릭 중심으로 보고, 판매 성과는 쇼핑몰 통계나 Meta 광고 관리자에서 확인한다.
+ */
+const SHOW_PURCHASE = false;
+
 interface AdCardProps {
   ad: AdItem;
   /** 이 카드에서 요청이 진행 중인지(버튼을 잠근다). */
@@ -243,9 +248,11 @@ interface AdCardProps {
   onDelete: (ad: AdItem) => void;
   /** 지표가 '전체 기간' 인지. 다른 기간이면 예산 소진 막대 대신 그 기간 지출만 적는다. */
   rangeAll: boolean;
+  /** 구매 · 구매당 비용 · ROAS 를 보일지. 광고현황에서는 구매 지표를 쓰지 않는다(SHOW_PURCHASE). */
+  showPurchase?: boolean;
 }
 
-const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelete, rangeAll }) => {
+const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelete, rangeAll, showPurchase = SHOW_PURCHASE }) => {
   // 카드마다 따로 접는다 — 한 광고를 자세히 보는 중에 다른 카드가 같이 펴질 이유가 없다.
   const [open, setOpen] = useState(false);
   const badge = AD_STATUS_LABEL[ad.status];
@@ -390,7 +397,7 @@ const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelet
             hint="한 사람이 평균 본 횟수"
             pending={m.frequency === 0}
           />
-          <Metric
+          {showPurchase && <><Metric
             label="구매"
             value={ad.conversions > 0 ? formatNumberWithCommas(ad.conversions) : '—'}
             unit={ad.conversions > 0 ? '건' : undefined}
@@ -414,13 +421,15 @@ const AdCard: React.FC<AdCardProps> = ({ ad, busy, onToggle, onContinue, onDelet
                 : '전환 가치 ÷ 지출'
             }
             pending={m.roas === 0}
-          />
+          /></>}
           {/*
             픽셀로 잡힌 나머지 이벤트(구매 외). 광고 관리자에서 열을 하나씩 추가해야 보이던 값을
             있는 것만 모아 둔다.
           */}
           {Object.entries(ad.events)
             .filter(([key]) => !['PURCHASE', 'LINK_CLICK'].includes(key))
+            // 구매 지표를 쓰지 않으면 웹사이트(픽셀) 이벤트도 빼고 게시물 · 영상 반응만 남긴다.
+            .filter(([key]) => showPurchase || ['POST_ENGAGEMENT', 'VIDEO_VIEW', 'THRUPLAY'].includes(key))
             .map(([key, value]) => (
               <Metric
                 key={key}
@@ -640,7 +649,7 @@ const metaAdsErrorText = (code: string): string => {
   }
 };
 
-const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, companyName }) => {
+const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername }) => {
   const cleanUsername = (businessUsername || '').replace(/^biz\//, '').toLowerCase();
 
   // 필터는 이력 화면과 같은 방식으로 둔다 — 건수가 적어 화면에서 추리는 편이 빠르다.
@@ -886,10 +895,8 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
   // 광고 관리자의 CPC(링크 클릭당 비용) · CTR(링크 클릭률)과 같은 기준.
   const avgCpc = totals.linkClicks > 0 ? Math.round(totals.spend / totals.linkClicks) : 0;
   const avgCtr = totals.impressions > 0 ? (totals.linkClicks / totals.impressions) * 100 : 0;
-  const avgCpa = totals.conversions > 0 ? Math.round(totals.spend / totals.conversions) : 0;
   const avgCpm = totals.impressions > 0 ? Math.round((totals.spend / totals.impressions) * 1000) : 0;
   const avgFrequency = totals.reach > 0 ? totals.impressions / totals.reach : 0;
-  const avgRoas = totals.spend > 0 ? totals.conversionValue / totals.spend : 0;
   const spendPct = totals.budget > 0 ? Math.round((totals.spend / totals.budget) * 100) : 0;
   // 검토 중인 광고는 아직 노출이 없다. 건수에 같이 들어가므로 몇 건인지 적는다.
   const reviewCount = visible.filter((ad) => ad.status === 'review').length;
@@ -1055,9 +1062,6 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
             <LiveNotice fetchedAt={fetchedAt} loading={adsLoading} onRefresh={() => void loadAds()} />
           </div>
 
-          {/* 구매 · ROAS 가 잡히려면 픽셀이 있어야 한다. 만들기 · 설치 안내 · 수신 확인을 맨 위에 둔다. */}
-          <PixelSetupCard key={`${cleanUsername}:${account.id}`} username={cleanUsername} adAccountId={account.id} brandName={companyName || ""} metaUserName={connection.metaUserName || ""} />
-
           {adsError && (
             <div className="mb-3 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3">
               <p className="text-[12px] font-black text-rose-700">Meta에서 광고를 불러오지 못했습니다</p>
@@ -1113,15 +1117,11 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
               hint={avgCpc > 0 ? `CTR ${avgCtr.toFixed(2)}% · CPC ${formatNumberWithCommas(avgCpc)}원` : '클릭 후 표시'}
             />
             <Kpi
-              label="구매 · ROAS"
-              value={totals.conversions > 0 ? formatNumberWithCommas(totals.conversions) : '—'}
-              unit={totals.conversions > 0 ? '건' : undefined}
-              pending={totals.conversions === 0}
-              hint={
-                totals.conversions > 0
-                  ? `ROAS ${avgRoas.toFixed(2)}배 · 구매당 ${formatNumberWithCommas(avgCpa)}원`
-                  : '픽셀로 측정한 웹사이트 구매'
-              }
+              label="총 도달"
+              value={totals.reach > 0 ? formatNumberWithCommas(totals.reach) : '—'}
+              unit={totals.reach > 0 ? '명' : undefined}
+              pending={totals.reach === 0}
+              hint={avgFrequency > 0 ? `평균 빈도 ${avgFrequency.toFixed(2)}회` : '노출 후 표시'}
             />
           </div>
 
@@ -1134,13 +1134,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
 
           {summaryOpen && (
             <div className="mt-2 grid grid-cols-2 md:grid-cols-4 gap-3 animate-in fade-in duration-200">
-              <Kpi
-                label="총 도달"
-                value={totals.reach > 0 ? formatNumberWithCommas(totals.reach) : '—'}
-                unit={totals.reach > 0 ? '명' : undefined}
-                pending={totals.reach === 0}
-                hint="광고별 도달의 합계입니다 (사람 단위 중복 제거 전)"
-              />
+
               <Kpi
                 label="평균 빈도"
                 value={avgFrequency > 0 ? avgFrequency.toFixed(2) : '—'}
@@ -1154,13 +1148,6 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
                 unit={totals.clicks > 0 ? '회' : undefined}
                 pending={totals.clicks === 0}
                 hint="프로필 · 더보기 클릭까지 포함"
-              />
-              <Kpi
-                label="구매 전환 가치"
-                value={totals.conversionValue > 0 ? formatNumberWithCommas(totals.conversionValue) : '—'}
-                unit={totals.conversionValue > 0 ? '원' : undefined}
-                pending={totals.conversionValue === 0}
-                hint="픽셀 구매 이벤트에 실린 금액의 합계"
               />
             </div>
           )}
@@ -1292,6 +1279,7 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
             <AdOverview
               ads={visible}
               view={view}
+              showPurchase={SHOW_PURCHASE}
               renderDetail={(row) => {
                 const ad = visible.find((v) => v.id === row.id);
                 return ad ? (
@@ -1316,17 +1304,12 @@ const BusinessAdStatus: React.FC<BusinessAdStatusProps> = ({ businessUsername, c
             <MoreToggle
               open={insightsOpen}
               onClick={() => setInsightsOpen((v) => !v)}
-              openLabel="심화 분석 보기 · 픽셀 전환 · 페이지 게시물 반응"
+              openLabel="심화 분석 보기 · 페이지 게시물 반응"
               closeLabel="심화 분석 접기"
             />
             {insightsOpen && (
               <div className="animate-in fade-in duration-200">
-                {accountAds.length > 0 || !adsLoading ? (
-              <AdPixelPanel key={`${cleanUsername}:${account.id}`} username={cleanUsername} adAccountId={account.id} ads={visible} rangeLabel={rangeLabel} />
-                ) : null}
-                <div className="mt-6">
-                  <MetaPageEngagementPanel username={cleanUsername} enabled={connected} />
-                </div>
+                <MetaPageEngagementPanel username={cleanUsername} enabled={connected} />
               </div>
             )}
           </div>
