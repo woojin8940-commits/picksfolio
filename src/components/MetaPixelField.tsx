@@ -276,12 +276,12 @@ export default function MetaPixelField({
             </a>
           </div>
           <p className="text-[12px] font-bold text-slate-500 leading-relaxed break-keep">
-            쇼핑몰(카페24 · 아임웹 등)의 Meta 픽셀 연동 메뉴에 이 ID 를 넣거나 골라 주세요. 픽셀 메뉴가 없는 사이트는 아래 기본 코드를
+            쇼핑몰(카페24 · 아임웹 등)의 Meta 픽셀 연동 메뉴에 이 ID 를 넣거나 골라 주세요. 픽셀 메뉴가 없는 사이트는 아래 설치 코드를
             모든 페이지의 &lt;head&gt; 에 넣으면 돼요.
           </p>
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[12px] font-black text-slate-500">기본 코드</span>
+              <span className="text-[12px] font-black text-slate-500">설치 코드</span>
               <CopyBtn text={pixelBaseCode(selected.id)} label="코드 복사" />
             </div>
             <pre className="mt-1 max-h-32 overflow-auto rounded-xl bg-slate-900 text-slate-100 text-[12px] leading-relaxed p-3 whitespace-pre-wrap break-all">
