@@ -1,61 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Copy, Loader2, Plus, RotateCcw } from 'lucide-react';
+import { ChevronDown, Loader2, Plus, RotateCcw } from 'lucide-react';
+import { PixelInstallGuide } from './PixelSetupCard';
 import { MetaPixel, createMetaPixel, fetchMetaPixels } from '../utils/metaAdsApi';
 import { inputCls, labelCls, selectCls } from './AdDeliveryFields';
-
-/** 메타 픽셀 기본 코드. 브랜드 웹사이트의 <head> 에 넣으면 페이지 조회가 들어온다. */
-export const pixelBaseCode = (id: string) => `<!-- Meta Pixel Code -->
-<script>
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '${id}');
-fbq('track', 'PageView');
-</script>
-<noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=${id}&ev=PageView&noscript=1"
-/></noscript>
-<!-- End Meta Pixel Code -->`;
-
-/** 구매 완료 페이지에 더 넣는 이벤트 코드. */
-const purchaseCode = `<script>
-fbq('track', 'Purchase', { value: 결제금액, currency: 'KRW' });
-</script>`;
 
 const firedLabel = (iso: string) => {
   if (!iso) return '';
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
-
-function CodeBlock({ code, label }: { code: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    navigator.clipboard?.writeText(code).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    });
-  };
-  return (
-    <div>
-      <div className="flex items-center justify-between">
-        <span className="text-[12px] font-black text-slate-500">{label}</span>
-        <button type="button" onClick={copy} className="inline-flex items-center gap-1 text-[12px] font-black text-blue-600">
-          {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-          {copied ? '복사됨' : '코드 복사'}
-        </button>
-      </div>
-      <pre className="mt-1 max-h-40 overflow-auto rounded-xl bg-slate-900 text-slate-100 text-[12px] leading-relaxed p-3 whitespace-pre-wrap break-all">
-        {code}
-      </pre>
-    </div>
-  );
-}
 
 /**
  * 광고 관리자의 '데이터 세트' 칸. 광고 계정의 픽셀을 고르고, 없으면 여기서 바로 만든다.
@@ -207,7 +160,7 @@ export default function MetaPixelField({
         <p className={`text-[12px] font-bold ${fired ? 'text-emerald-600' : 'text-amber-600'}`}>
           {fired
             ? `이벤트 수신 중 · 마지막 이벤트 ${fired}`
-            : '아직 이벤트가 들어오지 않았어요. 아래 설치 코드를 웹사이트에 넣어 주세요.'}
+            : '아직 이벤트가 들어오지 않았어요. 쇼핑몰에 설치하는 방법을 확인해 주세요.'}
         </p>
       )}
 
@@ -224,7 +177,7 @@ export default function MetaPixelField({
           )}
           {selected && (
             <button type="button" onClick={() => setShowCode((v) => !v)} className="text-[12.5px] font-black text-slate-600">
-              {showCode ? '설치 코드 닫기' : '설치 코드 보기'}
+              {showCode ? '설치 방법 닫기' : '쇼핑몰에 설치하는 방법'}
             </button>
           )}
         </div>
@@ -264,22 +217,7 @@ export default function MetaPixelField({
         </div>
       )}
 
-      {selected && showCode && (
-        <div className="rounded-xl bg-slate-50 p-3 space-y-3">
-          <p className="text-[12px] font-bold text-slate-500 leading-relaxed">
-            1. 아래 기본 코드를 웹사이트 모든 페이지의 &lt;head&gt; 안에 붙여 넣습니다. 카페24 · 아임웹 · 스마트스토어처럼
-            쇼핑몰 빌더를 쓰면 관리자 화면의 '메타 픽셀 ID' 칸에 <b>{selected.id}</b> 만 넣어도 됩니다.
-          </p>
-          <CodeBlock code={pixelBaseCode(selected.id)} label="기본 코드" />
-          <p className="text-[12px] font-bold text-slate-500 leading-relaxed">
-            2. 구매 완료 페이지에는 구매 이벤트를 더 넣습니다. 결제금액 자리에 실제 금액을 넣어 주세요.
-          </p>
-          <CodeBlock code={purchaseCode} label="구매 이벤트" />
-          <p className="text-[12px] font-bold text-slate-500 leading-relaxed">
-            3. 설치 후 사이트를 한 번 열고 '새로고침'을 누르면 이벤트 수신 여부가 바뀝니다.
-          </p>
-        </div>
-      )}
+      {selected && showCode && <PixelInstallGuide pixelId={selected.id} />}
     </div>
   );
 }

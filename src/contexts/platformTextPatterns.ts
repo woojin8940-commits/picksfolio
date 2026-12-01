@@ -3068,4 +3068,24 @@ export const platformTextPatterns = [
     "source": "^(.+) · 이번 달 남은 인플루언서 (\\d+)/(\\d+)명$",
     "replacement": "$1 · influencers left this month $2/$3"
   },
+  {
+    "source": "^이 광고 계정에 \"(.+) 픽셀\"을 만들고 바로 연결해요\\. 만든 뒤 쇼핑몰에 넣는 방법을 안내해 드려요\\.$",
+    "replacement": "Creates \"$1 Pixel\" in this ad account and connects it right away. We'll then show you how to add it to your store."
+  },
+  {
+    "source": "^마지막 신호 (.+)$",
+    "replacement": "Last signal $1"
+  },
+  {
+    "source": "^최근 28일 ([\\d,]+)건$",
+    "replacement": "$1 in the last 28 days"
+  },
+  {
+    "source": "^구매 추적 정상 · (.+) · 최근 28일 구매 이벤트 ([\\d,]+)건$",
+    "replacement": "Purchase tracking OK · $1 · $2 purchase events in 28 days"
+  },
+  {
+    "source": "^픽셀 정보를 불러오지 못했어요\\. (.*)$",
+    "replacement": "Couldn't load pixel info. $1"
+  },
 ] as const;
