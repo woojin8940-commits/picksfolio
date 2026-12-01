@@ -235,9 +235,9 @@ async function advanceOne(db: any, run: any) {
           avg_views = CASE WHEN discovery_profiles.reels_collected_at IS NOT NULL AND discovery_profiles.avg_views > 0 THEN discovery_profiles.avg_views
                            WHEN EXCLUDED.avg_views > 0 THEN EXCLUDED.avg_views ELSE discovery_profiles.avg_views END,
           engagement_rate = EXCLUDED.engagement_rate,
-          view_rate = ROUND((CASE WHEN discovery_profiles.reels_collected_at IS NOT NULL AND discovery_profiles.avg_views > 0 THEN discovery_profiles.avg_views
+          view_rate = COALESCE(ROUND((CASE WHEN discovery_profiles.reels_collected_at IS NOT NULL AND discovery_profiles.avg_views > 0 THEN discovery_profiles.avg_views
                                   WHEN EXCLUDED.avg_views > 0 THEN EXCLUDED.avg_views ELSE discovery_profiles.avg_views END)
-                            / NULLIF(EXCLUDED.followers, 0), 3),
+                            / NULLIF(EXCLUDED.followers, 0), 3), 0),
           posts_30d = EXCLUDED.posts_30d,
           last_post_at = EXCLUDED.last_post_at,
           tier = EXCLUDED.tier,
@@ -530,7 +530,7 @@ export async function repairReelViews(db: any) {
   const fixed = (await db.sql`
     UPDATE discovery_profiles p SET
       avg_views = x.med,
-      view_rate = ROUND(x.med / NULLIF(p.followers, 0), 3),
+      view_rate = COALESCE(ROUND(x.med / NULLIF(p.followers, 0), 3), 0),
       hit_rate = ROUND(x.hits::numeric / NULLIF(x.n, 0), 3)
     FROM (
       SELECT username,
