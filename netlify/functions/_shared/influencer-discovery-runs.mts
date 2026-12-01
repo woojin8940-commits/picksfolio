@@ -10,6 +10,7 @@ import {
   profileToRow,
   startActor,
 } from "./influencer-discovery.mts";
+import { DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles } from "./influencer-discovery-ai.mts";
 
 /**
  * 발굴 수집 실행을 한 단계씩 진행한다.
@@ -117,18 +118,18 @@ async function advanceOne(db: any, run: any) {
         INSERT INTO discovery_profiles (
           username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
           is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
-          posts_30d, last_post_at, tier, eligible, score, categories, top_post, collected_at
+          posts_30d, last_post_at, tier, eligible, score, categories, top_post, recent_captions, collected_at
         )
         SELECT
           username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
           is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
-          posts_30d, last_post_at, tier, eligible, score, ${cat}::jsonb, top_post, NOW()
+          posts_30d, last_post_at, tier, eligible, score, ${cat}::jsonb, top_post, recent_captions, NOW()
         FROM jsonb_to_recordset(${payload}::jsonb) AS x(
           username TEXT, full_name TEXT, biography TEXT, profile_pic_url TEXT, business_category TEXT,
           is_business BOOLEAN, is_private BOOLEAN, is_verified BOOLEAN, is_korean BOOLEAN,
           followers INT, follows INT, posts_count INT, avg_likes NUMERIC, avg_comments NUMERIC, avg_views NUMERIC,
           engagement_rate NUMERIC, view_rate NUMERIC, posts_30d INT, last_post_at TIMESTAMPTZ, tier TEXT,
-          eligible BOOLEAN, score NUMERIC, top_post JSONB
+          eligible BOOLEAN, score NUMERIC, top_post JSONB, recent_captions TEXT
         )
         ON CONFLICT (username) DO UPDATE SET
           full_name = EXCLUDED.full_name,
@@ -150,7 +151,8 @@ async function advanceOne(db: any, run: any) {
           posts_30d = EXCLUDED.posts_30d,
           last_post_at = EXCLUDED.last_post_at,
           tier = EXCLUDED.tier,
-          eligible = EXCLUDED.eligible,
+          eligible = EXCLUDED.eligible AND discovery_profiles.ai_account_type IN ('', 'creator'),
+          recent_captions = EXCLUDED.recent_captions,
           score = EXCLUDED.score,
           categories = CASE WHEN discovery_profiles.categories @> EXCLUDED.categories
             THEN discovery_profiles.categories ELSE discovery_profiles.categories || EXCLUDED.categories END,
@@ -166,22 +168,91 @@ async function advanceOne(db: any, run: any) {
     }
 
     const { best: _drop, ...rest } = stats;
-    const eligible = rows.filter((x) => x.eligible).length;
-    const byTier: Record<string, number> = {};
-    for (const x of rows) if (x.eligible) byTier[x.tier] = (byTier[x.tier] || 0) + 1;
-    const doneStats = { ...rest, profiles: rows.length, eligible, byTier };
-    await db.sql`
-      UPDATE discovery_runs SET stage = 'done', stats = ${JSON.stringify(doneStats)}::jsonb, finished_at = NOW(), updated_at = NOW()
-      WHERE id = ${id}
-    `;
+    const nextStats = { ...rest, profiles: rows.length, usernames: rows.filter((x) => x.eligible).map((x) => x.username) };
+    // 순위 대상 후보는 Claude 가 계정 종류 · 카테고리 · 직업을 붙인다. AI 를 쓸 수 없으면 바로 끝낸다.
+    if (aiConfigured() && nextStats.usernames.length) {
+      await db.sql`UPDATE discovery_runs SET stage = 'classify', stats = ${JSON.stringify(nextStats)}::jsonb, updated_at = NOW() WHERE id = ${id}`;
+      return;
+    }
+    return finish(db, id, nextStats);
   }
+
+  if (run.stage === "classify") {
+    const usernames: string[] = Array.isArray(stats.usernames) ? stats.usernames : [];
+    const pending = (await db.sql`
+      SELECT username, full_name, biography, business_category, recent_captions, followers
+      FROM discovery_profiles
+      WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(usernames)}::jsonb))
+        AND (ai_classified_at IS NULL OR ai_classified_at < ${run.created_at})
+      ORDER BY score DESC
+      LIMIT ${CLASSIFY_PER_TICK}
+    `) as any[];
+    if (!pending.length) return finish(db, id, stats);
+
+    const cats = ((await db.sql`SELECT key, label FROM discovery_categories ORDER BY sort`) as any[]).map((c) => ({ key: String(c.key), label: String(c.label) }));
+    const batches: any[][] = [];
+    for (let i = 0; i < pending.length; i += CLASSIFY_BATCH) batches.push(pending.slice(i, i + CLASSIFY_BATCH));
+    const settled = await Promise.allSettled(batches.map((b) => classifyProfiles(b.map((p) => ({ ...p, followers: Number(p.followers || 0) })), cats)));
+    const results = settled.flatMap((s) => (s.status === "fulfilled" ? s.value : []));
+    const failed = settled.filter((s) => s.status === "rejected").length;
+
+    if (results.length) {
+      await db.sql`
+        UPDATE discovery_profiles p SET
+          ai_account_type = x.account_type,
+          ai_categories = x.categories,
+          ai_jobs = x.jobs,
+          ai_tags = x.tags,
+          ai_summary = x.summary,
+          ai_model = ${DISCOVERY_AI_MODEL},
+          ai_classified_at = NOW(),
+          eligible = p.eligible AND x.account_type = 'creator'
+        FROM jsonb_to_recordset(${JSON.stringify(results.map((r) => ({
+          username: r.username, account_type: r.accountType, categories: r.categories, jobs: r.jobs, tags: r.tags, summary: r.summary,
+        })))}::jsonb) AS x(username TEXT, account_type TEXT, categories JSONB, jobs JSONB, tags JSONB, summary TEXT)
+        WHERE p.username = x.username
+      `;
+    }
+    // 같은 계정이 계속 답을 못 받으면 분류 없이 넘어간다(해시태그 기준 카테고리로 순위에 남는다).
+    const misses = Number(stats.classifyMisses || 0) + (results.length ? 0 : 1) + failed;
+    if (misses >= 6) return finish(db, id, { ...stats, classifyMisses: misses });
+    await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify({ ...stats, classifyMisses: misses })}::jsonb, updated_at = NOW() WHERE id = ${id}`;
+  }
+}
+
+const CLASSIFY_BATCH = 15;
+const CLASSIFY_PER_TICK = 30;
+
+/** 결과를 집계해 끝낸다. 순위 대상 수는 AI 가 인플루언서가 아니라고 본 계정을 뺀 값이다. */
+async function finish(db: any, id: number, stats: any) {
+  const usernames: string[] = Array.isArray(stats.usernames) ? stats.usernames : [];
+  const rows = (await db.sql`
+    SELECT tier, COUNT(*)::int AS n, COUNT(*) FILTER (WHERE ai_classified_at IS NOT NULL)::int AS classified
+    FROM discovery_profiles
+    WHERE eligible AND NOT excluded AND username IN (SELECT jsonb_array_elements_text(${JSON.stringify(usernames)}::jsonb))
+    GROUP BY tier
+  `) as any[];
+  const byTier: Record<string, number> = {};
+  let eligible = 0;
+  let classified = 0;
+  for (const r of rows) {
+    byTier[r.tier] = Number(r.n);
+    eligible += Number(r.n);
+    classified += Number(r.classified);
+  }
+  const { usernames: _u, ...rest } = stats;
+  const done = { ...rest, eligible, byTier, classified, nonCreators: Math.max(0, usernames.length - eligible) };
+  await db.sql`
+    UPDATE discovery_runs SET stage = 'done', stats = ${JSON.stringify(done)}::jsonb, finished_at = NOW(), updated_at = NOW()
+    WHERE id = ${id}
+  `;
 }
 
 /** 진행 중인 실행을 한 단계씩 넘긴다. 다른 곳에서 방금 손댄 실행은 건너뛴다. */
 export async function advanceDiscoveryRuns(db: any) {
   const claimed = (await db.sql`
     UPDATE discovery_runs SET updated_at = NOW()
-    WHERE stage IN ('hashtags', 'profiles') AND updated_at < NOW() - INTERVAL '20 seconds'
+    WHERE stage IN ('hashtags', 'profiles', 'classify') AND updated_at < NOW() - INTERVAL '20 seconds'
     RETURNING *
   `) as any[];
   for (const run of claimed) {

@@ -130,6 +130,7 @@ export type ProfileRow = {
   tier: string;
   eligible: boolean;
   score: number;
+  recent_captions: string;
 };
 
 /**
@@ -199,5 +200,6 @@ export function profileToRow(p: any, now = Date.now()): ProfileRow | null {
     tier,
     eligible,
     score: round(score, 1),
+    recent_captions: posts.slice(0, 6).map((x) => String(x?.caption || "").replace(/\s+/g, " ").trim().slice(0, 160)).filter(Boolean).join(" / ").slice(0, 1000),
   };
 }

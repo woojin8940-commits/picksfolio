@@ -2,13 +2,15 @@ import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
+import { DISCOVERY_AI_MODEL, aiConfigured } from "./_shared/influencer-discovery-ai.mts";
 import { advanceDiscoveryRuns, startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
 
 /**
  * 인플루언서 발굴(운영자 전용).
  *
- *   GET                                      카테고리 · 등급별 인원 · 최근 수집 실행 (진행 중인 실행을 한 단계 넘긴다)
- *   GET  ?category=beauty&tier=micro         그 카테고리 · 등급의 TOP 100
+ *   GET                                      카테고리 · 등급별 인원 · 최근 수집 실행
+ *   GET  ?category=beauty&tier=micro&q=약사  그 카테고리 · 등급의 TOP 100 (q: 직업 · 특징 · 소개 검색)
+ *   POST { action: "advance" }               진행 중인 수집을 한 단계 넘긴다(화면이 열려 있는 동안 주기적으로)
  *   POST { action: "saveCategory", key, label, hashtags }
  *   POST { action: "deleteCategory", key }
  *   POST { action: "run", category, resultsLimit }
@@ -29,7 +31,7 @@ const cleanHashtags = (raw: unknown) =>
 
 const shapeRun = (r: any) => {
   const stats = typeof r.stats === "string" ? JSON.parse(r.stats || "{}") : r.stats || {};
-  const { best: _best, ...rest } = stats;
+  const { best: _best, usernames: _usernames, ...rest } = stats;
   return {
     id: Number(r.id),
     category: String(r.category_key),
@@ -63,6 +65,15 @@ const shapeProfile = (r: any, rank: number) => ({
   tier: String(r.tier || ""),
   categories: typeof r.categories === "string" ? JSON.parse(r.categories) : r.categories || [],
   topPost: typeof r.top_post === "string" ? JSON.parse(r.top_post || "{}") : r.top_post || {},
+  ai: r.ai_classified_at
+    ? {
+        accountType: String(r.ai_account_type || ""),
+        categories: typeof r.ai_categories === "string" ? JSON.parse(r.ai_categories) : r.ai_categories || [],
+        jobs: typeof r.ai_jobs === "string" ? JSON.parse(r.ai_jobs) : r.ai_jobs || [],
+        tags: typeof r.ai_tags === "string" ? JSON.parse(r.ai_tags) : r.ai_tags || [],
+        summary: String(r.ai_summary || ""),
+      }
+    : null,
   collectedAt: r.collected_at,
 });
 
@@ -79,24 +90,28 @@ export default async (req: Request) => {
 
       if (category && tier) {
         if (!TIER_KEYS.includes(tier)) return json({ error: "등급이 올바르지 않아요." }, 400);
+        const q = clip(url.searchParams.get("q"), 30).replace(/[%_\\]/g, "");
+        const like = `%${q}%`;
+        // AI 가 분류한 계정은 AI 카테고리로, 아직 안 된 계정은 수집한 해시태그 카테고리로 묶는다.
         const rows = (await db.sql`
           SELECT * FROM discovery_profiles
-          WHERE eligible AND NOT excluded AND tier = ${tier} AND categories @> ${JSON.stringify([category])}::jsonb
+          WHERE eligible AND NOT excluded AND tier = ${tier}
+            AND (CASE WHEN ai_classified_at IS NOT NULL THEN ai_categories ELSE categories END) @> ${JSON.stringify([category])}::jsonb
+            AND (${q} = '' OR ai_jobs::text ILIKE ${like} OR ai_tags::text ILIKE ${like} OR ai_summary ILIKE ${like}
+                 OR biography ILIKE ${like} OR full_name ILIKE ${like} OR username ILIKE ${like})
           ORDER BY score DESC, view_rate DESC
           LIMIT 100
         `) as any[];
         return json({ profiles: rows.map((r, i) => shapeProfile(r, i + 1)) });
       }
 
-      // 화면이 열려 있는 동안 진행 중인 수집을 넘긴다. 실패해도 목록은 보여 준다.
-      await advanceDiscoveryRuns(db).catch(() => 0);
-
       const [categories, counts, runs] = await Promise.all([
         db.sql`SELECT * FROM discovery_categories ORDER BY sort, created_at`,
         db.sql`
           SELECT c.key AS category, p.tier, COUNT(*)::int AS n
           FROM discovery_profiles p
-          JOIN discovery_categories c ON p.categories @> jsonb_build_array(c.key)
+          JOIN discovery_categories c
+            ON (CASE WHEN p.ai_classified_at IS NOT NULL THEN p.ai_categories ELSE p.categories END) @> jsonb_build_array(c.key)
           WHERE p.eligible AND NOT p.excluded
           GROUP BY c.key, p.tier
         `,
@@ -106,6 +121,7 @@ export default async (req: Request) => {
       for (const r of counts as any[]) (countMap[r.category] ||= {})[r.tier] = Number(r.n);
       return json({
         configured: apifyConfigured(),
+        ai: aiConfigured() ? DISCOVERY_AI_MODEL : "",
         tiers: TIERS,
         limits: LIMITS,
         categories: (categories as any[]).map((c) => ({
@@ -121,6 +137,11 @@ export default async (req: Request) => {
     if (req.method !== "POST") return json({ error: "지원하지 않는 요청이에요." }, 405);
     const body = (await req.json().catch(() => ({}))) as any;
     const action = String(body.action || "");
+
+    if (action === "advance") {
+      const n = await advanceDiscoveryRuns(db);
+      return json({ ok: true, advanced: n });
+    }
 
     if (action === "saveCategory") {
       const label = clip(body.label, 30);
@@ -151,7 +172,7 @@ export default async (req: Request) => {
       const hashtags = cleanHashtags(typeof rows[0].hashtags === "string" ? JSON.parse(rows[0].hashtags) : rows[0].hashtags);
       if (!hashtags.length) return json({ error: "이 카테고리에 해시태그가 없어요." }, 400);
       const active = (await db.sql`
-        SELECT id FROM discovery_runs WHERE category_key = ${key} AND stage IN ('hashtags', 'profiles') LIMIT 1
+        SELECT id FROM discovery_runs WHERE category_key = ${key} AND stage IN ('hashtags', 'profiles', 'classify') LIMIT 1
       `) as any[];
       if (active[0]) return json({ error: "이 카테고리는 이미 수집 중이에요. 끝난 뒤 다시 실행해 주세요." }, 409);
       const limit = LIMITS.includes(Number(body.resultsLimit)) ? Number(body.resultsLimit) : 100;
