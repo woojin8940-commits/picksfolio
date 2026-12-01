@@ -46,6 +46,9 @@ async function apify(path: string, init: RequestInit = {}) {
   if (!res.ok) {
     // 원문은 남기지 않고 업체가 준 짧은 사유만 쓴다.
     const reason = String((body as any)?.error?.type || res.status);
+    if (res.status === 402 || /limit|quota|disabled|payment/i.test(reason)) {
+      throw new Error("Apify 월 사용 한도에 도달했어요. Apify 요금제를 올리거나 다음 달 1일까지 기다려 주세요.");
+    }
     throw new Error(`Apify 요청 실패 (${reason})`);
   }
   return body as any;

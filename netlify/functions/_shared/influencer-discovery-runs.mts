@@ -64,13 +64,12 @@ async function advanceOne(db: any, run: any) {
     ].filter((x) => x.runId);
     const states = await Promise.all(sources.map((x) => getRun(x.runId)));
     if (states.some((r) => !RUN_FINISHED.has(r.status))) return;
-    const ok = sources.filter((_, i) => states[i].status === "SUCCEEDED");
-    if (!ok.length) return fail(db, id, `릴스 수집이 끝나지 못했어요 (${states.map((r) => r.status).join(", ")})`);
-    const failedSources = sources.filter((_, i) => states[i].status !== "SUCCEEDED").map((x) => x.name);
-
-    const lists = await Promise.all(ok.map((x) => datasetItems(states[sources.indexOf(x)].datasetId || x.datasetId)));
-    const counts = Object.fromEntries(ok.map((x, i) => [x.name, lists[i].length]));
+    // 중간에 멈춘 수집(사용 한도 초과 등)도 그때까지 받은 결과는 쓴다.
+    const lists = await Promise.all(sources.map((x, i) => datasetItems(states[i].datasetId || x.datasetId)));
     const items = lists.flat();
+    if (!items.length) return fail(db, id, `릴스 수집이 끝나지 못했어요 (${states.map((r) => r.status).join(", ")})`);
+    const failedSources = sources.filter((_, i) => states[i].status !== "SUCCEEDED").map((x) => x.name);
+    const counts = Object.fromEntries(sources.map((x, i) => [x.name, lists[i].length]));
     const owners = ownersFromHashtagItems(items);
     const all = [...owners.keys()];
     const allJson = JSON.stringify(all);
@@ -122,9 +121,10 @@ async function advanceOne(db: any, run: any) {
   if (run.stage === "profiles") {
     const r = await getRun(run.profile_run_id);
     if (!RUN_FINISHED.has(r.status)) return;
-    if (r.status !== "SUCCEEDED") return fail(db, id, `프로필 수집이 끝나지 못했어요 (${r.status})`);
-
     const items = await datasetItems(r.datasetId || run.profile_dataset_id);
+    // 중간에 멈췄어도(사용 한도 초과 등) 받은 프로필은 저장한다. 하나도 없을 때만 실패로 끝낸다.
+    if (!items.length) return fail(db, id, `프로필 수집이 끝나지 못했어요 (${r.status})`);
+    if (r.status !== "SUCCEEDED") stats.partialProfiles = r.status;
     const best = stats.best || {};
     const rows = items
       .map((it) => profileToRow(it))
@@ -270,15 +270,20 @@ async function finish(db: any, id: number, stats: any) {
 
 /** 진행 중인 실행을 한 단계씩 넘긴다. 다른 곳에서 방금 손댄 실행은 건너뛴다. */
 export async function advanceDiscoveryRuns(db: any) {
+  // 처리하는 동안 3분간 잠근다. 처리가 끝나면 바로 푼다.
   const claimed = (await db.sql`
-    UPDATE discovery_runs SET updated_at = NOW()
-    WHERE stage IN ('hashtags', 'profiles', 'classify') AND updated_at < NOW() - INTERVAL '20 seconds'
+    UPDATE discovery_runs SET updated_at = NOW(), locked_until = NOW() + INTERVAL '3 minutes'
+    WHERE stage IN ('hashtags', 'profiles', 'classify')
+      AND updated_at < NOW() - INTERVAL '20 seconds'
+      AND (locked_until IS NULL OR locked_until < NOW())
     RETURNING *
   `) as any[];
   for (const run of claimed) {
     try {
       await advanceOne(db, run);
+      await db.sql`UPDATE discovery_runs SET locked_until = NULL WHERE id = ${Number(run.id)}`;
     } catch (err) {
+      await db.sql`UPDATE discovery_runs SET locked_until = NULL WHERE id = ${Number(run.id)}`.catch(() => null);
       // 업체가 잠시 응답하지 않는 경우가 있다. 실패로 끝내지 않고 다음 차례에 다시 본다.
       // 단, 6시간이 넘도록 끝나지 않으면 실패로 정리한다.
       const age = Date.now() - Date.parse(String(run.created_at));
@@ -286,4 +291,16 @@ export async function advanceDiscoveryRuns(db: any) {
     }
   }
   return claimed.length;
+}
+
+/** 실패한 실행을 다시 처리한다. 이미 받은 결과(업체에 남아 있는 것)를 다시 읽을 뿐, 새로 수집하지 않는다. */
+export async function retryDiscoveryRun(db: any, id: number) {
+  const rows = (await db.sql`
+    UPDATE discovery_runs SET
+      stage = CASE WHEN profile_run_id <> '' THEN 'profiles' ELSE 'hashtags' END,
+      error = '', finished_at = NULL, locked_until = NULL, updated_at = NOW() - INTERVAL '1 minute'
+    WHERE id = ${id} AND stage = 'failed' AND (profile_run_id <> '' OR hashtag_run_id <> '' OR keyword_run_id <> '')
+    RETURNING id
+  `) as any[];
+  return Boolean(rows[0]);
 }
