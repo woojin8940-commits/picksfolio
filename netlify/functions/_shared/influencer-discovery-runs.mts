@@ -228,7 +228,15 @@ async function advanceOne(db: any, run: any) {
     const cats = ((await db.sql`SELECT key, label FROM discovery_categories ORDER BY sort`) as any[]).map((c) => ({ key: String(c.key), label: String(c.label) }));
     const batches: any[][] = [];
     for (let i = 0; i < pending.length; i += CLASSIFY_BATCH) batches.push(pending.slice(i, i + CLASSIFY_BATCH));
-    const settled = await Promise.allSettled(batches.map((b) => classifyProfiles(b.map((p) => ({ ...p, followers: Number(p.followers || 0) })), cats)));
+    // 한 번에 하나씩 보낸다. 동시에 여러 개를 보내면 게이트웨이 연결이 끊기는 경우가 있었다.
+    const settled: PromiseSettledResult<Awaited<ReturnType<typeof classifyProfiles>>>[] = [];
+    for (const b of batches) {
+      try {
+        settled.push({ status: "fulfilled", value: await classifyProfiles(b.map((p) => ({ ...p, followers: Number(p.followers || 0) })), cats) });
+      } catch (reason) {
+        settled.push({ status: "rejected", reason });
+      }
+    }
     const results = settled.flatMap((s) => (s.status === "fulfilled" ? s.value : []));
     const failed = settled.filter((s) => s.status === "rejected").length;
     const rejected = settled.find((s): s is PromiseRejectedResult => s.status === "rejected");
@@ -254,14 +262,16 @@ async function advanceOne(db: any, run: any) {
       `;
     }
     // 같은 계정이 계속 답을 못 받으면 분류 없이 넘어간다(해시태그 기준 카테고리로 순위에 남는다).
-    const misses = Number(stats.classifyMisses || 0) + (results.length ? 0 : 1) + failed;
+    // 조금이라도 분류되면 다시 센다. 아무것도 못 한 차례가 6번 이어질 때만 분류 없이 끝낸다.
+    const misses = results.length ? 0 : Number(stats.classifyMisses || 0) + 1;
+    void failed;
     if (misses >= 6) return finish(db, id, { ...stats, classifyMisses: misses });
     await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify({ ...stats, classifyMisses: misses })}::jsonb, updated_at = NOW() WHERE id = ${id}`;
   }
 }
 
-const CLASSIFY_BATCH = 15;
-const CLASSIFY_PER_TICK = 30;
+const CLASSIFY_BATCH = 10;
+const CLASSIFY_PER_TICK = 20;
 
 /** 결과를 집계해 끝낸다. 순위 대상 수는 AI 가 인플루언서가 아니라고 본 계정을 뺀 값이다. */
 async function finish(db: any, id: number, stats: any) {
