@@ -20,16 +20,26 @@ import { DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles } from "./influencer
  * 건드리지 않도록, 마지막으로 손댄 지 20초가 안 된 실행은 건너뛴다.
  */
 
-export async function startDiscoveryRun(db: any, opts: { categoryKey: string; hashtags: string[]; resultsLimit: number; createdBy: string }) {
-  const run = await startActor(HASHTAG_ACTOR, {
-    hashtags: opts.hashtags,
-    resultsType: "reels",
-    resultsLimit: opts.resultsLimit,
-    keywordSearch: false,
-  });
+export async function startDiscoveryRun(
+  db: any,
+  opts: { categoryKey: string; hashtags: string[]; keywords: string[]; resultsLimit: number; createdBy: string },
+) {
+  // 해시태그 수집과 인스타 키워드 검색 수집을 함께 돌린다. 둘 다 최근 릴스만 받는다.
+  const tagRun = opts.hashtags.length
+    ? await startActor(HASHTAG_ACTOR, { hashtags: opts.hashtags, resultsType: "reels", resultsLimit: opts.resultsLimit, keywordSearch: false })
+    : null;
+  const keyRun = opts.keywords.length
+    ? await startActor(HASHTAG_ACTOR, { hashtags: opts.keywords, resultsType: "reels", resultsLimit: opts.resultsLimit, keywordSearch: true })
+    : null;
   const rows = (await db.sql`
-    INSERT INTO discovery_runs (category_key, stage, hashtags, results_limit, hashtag_run_id, hashtag_dataset_id, created_by)
-    VALUES (${opts.categoryKey}, 'hashtags', ${JSON.stringify(opts.hashtags)}::jsonb, ${opts.resultsLimit}, ${run.id}, ${run.datasetId}, ${opts.createdBy})
+    INSERT INTO discovery_runs (
+      category_key, stage, hashtags, keywords, results_limit,
+      hashtag_run_id, hashtag_dataset_id, keyword_run_id, keyword_dataset_id, created_by
+    )
+    VALUES (
+      ${opts.categoryKey}, 'hashtags', ${JSON.stringify(opts.hashtags)}::jsonb, ${JSON.stringify(opts.keywords)}::jsonb, ${opts.resultsLimit},
+      ${tagRun?.id || ""}, ${tagRun?.datasetId || ""}, ${keyRun?.id || ""}, ${keyRun?.datasetId || ""}, ${opts.createdBy}
+    )
     RETURNING *
   `) as any[];
   return rows[0];
@@ -47,11 +57,20 @@ async function advanceOne(db: any, run: any) {
   const category = String(run.category_key);
 
   if (run.stage === "hashtags") {
-    const r = await getRun(run.hashtag_run_id);
-    if (!RUN_FINISHED.has(r.status)) return;
-    if (r.status !== "SUCCEEDED") return fail(db, id, `해시태그 수집이 끝나지 못했어요 (${r.status})`);
+    // 해시태그 수집과 키워드 수집이 둘 다 끝나야 넘어간다. 한쪽만 실패하면 다른 쪽 결과로 진행한다.
+    const sources = [
+      { runId: String(run.hashtag_run_id || ""), datasetId: String(run.hashtag_dataset_id || ""), name: "해시태그" },
+      { runId: String(run.keyword_run_id || ""), datasetId: String(run.keyword_dataset_id || ""), name: "키워드" },
+    ].filter((x) => x.runId);
+    const states = await Promise.all(sources.map((x) => getRun(x.runId)));
+    if (states.some((r) => !RUN_FINISHED.has(r.status))) return;
+    const ok = sources.filter((_, i) => states[i].status === "SUCCEEDED");
+    if (!ok.length) return fail(db, id, `릴스 수집이 끝나지 못했어요 (${states.map((r) => r.status).join(", ")})`);
+    const failedSources = sources.filter((_, i) => states[i].status !== "SUCCEEDED").map((x) => x.name);
 
-    const items = await datasetItems(r.datasetId || run.hashtag_dataset_id);
+    const lists = await Promise.all(ok.map((x) => datasetItems(states[sources.indexOf(x)].datasetId || x.datasetId)));
+    const counts = Object.fromEntries(ok.map((x, i) => [x.name, lists[i].length]));
+    const items = lists.flat();
     const owners = ownersFromHashtagItems(items);
     const all = [...owners.keys()];
     const allJson = JSON.stringify(all);
@@ -76,10 +95,11 @@ async function advanceOne(db: any, run: any) {
 
     const candidates = all
       .filter((u) => !skip.has(u))
-      .sort((a, b) => owners.get(b)!.hits - owners.get(a)!.hits || owners.get(b)!.best.views - owners.get(a)!.best.views)
+      // 반응 좋은 릴스를 올린 사람부터. 조회수가 없으면 좋아요 · 댓글로, 같으면 여러 번 나온 사람을 먼저.
+      .sort((a, b) => owners.get(b)!.reaction - owners.get(a)!.reaction || owners.get(b)!.hits - owners.get(a)!.hits)
       .slice(0, MAX_PROFILES_PER_RUN);
     const best = Object.fromEntries(candidates.map((u) => [u, owners.get(u)!.best]));
-    const nextStats = { ...stats, posts: items.length, owners: owners.size, reused: fresh.length, candidates: candidates.length, best };
+    const nextStats = { ...stats, posts: items.length, sources: counts, failedSources, owners: owners.size, reused: fresh.length, candidates: candidates.length, best };
 
     if (!candidates.length) {
       await db.sql`
@@ -168,7 +188,7 @@ async function advanceOne(db: any, run: any) {
     }
 
     const { best: _drop, ...rest } = stats;
-    const nextStats = { ...rest, profiles: rows.length, usernames: rows.filter((x) => x.eligible).map((x) => x.username) };
+    const nextStats = { ...rest, profiles: rows.length, brandRule: rows.filter((x) => x.brand_rule).length, usernames: rows.filter((x) => x.eligible).map((x) => x.username) };
     // 순위 대상 후보는 Claude 가 계정 종류 · 카테고리 · 직업을 붙인다. AI 를 쓸 수 없으면 바로 끝낸다.
     if (aiConfigured() && nextStats.usernames.length) {
       await db.sql`UPDATE discovery_runs SET stage = 'classify', stats = ${JSON.stringify(nextStats)}::jsonb, updated_at = NOW() WHERE id = ${id}`;

@@ -11,12 +11,13 @@ import { apiService } from '../../services/apiService';
  */
 
 type Tier = { key: string; label: string; min: number; max: number };
-type Category = { key: string; label: string; hashtags: string[]; counts: Record<string, number> };
+type Category = { key: string; label: string; hashtags: string[]; keywords: string[]; counts: Record<string, number> };
 type Run = {
   id: number;
   category: string;
   stage: 'hashtags' | 'profiles' | 'classify' | 'done' | 'failed';
   hashtags: string[];
+  keywords: string[];
   resultsLimit: number;
   stats: Record<string, any>;
   error: string;
@@ -25,7 +26,7 @@ type Run = {
 };
 
 const STAGE_LABEL: Record<Run['stage'], string> = {
-  hashtags: '해시태그 릴스 수집 중',
+  hashtags: '릴스 수집 중 (검색 · 해시태그)',
   profiles: '작성자 프로필 수집 중',
   classify: 'AI 분류 중',
   done: '완료',
@@ -66,9 +67,9 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
   const [tier, setTier] = useState('micro');
   const [profiles, setProfiles] = useState<any[]>([]);
   const [listLoading, setListLoading] = useState(false);
-  const [limit, setLimit] = useState(100);
+  const [limit, setLimit] = useState(30);
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState<{ key: string; label: string; hashtags: string } | null>(null);
+  const [editing, setEditing] = useState<{ key: string; label: string; keywords: string; hashtags: string } | null>(null);
   const [excludeAsk, setExcludeAsk] = useState('');
   const [toast, setToast] = useState('');
   const [query, setQuery] = useState('');
@@ -134,7 +135,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
   const saveCategory = async () => {
     if (!editing) return;
     setBusy(true);
-    const res = await apiService.influencerDiscoveryAction({ action: 'saveCategory', key: editing.key, label: editing.label, hashtags: editing.hashtags }, token);
+    const res = await apiService.influencerDiscoveryAction({ action: 'saveCategory', key: editing.key, label: editing.label, keywords: editing.keywords, hashtags: editing.hashtags }, token);
     setBusy(false);
     if (res.error) return setError(res.error);
     setError('');
@@ -194,7 +195,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
         })}
         <button
           type="button"
-          onClick={() => setEditing({ key: '', label: '', hashtags: '' })}
+          onClick={() => setEditing({ key: '', label: '', keywords: '', hashtags: '' })}
           className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold text-slate-500 ring-1 ring-dashed ring-slate-300 hover:bg-slate-50"
         >
           <Plus className="h-4 w-4" /> 카테고리 추가
@@ -211,14 +212,23 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
             placeholder="카테고리 이름 (예: 헬스)"
             className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
           />
+          <label className="block text-xs font-semibold text-slate-500">인스타 검색어 (띄어쓰기 가능)</label>
+          <textarea
+            value={editing.keywords}
+            onChange={(e) => setEditing({ ...editing, keywords: e.target.value })}
+            placeholder="쉼표나 줄바꿈으로 구분해 적어 주세요 (예: 헬스, 홈트레이닝, 다이어트 식단)"
+            rows={2}
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+          />
+          <label className="block text-xs font-semibold text-slate-500">해시태그</label>
           <textarea
             value={editing.hashtags}
             onChange={(e) => setEditing({ ...editing, hashtags: e.target.value })}
-            placeholder="해시태그를 쉼표나 줄바꿈으로 구분해 적어 주세요 (예: 헬스타그램, 운동하는여자, 홈트)"
+            placeholder="쉼표나 줄바꿈으로 구분해 적어 주세요 (예: 헬스타그램, 운동하는여자, 홈트)"
             rows={3}
             className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
           />
-          <p className="text-xs text-slate-500">해시태그가 넓을수록 후보가 많이 모여요. 카테고리마다 8~15개를 권장해요.</p>
+          <p className="text-xs text-slate-500">검색어와 해시태그가 다양할수록 후보가 많이 모여요. 각각 10~15개를 권장해요.</p>
           <div className="flex gap-2">
             <button type="button" disabled={busy} onClick={saveCategory} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">저장</button>
             <button type="button" onClick={() => setEditing(null)} className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100">취소</button>
@@ -231,22 +241,23 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-slate-900">{cat.label} 해시태그 {cat.hashtags.length}개</p>
+              <p className="text-sm font-bold text-slate-900">{cat.label} 검색어 {(cat.keywords || []).length}개 · 해시태그 {cat.hashtags.length}개</p>
+              {(cat.keywords || []).length > 0 && <p className="mt-1 text-sm leading-relaxed text-slate-600">{cat.keywords.map((k) => `"${k}"`).join('  ')}</p>}
               <p className="mt-1 text-sm leading-relaxed text-slate-500">{cat.hashtags.map((h) => `#${h}`).join('  ')}</p>
             </div>
             <button
               type="button"
-              onClick={() => setEditing({ key: cat.key, label: cat.label, hashtags: cat.hashtags.join(', ') })}
+              onClick={() => setEditing({ key: cat.key, label: cat.label, keywords: (cat.keywords || []).join(', '), hashtags: cat.hashtags.join(', ') })}
               className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
             >
-              해시태그 수정
+              검색어 · 해시태그 수정
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
             <label className="flex items-center gap-2 text-sm text-slate-600">
-              해시태그마다 최근 릴스
+              검색어 · 해시태그마다 최근 릴스
               <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm">
-                {(data?.limits || [30, 50, 100, 200]).map((n) => <option key={n} value={n}>{n}개</option>)}
+                {(data?.limits || [20, 30, 50, 100]).map((n) => <option key={n} value={n}>{n}개</option>)}
               </select>
             </label>
             <button
@@ -258,7 +269,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
               <Play className="h-4 w-4" /> {catActive ? '수집 중' : '수집 실행'}
             </button>
             <span className="text-xs text-slate-500">
-              릴스 최대 {(cat.hashtags.length * limit).toLocaleString()}개 → 작성자 프로필 최대 400명 · 사용량은 Apify 콘솔에서 확인할 수 있어요
+              릴스 최대 {(((cat.keywords || []).length + cat.hashtags.length) * limit).toLocaleString()}개 → 반응 좋은 작성자 최대 400명 프로필 · 사용량은 Apify 콘솔에서 확인할 수 있어요
             </span>
           </div>
 
@@ -272,7 +283,9 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                   {r.stats.posts != null && <span className="text-slate-600">릴스 {r.stats.posts}개 · 작성자 {r.stats.owners}명</span>}
                   {r.stats.candidates != null && <span className="text-slate-600">· 새로 받은 프로필 {r.stats.candidates}명{r.stats.reused ? ` (최근 수집 ${r.stats.reused}명 재사용)` : ''}</span>}
                   {r.stage === 'done' && r.stats.eligible != null && <span className="font-semibold text-emerald-700">· 순위 대상 {r.stats.eligible}명</span>}
-                  {r.stage === 'done' && r.stats.classified > 0 && r.stats.nonCreators > 0 && <span className="text-slate-500">(브랜드 · 쇼핑몰 · 매체 {r.stats.nonCreators}개 제외)</span>}
+                  {r.stage === 'done' && (Number(r.stats.brandRule || 0) + Number(r.stats.classified > 0 ? r.stats.nonCreators || 0 : 0)) > 0 && (
+                    <span className="text-slate-500">(회사 · 브랜드 · 쇼핑몰 · 매체 {Number(r.stats.brandRule || 0) + Number(r.stats.classified > 0 ? r.stats.nonCreators || 0 : 0)}개 제외)</span>
+                  )}
                   {r.error && <span className="text-red-600">{r.error}</span>}
                 </div>
               ))}
@@ -314,7 +327,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
           </div>
 
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[960px] text-sm">
+            <table className="w-full min-w-[1100px] text-sm">
               <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
                 <tr>
                   <th className="px-3 py-3 text-left">순위</th>
@@ -322,6 +335,8 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                   <th className="px-3 py-3 text-right">팔로워</th>
                   <th className="px-3 py-3 text-right" title="최근 릴스 조회수의 중앙값">릴스 조회수</th>
                   <th className="px-3 py-3 text-right" title="릴스 조회수 ÷ 팔로워">조회/팔로워</th>
+                  <th className="px-3 py-3 text-right" title="최근 게시물 평균 좋아요">평균 좋아요</th>
+                  <th className="px-3 py-3 text-right" title="최근 게시물 평균 댓글">평균 댓글</th>
                   <th className="px-3 py-3 text-right" title="(평균 좋아요 + 평균 댓글) ÷ 팔로워">참여율</th>
                   <th className="px-3 py-3 text-right">30일 게시물</th>
                   <th className="px-3 py-3 text-right">최근 게시</th>
@@ -332,10 +347,10 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {listLoading && profiles.length === 0 && (
-                  <tr><td colSpan={11} className="px-3 py-12 text-center text-slate-400">불러오는 중…</td></tr>
+                  <tr><td colSpan={13} className="px-3 py-12 text-center text-slate-400">불러오는 중…</td></tr>
                 )}
                 {!listLoading && profiles.length === 0 && (
-                  <tr><td colSpan={11} className="px-3 py-12 text-center text-slate-400">{q ? `'${q}'에 맞는 인플루언서가 없어요.` : '아직 이 등급에 해당하는 인플루언서가 없어요. 위에서 수집을 실행해 주세요.'}</td></tr>
+                  <tr><td colSpan={13} className="px-3 py-12 text-center text-slate-400">{q ? `'${q}'에 맞는 인플루언서가 없어요.` : '아직 이 등급에 해당하는 인플루언서가 없어요. 위에서 수집을 실행해 주세요.'}</td></tr>
                 )}
                 {profiles.map((p) => (
                   <tr key={p.username} className="align-top hover:bg-slate-50/60">
@@ -359,6 +374,8 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                     <td className="px-3 py-3 text-right tabular-nums">{compact(p.followers)}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{p.avgViews ? compact(p.avgViews) : '-'}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{p.viewRate ? `${p.viewRate.toFixed(2)}배` : '-'}</td>
+                    <td className="px-3 py-3 text-right tabular-nums">{compact(p.avgLikes)}</td>
+                    <td className="px-3 py-3 text-right tabular-nums">{compact(p.avgComments)}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{p.engagementRate.toFixed(1)}%</td>
                     <td className="px-3 py-3 text-right tabular-nums">{p.posts30d}개</td>
                     <td className="px-3 py-3 text-right text-slate-500">{daysAgo(p.lastPostAt)}</td>
@@ -384,8 +401,8 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
             </table>
           </div>
           <p className="text-xs leading-relaxed text-slate-400">
-            점수는 같은 등급 안에서 비교하는 값이에요. 릴스 조회수 ÷ 팔로워(45%), 참여율(30%), 최근 30일 게시 빈도(15%), 마지막 게시일(10%)로 계산해요.
-            비공개 계정, 한국어가 없는 계정, 30일 넘게 게시하지 않은 계정은 빠져요. 제외한 계정은 이후 수집에서도 빠져요.
+            점수는 같은 등급 안에서 비교하는 값이에요. 반응(70%)은 릴스 조회수 ÷ 팔로워(30%), 좋아요 ÷ 팔로워(20%), 댓글 ÷ 팔로워(20%)를 합치고, 최근 30일 게시 빈도(15%)와 마지막 게시일(15%)을 더해요.
+            회사 · 브랜드 · 쇼핑몰 · 매체 계정, 비공개 계정, 한국어가 없는 계정, 30일 넘게 게시하지 않은 계정은 빠져요. 제외한 계정은 이후 수집에서도 빠져요.
           </p>
         </div>
       )}

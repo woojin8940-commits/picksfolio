@@ -80,22 +80,47 @@ const num = (v: unknown) => {
 const viewsOf = (p: any) => Math.max(num(p?.videoPlayCount), num(p?.videoViewCount), num(p?.playCount), num(p?.viewCount));
 const cleanUsername = (v: unknown) => String(v || "").trim().toLowerCase().replace(/^@/, "").replace(/[^a-z0-9._]/g, "").slice(0, 60);
 
-/** 해시태그 결과 → 작성자별 (등장 횟수, 가장 반응 좋은 게시물). */
+/**
+ * 릴스 결과 → 작성자별 (등장 횟수, 가장 반응 좋은 릴스, 반응 점수).
+ * 반응 점수는 조회수 · 좋아요 · 댓글을 합친 값이다(팔로워를 아직 모르는 단계라 절대값으로 본다).
+ * 좋아요 1개는 조회 20회, 댓글 1개는 조회 100회만큼 친다 — 댓글이 가장 적극적인 반응이기 때문이다.
+ * 같은 릴스가 해시태그 · 키워드 양쪽에서 나오면 한 번만 센다.
+ */
 export function ownersFromHashtagItems(items: any[]) {
-  const owners = new Map<string, { hits: number; best: { url: string; views: number; likes: number } }>();
+  const owners = new Map<string, { hits: number; reaction: number; best: { url: string; views: number; likes: number; comments: number } }>();
+  const seen = new Set<string>();
   for (const it of items) {
     const u = cleanUsername(it?.ownerUsername);
     if (!u) continue;
+    const key = String(it?.shortCode || it?.id || it?.url || "");
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
     const views = viewsOf(it);
     const likes = num(it?.likesCount);
-    const cur = owners.get(u) || { hits: 0, best: { url: "", views: 0, likes: 0 } };
+    const comments = num(it?.commentsCount);
+    const reaction = views + likes * 20 + comments * 100;
+    const cur = owners.get(u) || { hits: 0, reaction: 0, best: { url: "", views: 0, likes: 0, comments: 0 } };
     cur.hits += 1;
-    if (views > cur.best.views || (views === cur.best.views && likes > cur.best.likes)) {
-      cur.best = { url: String(it?.url || "").slice(0, 300), views, likes };
+    if (reaction > cur.reaction) {
+      cur.reaction = reaction;
+      cur.best = { url: String(it?.url || "").slice(0, 300), views, likes, comments };
     }
     owners.set(u, cur);
   }
   return owners;
+}
+
+/**
+ * 회사 · 브랜드 · 매장 계정으로 보이는지(1차 규칙). 반응이 좋은 브랜드 공식 계정이 순위에 섞이는 것을 막는다.
+ * 규칙에 안 걸린 계정도 이어서 AI 가 다시 본다. 개인 크리에이터가 흔히 쓰는 "협업 문의"는 신호로 보지 않는다.
+ */
+const BRAND_CATEGORIES = /^(brand|product\/service|shopping & retail|retail company|cosmetics store|clothing \(brand\)|clothing store|company|business center|local business|e-commerce website|furniture store|interior design studio|skin care service|hair salon|beauty salon|commercial & industrial|consulting agency|advertising\/marketing|media\/news company|magazine|news & media website)$/i;
+const BRAND_BIO = /(공식\s*(계정|인스타|스토어)|official\b|고객\s*센터|사업자\s*(등록)?\s*번호|통신판매업|자사몰|공식몰|온라인\s*몰|스마트\s*스토어|입점\s*문의|도매|대량\s*구매|본사|영업\s*시간)/i;
+
+export function looksLikeBrand(p: any): boolean {
+  const cat = String(p?.businessCategoryName || "").trim();
+  if (cat && BRAND_CATEGORIES.test(cat)) return true;
+  return BRAND_BIO.test(`${p?.fullName || ""} ${p?.biography || ""}`);
 }
 
 const HANGUL = /[가-힣]/;
@@ -131,17 +156,20 @@ export type ProfileRow = {
   eligible: boolean;
   score: number;
   recent_captions: string;
+  /** 회사 · 브랜드 규칙에 걸렸는지(집계용, 저장하지 않는다). */
+  brand_rule: boolean;
 };
 
 /**
  * 프로필 수집 결과 한 건 → 저장할 행.
  *
- * 점수(0~100)는 같은 등급 안에서 비교하려고 만든 것이다.
- *   릴스 반응 45 — 최근 릴스 조회수(중앙값) ÷ 팔로워. 3배 이상이면 만점.
- *   참여율 30    — (평균 좋아요 + 평균 댓글) ÷ 팔로워. 6% 이상이면 만점.
+ * 점수(0~100)는 같은 등급 안에서 비교하려고 만든 것이다. 반응은 조회수 · 좋아요 · 댓글을 모두 본다.
+ *   조회 반응 30 — 최근 릴스 조회수(중앙값) ÷ 팔로워. 3배 이상이면 만점.
+ *   좋아요 반응 20 — 최근 게시물 평균 좋아요 ÷ 팔로워. 5% 이상이면 만점.
+ *   댓글 반응 20 — 최근 게시물 평균 댓글 ÷ 팔로워. 0.5% 이상이면 만점.
  *   꾸준함 15    — 최근 30일 게시물 수. 8개 이상이면 만점.
- *   최근성 10    — 마지막 게시물이 3일 안이면 만점, 7일 0.7, 30일 0.4.
- * 릴스가 없으면 릴스 반응 몫을 참여율로 옮긴다. 참여율이 25%를 넘으면 비정상으로 보고 절반만 준다.
+ *   최근성 15    — 마지막 게시물이 3일 안이면 만점, 7일 0.7, 30일 0.4.
+ * 릴스 조회수가 없으면 조회 반응 몫을 좋아요 · 댓글에 반씩 나눈다. 참여율이 25%를 넘으면 비정상으로 보고 절반만 준다.
  */
 export function profileToRow(p: any, now = Date.now()): ProfileRow | null {
   const username = cleanUsername(p?.username);
@@ -166,14 +194,18 @@ export function profileToRow(p: any, now = Date.now()): ProfileRow | null {
   const korean = HANGUL.test(text);
   const tier = tierOf(followers);
   const isPrivate = Boolean(p?.private);
-  const eligible = Boolean(tier) && !isPrivate && korean && num(p?.postsCount) >= 9 && last > 0 && now - last <= 30 * DAY && er >= 0.3;
+  const brand = looksLikeBrand(p);
+  const eligible = !brand && Boolean(tier) && !isPrivate && korean && num(p?.postsCount) >= 9 && last > 0 && now - last <= 30 * DAY && er >= 0.3;
 
   const v = Math.min(vr / 3, 1);
-  const e = Math.min(er / 6, 1);
+  const l = followers ? Math.min((avgLikes / followers) * 100 / 5, 1) : 0;
+  const c = followers ? Math.min((avgComments / followers) * 100 / 0.5, 1) : 0;
   const a = Math.min(posts30d / 8, 1);
   const age = last ? (now - last) / DAY : Infinity;
   const r = age <= 3 ? 1 : age <= 7 ? 0.7 : age <= 30 ? 0.4 : 0;
-  let score = views.length ? 45 * v + 30 * e + 15 * a + 10 * r : 75 * e + 15 * a + 10 * r;
+  let score = views.length
+    ? 30 * v + 20 * l + 20 * c + 15 * a + 15 * r
+    : 35 * l + 35 * c + 15 * a + 15 * r;
   if (er > 25) score *= 0.5;
 
   const round = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
@@ -200,6 +232,7 @@ export function profileToRow(p: any, now = Date.now()): ProfileRow | null {
     tier,
     eligible,
     score: round(score, 1),
+    brand_rule: brand,
     recent_captions: posts.slice(0, 6).map((x) => String(x?.caption || "").replace(/\s+/g, " ").trim().slice(0, 160)).filter(Boolean).join(" / ").slice(0, 1000),
   };
 }
