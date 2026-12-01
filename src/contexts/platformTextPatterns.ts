@@ -3089,7 +3089,27 @@ export const platformTextPatterns = [
     "replacement": "Couldn't load pixel info. $1"
   },
   {
-    "source": "^평균 빈도 ([\\d.]+)회$",
-    "replacement": "Avg. frequency $1"
+    "source": "^(.+)에 픽셀을 연결해요$",
+    "replacement": "Connect the pixel to $1"
+  },
+  {
+    "source": "^\"(.+) 픽셀\" 이름으로 만들어요$",
+    "replacement": "Creates it as \"$1 Pixel\""
+  },
+  {
+    "source": "^구매 추적 연결됨 · 최근 28일 구매 ([\\d,]+)건이 픽셀로 들어왔어요$",
+    "replacement": "Purchase tracking connected · $1 purchases via pixel in the last 28 days"
+  },
+  {
+    "source": "^🛒 픽셀 연결 중 · (\\d)/3 단계$",
+    "replacement": "🛒 Connecting pixel · step $1/3"
+  },
+  {
+    "source": "^들어오고 있어요 · 마지막 신호 (.+)$",
+    "replacement": "Coming in · last signal $1"
+  },
+  {
+    "source": "^최근 28일 ([\\d,]+)건이 들어왔어요$",
+    "replacement": "$1 in the last 28 days"
   },
 ] as const;
