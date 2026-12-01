@@ -102,6 +102,14 @@ export async function startWeekly(db: any, createdBy = "weekly", force = false) 
         captions.push(String(x.row.recent_captions || ""));
       }
     }
+    // 순위 대상인데 릴스 조회수가 비어 있는 계정도 다시 받는다(최근 릴스를 채우기 위해).
+    const empty = (await db.sql`
+      SELECT username FROM discovery_profiles
+      WHERE eligible AND NOT excluded AND avg_views = 0 AND ai_classified_at IS NOT NULL
+        AND ai_categories @> ${JSON.stringify([key])}::jsonb
+      LIMIT 500
+    `) as any[];
+    for (const r of empty) refresh.push(String(r.username));
     const self = new Set(refresh);
     const mentions = [
       ...new Set(

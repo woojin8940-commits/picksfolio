@@ -5,7 +5,7 @@ import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
-import { retryDiscoveryRun, startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
+import { repairReelViews, retryDiscoveryRun, startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
 import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
 
 /**
@@ -207,6 +207,10 @@ export default async (req: Request) => {
 
     if (action === "weeklySettings") {
       return json({ weekly: await saveWeeklySettings(db, { enabled: body.enabled, resultsLimit: body.resultsLimit }) });
+    }
+
+    if (action === "repairViews") {
+      return json(await repairReelViews(db));
     }
 
     if (action === "fill") {
