@@ -7,7 +7,7 @@ function hasIdentityAdminRole(user: any): boolean {
 }
 
 interface OperatorLoginProps {
-  onLoginSuccess: (info?: { username: string; token: string }) => void;
+  onLoginSuccess: (info?: { username: string; token: string; refreshToken?: string }) => void;
 }
 
 const OperatorLogin: React.FC<OperatorLoginProps> = ({ onLoginSuccess }) => {
@@ -137,6 +137,8 @@ const OperatorLogin: React.FC<OperatorLoginProps> = ({ onLoginSuccess }) => {
       onLoginSuccess({
         username: result.username || usernameClean,
         token: result.access_token || '',
+        // 운영자 토큰은 1시간이면 만료된다. 리프레시 토큰을 함께 넘겨 운영 콘솔이 스스로 갱신하게 한다.
+        refreshToken: result.refresh_token || '',
       });
     } catch {
       setError('로그인 중 오류가 발생했습니다.');

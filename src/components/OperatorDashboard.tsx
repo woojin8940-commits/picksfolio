@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { logout, getUser } from '@netlify/identity';
 import type { BusinessProposal } from '../types';
-import { apiService } from '../services/apiService';
+import { apiService, refreshOperatorToken } from '../services/apiService';
 import { affiliateStoreService } from '../services/affiliateStoreService';
 import { sessionGet, sessionRemove } from '../utils/accountScope';
 import { formatKRW, formatPhone } from '../utils/formatters';
@@ -184,10 +184,19 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
       if (token) {
         headers['Authorization'] = `Bearer ${token}`;
       }
-      const res = await fetch('/api/admin/proposals', {
+      let res = await fetch('/api/admin/proposals', {
         credentials: 'same-origin',
         headers
       });
+      // 토큰이 만료됐으면 리프레시 토큰으로 한 번 갱신해 다시 시도한다.
+      if ((res.status === 401 || res.status === 403) && !user) {
+        const renewed = await refreshOperatorToken();
+        if (renewed) {
+          token = renewed;
+          headers['Authorization'] = `Bearer ${renewed}`;
+          res = await fetch('/api/admin/proposals', { credentials: 'same-origin', headers });
+        }
+      }
       if (!res.ok) {
         if (res.status === 401 || res.status === 403) {
           setError('관리자 권한이 필요합니다.');
@@ -240,6 +249,30 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
     fetchData();
   }, []);
 
+  // 운영자 토큰은 1시간이면 만료된다. 40분마다, 그리고 탭으로 돌아올 때 미리 갱신해 화면을 오래 열어
+  // 두어도 로그인이 풀리지 않게 한다(아이디 로그인만 해당, 이메일 로그인은 쿠키로 인증된다).
+  useEffect(() => {
+    let alive = true;
+    let lastAt = Date.now();
+    const renew = async (force = true) => {
+      // 탭으로 돌아올 때는 마지막 갱신 뒤 30분이 지났을 때만 갱신한다.
+      if (!force && Date.now() - lastAt < 30 * 60 * 1000) return;
+      lastAt = Date.now();
+      const next = await refreshOperatorToken();
+      if (alive && next) setAdminToken((cur) => (cur && cur !== 'cookie' ? next : cur));
+    };
+    const timer = window.setInterval(() => void renew(), 40 * 60 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void renew(false);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+
   // 커머스 캠페인 선정 알림. 어느 탭에 있든 배지가 보여야 하므로 화면을 열 때 한 번 세고,
   // 그 뒤로는 하루 한 번 점심(한국 시간 12시)에 다시 센다. 브랜드 선정은 하루에 몇 건이라
   // 자주 물어볼 이유가 없다. 탭을 열면 그 화면이 직접 세어 배지를 맞춘다.
@@ -285,6 +318,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
   const handleLogout = async () => {
     try { await logout(); } catch { /* ignore */ }
     sessionRemove('picks_admin_token');
+    sessionRemove('picks_admin_refresh');
     onLogout();
   };
 
