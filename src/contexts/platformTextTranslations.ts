@@ -8225,4 +8225,6 @@ export const platformTextTranslations: Readonly<Record<string, string>> = {
   "이 광고 계정에 픽셀을 만들 권한이 없어요. Meta 비즈니스 설정에서 광고 계정 관리 권한을 확인해 주세요.": "You don't have permission to create a pixel in this ad account. Check your ad account admin permission in Meta Business settings.",
   "Meta 계정으로 로그인하고 요청 권한을 확인한 뒤 계속 진행해요.": "Log in with your Meta account, review the requested permissions and continue.",
   "연동이 끝나면 구매 · 장바구니 · 결제 이벤트가 자동으로 보내져요.": "Once connected, purchase, add-to-cart and checkout events are sent automatically.",
+  "이 광고 계정에 연결됐어요": "Connected to this ad account",
+  "픽스폴리오에서 바로 만들 수 있어요": "You can create one right here in Picksfolio",
 };
