@@ -60,7 +60,7 @@ export async function startDiscoveryRun(
     keywords: string[];
     resultsLimit: number;
     createdBy: string;
-    kind?: "manual" | "weekly";
+    kind?: "manual" | "weekly" | "queue";
     /** 꼭 다시 받을 사람(순위에 든 사람). */
     refresh?: string[];
     /** 순위에 든 사람이 태그한 계정(처음 보는 사람만 받는다). */
