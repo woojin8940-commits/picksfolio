@@ -1,16 +1,33 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Sparkles } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ExternalLink, Link2, Sparkles } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { Avatar, Stat, compact } from './admin/AdminInfluencerDiscovery';
 
 /**
  * AI 인플루언서 리스트업(브랜드 대시보드).
  *
- * 브랜드가 제품 · 타깃 · 원하는 분위기를 적으면, 인플루언서 순위 후보(활동 중 · 브랜드/연예인/AI 계정 제외)
- * 가운데 요청에 맞는 사람을 AI 가 골라 이유와 함께 보여 준다.
+ * 브랜드가 "어떤 인플루언서 찾아줘"라고 적거나 참고 게시물 링크를 넣으면, 서버가 백그라운드에서
+ *   참고 게시물 읽기 → 가진 데이터에서 요청에 정확히 맞는 사람 고르기 → 모자라면 새로 수집(15~25분) → 다시 고르기
+ * 를 진행한다. 화면은 진행 상황 · 예상 시간을 보여 주고, 다 되면 순위(평소 반응) 순으로 결과를 보여 준다.
+ * 화면을 닫아도 서버에서 계속 진행되고, 최근 요청 목록에서 다시 열 수 있다.
  */
 
-type Category = { key: string; label: string; market?: string; platform?: string; tiers?: unknown[] };
+type Category = { key: string; label: string; market?: string; platform?: string };
+type Listup = {
+  id: number;
+  status: 'queued' | 'reading' | 'searching' | 'collecting' | 'finalizing' | 'done' | 'failed';
+  category: string;
+  brief: string;
+  postUrl: string;
+  want: number;
+  found: number;
+  note: string;
+  etaSeconds: number;
+  createdAt: string;
+  jobs?: string[];
+  otherTiers?: Record<string, number>;
+  profiles?: any[];
+};
 
 const REGIONS: { key: string; label: string }[] = [
   { key: 'kr', label: '한국' },
@@ -30,64 +47,118 @@ const TIERS: { key: string; label: string; range: string }[] = [
   { key: 'mega', label: '메가', range: '50만 이상' },
 ];
 const EXAMPLES = [
+  '약사 인플루언서 10명 찾아줘',
   '30대 직장인 여성 대상 데일리 출근룩 브랜드예요. 깔끔하고 미니멀한 코디를 올리는 분이면 좋겠어요.',
-  '민감성 피부용 진정 앰플을 홍보하려고 해요. 피부 고민을 솔직하게 리뷰하는 크리에이터를 찾아요.',
-  '신혼부부 대상 주방용품이에요. 요리 · 살림 콘텐츠를 꾸준히 올리는 분을 원해요.',
+  '민감성 피부용 진정 앰플을 솔직하게 리뷰해 줄 크리에이터를 찾아요.',
 ];
+const STEPS: { key: Listup['status']; label: string }[] = [
+  { key: 'reading', label: '참고 게시물 읽기' },
+  { key: 'searching', label: '맞는 인플루언서 고르기' },
+  { key: 'collecting', label: '부족한 인원 새로 찾기' },
+  { key: 'finalizing', label: '최종 정리' },
+];
+const STATUS_LABEL: Record<Listup['status'], string> = {
+  queued: '시작하는 중',
+  reading: '참고 게시물 읽는 중',
+  searching: '맞는 인플루언서 고르는 중',
+  collecting: '새로 찾는 중',
+  finalizing: '최종 정리 중',
+  done: '완료',
+  failed: '실패',
+};
 
 const baseOf = (key: string) => (key.includes('_') ? key.split('_').pop() || key : key);
+const active = (s?: string) => !!s && s !== 'done' && s !== 'failed';
+const etaText = (sec: number) => (sec >= 90 ? `약 ${Math.ceil(sec / 60)}분` : sec > 0 ? '1분 안쪽' : '곧');
+const LAST_KEY = 'picks_ai_listup_last';
 
-const AiInfluencerListup: React.FC = () => {
+const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string }> = ({ token, initialBrief }) => {
   const [cats, setCats] = useState<Category[]>([]);
   const [region, setRegion] = useState('kr');
   const [platform, setPlatform] = useState<'instagram' | 'tiktok'>('instagram');
   const [base, setBase] = useState('beauty');
-  const [tiers, setTiers] = useState<string[]>(['micro', 'macro']);
-  const [count, setCount] = useState(20);
-  const [brief, setBrief] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [tiers, setTiers] = useState<string[]>(['nano', 'micro', 'macro']);
+  const [count, setCount] = useState(10);
+  const [brief, setBrief] = useState(initialBrief || '');
+  const [postUrl, setPostUrl] = useState('');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [result, setResult] = useState<{ ai: boolean; profiles: any[]; jobs: string[]; otherTiers: Record<string, number> } | null>(null);
+  const [current, setCurrent] = useState<Listup | null>(null);
+  const [recent, setRecent] = useState<Listup[]>([]);
+
+  const loadRecent = useCallback(async () => {
+    const res = await apiService.getAiListup(undefined, token);
+    if (!res.error) setRecent(res.listups || []);
+  }, [token]);
+
+  const open = useCallback(async (id: number) => {
+    const res = await apiService.getAiListup(id, token);
+    if (res.error) return;
+    setCurrent(res.listup);
+    try { localStorage.setItem(LAST_KEY, String(id)); } catch { /* 저장 못 해도 괜찮다 */ }
+  }, [token]);
 
   useEffect(() => {
-    void apiService.getInfluencerDiscovery().then((res) => {
+    void apiService.getInfluencerDiscovery(token).then((res) => {
       if (res?.error) return setError(res.error);
       setCats(res?.categories || []);
     });
-  }, []);
+    void loadRecent();
+    let last = 0;
+    try { last = Number(localStorage.getItem(LAST_KEY) || 0); } catch { last = 0; }
+    if (last && !initialBrief) void open(last);
+  }, [token, loadRecent, open, initialBrief]);
 
-  // 고른 지역 · 플랫폼 · 분야에 맞는 순위 카테고리.
+  // 진행 중이면 5초마다 상태를 다시 읽는다.
+  useEffect(() => {
+    if (!current || !active(current.status)) return;
+    const t = window.setInterval(async () => {
+      const res = await apiService.getAiListup(current.id, token);
+      if (res.error) return;
+      setCurrent(res.listup);
+      if (!active(res.listup.status)) void loadRecent();
+    }, 5000);
+    return () => window.clearInterval(t);
+  }, [current, token, loadRecent]);
+
   const category = useMemo(
     () => cats.find((c) => (c.market || 'kr') === region && (c.platform || 'instagram') === platform && baseOf(c.key) === base) || null,
     [cats, region, platform, base],
   );
   const hasTikTok = cats.some((c) => (c.market || 'kr') === region && c.platform === 'tiktok');
   const hasInstagram = cats.some((c) => (c.market || 'kr') === region && (c.platform || 'instagram') === 'instagram');
-  // 해외 · 틱톡은 나노~매크로를 한 목록으로만 본다(메가 없음).
   const tiered = region === 'kr' && platform === 'instagram';
 
   useEffect(() => {
     if (platform === 'tiktok' && !hasTikTok && hasInstagram) setPlatform('instagram');
     if (platform === 'instagram' && !hasInstagram && hasTikTok) setPlatform('tiktok');
   }, [platform, hasTikTok, hasInstagram]);
+  useEffect(() => {
+    if (/tiktok\.com/i.test(postUrl) && hasTikTok) setPlatform('tiktok');
+    if (/instagram\.com/i.test(postUrl) && hasInstagram) setPlatform('instagram');
+  }, [postUrl, hasTikTok, hasInstagram]);
 
   const toggleTier = (k: string) => setTiers((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]));
 
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!category) return setError('이 조건의 인플루언서 데이터가 아직 없어요. 다른 지역이나 분야를 골라 주세요.');
-    if (brief.trim().length < 5) return setError('원하는 인플루언서를 조금 더 자세히 적어 주세요.');
+    if (brief.trim().length < 2 && !postUrl.trim()) return setError('원하는 인플루언서를 적거나 참고 게시물 링크를 넣어 주세요.');
     if (tiered && !tiers.length) return setError('팔로워 규모를 하나 이상 골라 주세요.');
     setError('');
-    setLoading(true);
-    const res = await apiService.aiInfluencerListup({ category: category.key, tiers: tiered ? tiers : [], brief: brief.trim(), count });
-    setLoading(false);
+    setBusy(true);
+    const res = await apiService.aiInfluencerListup({ category: category.key, tiers: tiered ? tiers : [], brief: brief.trim(), postUrl: postUrl.trim(), count }, token);
+    setBusy(false);
     if (res.error) return setError(res.error);
-    setResult({ ai: Boolean(res.ai), profiles: res.profiles || [], jobs: res.jobs || [], otherTiers: res.otherTiers || {} });
+    setCurrent(res.listup);
+    try { localStorage.setItem(LAST_KEY, String(res.listup.id)); } catch { /* 저장 못 해도 괜찮다 */ }
+    void loadRecent();
   };
 
   const chip = (on: boolean) =>
     `rounded-full px-4 py-1.5 text-sm font-semibold transition ${on ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`;
+  const stepIndex = current ? STEPS.findIndex((s) => s.key === (current.status === 'queued' ? 'reading' : current.status)) : -1;
+  const steps = current?.postUrl ? STEPS : STEPS.slice(1);
 
   return (
     <div className="space-y-6">
@@ -95,7 +166,9 @@ const AiInfluencerListup: React.FC = () => {
         <h2 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900">
           <Sparkles className="h-6 w-6 text-violet-500" /> AI 인플루언서 리스트업
         </h2>
-        <p className="mt-1 text-sm text-slate-500">제품과 원하는 인플루언서를 적으면, AI가 반응 좋은 인플루언서 중에서 잘 맞는 분을 골라 드려요.</p>
+        <p className="mt-1 text-sm text-slate-500">
+          원하는 인플루언서를 적거나 참고할 게시물 링크를 넣으세요. 조건에 정확히 맞는 인플루언서만 골라 반응 좋은 순서로 보여 드려요. 가진 데이터로 모자라면 새로 찾아서 채워요.
+        </p>
       </div>
 
       <form onSubmit={submit} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
@@ -104,9 +177,9 @@ const AiInfluencerListup: React.FC = () => {
           <textarea
             value={brief}
             onChange={(e) => setBrief(e.target.value)}
-            rows={4}
+            rows={3}
             maxLength={600}
-            placeholder="제품, 타깃 고객, 원하는 콘텐츠 분위기를 적어 주세요."
+            placeholder="예: 약사 인플루언서 10명 찾아줘 / 30대 직장인 대상 출근룩을 올리는 분"
             className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-slate-400"
           />
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -115,6 +188,18 @@ const AiInfluencerListup: React.FC = () => {
                 {x}
               </button>
             ))}
+          </div>
+        </div>
+        <div>
+          <label className="mb-2 block text-sm font-semibold text-slate-900">참고 게시물 링크 <span className="font-normal text-slate-400">(선택 · 이런 콘텐츠를 올리는 인플루언서 찾기)</span></label>
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 focus-within:border-slate-400">
+            <Link2 className="h-4 w-4 shrink-0 text-slate-400" />
+            <input
+              value={postUrl}
+              onChange={(e) => setPostUrl(e.target.value)}
+              placeholder="https://www.instagram.com/reel/... 또는 틱톡 영상 링크"
+              className="w-full py-2.5 text-sm outline-none"
+            />
           </div>
         </div>
 
@@ -166,77 +251,133 @@ const AiInfluencerListup: React.FC = () => {
               </button>
             ))}
           </div>
+          <span className="text-xs text-slate-400">글에 "10명"처럼 적으면 그 인원으로 찾아요</span>
           <button
             type="submit"
-            disabled={loading}
+            disabled={busy}
             className="ml-auto inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-violet-500 disabled:opacity-60"
           >
             <Sparkles className="h-4 w-4" />
-            {loading ? 'AI가 고르는 중…' : 'AI로 리스트업'}
+            {busy ? '요청하는 중…' : 'AI로 리스트업'}
           </button>
         </div>
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       </form>
 
-      {loading && (
-        <div className="rounded-2xl border border-slate-200 bg-white px-4 py-16 text-center text-sm text-slate-400">
-          후보를 살펴보고 있어요. 10~20초쯤 걸려요.
+      {current && (
+        <div className="space-y-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-slate-900">{current.brief || '참고 게시물과 비슷한 인플루언서'}</p>
+                {current.postUrl && <a href={current.postUrl} target="_blank" rel="noreferrer" className="block truncate text-xs text-blue-600 hover:underline">{current.postUrl}</a>}
+              </div>
+              <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${current.status === 'done' ? 'bg-emerald-50 text-emerald-700' : current.status === 'failed' ? 'bg-red-50 text-red-700' : 'bg-violet-50 text-violet-700'}`}>
+                {STATUS_LABEL[current.status]}{active(current.status) ? ` · 남은 시간 ${etaText(current.etaSeconds)}` : ''}
+              </span>
+            </div>
+            {active(current.status) && (
+              <>
+                <ol className="mt-4 grid gap-2 md:grid-cols-4">
+                  {steps.map((s) => {
+                    const idx = STEPS.findIndex((x) => x.key === s.key);
+                    const state = idx < stepIndex ? 'done' : idx === stepIndex ? 'now' : 'todo';
+                    return (
+                      <li key={s.key} className={`rounded-lg px-3 py-2 text-xs ${state === 'now' ? 'bg-violet-600 font-semibold text-white' : state === 'done' ? 'bg-violet-50 text-violet-700' : 'bg-slate-50 text-slate-400'}`}>
+                        {state === 'done' ? '✓ ' : ''}{s.label}
+                      </li>
+                    );
+                  })}
+                </ol>
+                <p className="mt-3 text-xs text-slate-500">
+                  {current.status === 'collecting'
+                    ? '인스타그램 · 틱톡에서 새 인플루언서를 모으고 AI가 확인하는 중이에요. 보통 15~25분 걸려요. 이 화면을 닫아도 계속 진행되고, 아래 최근 요청에서 다시 열 수 있어요.'
+                    : '가진 데이터에서 요청에 맞는 인플루언서를 고르는 중이에요. 모자라면 새로 찾아서 채워요(15~25분 더 걸려요).'}
+                </p>
+              </>
+            )}
+            {current.note && <p className="mt-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700">{current.note}</p>}
+            {(current.jobs || []).length > 0 && (
+              <p className="mt-3 rounded-xl bg-violet-50 px-4 py-3 text-sm text-violet-800">
+                직업이 <b>{(current.jobs || []).join(' · ')}</b>(으)로 확인된 인플루언서만 골랐어요.
+                {Object.keys(current.otherTiers || {}).length > 0 && (
+                  <> 고르지 않은 팔로워 규모에도 있어요: {TIERS.filter((t) => (current.otherTiers || {})[t.key]).map((t) => `${t.label} ${(current.otherTiers || {})[t.key]}명`).join(' · ')}</>
+                )}
+              </p>
+            )}
+          </div>
+
+          {(current.profiles || []).length > 0 && (
+            <>
+              <h3 className="text-lg font-bold text-slate-900">
+                {active(current.status) ? `지금까지 찾은 ${current.profiles?.length}명` : `추천 ${current.profiles?.length}명`}
+                <span className="ml-2 text-sm font-normal text-slate-400">요청에 정확히 맞는 순 → 평소 반응 순</span>
+              </h3>
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                {(current.profiles || []).map((p) => {
+                  const tt = String(p.username).startsWith('tt:');
+                  const handle = String(p.username).replace(/^tt:/, '');
+                  return (
+                    <div key={p.username} className="group flex flex-col gap-3 border-b border-slate-100 px-4 py-4 last:border-b-0 md:flex-row md:items-center md:gap-5 md:px-5">
+                      <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-50 text-xs font-bold text-violet-700">{p.rank}</span>
+                        <Avatar username={p.username} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <a href={tt ? `https://www.tiktok.com/@${handle}` : `https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="truncate font-semibold text-slate-900 hover:text-blue-600">
+                              {p.fullName || handle}
+                            </a>
+                            {p.isVerified && <span className="text-xs text-blue-500" title="인증 계정">✓</span>}
+                            <ExternalLink className="h-3 w-3 shrink-0 text-slate-300" />
+                          </div>
+                          <div className="truncate text-xs text-slate-400">@{handle}</div>
+                          {p.reason
+                            ? <p className="mt-1 text-[13px] font-medium text-violet-700">{p.reason}</p>
+                            : p.ai?.summary && <p className="mt-1 line-clamp-1 text-[13px] text-slate-600">{p.ai.summary}</p>}
+                          {p.ai && (p.ai.jobs?.length > 0 || p.ai.tags?.length > 0) && (
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              {(p.ai.jobs || []).map((j: string) => <span key={`j${j}`} className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">{j}</span>)}
+                              {(p.ai.tags || []).slice(0, 4).map((t: string) => <span key={`t${t}`} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{t}</span>)}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="grid shrink-0 grid-cols-4 gap-3 pl-10 md:w-[360px] md:pl-0">
+                        <Stat label="팔로워" value={compact(p.followers)} />
+                        <Stat label="평균 조회수" value={p.avgViews ? compact(p.avgViews) : '-'} />
+                        <Stat label="평균 좋아요" value={compact(p.avgLikes)} />
+                        <Stat label="평균 댓글" value={compact(p.avgComments)} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          {current.status === 'done' && (current.profiles || []).length === 0 && (
+            <div className="rounded-2xl border border-slate-200 bg-white px-4 py-16 text-center text-sm text-slate-400">조건에 정확히 맞는 인플루언서를 찾지 못했어요. 팔로워 규모나 분야를 넓혀 보세요.</div>
+          )}
         </div>
       )}
 
-      {!loading && result && (
-        <div className="space-y-3">
-          <div className="flex items-baseline justify-between">
-            <h3 className="text-lg font-bold text-slate-900">추천 {result.profiles.length}명</h3>
-            {!result.ai && <span className="text-xs text-slate-400">AI 응답이 늦어 요청 낱말과 반응 순으로 골랐어요</span>}
-          </div>
-          {result.jobs.length > 0 && (
-            <p className="rounded-xl bg-violet-50 px-4 py-3 text-sm text-violet-800">
-              직업이 <b>{result.jobs.join(' · ')}</b>(으)로 확인된 인플루언서만 골랐어요.
-              {Object.keys(result.otherTiers).length > 0 && (
-                <> 다른 팔로워 규모에도 있어요: {TIERS.filter((t) => result.otherTiers[t.key]).map((t) => `${t.label} ${result.otherTiers[t.key]}명`).join(' · ')}</>
-              )}
-            </p>
-          )}
+      {recent.length > 0 && (
+        <div>
+          <h3 className="mb-2 text-sm font-semibold text-slate-900">최근 요청</h3>
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            {result.profiles.length === 0 && <p className="px-4 py-16 text-center text-sm text-slate-400">{result.jobs.length ? `이 팔로워 규모에는 ${result.jobs.join(' · ')} 인플루언서가 아직 없어요. 팔로워 규모를 넓혀 보세요.` : '조건에 맞는 인플루언서를 찾지 못했어요. 조건을 넓혀 보세요.'}</p>}
-            {result.profiles.map((p) => {
-              const tt = String(p.username).startsWith('tt:');
-              const handle = String(p.username).replace(/^tt:/, '');
-              return (
-                <div key={p.username} className="group flex flex-col gap-3 border-b border-slate-100 px-4 py-4 last:border-b-0 md:flex-row md:items-center md:gap-5 md:px-5">
-                  <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-50 text-xs font-bold text-violet-700">{p.rank}</span>
-                    <Avatar username={p.username} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <a href={tt ? `https://www.tiktok.com/@${handle}` : `https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="truncate font-semibold text-slate-900 hover:text-blue-600">
-                          {p.fullName || handle}
-                        </a>
-                        {p.isVerified && <span className="text-xs text-blue-500" title="인증 계정">✓</span>}
-                        <ExternalLink className="h-3 w-3 shrink-0 text-slate-300" />
-                      </div>
-                      <div className="truncate text-xs text-slate-400">@{handle}</div>
-                      {p.reason
-                        ? <p className="mt-1 text-[13px] font-medium text-violet-700">{p.reason}</p>
-                        : p.ai?.summary && <p className="mt-1 line-clamp-1 text-[13px] text-slate-600">{p.ai.summary}</p>}
-                      {p.ai && (p.ai.jobs?.length > 0 || p.ai.tags?.length > 0) && (
-                        <div className="mt-1.5 flex flex-wrap gap-1">
-                          {(p.ai.jobs || []).map((j: string) => <span key={`j${j}`} className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">{j}</span>)}
-                          {(p.ai.tags || []).slice(0, 4).map((t: string) => <span key={`t${t}`} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{t}</span>)}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="grid shrink-0 grid-cols-4 gap-3 pl-10 md:w-[360px] md:pl-0">
-                    <Stat label="팔로워" value={compact(p.followers)} />
-                    <Stat label="평균 조회수" value={p.avgViews ? compact(p.avgViews) : '-'} />
-                    <Stat label="평균 좋아요" value={compact(p.avgLikes)} />
-                    <Stat label="평균 댓글" value={compact(p.avgComments)} />
-                  </div>
-                </div>
-              );
-            })}
+            {recent.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => void open(r.id)}
+                className={`flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left last:border-b-0 hover:bg-slate-50 ${current?.id === r.id ? 'bg-violet-50/50' : ''}`}
+              >
+                <span className="min-w-0 flex-1 truncate text-sm text-slate-700">{r.brief || r.postUrl}</span>
+                <span className="shrink-0 text-xs text-slate-400">{r.found}/{r.want}명</span>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.status === 'done' ? 'bg-emerald-50 text-emerald-700' : r.status === 'failed' ? 'bg-red-50 text-red-700' : 'bg-violet-50 text-violet-700'}`}>
+                  {STATUS_LABEL[r.status]}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       )}

@@ -2,7 +2,7 @@ import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { requireSignedInUser } from "./_shared/user-auth.mts";
-import { aiListup } from "./_shared/discovery-listup.mts";
+import { cleanPostUrl, etaSeconds } from "./_shared/discovery-listup.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
@@ -24,7 +24,9 @@ import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
  *   POST { action: "exclude", username, excluded }
  *
  * 브랜드 계정(브랜드 대시보드)은 순위 보기(GET, 확정 순위만)와
- *   POST { action: "aiListup", category, tiers, brief, count }   AI 인플루언서 리스트업
+ *   POST { action: "aiListup", category, tiers, brief, postUrl?, count }   AI 인플루언서 리스트업 시작(백그라운드)
+ *   GET  ?listup=<id>                                                    진행 상황 · 결과
+ *   GET  ?listups=1                                                      최근 리스트업 10건
  * 만 쓸 수 있다. 수집 설정 · 실행 기록 · 점수는 보이지 않는다.
  */
 
@@ -104,6 +106,41 @@ const shapeProfile = (r: any, rank: number) => ({
   collectedAt: r.collected_at,
 });
 
+const listupHead = (r: any) => {
+  const eta = r.eta_at ? Math.max(0, Math.round((Date.parse(String(r.eta_at)) - Date.now()) / 1000)) : 0;
+  const result = typeof r.result === "string" ? JSON.parse(r.result || "{}") : r.result || {};
+  return {
+    id: Number(r.id),
+    status: String(r.status),
+    category: String(r.category_key),
+    tiers: typeof r.tiers === "string" ? JSON.parse(r.tiers || "[]") : r.tiers || [],
+    brief: String(r.brief || ""),
+    postUrl: String(r.post_url || ""),
+    want: Number(r.want || 0),
+    found: Array.isArray(result.picks) ? result.picks.length : 0,
+    note: String(r.note || ""),
+    etaSeconds: ["done", "failed"].includes(String(r.status)) ? 0 : eta,
+    createdAt: r.created_at,
+    finishedAt: r.finished_at,
+  };
+};
+
+async function shapeListup(db: any, r: any, brand: boolean) {
+  const head = listupHead(r);
+  const result = typeof r.result === "string" ? JSON.parse(r.result || "{}") : r.result || {};
+  const picks: { username: string; fit: number; reason: string }[] = Array.isArray(result.picks) ? result.picks : [];
+  const names = picks.map((p) => p.username);
+  const rows = names.length ? ((await db.sql`SELECT * FROM discovery_profiles WHERE username = ANY(${names})`) as any[]) : [];
+  const byName = new Map(rows.map((x) => [String(x.username), x]));
+  const profiles = picks
+    .filter((p) => byName.has(p.username))
+    .map((p, i) => {
+      const shaped = { ...shapeProfile(byName.get(p.username), i + 1), reason: p.reason, fit: p.fit };
+      return brand ? forBrand(shaped) : shaped;
+    });
+  return { ...head, jobs: result.jobs || [], otherTiers: result.otherTiers || {}, ai: result.ai !== false, profiles };
+}
+
 /** 운영자, 아니면 브랜드 계정(회사 · 직원). 그 밖에는 막는다. */
 async function authorize(req: Request): Promise<{ ok: true; username: string; brand: boolean } | { ok: false; response: Response }> {
   const operator = await requireOperator(req);
@@ -128,6 +165,7 @@ export default async (req: Request) => {
 
   try {
     // AI 리스트업: 브랜드와 운영자(확인용) 모두. 브랜드는 이것 말고는 POST 를 못 한다.
+    const owner = brand ? operator.username : `operator:${operator.username}`;
     const postBody = req.method === "POST" ? ((await req.clone().json().catch(() => ({}))) as any) : null;
     if (postBody && (brand || String(postBody.action || "") === "aiListup")) {
       const body = postBody;
@@ -136,19 +174,39 @@ export default async (req: Request) => {
       const cats = (await db.sql`SELECT key FROM discovery_categories WHERE visible AND key = ${category}`) as any[];
       if (!cats.length) return json({ error: "카테고리를 골라 주세요." }, 400);
       const brief = clip(body.brief, 600);
-      if (brief.length < 5) return json({ error: "원하는 인플루언서를 조금 더 자세히 적어 주세요." }, 400);
+      const postUrl = cleanPostUrl(body.postUrl);
+      if (body.postUrl && !postUrl) return json({ error: "인스타그램 게시물 · 릴스나 틱톡 영상 링크를 넣어 주세요." }, 400);
+      if (brief.length < 2 && !postUrl) return json({ error: "원하는 인플루언서를 적거나 참고 게시물 링크를 넣어 주세요." }, 400);
       const tiers = (Array.isArray(body.tiers) ? body.tiers : []).map(String).filter((t: string) => TIERS.some((x) => x.key === t));
-      const count = [10, 20, 30].includes(Number(body.count)) ? Number(body.count) : 20;
-      const res = await aiListup(db, { category, tiers, brief, count });
-      return json({
-        ai: res.ai,
-        pool: res.pool,
-        jobs: res.jobs,
-        otherTiers: res.otherTiers,
-        profiles: res.picks.map((p, i) => ({ ...forBrand(shapeProfile(p.x.row, i + 1)), reason: p.reason })),
-      });
+      // "약사 10명"처럼 글에 인원을 적으면 그 수를 따른다(최대 50명).
+      const named = brief.match(/(\d{1,2})\s*명/);
+      const want = Math.min(50, Math.max(1, named ? Number(named[1]) : [10, 20, 30].includes(Number(body.count)) ? Number(body.count) : 20));
+      const running = (await db.sql`
+        SELECT COUNT(*)::int AS n FROM discovery_listups WHERE owner = ${owner} AND status NOT IN ('done', 'failed')
+      `) as any[];
+      if (Number(running[0]?.n || 0) >= 3) return json({ error: "진행 중인 리스트업이 3건이에요. 끝난 뒤 다시 요청해 주세요." }, 429);
+      const rows = (await db.sql`
+        INSERT INTO discovery_listups (owner, category_key, tiers, brief, post_url, want, status, eta_at)
+        VALUES (${owner}, ${category}, ${JSON.stringify(tiers)}::jsonb, ${brief}, ${postUrl}, ${want}, 'queued', NOW() + ${`${etaSeconds("queued", Boolean(postUrl))} seconds`}::interval)
+        RETURNING *
+      `) as any[];
+      await wakeDiscoveryWorker();
+      return json({ listup: await shapeListup(db, rows[0], brand) }, 201);
     }
     if (brand && req.method !== "GET") return json({ error: "지원하지 않는 요청이에요." }, 405);
+
+    if (req.method === "GET" && url.searchParams.get("listup")) {
+      const id = Number(url.searchParams.get("listup"));
+      const rows = (await db.sql`SELECT * FROM discovery_listups WHERE id = ${id} AND owner = ${owner}`) as any[];
+      if (!rows[0]) return json({ error: "리스트업을 찾을 수 없어요." }, 404);
+      // 화면이 열려 있는 동안 진행이 멈추지 않게 깨운다.
+      if (!["done", "failed"].includes(String(rows[0].status))) await wakeDiscoveryWorker();
+      return json({ listup: await shapeListup(db, rows[0], brand) });
+    }
+    if (req.method === "GET" && url.searchParams.get("listups")) {
+      const rows = (await db.sql`SELECT * FROM discovery_listups WHERE owner = ${owner} ORDER BY created_at DESC LIMIT 10`) as any[];
+      return json({ listups: rows.map((r) => listupHead(r)) });
+    }
 
     if (req.method === "GET") {
       const category = clip(url.searchParams.get("category"), 40);
