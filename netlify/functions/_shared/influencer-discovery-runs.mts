@@ -41,13 +41,20 @@ export async function startDiscoveryRun(
     /** 순위에 든 사람이 태그한 계정(처음 보는 사람만 받는다). */
     mentions?: string[];
     maxProfiles?: number;
+    /** 브랜드 계정: 이 계정들의 최근 릴스에 태그 · 언급된 크리에이터를 후보로 삼는다. */
+    brands?: string[];
+    brandReels?: number;
   },
 ) {
+  const brands = (opts.brands || []).filter(Boolean);
   // 해시태그 수집과 인스타 키워드 검색 수집을 함께 돌린다. 둘 다 최근 릴스만 받는다.
-  const tagRun = opts.hashtags.length
+  // 브랜드 모드: 해시태그 자리에 브랜드 릴스 수집을 넣는다(진행 단계는 같다).
+  const tagRun = brands.length
+    ? await startActor(REEL_ACTOR, { username: brands, resultsLimit: Math.min(Math.max(opts.brandReels || 30, 5), 100), skipPinnedPosts: false })
+    : opts.hashtags.length
     ? await startActor(HASHTAG_ACTOR, { hashtags: opts.hashtags, resultsType: "reels", resultsLimit: opts.resultsLimit, keywordSearch: false })
     : null;
-  const keyRun = opts.keywords.length
+  const keyRun = !brands.length && opts.keywords.length
     ? await startActor(HASHTAG_ACTOR, { hashtags: opts.keywords, resultsType: "reels", resultsLimit: opts.resultsLimit, keywordSearch: true })
     : null;
   const rows = (await db.sql`
@@ -59,11 +66,28 @@ export async function startDiscoveryRun(
       ${opts.categoryKey}, 'hashtags', ${JSON.stringify(opts.hashtags)}::jsonb, ${JSON.stringify(opts.keywords)}::jsonb, ${opts.resultsLimit},
       ${tagRun?.id || ""}, ${tagRun?.datasetId || ""}, ${keyRun?.id || ""}, ${keyRun?.datasetId || ""}, ${opts.createdBy},
       ${opts.kind || "manual"},
-      ${JSON.stringify({ refresh: opts.refresh || [], mentions: opts.mentions || [], maxProfiles: opts.maxProfiles || 0 })}::jsonb
+      ${JSON.stringify({ refresh: opts.refresh || [], mentions: opts.mentions || [], maxProfiles: opts.maxProfiles || 0, ...(brands.length ? { brands } : {}) })}::jsonb
     )
     RETURNING *
   `) as any[];
   return rows[0];
+}
+
+/** 브랜드 릴스에서 태그 · 공동작성자 · 캡션 @언급을 모아 자주 나온 순으로. */
+export function taggedFromItems(items: any[]): string[] {
+  const count = new Map<string, number>();
+  const ok = (u: unknown) => /^[a-z0-9._]{2,30}$/.test(String(u || "").toLowerCase());
+  const add = (u: unknown) => {
+    const name = String(u || "").replace(/^@/, "").toLowerCase().replace(/\.+$/, "");
+    if (ok(name)) count.set(name, (count.get(name) || 0) + 1);
+  };
+  for (const it of items || []) {
+    for (const m of Array.isArray(it?.mentions) ? it.mentions : []) add(m);
+    for (const t of Array.isArray(it?.taggedUsers) ? it.taggedUsers : []) add(t?.username ?? t);
+    for (const c of Array.isArray(it?.coauthorProducers) ? it.coauthorProducers : []) add(c?.username ?? c);
+    for (const m of String(it?.caption || "").matchAll(/@([A-Za-z0-9._]{2,30})/g)) add(m[1]);
+  }
+  return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([u]) => u);
 }
 
 async function fail(db: any, id: number, message: string) {
@@ -80,7 +104,7 @@ async function advanceOne(db: any, run: any) {
   if (run.stage === "hashtags") {
     // 해시태그 수집과 키워드 수집이 둘 다 끝나야 넘어간다. 한쪽만 실패하면 다른 쪽 결과로 진행한다.
     const sources = [
-      { runId: String(run.hashtag_run_id || ""), datasetId: String(run.hashtag_dataset_id || ""), name: "해시태그" },
+      { runId: String(run.hashtag_run_id || ""), datasetId: String(run.hashtag_dataset_id || ""), name: Array.isArray(stats.brands) ? "브랜드" : "해시태그" },
       { runId: String(run.keyword_run_id || ""), datasetId: String(run.keyword_dataset_id || ""), name: "키워드" },
     ].filter((x) => x.runId);
     const states = await Promise.all(sources.map((x) => getRun(x.runId)));
@@ -91,7 +115,14 @@ async function advanceOne(db: any, run: any) {
     if (!items.length) return fail(db, id, `릴스 수집이 끝나지 못했어요 (${states.map((r) => r.status).join(", ")})`);
     const failedSources = sources.filter((_, i) => states[i].status !== "SUCCEEDED").map((x) => x.name);
     const counts = Object.fromEntries(sources.map((x, i) => [x.name, lists[i].length]));
-    const owners = ownersFromHashtagItems(items);
+    const brandMode = Array.isArray(stats.brands) && stats.brands.length > 0;
+    // 브랜드 모드에서는 릴스 주인(브랜드)이 아니라 브랜드가 태그 · 언급한 크리에이터가 후보다.
+    if (brandMode && !run.profile_run_id) {
+      const brandSet = new Set((stats.brands as string[]).map((b) => String(b).toLowerCase()));
+      stats.mentions = taggedFromItems(items).filter((u) => !brandSet.has(u));
+      stats.brandTagged = stats.mentions.length;
+    }
+    const owners = brandMode ? new Map() as ReturnType<typeof ownersFromHashtagItems> : ownersFromHashtagItems(items);
     const all = [...owners.keys()];
     const allJson = JSON.stringify(all);
 
@@ -148,7 +179,7 @@ async function advanceOne(db: any, run: any) {
       stats.fromMentions = mentions.filter((u) => picked.has(u) && !candidates.includes(u)).length;
       candidates.splice(0, candidates.length, ...merged);
     }
-    const { refresh: _r, mentions: _m, ...statsBase } = stats;
+    const { refresh: _r, mentions: _m, brands: _b, ...statsBase } = stats;
     const best = Object.fromEntries(candidates.filter((u) => owners.has(u)).map((u) => [u, { ...owners.get(u)!.best, reelViews: owners.get(u)!.reelViews }]));
     const nextStats = { ...statsBase, posts: items.length, sources: counts, failedSources, owners: owners.size, reused: fresh.length, candidates: candidates.length, best };
 

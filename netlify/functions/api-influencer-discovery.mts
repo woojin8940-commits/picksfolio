@@ -18,7 +18,7 @@ import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
  *   POST { action: "saveCategory", key, label, hashtags, keywords }
  *   POST { action: "deleteCategory", key }
  *   POST { action: "run", category, resultsLimit }
- *   POST { action: "run", category, resultsLimit, keywords?, hashtags?, maxProfiles? }  keywords · hashtags는 이번 수집에만 쓴다
+ *   POST { action: "run", category, resultsLimit, keywords?, hashtags?, maxProfiles?, brands?, brandReels? }  brands: 브랜드가 태그한 크리에이터를 후보로  keywords · hashtags는 이번 수집에만 쓴다
  *   POST { action: "exclude", username, excluded }
  */
 
@@ -270,14 +270,17 @@ export default async (req: Request) => {
       // 이번 수집에만 쓰는 검색어 · 해시태그(저장된 카테고리 목록은 그대로 둔다).
       const hashtags = Array.isArray(body.hashtags) ? cleanHashtags(body.hashtags) : cleanHashtags(arr(rows[0].hashtags));
       const keywords = Array.isArray(body.keywords) ? cleanKeywords(body.keywords) : cleanKeywords(arr(rows[0].keywords));
-      if (!hashtags.length && !keywords.length) return json({ error: "이 카테고리에 검색어나 해시태그가 없어요." }, 400);
+      const brands = Array.isArray(body.brands)
+        ? [...new Set((body.brands as unknown[]).map((b) => String(b || "").trim().replace(/^@/, "").toLowerCase()).filter((b) => /^[a-z0-9._]{2,30}$/.test(b)))].slice(0, 100)
+        : [];
+      if (!brands.length && !hashtags.length && !keywords.length) return json({ error: "이 카테고리에 검색어나 해시태그가 없어요." }, 400);
       const active = (await db.sql`
         SELECT id FROM discovery_runs WHERE category_key = ${key} AND stage IN ('hashtags', 'profiles', 'classify', 'reels') LIMIT 1
       `) as any[];
       if (active[0]) return json({ error: "이 카테고리는 이미 수집 중이에요. 끝난 뒤 다시 실행해 주세요." }, 409);
       const limit = LIMITS.includes(Number(body.resultsLimit)) ? Number(body.resultsLimit) : 30;
       const maxProfiles = Math.min(Math.max(Number(body.maxProfiles) || 0, 0), 3000);
-      const run = await startDiscoveryRun(db, { categoryKey: key, hashtags, keywords, resultsLimit: limit, createdBy: operator.username, maxProfiles });
+      const run = await startDiscoveryRun(db, { categoryKey: key, hashtags, keywords, resultsLimit: limit, createdBy: operator.username, maxProfiles, brands, brandReels: Number(body.brandReels) || 30 });
       await wakeDiscoveryWorker();
       return json({ run: shapeRun(run) }, 201);
     }
