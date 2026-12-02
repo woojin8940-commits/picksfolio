@@ -127,7 +127,9 @@ function parse(text: string): any[] {
 /** 프로필 여러 개를 한 번에 분류한다. 답이 없거나 형식이 틀린 계정은 결과에서 빠진다. */
 export async function classifyProfiles(items: ClassifyInput[], categories: { key: string; label: string }[]): Promise<ClassifyResult[]> {
   if (!items.length) return [];
-  const base = process.env.ANTHROPIC_BASE_URL!.replace(/\/+$/, "");
+  // 게이트웨이 값이 이번 실행에 안 들어온 경우(가끔 백그라운드 실행에서) 알아보기 쉬운 오류로 넘긴다. 다음 차례에 다시 시도한다.
+  if (!aiConfigured()) throw new Error("AI 게이트웨이 설정이 이번 실행에 없어요. 잠시 뒤 다시 시도해요.");
+  const base = String(process.env.ANTHROPIC_BASE_URL || "").replace(/\/+$/, "");
   const url = /\/v1$/.test(base) ? `${base}/messages` : `${base}/v1/messages`;
   // 게이트웨이에 설정한 모델이 없으면 다음 후보로 한 번 더 시도한다.
   const models = [...new Set([DISCOVERY_AI_MODEL, "claude-haiku-4-5"])];
@@ -141,7 +143,7 @@ export async function classifyProfiles(items: ClassifyInput[], categories: { key
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-api-key": process.env.ANTHROPIC_API_KEY!,
+        "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""),
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
