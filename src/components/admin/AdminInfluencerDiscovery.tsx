@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Flag, Globe2, Music2, Play, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react';
+import { ExternalLink, Flag, Globe2, Play, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react';
 import { apiService } from '../../services/apiService';
+import { PlatformMark } from '../PlatformLogo';
 
 /**
  * 인플루언서 발굴 — 카테고리별 등급 TOP 100 (운영자 콘솔).
@@ -20,7 +21,9 @@ const SECTIONS: { key: Section; label: string; sub: string }[] = [
   { key: 'global', label: '해외', sub: '인스타그램 · 일본 · 영어권' },
   { key: 'tiktok', label: '틱톡', sub: '틱톡 · 영어권 · 동남아' },
 ];
-const SECTION_ICON: Record<Section, React.ComponentType<{ className?: string; strokeWidth?: number }>> = { kr: Flag, global: Globe2, tiktok: Music2 };
+/** 틱톡은 틱톡 로고(글자색을 따르는 단색 마크). */
+const TikTokIcon: React.FC<{ className?: string; strokeWidth?: number }> = () => <PlatformMark platform="tiktok" size={15} />;
+const SECTION_ICON: Record<Section, React.ComponentType<{ className?: string; strokeWidth?: number }>> = { kr: Flag, global: Globe2, tiktok: TikTokIcon };
 const REGION_LABEL: Record<string, string> = { jp: '일본', en: '영어권', sea: '동남아' };
 const BASE_LABEL: Record<string, string> = { beauty: '뷰티', fashion: '패션', living: '홈·리빙' };
 const sectionOf = (c: Category): Section => (c.platform === 'tiktok' ? 'tiktok' : (c.market || 'kr') === 'kr' ? 'kr' : 'global');
