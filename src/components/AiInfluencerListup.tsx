@@ -47,7 +47,7 @@ const AiInfluencerListup: React.FC = () => {
   const [brief, setBrief] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [result, setResult] = useState<{ ai: boolean; profiles: any[] } | null>(null);
+  const [result, setResult] = useState<{ ai: boolean; profiles: any[]; jobs: string[]; otherTiers: Record<string, number> } | null>(null);
 
   useEffect(() => {
     void apiService.getInfluencerDiscovery().then((res) => {
@@ -83,7 +83,7 @@ const AiInfluencerListup: React.FC = () => {
     const res = await apiService.aiInfluencerListup({ category: category.key, tiers: tiered ? tiers : [], brief: brief.trim(), count });
     setLoading(false);
     if (res.error) return setError(res.error);
-    setResult({ ai: Boolean(res.ai), profiles: res.profiles || [] });
+    setResult({ ai: Boolean(res.ai), profiles: res.profiles || [], jobs: res.jobs || [], otherTiers: res.otherTiers || {} });
   };
 
   const chip = (on: boolean) =>
@@ -190,8 +190,16 @@ const AiInfluencerListup: React.FC = () => {
             <h3 className="text-lg font-bold text-slate-900">추천 {result.profiles.length}명</h3>
             {!result.ai && <span className="text-xs text-slate-400">AI 응답이 늦어 요청 낱말과 반응 순으로 골랐어요</span>}
           </div>
+          {result.jobs.length > 0 && (
+            <p className="rounded-xl bg-violet-50 px-4 py-3 text-sm text-violet-800">
+              직업이 <b>{result.jobs.join(' · ')}</b>(으)로 확인된 인플루언서만 골랐어요.
+              {Object.keys(result.otherTiers).length > 0 && (
+                <> 다른 팔로워 규모에도 있어요: {TIERS.filter((t) => result.otherTiers[t.key]).map((t) => `${t.label} ${result.otherTiers[t.key]}명`).join(' · ')}</>
+              )}
+            </p>
+          )}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            {result.profiles.length === 0 && <p className="px-4 py-16 text-center text-sm text-slate-400">조건에 맞는 인플루언서를 찾지 못했어요. 조건을 넓혀 보세요.</p>}
+            {result.profiles.length === 0 && <p className="px-4 py-16 text-center text-sm text-slate-400">{result.jobs.length ? `이 팔로워 규모에는 ${result.jobs.join(' · ')} 인플루언서가 아직 없어요. 팔로워 규모를 넓혀 보세요.` : '조건에 맞는 인플루언서를 찾지 못했어요. 조건을 넓혀 보세요.'}</p>}
             {result.profiles.map((p) => {
               const tt = String(p.username).startsWith('tt:');
               const handle = String(p.username).replace(/^tt:/, '');

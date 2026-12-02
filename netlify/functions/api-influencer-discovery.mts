@@ -143,6 +143,8 @@ export default async (req: Request) => {
       return json({
         ai: res.ai,
         pool: res.pool,
+        jobs: res.jobs,
+        otherTiers: res.otherTiers,
         profiles: res.picks.map((p, i) => ({ ...forBrand(shapeProfile(p.x.row, i + 1)), reason: p.reason })),
       });
     }
