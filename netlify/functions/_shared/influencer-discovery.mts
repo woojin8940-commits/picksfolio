@@ -210,8 +210,13 @@ export function isAdPost(x: any): boolean {
 
 /** 댓글 이벤트 · 추첨 · 공구 신청 게시물인지(캡션). 이런 게시물은 댓글이 평소보다 크게 몰린다. */
 const EVENT_TEXT = /(이벤트|추첨|경품|당첨|증정|기프티콘|giveaway|댓글\s*(을|를)?\s*(남겨|달아|적어|주시면|주세요|로)|댓글\s*이벤트|공구|공동구매|링크\s*(를|을)?\s*(dm|디엠)|dm\s*(으로|로)\s*(보내|드려)|선착순|comment\s+to\s+win|to\s+enter|winner|give\s*away|プレゼント企画|プレゼントキャンペーン|懸賞|フォロー&いいね|แจก|ของรางวัล|ร่วมสนุก|quà\s*tặng|mini\s*game|bagi[-\s]?bagi|giveaway\s*time)/i;
+/**
+ * 댓글 자동 DM(“댓글에 '가방' 남기면 링크 보내드려요”) 게시물. 댓글이 키워드 입력이라 평소 소통으로 보지 않는다.
+ */
+export const COMMENT_TRIGGER = /(댓글\s*(에|로|창에)?\s*[‘’'"“”「」\[(]?[^\s/]{0,12}[‘’'"“”」\])]?\s*(이라고|라고)?\s*(남겨|달아|적어|써)|(자동|10초|바로)\S{0,4}\s*\S{0,6}\s*(dm|디엠|메시지)|(dm|디엠)\s*(으로|로)?\s*(링크|보내|발송|드려|드릴)|comment\s+[“"']?[a-z0-9가-힣]{2,15}[”"']?\s+(and|&|to|for|below)\b|コメントで\S{0,10}(dm|DM|送り))/i;
 export function isEventPost(x: any): boolean {
-  return EVENT_TEXT.test(String(x?.caption || ""));
+  const t = String(x?.caption || "");
+  return EVENT_TEXT.test(t) || COMMENT_TRIGGER.test(t);
 }
 
 const HANGUL = /[가-힣]/;
@@ -324,7 +329,10 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [],
   const adjComments = posts.map((x) => {
     const c = num(x?.commentsCount);
     if (!isEventPost(x)) return c;
-    return normalComments.length ? Math.min(c, Math.max(normalMed * 2, 1)) : c * 0.3;
+    const capped = normalComments.length ? Math.min(c, Math.max(normalMed * 2, 1)) : c * 0.3;
+    // 좋아요가 보이면 좋아요의 30%까지만(일반 게시물은 댓글이 좋아요의 10~20% 수준).
+    const l = num(x?.likesCount);
+    return l > 0 ? Math.min(capped, l * 0.3) : capped;
   });
   const avgCommentsAdj = posts.length ? adjComments.reduce((a, b) => a + b, 0) / posts.length : 0;
   // 점수용 평소 반응: 중앙값(게시물 하나만 터진 계정이 위로 오지 않게).
