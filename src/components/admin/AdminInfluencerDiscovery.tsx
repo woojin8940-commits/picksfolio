@@ -11,7 +11,20 @@ import { apiService } from '../../services/apiService';
  */
 
 type Tier = { key: string; label: string; min: number; max: number; limit?: number };
-type Category = { key: string; label: string; hashtags: string[]; keywords: string[]; counts: Record<string, number>; platform?: string; tiers?: Tier[] };
+type Category = { key: string; label: string; hashtags: string[]; keywords: string[]; counts: Record<string, number>; platform?: string; market?: string; tiers?: Tier[] };
+
+/** 화면 구분: 한국 인스타 / 해외 인스타 / 해외 틱톡. */
+type Section = 'kr' | 'global' | 'tiktok';
+const SECTIONS: { key: Section; label: string; sub: string }[] = [
+  { key: 'kr', label: '한국 인플루언서', sub: '인스타그램 · 등급별' },
+  { key: 'global', label: '해외', sub: '인스타그램 · 일본 · 영어권' },
+  { key: 'tiktok', label: '틱톡', sub: '해외 · 영어권 · 동남아' },
+];
+const REGION_LABEL: Record<string, string> = { jp: '일본', en: '영어권', sea: '동남아' };
+const BASE_LABEL: Record<string, string> = { beauty: '뷰티', fashion: '패션', living: '홈·리빙' };
+const sectionOf = (c: Category): Section => (c.platform === 'tiktok' ? 'tiktok' : (c.market || 'kr') === 'kr' ? 'kr' : 'global');
+const baseOf = (c: Category) => (c.key.includes('_') ? c.key.split('_').pop() || c.key : c.key);
+const baseLabel = (c: Category) => BASE_LABEL[baseOf(c)] || c.label;
 type Run = {
   id: number;
   category: string;
@@ -85,7 +98,11 @@ const Stat: React.FC<{ label: string; value: string; hint?: string; href?: strin
   </span>
 );
 
-const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
+/**
+ * mode: operator(기본) — 순위 + 운영 도구(수집 · 검색어 · 주간 갱신). brand — 순위만(브랜드 대시보드용).
+ */
+const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'brand' }> = ({ token, mode = 'operator' }) => {
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [data, setData] = useState<{ configured: boolean; ai: string; weekly?: { enabled: boolean; resultsLimit: number }; tiers: Tier[]; limits: number[]; categories: Category[]; runs: Run[] } | null>(null);
   const [error, setError] = useState('');
   const [category, setCategory] = useState('');
@@ -206,10 +223,29 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
     void load();
   };
 
+  const operator = mode === 'operator';
+  const cats = data?.categories || [];
+  const section: Section = cat ? sectionOf(cat) : 'kr';
+  const sectionCats = cats.filter((c) => sectionOf(c) === section);
+  const regions = section === 'kr' ? [] : Array.from(new Set(sectionCats.map((c) => c.market || ''))).filter(Boolean);
+  const region = cat?.market || '';
+  const baseCats = section === 'kr' ? sectionCats : sectionCats.filter((c) => c.market === region);
+  const pickSection = (sec: Section) => {
+    const first = cats.find((c) => sectionOf(c) === sec && (!cat || baseOf(c) === baseOf(cat))) || cats.find((c) => sectionOf(c) === sec);
+    if (first) { setCategory(first.key); setEditing(null); }
+  };
+  const pickRegion = (m: string) => {
+    const next = sectionCats.find((c) => c.market === m && cat && baseOf(c) === baseOf(cat)) || sectionCats.find((c) => c.market === m);
+    if (next) setCategory(next.key);
+  };
+  const tierList = cat ? (cat.tiers || data?.tiers || []) : [];
+  const single = tierList.length === 1;
+  const sectionTotal = (sec: Section) => cats.filter((c) => sectionOf(c) === sec).length;
+
   if (!data && !error) return <div className="py-16 text-center text-sm text-slate-400">불러오는 중…</div>;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {toast && <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">{toast}</div>}
       {error && (
         <div className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -217,245 +253,115 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
           <button type="button" onClick={() => setError('')} className="shrink-0 text-red-400 hover:text-red-600" aria-label="닫기"><X className="h-4 w-4" /></button>
         </div>
       )}
-      {data && !data.configured && (
+      {operator && data && !data.configured && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           수집 업체 연결(APIFY_TOKEN)이 아직 적용되지 않았어요. Netlify 환경변수를 넣은 뒤 다시 배포하면 수집할 수 있어요.
         </div>
       )}
 
-      {data?.ai && (
-        <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-          <Sparkles className="h-3.5 w-3.5 text-violet-500" /> 수집한 계정은 AI({data.ai})가 최근 게시물 사진과 글을 보고 계정 종류 · 카테고리 · 직업 · 특징을 분류해요. 본인이 직접 나와 쓰는 계정만 순위에 오르고, 제품 · 손만 나오는 계정, AI 가상 인물 계정, 브랜드 · 쇼핑몰 · 매체 계정은 빠져요.
-        </p>
-      )}
-
-      {/* 매주 갱신 */}
-      {data?.weekly && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm">
-          <span className="font-bold text-slate-900">매주 월요일 자동 갱신</span>
-          <span className="text-slate-600">03:00 수집 시작 → 09:00 순위 확정</span>
-          <label className="flex items-center gap-2 text-slate-600">
-            검색어당 릴스
-            <select
-              value={data.weekly.resultsLimit}
-              onChange={(e) => void saveWeekly({ resultsLimit: Number(e.target.value) })}
-              className="rounded-lg border border-slate-200 px-2 py-1 text-sm text-slate-900"
-            >
-              {[20, 30, 50, 100].map((n) => <option key={n} value={n}>{n}개</option>)}
-            </select>
-          </label>
-          <button
-            type="button"
-            onClick={() => void saveWeekly({ enabled: !data.weekly!.enabled })}
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${data.weekly.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}
-          >
-            {data.weekly.enabled ? '켜짐' : '꺼짐'}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void publishNow()}
-            className="ml-auto rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
-          >
-            지금 데이터로 순위 확정
-          </button>
+      {/* 머리말 */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">인플루언서 순위</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            {meta.view === 'week' && meta.weekStart
+              ? `${Number(String(meta.weekStart).slice(5, 7))}월 ${Number(String(meta.weekStart).slice(8, 10))}일 확정 · 평소 반응(댓글 · 조회수 · 좋아요)이 좋은 순`
+              : '평소 반응(댓글 · 조회수 · 좋아요)이 좋은 순'}
+          </p>
         </div>
-      )}
+        <div className="inline-flex rounded-lg bg-slate-100 p-1 text-sm">
+          <button type="button" onClick={() => setView('week')} className={`rounded-md px-3 py-1.5 font-semibold ${view === 'week' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>이번 주</button>
+          <button type="button" onClick={() => setView('live')} className={`rounded-md px-3 py-1.5 font-semibold ${view === 'live' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>실시간</button>
+        </div>
+      </div>
 
-      {/* 카테고리 */}
-      <div className="flex flex-wrap items-center gap-2">
-        {(data?.categories || []).map((c) => {
-          const total = Object.values(c.counts || {}).reduce((a, b) => a + b, 0);
-          return (
+      {/* 1단: 한국 / 해외 / 틱톡 */}
+      <div className="grid grid-cols-3 gap-2">
+        {SECTIONS.filter((x) => sectionTotal(x.key) > 0).map((x) => (
+          <button
+            key={x.key}
+            type="button"
+            onClick={() => pickSection(x.key)}
+            className={`rounded-2xl px-4 py-3 text-left transition ${section === x.key ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}
+          >
+            <span className="block text-sm font-bold md:text-base">{x.label}</span>
+            <span className={`mt-0.5 block text-xs ${section === x.key ? 'text-white/60' : 'text-slate-400'}`}>{x.sub}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* 2단: 지역 · 분야 */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {regions.length > 0 && (
+          <div className="inline-flex rounded-full bg-slate-100 p-1">
+            {regions.map((m) => (
+              <button key={m} type="button" onClick={() => pickRegion(m)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${region === m ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+                {REGION_LABEL[m] || m}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {baseCats.map((c) => (
             <button
               key={c.key}
               type="button"
               onClick={() => { setCategory(c.key); setEditing(null); }}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${category === c.key ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`}
+              className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${category === c.key ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`}
             >
-              {c.label}
-              <span className={`ml-1.5 text-xs ${category === c.key ? 'text-white/70' : 'text-slate-400'}`}>{total}</span>
+              {baseLabel(c)}
             </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => setEditing({ key: '', label: '', keywords: '', hashtags: '' })}
-          className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold text-slate-500 ring-1 ring-dashed ring-slate-300 hover:bg-slate-50"
-        >
-          <Plus className="h-4 w-4" /> 카테고리 추가
-        </button>
+          ))}
+        </div>
       </div>
 
-      {/* 카테고리 편집 */}
-      {editing && (
-        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-          <p className="text-sm font-bold text-slate-900">{editing.key ? '카테고리 수정' : '새 카테고리'}</p>
-          <input
-            value={editing.label}
-            onChange={(e) => setEditing({ ...editing, label: e.target.value })}
-            placeholder="카테고리 이름 (예: 헬스)"
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-          />
-          <label className="block text-xs font-semibold text-slate-500">인스타 검색어 (띄어쓰기 가능)</label>
-          <textarea
-            value={editing.keywords}
-            onChange={(e) => setEditing({ ...editing, keywords: e.target.value })}
-            placeholder="쉼표나 줄바꿈으로 구분해 적어 주세요 (예: 헬스, 홈트레이닝, 다이어트 식단)"
-            rows={2}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-          />
-          <label className="block text-xs font-semibold text-slate-500">해시태그</label>
-          <textarea
-            value={editing.hashtags}
-            onChange={(e) => setEditing({ ...editing, hashtags: e.target.value })}
-            placeholder="쉼표나 줄바꿈으로 구분해 적어 주세요 (예: 헬스타그램, 운동하는여자, 홈트)"
-            rows={3}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-          />
-          <p className="text-xs text-slate-500">검색어와 해시태그가 다양할수록 후보가 많이 모여요. 각각 10~15개를 권장해요.</p>
-          <div className="flex gap-2">
-            <button type="button" disabled={busy} onClick={saveCategory} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">저장</button>
-            <button type="button" onClick={() => setEditing(null)} className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100">취소</button>
-          </div>
-        </div>
-      )}
-
-      {/* 수집 */}
-      {cat && !editing && (
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-slate-900">{cat.label} 검색어 {(cat.keywords || []).length}개 · 해시태그 {cat.hashtags.length}개</p>
-              {(cat.keywords || []).length > 0 && <p className="mt-1 text-sm leading-relaxed text-slate-600">{cat.keywords.map((k) => `"${k}"`).join('  ')}</p>}
-              <p className="mt-1 text-sm leading-relaxed text-slate-500">{cat.hashtags.map((h) => `#${h}`).join('  ')}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setEditing({ key: cat.key, label: cat.label, keywords: (cat.keywords || []).join(', '), hashtags: cat.hashtags.join(', ') })}
-              className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
-            >
-              검색어 · 해시태그 수정
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
-            <label className="flex items-center gap-2 text-sm text-slate-600">
-              검색어 · 해시태그마다 최근 릴스
-              <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm">
-                {(data?.limits || [20, 30, 50, 100]).map((n) => <option key={n} value={n}>{n}개</option>)}
-              </select>
-            </label>
-            <button
-              type="button"
-              disabled={busy || catActive || !data?.configured}
-              onClick={run}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-            >
-              <Play className="h-4 w-4" /> {catActive ? '수집 중' : '수집 실행'}
-            </button>
-            <span className="text-xs text-slate-500">
-              릴스 최대 {(((cat.keywords || []).length + cat.hashtags.length) * limit).toLocaleString()}개 → 반응 좋은 작성자 최대 400명 프로필 · 사용량은 Apify 콘솔에서 확인할 수 있어요
-            </span>
-          </div>
-
-          {catRuns.length > 0 && (
-            <div className="space-y-2 border-t border-slate-100 pt-4">
-              <p className="text-xs font-semibold text-slate-400">최근 수집</p>
-              {catRuns.map((r) => (
-                <div key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STAGE_STYLE[r.stage]}`}>{STAGE_LABEL[r.stage]}</span>
-                  <span className="text-slate-500">{when(r.createdAt)}</span>
-                  {r.stats.posts != null && <span className="text-slate-600">릴스 {r.stats.posts}개 · 작성자 {r.stats.owners}명</span>}
-                  {r.stats.candidates != null && <span className="text-slate-600">· 새로 받은 프로필 {r.stats.candidates}명{r.stats.reused ? ` (최근 수집 ${r.stats.reused}명 재사용)` : ''}</span>}
-                  {r.stage === 'done' && r.stats.eligible != null && <span className="font-semibold text-emerald-700">· 순위 대상 {r.stats.eligible}명</span>}
-                  {r.stage === 'done' && Number(r.stats.virtual || 0) > 0 && <span className="text-slate-500">(AI 가상 인물 계정 {r.stats.virtual}개 제외)</span>}
-                  {r.stage === 'done' && Number(r.stats.productOnly || 0) > 0 && <span className="text-slate-500">(제품만 나오는 계정 {r.stats.productOnly}개 제외)</span>}
-                  {r.stage === 'done' && (Number(r.stats.brandRule || 0) + Number(r.stats.classified > 0 ? r.stats.nonCreators || 0 : 0)) > 0 && (
-                    <span className="text-slate-500">(회사 · 브랜드 · 쇼핑몰 · 매체 {Number(r.stats.brandRule || 0) + Number(r.stats.classified > 0 ? r.stats.nonCreators || 0 : 0)}개 제외)</span>
-                  )}
-                  {r.stats.partialProfiles && r.stage !== 'failed' && <span className="text-amber-600">(프로필 수집이 중간에 멈춰 받은 만큼만 반영)</span>}
-                  {r.error && <span className="text-red-600">{r.error}</span>}
-                  {r.stats.aiError && <span className="text-amber-600">AI 분류 오류: {r.stats.aiError}</span>}
-                  {(r.stage === 'failed' || r.stage === 'done') && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={async () => {
-                        setBusy(true);
-                        const res = await apiService.influencerDiscoveryAction({ action: 'retry', id: r.id }, token);
-                        setBusy(false);
-                        if (res.error) return setError(res.error);
-                        notify('받아 둔 결과로 다시 계산하고 있어요. 새로 수집하지 않아 Apify 비용이 들지 않아요.');
-                        void load();
-                      }}
-                      className="rounded-md px-2 py-0.5 text-xs font-semibold text-blue-600 ring-1 ring-blue-200 hover:bg-blue-50 disabled:opacity-50"
-                    >
-                      {r.stage === 'failed' ? '받은 결과로 다시 처리' : '다시 계산'}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 등급 */}
       {cat && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <div className="inline-flex rounded-lg bg-slate-100 p-1">
-              <button type="button" onClick={() => setView('week')} className={`rounded-md px-3 py-1.5 font-semibold ${view === 'week' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>이번 주 순위</button>
-              <button type="button" onClick={() => setView('live')} className={`rounded-md px-3 py-1.5 font-semibold ${view === 'live' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>실시간</button>
-            </div>
-            <span className="text-slate-500">
-              {meta.view === 'week' && meta.weekStart
-                ? `${Number(String(meta.weekStart).slice(5, 7))}월 ${Number(String(meta.weekStart).slice(8, 10))}일 09:00 확정 · 후보 ${meta.pool ?? 0}명 중`
-                : view === 'week'
-                  ? '아직 확정된 순위가 없어 지금 데이터로 보여 드려요'
-                  : `지금 데이터 기준 · 후보 ${meta.pool ?? 0}명 중`}
-            </span>
-          </div>
+          {/* 3단: 등급 · 검색 */}
           <div className="flex flex-wrap items-center gap-2">
-            {(cat.tiers || data?.tiers || []).map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setTier(t.key)}
-                className={`rounded-xl px-4 py-2 text-left transition ${tier === t.key ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}
-              >
-                <span className="block text-sm font-bold">{t.label} <span className="font-normal opacity-80">{Math.min(cat.counts[t.key] || 0, t.limit || 100)}/{t.limit || 100}</span></span>
-                <span className={`block text-xs ${tier === t.key ? 'text-white/70' : 'text-slate-400'}`}>팔로워 {tierRange(t)}</span>
-              </button>
-            ))}
-            <form
-              onSubmit={(e) => { e.preventDefault(); setQ(query.trim()); }}
-              className="ml-auto flex items-center gap-1 rounded-lg bg-white px-2 ring-1 ring-slate-200"
-            >
+            {single ? (
+              <span className="rounded-xl bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700">
+                TOP {tierList[0].limit || 100} <span className="font-normal text-blue-600/70">· 팔로워 1천~50만 (나노~매크로)</span>
+              </span>
+            ) : (
+              tierList.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setTier(t.key)}
+                  className={`rounded-xl px-4 py-2 text-left transition ${tier === t.key ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}
+                >
+                  <span className="block text-sm font-bold">{t.label} <span className="font-normal opacity-80">TOP {t.limit || 100}</span></span>
+                  <span className={`block text-xs ${tier === t.key ? 'text-white/70' : 'text-slate-400'}`}>팔로워 {tierRange(t)}</span>
+                </button>
+              ))
+            )}
+            <form onSubmit={(e) => { e.preventDefault(); setQ(query.trim()); }} className="ml-auto flex items-center gap-1 rounded-lg bg-white px-2 ring-1 ring-slate-200">
               <Search className="h-4 w-4 text-slate-400" />
               <input
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); if (!e.target.value) setQ(''); }}
                 placeholder="직업 · 특징 검색 (예: 약사, 육아맘)"
-                className="w-52 py-2 text-sm outline-none"
+                className="w-48 py-2 text-sm outline-none"
               />
             </form>
-            <button type="button" onClick={() => { void load(); void loadList(); }} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-slate-100">
-              <RefreshCw className="h-4 w-4" /> 새로고침
+            <button type="button" onClick={() => { void load(); void loadList(); }} className="inline-flex items-center rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="새로고침">
+              <RefreshCw className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+          {/* 목록 */}
+          <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
             {listLoading && profiles.length === 0 && <p className="px-4 py-12 text-center text-sm text-slate-400">불러오는 중…</p>}
             {!listLoading && profiles.length === 0 && (
               <p className="px-4 py-12 text-center text-sm text-slate-400">
-                {q ? `'${q}'에 맞는 인플루언서가 없어요.` : '아직 이 등급에 해당하는 인플루언서가 없어요. 위에서 수집을 실행해 주세요.'}
+                {q ? `'${q}'에 맞는 인플루언서가 없어요.` : '아직 순위가 준비되지 않았어요.'}
               </p>
             )}
             {profiles.map((p) => (
               <div key={p.username} className="flex gap-3 px-4 py-4 hover:bg-slate-50/60 md:gap-4">
                 <span className="w-9 shrink-0 pt-2 text-center">
-                  <span className="block text-base font-bold text-slate-900">{p.rank}</span>
+                  <span className={`block text-base font-bold ${p.rank <= 3 ? 'text-blue-600' : 'text-slate-900'}`}>{p.rank}</span>
                   {p.prevRank !== undefined && (
                     p.prevRank === null
                       ? <span className="block text-[10px] font-bold text-emerald-600">NEW</span>
@@ -470,25 +376,22 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <a href={p.username.startsWith('tt:') ? `https://www.tiktok.com/@${p.username.slice(3)}` : `https://www.instagram.com/${p.username}/`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-slate-900 hover:text-blue-600">
-                      @{p.username.replace(/^tt:/, "")}{p.isVerified && <span className="text-blue-500" title="인증 계정">✓</span>}
+                      @{p.username.replace(/^tt:/, '')}{p.isVerified && <span className="text-blue-500" title="인증 계정">✓</span>}
                       <ExternalLink className="h-3 w-3 text-slate-400" />
                     </a>
-                    {p.fullName && <span className="text-xs text-slate-500">{p.fullName}</span>}
+                    {p.fullName && <span className="truncate text-xs text-slate-500">{p.fullName}</span>}
                   </div>
-
-                  {/* 핵심 숫자 */}
                   <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-700">
                     <Stat label="팔로워" value={compact(p.followers)} />
                     <Stat
-                      label="릴스 평균 조회수"
+                      label={p.username.startsWith('tt:') ? '평균 조회수' : '릴스 평균 조회수'}
                       value={p.avgViews ? compact(p.avgViews) : '-'}
-                      hint={p.reelsCollected ? `최근 릴스 ${(p.reelViews || []).length}개 조회수 중앙값 (${(p.reelViews || []).map((v: number) => compact(v)).join(' · ')})` : '검색으로 걸린 릴스 조회수(최근 릴스를 받으면 바뀌어요)'}
+                      hint={p.reelsCollected ? `최근 ${(p.reelViews || []).length}개 조회수 중앙값 (${(p.reelViews || []).map((v: number) => compact(v)).join(' · ')})` : '최근 영상 조회수 중앙값'}
                     />
-                    <Stat label="대표 릴스 조회수" value={p.topPost?.views ? `${compact(p.topPost.views)}회` : '-'} href={p.topPost?.url} />
+                    <Stat label={p.username.startsWith('tt:') ? '대표 영상' : '대표 릴스'} value={p.topPost?.views ? `${compact(p.topPost.views)}회` : '-'} href={p.topPost?.url} />
                     <Stat label="평균 좋아요" value={compact(p.avgLikes)} />
                     <Stat label="평균 댓글" value={compact(p.avgComments)} />
                   </div>
-
                   {p.ai?.summary
                     ? <p className="mt-1.5 text-xs text-slate-600">{p.ai.summary}</p>
                     : p.biography && <p className="mt-1.5 line-clamp-2 text-xs text-slate-400">{p.biography}</p>}
@@ -504,28 +407,146 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                     <span className="block text-[11px] text-slate-400">점수</span>
                     <span
                       className="text-xl font-bold tabular-nums text-blue-600"
-                      title={p.breakdown ? `릴스 조회수 ${p.breakdown.views ?? '-'} · 좋아요 ${p.breakdown.likes ?? '-'} · 댓글 ${p.breakdown.comments ?? '-'} · 활동 ${p.breakdown.activity ?? '-'} (같은 등급 안 상대 순위, 각 100점 기준)` : undefined}
+                      title={p.breakdown ? `댓글 ${p.breakdown.comments ?? '-'} · 조회수 ${p.breakdown.views ?? '-'} · 좋아요 ${p.breakdown.likes ?? '-'} · 활동 ${p.breakdown.activity ?? '-'} (같은 목록 안 상대 순위, 각 100점 기준)` : undefined}
                     >
                       {Math.round(p.score)}
                     </span>
                   </span>
-                  {excludeAsk === p.username ? (
+                  {operator && (excludeAsk === p.username ? (
                     <span className="inline-flex gap-1">
                       <button type="button" onClick={() => exclude(p.username)} className="rounded-md bg-red-600 px-2 py-1 text-xs font-semibold text-white">제외</button>
                       <button type="button" onClick={() => setExcludeAsk('')} className="rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100">취소</button>
                     </span>
                   ) : (
                     <button type="button" onClick={() => setExcludeAsk(p.username)} className="rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-600">제외</button>
-                  )}
+                  ))}
                 </div>
               </div>
             ))}
           </div>
           <p className="text-xs leading-relaxed text-slate-400">
-            팔로워는 등급을 나누는 데만 써요. 점수는 같은 카테고리 · 같은 등급 안에서 실제 반응이 얼마나 많은지로 매겨요:
-            평균 댓글 40%(이벤트 · 추첨 · 공구 신청 게시물 댓글은 그 사람의 일반 게시물 댓글 2배까지만 반영), 릴스 조회수(최근 릴스 5개 중앙값) 30%, 평균 좋아요 20%, 활동 10%.
-            회사 · 브랜드 · 쇼핑몰 · 매체 계정, 제품만 나오는 계정, AI 가상 인물 계정, 비공개 · 한국어 없는 계정, 30일 넘게 게시하지 않은 계정은 빠져요. 메가는 상위 30명까지 보여 줘요.
+            점수는 같은 목록 안에서 평소 반응이 얼마나 좋은지로 매겨요: 댓글 40% · 조회수(최근 5개 중앙값) 30% · 좋아요 20% · 활동 10%.
+            좋아요 · 댓글도 최근 게시물(고정 게시물 제외)의 중앙값이라 한 번만 크게 터진 계정은 위로 오지 않고, 이벤트 · 추첨 게시물 댓글은 보정해요.
+            회사 · 브랜드 · 쇼핑몰 · 매체, 제품만 나오는 계정, AI 계정, 연예인 계정, 30일 넘게 게시하지 않은 계정은 빠져요.
+            {section === 'kr' ? ' 팔로워는 등급을 나누는 데만 써요. 메가는 상위 30명까지예요.' : ' 해외는 팔로워 1천~50만(나노~매크로) 계정 중 상위 100명이에요.'}
           </p>
+        </div>
+      )}
+
+      {/* 운영 도구 */}
+      {operator && (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/60">
+          <button type="button" onClick={() => setToolsOpen((v) => !v)} className="flex w-full items-center justify-between px-5 py-3 text-sm font-semibold text-slate-600">
+            <span className="inline-flex items-center gap-2">운영 도구 <span className="font-normal text-slate-400">수집 · 검색어 · 주간 갱신{active ? ' · 수집 진행 중' : ''}</span></span>
+            <span className="text-slate-400">{toolsOpen ? '접기' : '펼치기'}</span>
+          </button>
+          {toolsOpen && (
+            <div className="space-y-4 border-t border-slate-200 p-5">
+              {data?.ai && (
+                <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                  <Sparkles className="h-3.5 w-3.5 text-violet-500" /> 수집한 계정은 AI({data.ai})가 사진과 글을 보고 계정 종류 · 분야 · 활동 국가를 분류해요.
+                </p>
+              )}
+              {data?.weekly && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+                  <span className="font-bold text-slate-900">매주 월요일 자동 갱신</span>
+                  <span className="text-slate-600">03:00 수집 → 09:00 확정</span>
+                  <label className="flex items-center gap-2 text-slate-600">
+                    검색어당 릴스
+                    <select value={data.weekly.resultsLimit} onChange={(e) => void saveWeekly({ resultsLimit: Number(e.target.value) })} className="rounded-lg border border-slate-200 px-2 py-1 text-sm text-slate-900">
+                      {[20, 30, 50, 100].map((n) => <option key={n} value={n}>{n}개</option>)}
+                    </select>
+                  </label>
+                  <button type="button" onClick={() => void saveWeekly({ enabled: !data.weekly!.enabled })} className={`rounded-full px-3 py-1 text-xs font-semibold ${data.weekly.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                    {data.weekly.enabled ? '켜짐' : '꺼짐'}
+                  </button>
+                  <button type="button" disabled={busy} onClick={() => void publishNow()} className="ml-auto rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-50">
+                    지금 데이터로 순위 확정
+                  </button>
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setEditing({ key: '', label: '', keywords: '', hashtags: '' })} className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-500 ring-1 ring-slate-300 hover:bg-white">
+                  <Plus className="h-4 w-4" /> 카테고리 추가
+                </button>
+              </div>
+
+              {editing && (
+                <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+                  <p className="text-sm font-bold text-slate-900">{editing.key ? '카테고리 수정' : '새 카테고리'}</p>
+                  <input value={editing.label} onChange={(e) => setEditing({ ...editing, label: e.target.value })} placeholder="카테고리 이름 (예: 헬스)" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                  <label className="block text-xs font-semibold text-slate-500">검색어 (띄어쓰기 가능)</label>
+                  <textarea value={editing.keywords} onChange={(e) => setEditing({ ...editing, keywords: e.target.value })} placeholder="쉼표나 줄바꿈으로 구분 (예: 헬스, 홈트레이닝, 다이어트 식단)" rows={2} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                  <label className="block text-xs font-semibold text-slate-500">해시태그</label>
+                  <textarea value={editing.hashtags} onChange={(e) => setEditing({ ...editing, hashtags: e.target.value })} placeholder="쉼표나 줄바꿈으로 구분 (예: 헬스타그램, 운동하는여자, 홈트)" rows={3} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                  <div className="flex gap-2">
+                    <button type="button" disabled={busy} onClick={saveCategory} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">저장</button>
+                    <button type="button" onClick={() => setEditing(null)} className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100">취소</button>
+                  </div>
+                </div>
+              )}
+
+              {cat && !editing && (
+                <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900">{cat.label} · 검색어 {(cat.keywords || []).length}개 · 해시태그 {cat.hashtags.length}개</p>
+                      {(cat.keywords || []).length > 0 && <p className="mt-1 text-sm leading-relaxed text-slate-600">{cat.keywords.map((k) => `"${k}"`).join('  ')}</p>}
+                      <p className="mt-1 text-sm leading-relaxed text-slate-500">{cat.hashtags.map((h) => `#${h}`).join('  ')}</p>
+                      {cat.market === 'sea' && <p className="mt-1 text-xs text-slate-400">동남아는 베트남 · 태국 카테고리에서 나라별 현지어로 수집해 합쳐 보여 줘요.</p>}
+                    </div>
+                    <button type="button" onClick={() => setEditing({ key: cat.key, label: cat.label, keywords: (cat.keywords || []).join(', '), hashtags: cat.hashtags.join(', ') })} className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
+                      검색어 · 해시태그 수정
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
+                    <label className="flex items-center gap-2 text-sm text-slate-600">
+                      검색어마다 최근 게시물
+                      <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm">
+                        {(data?.limits || [20, 30, 50, 100]).map((n) => <option key={n} value={n}>{n}개</option>)}
+                      </select>
+                    </label>
+                    <button type="button" disabled={busy || catActive || !data?.configured || (!(cat.keywords || []).length && !cat.hashtags.length)} onClick={run} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                      <Play className="h-4 w-4" /> {catActive ? '수집 중' : '수집 실행'}
+                    </button>
+                  </div>
+                  {catRuns.length > 0 && (
+                    <div className="space-y-2 border-t border-slate-100 pt-4">
+                      <p className="text-xs font-semibold text-slate-400">최근 수집</p>
+                      {catRuns.map((r) => (
+                        <div key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STAGE_STYLE[r.stage] || 'bg-slate-100 text-slate-600'}`}>{STAGE_LABEL[r.stage] || r.stage}</span>
+                          <span className="text-slate-500">{when(r.createdAt)}</span>
+                          {r.stats.candidates != null && <span className="text-slate-600">프로필 {r.stats.candidates}명</span>}
+                          {r.stage === 'done' && r.stats.eligible != null && <span className="font-semibold text-emerald-700">· 순위 대상 {r.stats.eligible}명</span>}
+                          {r.stats.partialProfiles && r.stage !== 'failed' && <span className="text-amber-600">(일부만 반영)</span>}
+                          {r.error && <span className="text-red-600">{r.error}</span>}
+                          {(r.stage === 'failed' || r.stage === 'done') && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={async () => {
+                                setBusy(true);
+                                const res = await apiService.influencerDiscoveryAction({ action: 'retry', id: r.id }, token);
+                                setBusy(false);
+                                if (res.error) return setError(res.error);
+                                notify('받아 둔 결과로 다시 계산하고 있어요.');
+                                void load();
+                              }}
+                              className="rounded-md px-2 py-0.5 text-xs font-semibold text-blue-600 ring-1 ring-blue-200 hover:bg-blue-50 disabled:opacity-50"
+                            >
+                              {r.stage === 'failed' ? '받은 결과로 다시 처리' : '다시 계산'}
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>
