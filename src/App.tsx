@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import SiteHeader from './components/SiteHeader';
-import Hero from './components/Hero';
+import HomeLanding from './components/HomeLanding';
 import ErrorBoundary from './components/ErrorBoundary';
 import AuthLoadingScreen from './components/AuthLoadingScreen';
 import Footer from './components/Footer';
@@ -27,7 +27,6 @@ import { isKakaoSdkSignedIn } from './utils/kakaoLogin';
 
 const UserPage = lazyWithRetry(() => import('./components/UserPage'));
 const CampaignShowcase = lazyWithRetry(() => import('./components/CampaignShowcase'));
-const DataBoardSection = lazyWithRetry(() => import('./components/DataBoardSection'));
 // Auth and the logged-in dashboard are not needed for the public homepage, so
 // they are code-split out of the initial bundle for a faster first paint.
 const LoginPage = lazyWithRetry(() => import('./components/LoginPage'));
@@ -2350,24 +2349,19 @@ const App: React.FC = () => {
         onNavigateSignup={() => navigate('signup')}
         onNavigateLogin={() => navigate('login')}
         onNavigateDashboard={() => navigate('admin')}
+        onNavigateBusiness={view === 'home' ? () => navigate('business-login') : undefined}
         onLogout={handleLogout}
         isLoggedIn={isLoggedIn}
       />
       <main className="flex-1">
         {view === 'home' ? (
           <>
-            <Hero
-              onSignup={(id) => {
-                // 가입은 카카오로만 한다. 홈에서 적은 링크는 카카오 로그인 뒤 링크 만들기
-                // 화면(SetupLink)이 이어서 채워 넣도록 남겨 둔다.
-                try { if (id) sessionStorage.setItem('picks_desired_link', id); } catch { /* 저장 불가 환경 */ }
-                navigate('signup');
-              }}
+            {/* 메인 홈(2026-12): 브랜드 먼저 — 인플루언서 랭킹 · AI 리스트업 · 캠페인 · 성과. 인플루언서 가입은 아래쪽. */}
+            <HomeLanding
+              onBrandSignup={() => navigate('business-signup')}
+              onBrandLogin={() => navigate('business-login')}
+              onCreatorSignup={() => navigate('signup')}
             />
-            {/* 히어로 다음은 실시간 트렌드 보드, 그 아래가 어필리에이트 소개다. */}
-            <LazyRoute fallback={null}>
-              <DataBoardSection />
-            </LazyRoute>
             {/* 어필리에이트 소개. 어필리에이트 메뉴를 숨긴 동안에는 함께 숨긴다. */}
             {AFFILIATE_MENUS_VISIBLE && (
               <LazyRoute fallback={null}>
