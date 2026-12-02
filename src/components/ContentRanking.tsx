@@ -38,6 +38,7 @@ type Content = {
   followers: number;
   isVerified: boolean;
   video?: boolean;
+  likesHidden?: boolean;
 };
 
 const ago = (v: string) => {
@@ -143,7 +144,7 @@ const ContentRanking: React.FC<{ token?: string }> = ({ token }) => {
               {c.isAd && <span className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">광고</span>}
               <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-2.5 bg-gradient-to-t from-black/75 via-black/40 to-transparent px-2.5 pb-2.5 pt-10 text-[13px] font-semibold text-white">
                 <span className="inline-flex items-center gap-1"><Eye className="h-4 w-4" />{compact(c.views)}</span>
-                <span className="inline-flex items-center gap-1"><Heart className="h-4 w-4" />{compact(c.likes)}</span>
+                <span className="inline-flex items-center gap-1" title={c.likesHidden ? '작성자가 좋아요 수를 숨겼어요' : undefined}><Heart className="h-4 w-4" />{c.likesHidden ? <span className="text-[11px] font-medium text-white/80">비공개</span> : compact(c.likes)}</span>
                 <span className="inline-flex items-center gap-1"><MessageCircle className="h-4 w-4" />{compact(c.comments)}</span>
               </span>
             </a>

@@ -173,9 +173,10 @@ export async function contentRanking(db: any, category: string, tier: string, op
     rows.map((r) => ({
       ...r,
       avg_views: Number(r.views),
-      med_likes: Number(r.likes),
+      // 좋아요 0 = 작성자가 좋아요 수를 숨긴 릴스(수집해도 숫자가 안 온다). 0점으로 깎지 않고, 좋아요를 빼고 댓글 · 조회수로만 매긴다.
+      med_likes: Number(r.likes) > 0 ? Number(r.likes) : null,
       med_comments: Number(r.comments),
-      avg_likes: Number(r.likes),
+      avg_likes: Number(r.likes) > 0 ? Number(r.likes) : null,
       avg_comments: Number(r.comments),
       recent_captions: String(r.caption || ""),
     })),
@@ -199,6 +200,7 @@ export async function contentRanking(db: any, category: string, tier: string, op
       postedAt: r.posted_at,
       views: Number(r.views || 0),
       likes: Number(r.likes || 0),
+      likesHidden: !(Number(r.likes) > 0),
       comments: Number(r.comments || 0),
       isAd: Boolean(r.is_ad),
       thumb: Boolean(r.thumb_cached),

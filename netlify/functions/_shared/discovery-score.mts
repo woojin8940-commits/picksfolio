@@ -84,7 +84,8 @@ export function scoreRows(rows: Row[], now = Date.now()) {
   const views = rows.map((r) => n(r.avg_views) || null);
   // 좋아요 · 댓글은 평소 반응(최근 게시물 중앙값, 고정 게시물 제외)으로 본다. 아직 계산 전인 계정은 평균으로.
   const has = (v: unknown) => v !== null && v !== undefined && v !== "";
-  const likes = rows.map((r) => (has(r.med_likes) ? n(r.med_likes) : n(r.avg_likes)));
+  // 둘 다 비어 있으면(좋아요를 숨긴 콘텐츠) 좋아요 없이 매긴다.
+  const likes = rows.map((r) => (has(r.med_likes) ? n(r.med_likes) : has(r.avg_likes) ? n(r.avg_likes) : null));
   // 댓글: 이벤트 게시물 댓글을 보정한 중앙값(없으면 보정 평균 → 실제 평균).
   const rawComments = rows.map((r) => (has(r.med_comments) ? n(r.med_comments) : has(r.avg_comments_adj) ? n(r.avg_comments_adj) : n(r.avg_comments)));
   const comments = rows.map((r, i) => adjustComments(r, rawComments[i], likes[i]));
