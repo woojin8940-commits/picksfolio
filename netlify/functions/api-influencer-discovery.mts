@@ -191,7 +191,7 @@ export default async (req: Request) => {
         limits: LIMITS,
         categories: (categories as any[]).map((c) => {
           const counts = countMap[String(c.key)] || {};
-          const tiktok = String(c.platform || "instagram") === "tiktok";
+          const tiktok = String(c.platform || "instagram") === "tiktok" || String(c.market || "kr") !== "kr";
           return {
             key: String(c.key),
             label: String(c.label),
