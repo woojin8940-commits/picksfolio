@@ -146,7 +146,9 @@ export async function publishWeekly(db: any) {
   let rows = 0;
   for (const c of cats) {
     const key = String(c.key);
-    const tiers = (await categoryMeta(db, key)).platform === "tiktok" ? [ALL_TIER] : TIERS;
+    const m = await categoryMeta(db, key);
+    // 틱톡과 해외 카테고리는 등급을 나누지 않고 나노~매크로 100명 한 목록.
+    const tiers = m.platform === "tiktok" || m.market !== "kr" ? [ALL_TIER] : TIERS;
     for (const t of tiers) {
       const { pool, ranked } = await rankTier(db, key, t.key);
       await db.sql`DELETE FROM discovery_rank_snapshots WHERE week_start = ${week} AND category_key = ${key} AND tier = ${t.key}`;
