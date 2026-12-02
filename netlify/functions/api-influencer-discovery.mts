@@ -291,15 +291,18 @@ export default async (req: Request) => {
       const brands = Array.isArray(body.brands)
         ? [...new Set((body.brands as unknown[]).map((b) => String(b || "").trim().replace(/^@/, "").toLowerCase()).filter((b) => /^[a-z0-9._]{2,30}$/.test(b)))].slice(0, 100)
         : [];
-      if (!brands.length && !hashtags.length && !keywords.length) return json({ error: "이 카테고리에 검색어나 해시태그가 없어요." }, 400);
+      const mentionsOf = Array.isArray(body.mentionsOf)
+        ? [...new Set((body.mentionsOf as unknown[]).map((b) => String(b || "").trim().replace(/^@/, "").toLowerCase()).filter((b) => /^[a-z0-9._]{2,30}$/.test(b)))].slice(0, 150)
+        : [];
+      if (!mentionsOf.length && !brands.length && !hashtags.length && !keywords.length) return json({ error: "이 카테고리에 검색어나 해시태그가 없어요." }, 400);
       const active = (await db.sql`
         SELECT id FROM discovery_runs WHERE category_key = ${key} AND stage IN ('hashtags', 'profiles', 'classify', 'reels') LIMIT 1
       `) as any[];
       // 브랜드 태그 수집은 다른 수집과 겹치지 않으므로 함께 돌려도 된다.
-      if (active[0] && !Array.isArray(body.brands)) return json({ error: "이 카테고리는 이미 수집 중이에요. 끝난 뒤 다시 실행해 주세요." }, 409);
+      if (active[0] && !Array.isArray(body.brands) && !mentionsOf.length) return json({ error: "이 카테고리는 이미 수집 중이에요. 끝난 뒤 다시 실행해 주세요." }, 409);
       const limit = LIMITS.includes(Number(body.resultsLimit)) ? Number(body.resultsLimit) : 30;
       const maxProfiles = Math.min(Math.max(Number(body.maxProfiles) || 0, 0), 3000);
-      const run = await startDiscoveryRun(db, { categoryKey: key, hashtags, keywords, resultsLimit: limit, createdBy: operator.username, maxProfiles, brands, brandReels: Number(body.brandReels) || 30 });
+      const run = await startDiscoveryRun(db, { categoryKey: key, hashtags, keywords, resultsLimit: limit, createdBy: operator.username, maxProfiles, brands, brandReels: Number(body.brandReels) || 30, mentionsOf });
       await wakeDiscoveryWorker();
       return json({ run: shapeRun(run) }, 201);
     }

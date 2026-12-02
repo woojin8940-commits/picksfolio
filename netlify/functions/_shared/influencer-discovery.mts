@@ -13,6 +13,8 @@ const APIFY_BASE = "https://api.apify.com/v2";
 export const HASHTAG_ACTOR = "apify~instagram-hashtag-scraper";
 export const PROFILE_ACTOR = "apify~instagram-profile-scraper";
 export const REEL_ACTOR = "apify~instagram-reel-scraper";
+/** 범용 인스타 수집기: 계정이 태그된 게시물(태그됨 탭) 수집에 쓴다. */
+export const IG_SCRAPER = "apify~instagram-scraper";
 /** 틱톡: 해시태그 · 검색어 영상, 프로필(최근 영상) 모두 같은 업체 수집기를 쓴다. */
 export const TIKTOK_ACTOR = "clockworks~tiktok-scraper";
 /** 틱톡 계정은 인스타 아이디와 겹치지 않게 앞에 붙인다. */
