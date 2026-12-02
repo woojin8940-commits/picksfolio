@@ -1,7 +1,7 @@
 import { aiConfigured } from "./influencer-discovery-ai.mts";
 import { TIERS } from "./influencer-discovery.mts";
 import { categoryMeta, startDiscoveryRun, startFillRun } from "./influencer-discovery-runs.mts";
-import { TIER_LIMIT, scoreRows } from "./discovery-score.mts";
+import { ALL_TIER, TIER_LIMIT, scoreRows } from "./discovery-score.mts";
 
 /**
  * 인플루언서 발굴 — 매주 월요일 갱신.
@@ -50,7 +50,9 @@ export async function loadTierRows(db: any, category: string, tier: string, q = 
         WHERE s.username = p.username AND s.collected_at < NOW() - INTERVAL '6 days'
         ORDER BY s.collected_at DESC LIMIT 1) AS past_days
     FROM discovery_profiles p
-    WHERE eligible AND NOT excluded AND tier = ${tier}
+    WHERE eligible AND NOT excluded
+      -- 'all' 은 틱톡용: 나노 · 마이크로 · 매크로를 한 목록으로.
+      AND (tier = ${tier} OR (${tier} = 'all' AND tier IN ('nano', 'micro', 'macro')))
       AND (${aiOn} = false OR ai_classified_at IS NOT NULL)
       -- 릴스 조회수를 하나도 못 받은 계정(릴스가 없는 계정)은 순위에서 뺀다.
       AND avg_views > 0
@@ -144,7 +146,8 @@ export async function publishWeekly(db: any) {
   let rows = 0;
   for (const c of cats) {
     const key = String(c.key);
-    for (const t of TIERS) {
+    const tiers = (await categoryMeta(db, key)).platform === "tiktok" ? [ALL_TIER] : TIERS;
+    for (const t of tiers) {
       const { pool, ranked } = await rankTier(db, key, t.key);
       await db.sql`DELETE FROM discovery_rank_snapshots WHERE week_start = ${week} AND category_key = ${key} AND tier = ${t.key}`;
       if (!ranked.length) continue;

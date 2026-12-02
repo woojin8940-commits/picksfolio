@@ -2,7 +2,7 @@ import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
-import { TIER_LIMIT } from "./_shared/discovery-score.mts";
+import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
 import { repairReelViews, retryDiscoveryRun, startDiscoveryRun, startFillRun } from "./_shared/influencer-discovery-runs.mts";
@@ -24,7 +24,7 @@ import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const clip = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
-const TIER_KEYS = TIERS.map((t) => t.key) as string[];
+const TIER_KEYS = [...TIERS.map((t) => t.key), "all"] as string[];
 const LIMITS = [20, 30, 50, 100];
 
 const cleanHashtags = (raw: unknown) =>
@@ -189,13 +189,21 @@ export default async (req: Request) => {
         ai: aiConfigured() ? DISCOVERY_AI_MODEL : "",
         tiers: TIERS.map((t) => ({ ...t, limit: TIER_LIMIT[t.key] || 100 })),
         limits: LIMITS,
-        categories: (categories as any[]).map((c) => ({
-          key: String(c.key),
-          label: String(c.label),
-          hashtags: arr(c.hashtags),
-          keywords: arr(c.keywords),
-          counts: countMap[String(c.key)] || {},
-        })),
+        categories: (categories as any[]).map((c) => {
+          const counts = countMap[String(c.key)] || {};
+          const tiktok = String(c.platform || "instagram") === "tiktok";
+          return {
+            key: String(c.key),
+            label: String(c.label),
+            hashtags: arr(c.hashtags),
+            keywords: arr(c.keywords),
+            market: String(c.market || "kr"),
+            platform: String(c.platform || "instagram"),
+            // 틱톡은 등급을 나누지 않는다(나노~매크로 합쳐 100명).
+            tiers: tiktok ? [{ ...ALL_TIER, limit: TIER_LIMIT.all }] : undefined,
+            counts: tiktok ? { ...counts, all: ALL_TIER_KEYS.reduce((a, k) => a + Number(counts[k] || 0), 0) } : counts,
+          };
+        }),
         runs: (runs as any[]).map(shapeRun),
       });
     }
