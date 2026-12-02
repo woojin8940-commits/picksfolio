@@ -141,8 +141,10 @@ const ContentRanking: React.FC<{ token?: string }> = ({ token }) => {
                 {c.rank}
               </span>
               {c.isAd && <span className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">광고</span>}
-              <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-end bg-gradient-to-t from-black/60 to-transparent px-2.5 pb-2 pt-8 text-[11px] font-medium text-white/90">
-                {ago(c.postedAt)}
+              <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-2.5 bg-gradient-to-t from-black/75 via-black/40 to-transparent px-2.5 pb-2.5 pt-10 text-[13px] font-semibold text-white">
+                <span className="inline-flex items-center gap-1"><Eye className="h-4 w-4" />{compact(c.views)}</span>
+                <span className="inline-flex items-center gap-1"><Heart className="h-4 w-4" />{compact(c.likes)}</span>
+                <span className="inline-flex items-center gap-1"><MessageCircle className="h-4 w-4" />{compact(c.comments)}</span>
               </span>
             </a>
             <div className="p-2.5">
@@ -150,21 +152,9 @@ const ContentRanking: React.FC<{ token?: string }> = ({ token }) => {
                 <img src={`/api/discovery-avatar?u=${encodeURIComponent(c.username)}`} alt="" loading="lazy" className="h-8 w-8 shrink-0 rounded-full bg-slate-100 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-semibold text-slate-900">{c.fullName || c.username}</span>
-                  <span className="block truncate text-[11px] text-slate-400">@{c.username} · 팔로워 {compact(c.followers)}</span>
+                  <span className="block truncate text-[11px] text-slate-400">@{c.username} · 팔로워 {compact(c.followers)} · {ago(c.postedAt)}</span>
                 </span>
               </a>
-              <div className="mt-2.5 grid grid-cols-3 gap-1 border-t border-slate-100 pt-2">
-                {[
-                  { icon: Eye, label: '조회수', value: c.views },
-                  { icon: Heart, label: '좋아요', value: c.likes },
-                  { icon: MessageCircle, label: '댓글', value: c.comments },
-                ].map((m) => (
-                  <div key={m.label} className="min-w-0">
-                    <div className="flex items-center gap-1 text-[10px] text-slate-400"><m.icon className="h-3 w-3" />{m.label}</div>
-                    <div className="truncate text-[13px] font-semibold tabular-nums text-slate-900">{compact(m.value)}</div>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         ))}
