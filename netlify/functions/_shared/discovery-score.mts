@@ -4,6 +4,7 @@
  * 팔로워는 등급(나노 · 마이크로 · 매크로 · 메가)을 나누는 데만 쓴다. 순위는 같은 카테고리 · 같은 등급 안에서
  * 실제 반응(조회수 · 좋아요 · 댓글)이 많은 사람이 위로 오도록, 같은 목록 안에서 로그 눈금(몇 배 더 많은지)으로 매긴다.
  *
+ *   (2026-12 개편) 댓글 45 · 조회수 40 · 좋아요 15 · 활동 0(조건으로만). 아래는 이전 설명.
  *   댓글         40   최근 게시물(고정 제외) 댓글 중앙값. 이벤트 · 추첨 · 공구 신청 게시물 댓글은 일반 게시물 댓글의 2배까지만 센다
  *   릴스 조회수   30   최근 릴스 5개 조회수 중앙값(한 번 터진 것에 흔들리지 않는 평소 조회수)
  *   좋아요       20   최근 게시물(고정 제외) 좋아요 중앙값
@@ -75,10 +76,11 @@ export function scoreRows(rows: Row[], now = Date.now()) {
     const activity = 0.6 * Math.min((n(r.posts_30d) || 0) / 8, 1) + 0.4 * recency;
 
     const parts: [string, number | null, number][] = [
-      ["views", pViews[i], 30],
-      ["likes", pLikes[i], 20],
-      ["comments", pComments[i], 40],
-      ["activity", activity, 10],
+      ["comments", pComments[i], 45],
+      ["views", pViews[i], 40],
+      ["likes", pLikes[i], 15],
+      // 활동(게시 횟수)은 점수에 넣지 않는다. 최근 30일 2개 이상 게시를 순위 조건으로만 쓴다.
+      ["activity", activity, 0],
     ];
     const used = parts.filter(([, v]) => v !== null);
     const total = used.reduce((a, [, , w]) => a + w, 0) || 1;
