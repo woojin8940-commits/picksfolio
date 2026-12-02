@@ -453,7 +453,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
 
       <div className="w-full max-w-[1680px] px-4 py-6 md:px-8 md:py-8">
         {/* 인사 + AI 리스트업 검색 줄 */}
-        <section className="relative overflow-hidden rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50/60 p-5 md:p-6 lg:mx-8 xl:mx-16">
+        <section className="relative overflow-hidden rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50/60 p-5 md:p-6">
           <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-blue-200/30 blur-3xl" />
           <div className="relative flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
             <div>
