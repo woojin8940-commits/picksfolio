@@ -30,8 +30,13 @@ export function adjustComments(r: Row, comments: number | null, likes: number | 
   const caps = String(r.recent_captions || "").split(" / ").filter(Boolean);
   const trig = caps.filter((c) => COMMENT_TRIGGER.test(c) || isEventPost({ caption: c })).length;
   const mostlyTrigger = caps.length > 0 && trig / caps.length >= 0.5;
-  if (likes && likes > 0) {
-    if (mostlyTrigger || comments > likes) return Math.min(comments, likes * 0.3);
+  // 좋아요 중앙값이 비었거나(-1 · 0, 좋아요 숨김 게시물 섞임) 작으면 평균 좋아요도 본다.
+  const avgLikes = Number(r.avg_likes) || 0;
+  const avgComments = Number(r.avg_comments) || 0;
+  const l = Math.max(likes && likes > 0 ? likes : 0, avgLikes > 0 ? avgLikes : 0);
+  const inflated = comments > l || avgComments > avgLikes;
+  if (l > 0) {
+    if (mostlyTrigger || inflated) return Math.min(comments, l * 0.3);
     return comments;
   }
   return mostlyTrigger ? comments * 0.3 : comments;
