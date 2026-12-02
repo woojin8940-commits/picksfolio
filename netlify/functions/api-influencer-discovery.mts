@@ -175,7 +175,7 @@ export default async (req: Request) => {
           JOIN discovery_categories c
             ON (CASE WHEN p.ai_classified_at IS NOT NULL THEN p.ai_categories @> jsonb_build_array(CASE WHEN c.base = '' THEN c.key ELSE c.base END)
                      ELSE p.categories @> jsonb_build_array(c.key) END)
-           AND p.platform = c.platform AND (COALESCE(NULLIF(p.ai_market, ''), p.market) = c.market OR (c.market = 'sea' AND COALESCE(NULLIF(p.ai_market, ''), p.market) IN ('vn', 'th', 'id')))
+           AND p.platform = c.platform AND (COALESCE(NULLIF(p.ai_market, ''), p.market) = c.market OR (c.market = 'sea' AND COALESCE(NULLIF(p.ai_market, ''), p.market) IN ('vn', 'th')))
           WHERE p.eligible AND NOT p.excluded AND (${aiConfigured()} = false OR p.ai_classified_at IS NOT NULL)
           GROUP BY c.key, p.tier
         `,
