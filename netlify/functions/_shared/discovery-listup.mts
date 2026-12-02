@@ -78,7 +78,7 @@ async function callAi(system: string, user: string, maxTokens: number): Promise<
       signal: AbortSignal.timeout(90_000),
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, system, messages: [{ role: "user", content: user }] }),
+      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
     });
     const body = (await res.json().catch(() => null)) as any;
     if (res.ok) return (body?.content || []).filter((c: any) => c?.type === "text").map((c: any) => c.text).join("");

@@ -301,7 +301,7 @@ export async function checkContentCategories(db: any, budgetMs = 60_000) {
         signal: AbortSignal.timeout(60_000),
         method: "POST",
         headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({ model, max_tokens: 1200, temperature: 0, system, messages: [{ role: "user", content: blocks }] }),
+        body: JSON.stringify({ model, max_tokens: 1200, system, messages: [{ role: "user", content: blocks }] }),
       }).catch((e) => {
         lastCheckError = `fetch: ${String((e as Error)?.message || "").slice(0, 80)}`;
         return null;
