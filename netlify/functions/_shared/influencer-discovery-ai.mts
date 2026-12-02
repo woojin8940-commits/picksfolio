@@ -11,10 +11,10 @@
 import { safeText } from "./influencer-discovery.mts";
 
 export const DISCOVERY_AI_MODEL = process.env.DISCOVERY_AI_MODEL || "claude-haiku-5-5";
-export const ACCOUNT_TYPES = ["creator", "brand", "shop", "media", "virtual", "other"] as const;
+export const ACCOUNT_TYPES = ["creator", "brand", "shop", "media", "virtual", "celebrity", "other"] as const;
 export const CONTENT_STYLES = ["person", "product", "unknown"] as const;
 /** 분류 기준이 바뀌면 올린다. 이보다 낮은 계정은 다시 분류한다. */
-export const AI_VERSION = 4;
+export const AI_VERSION = 5;
 
 export function aiConfigured() {
   return Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_BASE_URL);
@@ -58,6 +58,8 @@ function systemPrompt(categories: { key: string; label: string }[]) {
      사진에서 이런 특징이 여러 장에 걸쳐 보이면 virtual 로 봅니다: 인형 · 3D 렌더링처럼 매끈한 피부, 모든 사진에서 똑같이 완벽한 얼굴 비율과 조명,
      손가락 · 글자 · 소품 · 배경의 어색한 왜곡, 실사 같지만 질감이 지나치게 균일함, 사진마다 같은 인물이 같은 포즈 · 표정을 반복함.
      소개에 'AI로 생성', '가상인간', 'AI 모델', '버추얼', 캐릭터 · 인형(바비 등) 콘셉트가 있으면 사진과 함께 판단합니다. 애매하면 virtual 로 둡니다.
+   - celebrity: 연예인 · 아이돌(그룹 · 멤버) · 배우 · 가수 · 방송인 · 운동선수처럼 본업이 연예 · 방송 · 스포츠인 유명인의 계정. 브랜드 협업 게시물이 있어도 celebrity 입니다.
+     유튜버 · 인스타그램 크리에이터처럼 SNS 콘텐츠가 본업인 사람은 creator 입니다.
    - other: 판단할 수 없음
    개인 크리에이터가 자기 이름으로 작은 브랜드를 함께 운영하더라도, 계정이 본인 콘텐츠 중심이면 creator 입니다. 반대로 제품 사진·상품 홍보·할인 공지가 대부분이면 brand 또는 shop 입니다.
 2. contentStyle: 콘텐츠에 누가 나오는지. 사진이 함께 주어지면 사진을 가장 중요하게 봅니다.
@@ -65,8 +67,12 @@ function systemPrompt(categories: { key: string; label: string }[]) {
    - product: 사람이 거의 나오지 않고 제품·손(발색·스와치)·글자·캡처 위주로 제품을 소개하거나 정보·추천템·할인 소식을 모아 올리는 계정(쿠팡파트너스·공구 정보·꿀템 정보 계정 포함). 손만 나오는 발색 영상 위주여도 product 입니다
    - unknown: 판단할 근거가 부족함
    사진 속 사람의 외모·나이·성별은 판단하거나 적지 않습니다. 누가 화면에 나오는지만 봅니다.
-3. categories: 이 계정이 주로 다루는 분야. 아래 목록의 key 만 씁니다. 실제로 꾸준히 다루는 분야만 넣고(최대 3개), 해당이 없으면 빈 배열입니다.
+3. categories: 이 계정이 주로 다루는 분야. 아래 목록의 key 만 씁니다. 해당이 없으면 빈 배열입니다.
 ${list}
+   - 최근 게시물(사진 · 캡션)의 상당 부분(대략 3분의 1 이상)을 차지하는 분야만 넣습니다. 비중이 큰 순서로 씁니다(최대 3개).
+   - 한두 번 스치듯 나온 분야는 넣지 않습니다. 예: 옷 · 코디 · 착장만 올리는 계정은 fashion 만 넣고 beauty 는 넣지 않습니다(얼굴이 나온다는 이유로 beauty 를 넣지 않습니다).
+     반대로 메이크업 · 스킨케어 · 헤어 · 향수 같은 뷰티 콘텐츠와 코디 콘텐츠를 둘 다 꾸준히 올리면 beauty, fashion 을 함께 넣습니다.
+   - living 은 인테리어 · 살림 · 정리수납 · 주방 · 생활용품 · 집밥처럼 집과 생활을 다루는 콘텐츠가 꾸준할 때만 넣습니다. 육아 · 일상만으로는 넣지 않습니다.
 4. jobs: 소개글이나 캡션에 드러난 직업·전문 자격(예: 약사, 의사, 피부과 전문의, 간호사, 한의사, 영양사, 트레이너, 필라테스 강사, 메이크업 아티스트, 헤어 디자이너, 요리사, 모델, 교사). 분명히 드러난 것만 쓰고, 추측은 하지 않습니다. 최대 3개.
 5. tags: 콘텐츠 특징을 짧은 한국어 명사로 최대 5개(예: 육아맘, 자취, 다이어트, 홈카페, 직장인룩, 영양제 리뷰, 피부 고민).
 6. summary: 어떤 계정인지 한국어 한 문장(40자 안팎). 과장하거나 평가하지 않습니다.

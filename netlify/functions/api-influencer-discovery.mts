@@ -215,7 +215,7 @@ export default async (req: Request) => {
     }
 
     if (action === "fill") {
-      const res = await startFill(db, operator.username);
+      const res = await startFill(db, operator.username, Math.min(Math.max(Number(body.rankedOnly) || 0, 0), 300));
       if (res.started) await wakeDiscoveryWorker();
       return json(res);
     }
