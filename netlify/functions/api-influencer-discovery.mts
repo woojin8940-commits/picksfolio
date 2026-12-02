@@ -127,8 +127,10 @@ export default async (req: Request) => {
   const url = new URL(req.url);
 
   try {
-    if (brand && req.method === "POST") {
-      const body = (await req.json().catch(() => ({}))) as any;
+    // AI 리스트업: 브랜드와 운영자(확인용) 모두. 브랜드는 이것 말고는 POST 를 못 한다.
+    const postBody = req.method === "POST" ? ((await req.clone().json().catch(() => ({}))) as any) : null;
+    if (postBody && (brand || String(postBody.action || "") === "aiListup")) {
+      const body = postBody;
       if (String(body.action || "") !== "aiListup") return json({ error: "지원하지 않는 요청이에요." }, 403);
       const category = clip(body.category, 40);
       const cats = (await db.sql`SELECT key FROM discovery_categories WHERE visible AND key = ${category}`) as any[];
