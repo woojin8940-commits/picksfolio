@@ -72,15 +72,27 @@ const active = (s?: string) => !!s && s !== 'done' && s !== 'failed';
 const etaText = (sec: number) => (sec >= 90 ? `약 ${Math.ceil(sec / 60)}분` : sec > 0 ? '1분 안쪽' : '곧');
 const LAST_KEY = 'picks_ai_listup_last';
 
-const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string }> = ({ token, initialBrief }) => {
+/** 홈에서 문장만 적고 보낸 요청: 글에서 지역 · 플랫폼 · 분야 · 규모를 어림한다(화면에서 바꿀 수 있다). */
+function guessFilters(text: string) {
+  const t = text.toLowerCase();
+  const region = /일본|japan/.test(t) ? 'jp' : /영어권|미국|영국|글로벌|영어/.test(t) ? 'en' : /동남아|베트남|태국/.test(t) ? 'sea' : 'kr';
+  const platform: 'instagram' | 'tiktok' = /틱톡|tiktok/.test(t) ? 'tiktok' : 'instagram';
+  const base = /패션|코디|옷|룩|가방|신발|ootd/.test(t) ? 'fashion' : /리빙|살림|인테리어|주방|요리|집|육아|가전|홈/.test(t) ? 'living' : 'beauty';
+  const named = TIERS.filter((x) => t.includes(x.label));
+  return { region, platform, base, tiers: named.length ? named.map((x) => x.key) : ['nano', 'micro', 'macro'] };
+}
+
+const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; initialPostUrl?: string; autoStart?: boolean }> = ({ token, initialBrief, initialPostUrl, autoStart }) => {
+  const guessed = useMemo(() => guessFilters(`${initialBrief || ''}`), [initialBrief]);
   const [cats, setCats] = useState<Category[]>([]);
-  const [region, setRegion] = useState('kr');
-  const [platform, setPlatform] = useState<'instagram' | 'tiktok'>('instagram');
-  const [base, setBase] = useState('beauty');
-  const [tiers, setTiers] = useState<string[]>(['nano', 'micro', 'macro']);
+  const [region, setRegion] = useState(autoStart ? guessed.region : 'kr');
+  const [platform, setPlatform] = useState<'instagram' | 'tiktok'>(autoStart ? (/tiktok\.com/i.test(initialPostUrl || '') ? 'tiktok' : guessed.platform) : 'instagram');
+  const [base, setBase] = useState(autoStart ? guessed.base : 'beauty');
+  const [tiers, setTiers] = useState<string[]>(autoStart ? guessed.tiers : ['nano', 'micro', 'macro']);
   const [count, setCount] = useState(10);
   const [brief, setBrief] = useState(initialBrief || '');
-  const [postUrl, setPostUrl] = useState('');
+  const [postUrl, setPostUrl] = useState(initialPostUrl || '');
+  const autoDone = React.useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [current, setCurrent] = useState<Listup | null>(null);
@@ -106,8 +118,8 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string }> = 
     void loadRecent();
     let last = 0;
     try { last = Number(localStorage.getItem(LAST_KEY) || 0); } catch { last = 0; }
-    if (last && !initialBrief) void open(last);
-  }, [token, loadRecent, open, initialBrief]);
+    if (last && !autoStart) void open(last);
+  }, [token, loadRecent, open, autoStart]);
 
   // 진행 중이면 5초마다 상태를 다시 읽는다.
   useEffect(() => {
@@ -137,6 +149,14 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string }> = 
     if (/tiktok\.com/i.test(postUrl) && hasTikTok) setPlatform('tiktok');
     if (/instagram\.com/i.test(postUrl) && hasInstagram) setPlatform('instagram');
   }, [postUrl, hasTikTok, hasInstagram]);
+
+  // 홈에서 보낸 요청은 카테고리를 불러오는 대로 바로 시작한다.
+  useEffect(() => {
+    if (!autoStart || autoDone.current || !cats.length) return;
+    autoDone.current = true;
+    void submit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, cats.length, category]);
 
   const toggleTier = (k: string) => setTiers((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]));
 
