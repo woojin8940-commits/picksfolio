@@ -181,6 +181,12 @@ export function isAdPost(x: any): boolean {
   return AD_TEXT.test(String(x?.caption || ""));
 }
 
+/** 댓글 이벤트 · 추첨 · 공구 신청 게시물인지(캡션). 이런 게시물은 댓글이 평소보다 크게 몰린다. */
+const EVENT_TEXT = /(이벤트|추첨|경품|당첨|증정|기프티콘|giveaway|댓글\s*(을|를)?\s*(남겨|달아|적어|주시면|주세요|로)|댓글\s*이벤트|공구|공동구매|링크\s*(를|을)?\s*(dm|디엠)|dm\s*(으로|로)\s*(보내|드려)|선착순)/i;
+export function isEventPost(x: any): boolean {
+  return EVENT_TEXT.test(String(x?.caption || ""));
+}
+
 const HANGUL = /[가-힣]/;
 const median = (xs: number[]) => {
   if (!xs.length) return 0;
@@ -217,6 +223,9 @@ export type ProfileRow = {
   /** 최근 게시물 중 광고 · 협찬 수와, 광고 반응 ÷ 일반 반응(둘 다 있을 때만). */
   ad_count: number;
   ad_retention: number | null;
+  /** 이벤트 게시물 댓글을 보정한 평균 댓글(점수용)과 이벤트 게시물 수. */
+  avg_comments_adj: number;
+  event_count: number;
   /** 최근 게시물 썸네일 주소(최대 4개). AI 가 본인이 직접 나오는 계정인지 볼 때 쓴다. */
   recent_images: string[];
   /** 회사 · 브랜드 규칙에 걸렸는지(집계용, 저장하지 않는다). */
@@ -269,6 +278,17 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [])
   const plainMed = median(plainPosts.map(reactionOf));
   const adRetention = adPosts.length && plainPosts.length && plainMed > 0 ? Math.round((adMed / plainMed) * 1000) / 1000 : null;
 
+  // 이벤트 게시물 댓글 보정: 그 사람의 일반 게시물 댓글 중앙값의 2배까지만 센다(일반 게시물이 없으면 30%만).
+  const eventPosts = posts.filter(isEventPost);
+  const normalComments = posts.filter((x) => !isEventPost(x)).map((x) => num(x?.commentsCount));
+  const normalMed = median(normalComments);
+  const adjComments = posts.map((x) => {
+    const c = num(x?.commentsCount);
+    if (!isEventPost(x)) return c;
+    return normalComments.length ? Math.min(c, Math.max(normalMed * 2, 1)) : c * 0.3;
+  });
+  const avgCommentsAdj = posts.length ? adjComments.reduce((a, b) => a + b, 0) / posts.length : 0;
+
   const brand = looksLikeBrand(p);
   const virtual = looksVirtual(p);
   const eligible = !brand && !virtual && Boolean(tier) && !isPrivate && korean && num(p?.postsCount) >= 9 && last > 0 && now - last <= 30 * DAY && er >= 0.3;
@@ -313,6 +333,8 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [])
       .filter((u) => /^https:\/\//.test(u))
       .slice(0, 4),
     ad_count: adPosts.length,
+    avg_comments_adj: Math.round(avgCommentsAdj),
+    event_count: eventPosts.length,
     ad_retention: adRetention,
     brand_rule: brand,
     virtual_rule: virtual,
