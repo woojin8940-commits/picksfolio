@@ -1274,7 +1274,8 @@ const App: React.FC = () => {
       userSawLoggedOutRef.current = true;
       return;
     }
-    if (isPersistentLoginEnv()) {
+    // 운영자 탭은 혼자 쓰는 관리 화면이라 화면을 오래 열어 둬도 로그인을 유지한다(토큰은 따로 갱신한다).
+    if (isPersistentLoginEnv() || getAccountScope() === 'operator') {
       sessionRemove('picks_last_activity');
       return;
     }
