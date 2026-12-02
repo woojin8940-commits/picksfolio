@@ -53,7 +53,7 @@ const STAGE_STYLE: Record<Run['stage'], string> = {
   failed: 'bg-red-100 text-red-700',
 };
 
-const compact = (n: number) => {
+export const compact = (n: number) => {
   if (!n) return '0';
   if (n >= 10000) return `${(n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}만`;
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}천`;
@@ -69,7 +69,7 @@ const tierRange = (t: Tier) => (t.max >= 100_000_000 ? `${compact(t.min)} 이상
 const isActive = (r: Run) => r.stage === 'hashtags' || r.stage === 'profiles' || r.stage === 'classify';
 
 /** 프로필 사진. 인스타 사진 주소는 다른 사이트에서 바로 못 쓰고 며칠 뒤 만료돼서, 서버가 받아 둔 사본을 쓴다. */
-const Avatar: React.FC<{ username: string }> = ({ username }) => {
+export const Avatar: React.FC<{ username: string }> = ({ username }) => {
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
@@ -89,7 +89,7 @@ const Avatar: React.FC<{ username: string }> = ({ username }) => {
   );
 };
 
-const Stat: React.FC<{ label: string; value: string; hint?: string; href?: string }> = ({ label, value, hint, href }) => (
+export const Stat: React.FC<{ label: string; value: string; hint?: string; href?: string }> = ({ label, value, hint, href }) => (
   <div className="min-w-0" title={hint}>
     <div className="text-[11px] text-slate-400">{label}</div>
     {href && value !== '-'

@@ -15,12 +15,12 @@ import type { Block } from '../types';
 import { lazyWithRetry, LazyRoute } from '../utils/lazyRoute';
 import { rememberTab, resumedTab } from '../utils/resumeTab';
 
-const BusinessInbox = lazyWithRetry(() => import('./BusinessInbox'));
 const BusinessEntCalendar = lazyWithRetry(() => import('./BusinessEntCalendar'));
-const LinkManagement = lazyWithRetry(() => import('./LinkManagement'));
 const AITrendAnalysis = lazyWithRetry(() => import('./AITrendAnalysis'));
-const DmAutomation = lazyWithRetry(() => import('./DmAutomation'));
-const OpenScheduleManagement = lazyWithRetry(() => import('./OpenScheduleManagement'));
+// 인플루언서 랭킹 — 운영자 콘솔과 같은 순위 화면을 브랜드 모드(순위만)로 연다.
+const InfluencerRanking = lazyWithRetry(() => import('./admin/AdminInfluencerDiscovery'));
+// AI 인플루언서 리스트업 — 요청 글에 맞는 인플루언서를 순위 후보에서 AI 가 골라 준다.
+const AiInfluencerListup = lazyWithRetry(() => import('./AiInfluencerListup'));
 const MembershipPlan = lazyWithRetry(() => import('./MembershipPlan'));
 const BrandTeamManagement = lazyWithRetry(() => import('./BrandTeamManagement'));
 const CampaignCollabManagement = lazyWithRetry(() => import('./CampaignCollabManagement'));
@@ -28,9 +28,6 @@ const BusinessCampaignHistory = lazyWithRetry(() => import('./BusinessCampaignHi
 // 광고 현황 — 이력에서 고른 콘텐츠를 광고로 돌린 결과를 보는 화면. 목록·상태·지표는
 // 메타 Marketing API 에서 읽는다.
 const BusinessAdStatus = lazyWithRetry(() => import('./BusinessAdStatus'));
-// 인사이트 — 브랜드 계정 자체의 성과(팔로워 · 릴스). 인플루언서용 인사이트와 같은
-// 화면을 브랜드 모드로 연다. 태그된 인플루언서 콘텐츠는 캠페인 이력 · 광고 현황에서 본다.
-const CreatorInsights = lazyWithRetry(() => import('./CreatorInsights'));
 import { CAMPAIGN_MENUS_VISIBLE, CAMPAIGN_TOOL_MODE, canSeeAffiliateStore } from '../utils/featureFlags';
 // 어필리에이트 스토어(ZVZO 방식) — 입점 신청 → 운영자 승인 → 상품 등록. 공개 여부는 utils/featureFlags.ts 에서 정한다.
 const BrandAffiliateStore = lazyWithRetry(() => import('./affiliateStore/BrandAffiliateStore'));
@@ -41,8 +38,10 @@ interface BusinessEnterpriseDashboardProps {
   onLogout: () => void;
 }
 
-type BizSubView = 'dashboard' | 'links' | 'trend' | 'dm-automation' | 'inbox' | 'calendar' | 'open-schedule' | 'membership' | 'campaign-collab' | 'tagged-insights' | 'campaign-history' | 'ad-status' | 'affiliate-store' | 'team';
-const BIZ_SUBVIEWS: BizSubView[] = ['dashboard', 'links', 'trend', 'dm-automation', 'inbox', 'calendar', 'open-schedule', 'membership', 'campaign-collab', 'tagged-insights', 'campaign-history', 'ad-status', 'affiliate-store', 'team'];
+// 링크 관리 · DM 자동화 · 인사이트 · 비즈니스 제안 현황 · 오픈 일정은 브랜드 메뉴에서 뺐다(2026-12).
+// 예전에 저장된 탭 · 알림 링크로 들어오면 대시보드로 간다.
+type BizSubView = 'dashboard' | 'ranking' | 'ai-listup' | 'trend' | 'calendar' | 'membership' | 'campaign-collab' | 'campaign-history' | 'ad-status' | 'affiliate-store' | 'team';
+const BIZ_SUBVIEWS: BizSubView[] = ['dashboard', 'ranking', 'ai-listup', 'trend', 'calendar', 'membership', 'campaign-collab', 'campaign-history', 'ad-status', 'affiliate-store', 'team'];
 
 const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = ({ businessUsername, companyName, onLogout }) => {
   // 새로고침 · 앱이 페이지를 새로 띄운 경우에는 보던 탭으로 돌아간다(utils/resumeTab).
@@ -88,19 +87,13 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     const campaignId = params.get('campaign');
     const tabs: Record<string, BizSubView> = {
       dashboard: 'dashboard',
-      links: 'links',
+      ranking: 'ranking',
+      listup: 'ai-listup',
       trend: 'trend',
-      dm: 'dm-automation',
-      inbox: 'inbox',
       calendar: 'calendar',
-      schedule: 'open-schedule',
       membership: 'membership',
       team: 'team',
-      // 협업 타임라인은 없어졌다. 예전 알림톡에 남은 ?tab=timeline 링크는 제안함으로
-      // 받는다 — 수락한 인플루언서의 연락처가 거기 있다.
-      timeline: 'inbox',
       campaigns: 'campaign-collab',
-      insights: 'tagged-insights',
       history: 'campaign-history',
       ads: 'ad-status',
       affiliate: 'affiliate-store',
@@ -153,24 +146,15 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     later(600, () => {
       // 캠페인은 브랜드가 가장 많이 여는 메뉴다. 켜 둔 사이 새 배포가 올라가도 열리도록 먼저 받아 둔다.
       if (CAMPAIGN_MENUS_VISIBLE) import('./CampaignCollabManagement').catch(() => {});
-      import('./BusinessInbox').catch(() => {});
-      import('./DmAutomation').catch(() => {});
-      import('./CreatorInsights').catch(() => {});
+      import('./admin/AdminInfluencerDiscovery').catch(() => {});
+      import('./AiInfluencerListup').catch(() => {});
       import('./BusinessEntCalendar').catch(() => {});
-    });
-    later(1100, () => {
-      apiService.getDmAutomation(cleanUsername)
-        .then((settings) => {
-          if (settings.connected) apiService.getInstagramMedia(cleanUsername, { limit: 24 }).catch(() => undefined);
-        })
-        .catch(() => undefined);
     });
     later(1700, () => {
       // 어필리에이트 메뉴를 보이는 계정만 그 화면 코드를 먼저 받아 둔다.
       if (showAffiliateStore) import('./affiliateStore/BrandAffiliateStore').catch(() => {});
       import('./BusinessCampaignHistory').catch(() => {});
       import('./BusinessAdStatus').catch(() => {});
-      apiService.getCreatorInsights(cleanUsername).catch(() => undefined);
     });
     later(2500, () => {
       apiService.getBusinessProposals(cleanUsername)
@@ -187,7 +171,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     });
     later(3300, () => {
       import('./MembershipPlan').catch(() => {});
-      import('./OpenScheduleManagement').catch(() => {});
       apiService.getSellerVerification(cleanUsername).catch(() => undefined);
     });
 
@@ -386,28 +369,28 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
 
   let subComponent: React.ReactNode = null;
   switch (currentSubView) {
-    case 'links':
-      subComponent = <LazyRoute><LinkManagement userName={businessUsername} /></LazyRoute>;
+    case 'ranking':
+      subComponent = (
+        <main className="w-full p-4 md:p-10">
+          <LazyRoute><InfluencerRanking token="" mode="brand" /></LazyRoute>
+        </main>
+      );
+      break;
+    case 'ai-listup':
+      subComponent = (
+        <main className="w-full p-4 md:p-10">
+          <LazyRoute><AiInfluencerListup /></LazyRoute>
+        </main>
+      );
       break;
     case 'trend':
       subComponent = <LazyRoute><AITrendAnalysis userName={businessUsername} /></LazyRoute>;
-      break;
-    case 'dm-automation':
-      subComponent = <LazyRoute><DmAutomation userName={businessUsername} isBusiness /></LazyRoute>;
-      break;
-    case 'open-schedule':
-      subComponent = <LazyRoute><OpenScheduleManagement userName={businessUsername} /></LazyRoute>;
       break;
     case 'membership':
       subComponent = <LazyRoute><MembershipPlan userName={businessUsername} accountType="brand" onOpenTeam={CAMPAIGN_MENUS_VISIBLE ? () => setCurrentSubView('team') : undefined} /></LazyRoute>;
       break;
     case 'team':
       subComponent = <LazyRoute><BrandTeamManagement onOpenMembership={() => setCurrentSubView('membership')} /></LazyRoute>;
-      break;
-    case 'inbox':
-      subComponent = (
-        <LazyRoute><BusinessInbox businessUsername={businessUsername} companyName={companyName} /></LazyRoute>
-      );
       break;
     case 'calendar':
       subComponent = <LazyRoute><BusinessEntCalendar businessUsername={businessUsername} /></LazyRoute>;
@@ -420,13 +403,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
             companyName={companyName}
             initialCampaignId={collabCampaignId || undefined}
           />
-        </LazyRoute>
-      );
-      break;
-    case 'tagged-insights':
-      subComponent = (
-        <LazyRoute>
-          <CreatorInsights userName={businessUsername} brand />
         </LazyRoute>
       );
       break;
@@ -558,10 +534,10 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
           </div>
 
           <button
-            onClick={() => setCurrentSubView('links')}
+            onClick={() => setCurrentSubView('ai-listup')}
             className="w-full bg-blue-600 text-white py-3 md:py-5 rounded-2xl font-black text-xs md:text-lg mb-6 md:mb-8 shadow-[0_8px_30px_rgba(124,58,237,0.25)] hover:bg-blue-500 transition-all active:scale-[0.99]"
           >
-            + 새로운 포스트 & 링크 등록
+            ✨ AI로 우리 브랜드에 맞는 인플루언서 찾기
           </button>
 
           {/* AI Trend section — embedded directly on the home like the user
@@ -583,10 +559,10 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
             </div>
             <div className="bg-slate-900 rounded-[1rem] md:rounded-[2.5rem] p-4 md:p-10 text-white flex flex-col justify-between min-h-[210px] md:min-h-[360px] shadow-xl">
               <div>
-                <h3 className="text-sm md:text-2xl font-black mb-1">제안함</h3>
-                <p className="opacity-80 font-bold text-[11px] md:text-base whitespace-nowrap">수락한 인플루언서의 카카오톡 연락처를 확인하세요.</p>
+                <h3 className="text-sm md:text-2xl font-black mb-1">🏆 인플루언서 랭킹</h3>
+                <p className="opacity-80 font-bold text-[11px] md:text-base">평소 반응이 좋은 인플루언서를 분야 · 팔로워 규모별로 확인하세요.</p>
               </div>
-              <button onClick={() => setCurrentSubView('inbox')} className="bg-blue-600 text-white px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">제안함 열기</button>
+              <button onClick={() => setCurrentSubView('ranking')} className="bg-blue-600 text-white px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">랭킹 보기</button>
             </div>
           </div>
 
@@ -621,31 +597,13 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
             )}
             <div className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-[1rem] md:rounded-[2.5rem] p-4 md:p-10 text-white flex flex-col justify-between min-h-[210px] md:min-h-[300px] shadow-xl">
               <div>
-                <h3 className="text-sm md:text-2xl font-black mb-1">📨 비즈니스 제안 현황</h3>
-                <p className="opacity-80 font-bold text-[11px] md:text-base">인플루언서에게 보낸 제안 현황을 확인하세요.</p>
+                <h3 className="text-sm md:text-2xl font-black mb-1">📊 캠페인 이력</h3>
+                <p className="opacity-80 font-bold text-[11px] md:text-base">진행한 인플루언서 콘텐츠의 성과를 확인하고 광고로 돌릴 콘텐츠를 고르세요.</p>
               </div>
-              <button onClick={() => setCurrentSubView('inbox')} className="bg-white text-emerald-700 px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">현황 보기</button>
+              <button onClick={() => setCurrentSubView('campaign-history')} className="bg-white text-emerald-700 px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">이력 보기</button>
             </div>
           </div>
 
-          {/* Quick Management */}
-          <div className="mb-6">
-            <h4 className="text-base md:text-xl font-black text-slate-900 mb-4 md:mb-6">빠른 관리</h4>
-            <div className="grid grid-cols-1 gap-6">
-              <div
-                onClick={() => setCurrentSubView('links')}
-                className="bg-white p-4 md:p-8 rounded-xl md:rounded-[2rem] border border-slate-100 flex items-center space-x-3 md:space-x-6 cursor-pointer hover:border-blue-600 hover:-translate-y-1 transition-all group shadow-sm"
-              >
-                <div className="w-10 h-10 md:w-16 md:h-16 bg-slate-50 rounded-xl md:rounded-2xl flex items-center justify-center text-xl md:text-3xl group-hover:bg-blue-50 transition-all shrink-0">
-                  🎨
-                </div>
-                <div>
-                  <h5 className="font-black text-sm md:text-lg text-slate-900 group-hover:text-blue-600 transition-all">링크 & 테마 꾸미기</h5>
-                  <p className="text-slate-500 text-xs md:text-sm font-medium leading-tight">내 페이지의 템플릿과 디자인을 자유롭게 변경합니다.</p>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
     </main>
   );
@@ -663,10 +621,8 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
 
         <nav className="flex-1 space-y-1">
           <NavItem icon="🏠" label="대시보드" active={currentSubView === 'dashboard'} onClick={() => setCurrentSubView('dashboard')} />
-          <NavItem icon="🔗" label="링크 관리" active={currentSubView === 'links'} onClick={() => setCurrentSubView('links')} />
-          <NavItem icon="📩" label="DM 자동화" active={currentSubView === 'dm-automation'} onClick={() => setCurrentSubView('dm-automation')} />
-          {/* 인사이트는 내 계정 데이터를 보는 메뉴라, 캠페인 그룹 위 · DM 자동화 바로 아래에 둔다. */}
-          <NavItem icon="📈" label="인사이트" active={currentSubView === 'tagged-insights'} onClick={() => setCurrentSubView('tagged-insights')} />
+          <NavItem icon="🏆" label="인플루언서 랭킹" active={currentSubView === 'ranking'} onClick={() => setCurrentSubView('ranking')} />
+          <NavItem icon="✨" label="AI 인플루언서 리스트업" active={currentSubView === 'ai-listup'} onClick={() => setCurrentSubView('ai-listup')} />
           <div className="my-3 border-t border-white/10" />
           {CAMPAIGN_MENUS_VISIBLE && <NavItem icon="📢" label="캠페인" active={currentSubView === 'campaign-collab'} onClick={() => setCurrentSubView('campaign-collab')} badge={collabUnread} />}
           {showAffiliateStore && (
@@ -675,8 +631,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
           <NavItem icon="📊" label="캠페인 이력" active={currentSubView === 'campaign-history'} onClick={() => setCurrentSubView('campaign-history')} />
           {/* 광고 현황은 이력에서 고른 콘텐츠의 다음 단계라, 이력 바로 아래에 둔다. */}
           <NavItem icon="📣" label="Meta 광고현황" active={currentSubView === 'ad-status'} onClick={() => setCurrentSubView('ad-status')} />
-          <NavItem icon="📨" label="비즈니스 제안 현황" active={currentSubView === 'inbox'} onClick={() => setCurrentSubView('inbox')} />
-          <NavItem icon="🗓️" label="오픈 일정" active={currentSubView === 'open-schedule'} onClick={() => setCurrentSubView('open-schedule')} />
         </nav>
 
         <div className="mt-auto pt-6 border-t border-white/5 space-y-2">
@@ -698,17 +652,14 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       <nav className="md:hidden fixed bottom-0 left-0 w-full bg-[#0b1221] text-white z-[100] border-t border-white/10 fixed-bottom-nav">
         <div className="flex overflow-x-auto scrollbar-hide px-1 py-2 gap-0.5" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
           <MobileNavItem icon="🏠" label="홈" active={currentSubView === 'dashboard'} onClick={() => setCurrentSubView('dashboard')} />
-          <MobileNavItem icon="🔗" label="관리" active={currentSubView === 'links'} onClick={() => setCurrentSubView('links')} />
-          <MobileNavItem icon="📩" label="DM자동화" active={currentSubView === 'dm-automation'} onClick={() => setCurrentSubView('dm-automation')} />
-          <MobileNavItem icon="📈" label="인사이트" active={currentSubView === 'tagged-insights'} onClick={() => setCurrentSubView('tagged-insights')} />
+          <MobileNavItem icon="🏆" label="랭킹" active={currentSubView === 'ranking'} onClick={() => setCurrentSubView('ranking')} />
+          <MobileNavItem icon="✨" label="AI 리스트업" active={currentSubView === 'ai-listup'} onClick={() => setCurrentSubView('ai-listup')} />
           {CAMPAIGN_MENUS_VISIBLE && <MobileNavItem icon="📢" label="캠페인" active={currentSubView === 'campaign-collab'} onClick={() => setCurrentSubView('campaign-collab')} badge={collabUnread} />}
           {showAffiliateStore && (
             <MobileNavItem icon="🏬" label="어필리에이트" active={currentSubView === 'affiliate-store'} onClick={() => setCurrentSubView('affiliate-store')} />
           )}
           <MobileNavItem icon="📊" label="캠페인이력" active={currentSubView === 'campaign-history'} onClick={() => setCurrentSubView('campaign-history')} />
           <MobileNavItem icon="📣" label="Meta 광고현황" active={currentSubView === 'ad-status'} onClick={() => setCurrentSubView('ad-status')} />
-          <MobileNavItem icon="📨" label="제안현황" active={currentSubView === 'inbox'} onClick={() => setCurrentSubView('inbox')} />
-          <MobileNavItem icon="🗓️" label="오픈일정" active={currentSubView === 'open-schedule'} onClick={() => setCurrentSubView('open-schedule')} />
           {CAMPAIGN_MENUS_VISIBLE && <MobileNavItem icon="👥" label="팀원" active={currentSubView === 'team'} onClick={() => setCurrentSubView('team')} />}
           {!isNativeApp() && (
             <MobileNavItem icon="💎" label="멤버십" active={currentSubView === 'membership'} onClick={() => setCurrentSubView('membership')} />
@@ -726,9 +677,8 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
             </div>
             <nav className="flex-1 space-y-1 overflow-y-auto">
               <NavItem icon="🏠" label="대시보드" active={currentSubView === 'dashboard'} onClick={() => { setCurrentSubView('dashboard'); setIsMobileMenuOpen(false); }} />
-              <NavItem icon="🔗" label="링크 관리" active={currentSubView === 'links'} onClick={() => { setCurrentSubView('links'); setIsMobileMenuOpen(false); }} />
-              <NavItem icon="📩" label="DM 자동화" active={currentSubView === 'dm-automation'} onClick={() => { setCurrentSubView('dm-automation'); setIsMobileMenuOpen(false); }} />
-              <NavItem icon="📈" label="인사이트" active={currentSubView === 'tagged-insights'} onClick={() => { setCurrentSubView('tagged-insights'); setIsMobileMenuOpen(false); }} />
+              <NavItem icon="🏆" label="인플루언서 랭킹" active={currentSubView === 'ranking'} onClick={() => { setCurrentSubView('ranking'); setIsMobileMenuOpen(false); }} />
+              <NavItem icon="✨" label="AI 인플루언서 리스트업" active={currentSubView === 'ai-listup'} onClick={() => { setCurrentSubView('ai-listup'); setIsMobileMenuOpen(false); }} />
               <div className="my-2 border-t border-white/10" />
               {CAMPAIGN_MENUS_VISIBLE && <NavItem icon="📢" label="캠페인" active={currentSubView === 'campaign-collab'} onClick={() => { setCurrentSubView('campaign-collab'); setIsMobileMenuOpen(false); }} badge={collabUnread} />}
               {showAffiliateStore && (
@@ -736,8 +686,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
               )}
               <NavItem icon="📊" label="캠페인 이력" active={currentSubView === 'campaign-history'} onClick={() => { setCurrentSubView('campaign-history'); setIsMobileMenuOpen(false); }} />
               <NavItem icon="📣" label="Meta 광고현황" active={currentSubView === 'ad-status'} onClick={() => { setCurrentSubView('ad-status'); setIsMobileMenuOpen(false); }} />
-              <NavItem icon="📨" label="비즈니스 제안 현황" active={currentSubView === 'inbox'} onClick={() => { setCurrentSubView('inbox'); setIsMobileMenuOpen(false); }} />
-              <NavItem icon="🗓️" label="오픈 일정" active={currentSubView === 'open-schedule'} onClick={() => { setCurrentSubView('open-schedule'); setIsMobileMenuOpen(false); }} />
             </nav>
             <div className="mt-auto pt-6 border-t border-white/5 space-y-2">
               {CAMPAIGN_MENUS_VISIBLE && <NavItem icon="👥" label="팀원 관리" active={currentSubView === 'team'} onClick={() => { setCurrentSubView('team'); setIsMobileMenuOpen(false); }} />}
