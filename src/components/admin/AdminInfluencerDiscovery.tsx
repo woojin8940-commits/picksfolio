@@ -11,7 +11,7 @@ import { apiService } from '../../services/apiService';
  */
 
 type Tier = { key: string; label: string; min: number; max: number; limit?: number };
-type Category = { key: string; label: string; hashtags: string[]; keywords: string[]; counts: Record<string, number> };
+type Category = { key: string; label: string; hashtags: string[]; keywords: string[]; counts: Record<string, number>; platform?: string; tiers?: Tier[] };
 type Run = {
   id: number;
   category: string;
@@ -114,6 +114,13 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
     setData(res);
     setCategory((cur) => cur || res.categories?.[0]?.key || '');
   }, [token]);
+
+  // 틱톡 카테고리는 등급이 하나('all')뿐이다. 카테고리를 바꾸면 그 카테고리에 있는 등급으로 맞춘다.
+  useEffect(() => {
+    const c = data?.categories.find((x) => x.key === category);
+    const keys = (c?.tiers || data?.tiers || []).map((t) => t.key);
+    if (keys.length && !keys.includes(tier)) setTier(keys.includes('micro') ? 'micro' : keys[0]);
+  }, [category, data, tier]);
 
   const loadList = useCallback(async () => {
     if (!category) return;
@@ -410,7 +417,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {(data?.tiers || []).map((t) => (
+            {(cat.tiers || data?.tiers || []).map((t) => (
               <button
                 key={t.key}
                 type="button"
