@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BarChart3, ChevronRight, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, Search, Sparkles, Store, TrendingUp, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, ChevronRight, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, Sparkles, Store, TrendingUp, Trophy, Users, type LucideIcon } from 'lucide-react';
 import ErrorBoundary from './ErrorBoundary';
 import { isNativeApp } from '../utils/appEnv';
 import { apiService, setActiveBusinessAccount } from '../services/apiService';
@@ -434,7 +434,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
               <span className="h-1 w-1 rounded-full bg-slate-300" />
               <span className="h-1 w-1 rounded-full bg-slate-300" />
             </span>
-            6위 ~ {board.total}위 더 있어요
+            6위 ~ {board.total}
           </div>
         </div>
       )}
@@ -451,7 +451,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
         </button>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 py-6 md:px-10 md:py-8">
+      <div className="w-full max-w-[1680px] px-4 py-6 md:px-8 md:py-8">
         {/* 인사 + AI 리스트업 검색 줄 */}
         <section className="rounded-xl border border-slate-200 bg-white p-5 md:p-6">
           <div className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
@@ -462,45 +462,49 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
           </div>
           <form
             onSubmit={(e) => { e.preventDefault(); submitHome(); }}
-            className="mt-4 flex flex-col gap-2 md:flex-row"
+            className="mt-5 rounded-xl border border-slate-300 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100"
           >
-            <div className="flex flex-1 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
-              <Search className="h-4 w-4 shrink-0 text-slate-400" />
-              <input
-                value={homeBrief}
-                onChange={(e) => setHomeBrief(e.target.value)}
-                placeholder="예: 약사 인플루언서 10명, 30대 직장인 출근룩 크리에이터"
-                className="w-full bg-transparent py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400"
-              />
+            <textarea
+              value={homeBrief}
+              onChange={(e) => setHomeBrief(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submitHome(); }
+              }}
+              rows={4}
+              placeholder="찾고 싶은 인플루언서를 자세히 적어 주세요. 예: 민감성 피부 앰플을 소개할 약사 인플루언서 10명, 30대 직장인 출근룩을 올리는 패션 크리에이터"
+              className="block w-full resize-none rounded-t-xl bg-transparent px-4 pt-4 pb-2 text-[15px] leading-relaxed text-slate-900 outline-none placeholder:text-slate-400"
+            />
+            {homeLinkOpen && (
+              <div className="mx-3 mb-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3">
+                <Link2 className="h-4 w-4 shrink-0 text-slate-400" />
+                <input
+                  value={homeLink}
+                  onChange={(e) => setHomeLink(e.target.value)}
+                  placeholder="참고 게시물 링크 — 이 게시물과 비슷한 콘텐츠를 올리는 인플루언서를 찾아요"
+                  className="w-full bg-transparent py-2.5 text-sm outline-none"
+                />
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3 py-2.5">
               <button
                 type="button"
                 onClick={() => setHomeLinkOpen((v) => !v)}
-                className={`shrink-0 rounded-md p-1.5 ${homeLinkOpen ? 'bg-blue-50 text-blue-600' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'}`}
-                title="참고 게시물 링크로 찾기"
-                aria-label="참고 게시물 링크"
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium ${homeLinkOpen ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'}`}
               >
-                <Link2 className="h-4 w-4" />
+                <Link2 className="h-4 w-4" /> 참고 게시물 링크
               </button>
+              <div className="flex items-center gap-3">
+                <span className="hidden text-xs text-slate-400 md:inline">Enter로 보내기 · Shift+Enter 줄바꿈</span>
+                <button
+                  type="submit"
+                  disabled={!homeBrief.trim() && !homeLink.trim()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400"
+                >
+                  <Sparkles className="h-4 w-4" /> AI 리스트업
+                </button>
+              </div>
             </div>
-            <button
-              type="submit"
-              disabled={!homeBrief.trim() && !homeLink.trim()}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400"
-            >
-              <Sparkles className="h-4 w-4" /> AI 리스트업
-            </button>
           </form>
-          {homeLinkOpen && (
-            <div className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3">
-              <Link2 className="h-4 w-4 shrink-0 text-slate-400" />
-              <input
-                value={homeLink}
-                onChange={(e) => setHomeLink(e.target.value)}
-                placeholder="참고 게시물 링크 — 이 게시물과 비슷한 콘텐츠를 올리는 인플루언서를 찾아요"
-                className="w-full bg-transparent py-2.5 text-sm outline-none"
-              />
-            </div>
-          )}
         </section>
 
         {/* 바로가기 */}
