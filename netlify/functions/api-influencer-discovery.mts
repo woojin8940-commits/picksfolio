@@ -5,7 +5,7 @@ import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
-import { repairReelViews, retryDiscoveryRun, startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
+import { repairReelViews, retryDiscoveryRun, startDiscoveryRun, startFillRun } from "./_shared/influencer-discovery-runs.mts";
 import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
 
 /**
@@ -215,6 +215,14 @@ export default async (req: Request) => {
     }
 
     if (action === "fill") {
+      // 특정 계정만 다시 받기(사진이 빠진 계정 등). 카테고리 하나로 묶어 실행한다.
+      if (Array.isArray(body.usernames) && body.usernames.length) {
+        const list = [...new Set((body.usernames as unknown[]).map((u) => String(u || "").trim().replace(/^@/, "").toLowerCase()).filter((u) => /^[a-z0-9._]{2,30}$/.test(u)))].slice(0, 500);
+        const key = clip(body.category, 40) || "beauty";
+        const run = list.length ? await startFillRun(db, key, list, operator.username) : null;
+        if (run) await wakeDiscoveryWorker();
+        return json({ started: run ? 1 : 0, total: list.length });
+      }
       const res = await startFill(db, operator.username, Math.min(Math.max(Number(body.rankedOnly) || 0, 0), 300));
       if (res.started) await wakeDiscoveryWorker();
       return json(res);
