@@ -5,8 +5,8 @@
  * 실제 반응(조회수 · 좋아요 · 댓글)이 많은 사람이 위로 오도록, 절대 숫자의 상대 순위(백분위)로 매긴다.
  *
  *   릴스 조회수   40   최근 릴스 5개 조회수 중앙값(한 번 터진 것에 흔들리지 않는 평소 조회수)
- *   좋아요       25   최근 게시물 평균 좋아요
- *   댓글         25   최근 게시물 평균 댓글(이벤트 게시물 포함)
+ *   댓글         40   최근 게시물 평균 댓글(이벤트 게시물 포함)
+ *   좋아요       10   최근 게시물 평균 좋아요
  *   활동         10   최근 30일 게시 수(8개 만점) 60% + 마지막 게시일 40%
  */
 
@@ -53,8 +53,8 @@ export function scoreRows(rows: Row[], now = Date.now()) {
 
     const parts: [string, number | null, number][] = [
       ["views", pViews[i], 40],
-      ["likes", pLikes[i], 25],
-      ["comments", pComments[i], 25],
+      ["likes", pLikes[i], 10],
+      ["comments", pComments[i], 40],
       ["activity", activity, 10],
     ];
     const used = parts.filter(([, v]) => v !== null);
