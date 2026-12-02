@@ -72,10 +72,24 @@ export async function getRun(runId: string): Promise<ApifyRun> {
   return shapeRun(body?.data);
 }
 
-export async function datasetItems(datasetId: string, limit = 5000): Promise<any[]> {
+export async function datasetItems(datasetId: string, limit = 5000, fields: string[] = []): Promise<any[]> {
+  // fields 를 주면 필요한 칸만 1,000개씩 나눠 받는다(릴스 결과는 항목마다 커서 한꺼번에 받으면 메모리가 넘친다).
+  if (fields.length) {
+    const out: any[] = [];
+    for (let offset = 0; offset < limit; offset += 1000) {
+      const body = await apify(`/datasets/${encodeURIComponent(datasetId)}/items?clean=true&format=json&offset=${offset}&limit=${Math.min(1000, limit - offset)}&fields=${encodeURIComponent(fields.join(","))}`);
+      const page = Array.isArray(body) ? body : [];
+      out.push(...page);
+      if (page.length < 1000) break;
+    }
+    return out;
+  }
   const body = await apify(`/datasets/${encodeURIComponent(datasetId)}/items?clean=true&format=json&limit=${limit}`);
   return Array.isArray(body) ? body : [];
 }
+
+/** 최근 릴스 단계에서 쓰는 칸. */
+export const REEL_FIELDS = ["ownerUsername", "owner", "username", "shortCode", "id", "url", "timestamp", "videoPlayCount", "videoViewCount", "playCount", "viewCount", "likesCount", "commentsCount"];
 
 /** 진행 중이 아닌 상태(성공 · 실패 · 중단 · 시간 초과). */
 export const RUN_FINISHED = new Set(["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"]);

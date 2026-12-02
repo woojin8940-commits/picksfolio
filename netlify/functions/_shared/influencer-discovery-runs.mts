@@ -5,6 +5,7 @@ import {
   PROFILE_FRESH_DAYS,
   RUN_FINISHED,
   REEL_ACTOR,
+  REEL_FIELDS,
   RECENT_REELS,
   apifyConfigured,
   medianOf,
@@ -321,7 +322,7 @@ async function advanceOne(db: any, run: any) {
     const r = await getRun(run.reel_run_id);
     if (!RUN_FINISHED.has(r.status)) return;
     // 중간에 멈췄어도 받은 릴스는 쓴다. 못 받은 사람은 검색으로 걸린 릴스 조회수가 그대로 남는다.
-    const items = await datasetItems(r.datasetId || run.reel_dataset_id, 20000);
+    const items = await datasetItems(r.datasetId || run.reel_dataset_id, 20000, REEL_FIELDS);
     const byUser = recentReelViews(items);
     const bestReel = bestRecentReel(items);
     const users = [...byUser.keys()];
