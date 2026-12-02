@@ -12,7 +12,7 @@ import { REEL_ACTOR, startActor, type ContentRow } from "./influencer-discovery.
  *   규모   올린 사람의 팔로워 등급: 나노 · 마이크로 · 매크로
  *   기간   최근 30일에 올린 릴스
  *   순위   인플루언서 랭킹과 같은 식(댓글 55 · 조회수 30 · 좋아요 15, 목록 안 로그 눈금, 이벤트 · 키워드 댓글 보정,
- *          조회수 대비 댓글이 너무 적으면 조회수 점수 감점). 한 사람이 목록을 채우지 않게 사람당 2편까지. 상위 50편.
+ *          조회수 대비 댓글이 너무 적으면 조회수 점수 감점). 인플루언서마다 최근 30일 릴스 중 가장 잘 나온(점수 높은) 1편만. 상위 50편.
  *   대상   인플루언서 랭킹과 같은 사람(활동 중 · 브랜드/연예인/AI/제품 계정 제외 · 한국 계정)
  */
 
@@ -31,7 +31,7 @@ export const CONTENT_CATEGORIES = [
   { key: "daily", label: "일상" },
 ] as const;
 const DAILY = "(일상|브이로그|vlog|데일리|일상기록|라이프스타일|하루)";
-const PER_CREATOR = 2;
+const PER_CREATOR = 1;
 
 export async function saveContents(db: any, rows: ContentRow[]) {
   if (!rows.length) return 0;
