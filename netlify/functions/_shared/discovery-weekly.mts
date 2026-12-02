@@ -58,6 +58,12 @@ export async function loadTierRows(db: any, category: string, tier: string, q = 
       AND avg_views > 0
       -- 오래된 데이터는 빼기: 지금 기준 마지막 게시가 30일을 넘었거나, 마지막 수집이 45일을 넘은 계정.
       AND last_post_at > NOW() - INTERVAL '30 days'
+      -- 최근 30일에 2개 이상 게시한 계정만(게시 횟수는 점수가 아니라 조건).
+      AND posts_30d >= 2
+      -- 한국 순위: AI 가 국가를 아직 안 본 계정은 캡션의 한글 비중이 30% 이상일 때만(해외 계정이 섞이지 않게).
+      AND (${meta.market} <> 'kr' OR ai_market = 'kr' OR (COALESCE(ai_market, '') = ''
+           AND length(regexp_replace(COALESCE(recent_captions, '') || ' ' || COALESCE(biography, ''), '[^가-힣]', '', 'g'))::float
+               / NULLIF(length(regexp_replace(COALESCE(recent_captions, '') || ' ' || COALESCE(biography, ''), '[^가-힣a-zA-Z]', '', 'g')), 0) >= 0.3))
       AND collected_at > NOW() - INTERVAL '45 days'
       AND (CASE WHEN ai_classified_at IS NOT NULL THEN ai_categories @> ${JSON.stringify([meta.base])}::jsonb ELSE categories @> ${JSON.stringify([category])}::jsonb END)
       AND platform = ${meta.platform}
