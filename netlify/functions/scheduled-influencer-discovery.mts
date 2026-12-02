@@ -1,6 +1,7 @@
 import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
+import { activeListups } from "./_shared/discovery-listup.mts";
 import { startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
 import { publishWeekly } from "./_shared/discovery-weekly.mts";
 import { apifyConfigured } from "./_shared/influencer-discovery.mts";
@@ -76,7 +77,13 @@ export default async () => {
     const active = (await getDatabase().sql`
       SELECT COUNT(*)::int AS n FROM discovery_runs WHERE stage IN ('hashtags', 'profiles', 'classify', 'reels')
     `) as any[];
-    if (Number(active[0]?.n)) await wakeDiscoveryWorker();
+    let listups = 0;
+    try {
+      listups = await activeListups(getDatabase());
+    } catch {
+      listups = 0;
+    }
+    if (Number(active[0]?.n) || listups) await wakeDiscoveryWorker();
   } catch {
     // 다음 차례에 다시 시도한다.
   }

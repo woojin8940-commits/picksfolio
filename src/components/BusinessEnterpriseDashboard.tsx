@@ -1,22 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { openExternalUrl } from '../utils/externalLink';
 import ErrorBoundary from './ErrorBoundary';
 import { isNativeApp } from '../utils/appEnv';
 import { apiService, setActiveBusinessAccount } from '../services/apiService';
 import { useVisiblePolling } from '../hooks/useVisiblePolling';
-// 홈 상단 숫자는 크리에이터 대시보드와 같은 것을 본다 — 내 개인페이지 방문자 수와
-// 참여율. 그래서 데이터도 같은 곳에서(분석 API · 사이트 설정) 가져온다.
-import { getAnalyticsForRange } from '../services/analyticsService';
-import { getSiteSettings } from '../services/settingsService';
-import { todayInSeoul } from '../utils/formatters';
-import type { Block } from '../types';
 // 청크를 못 받은 화면이 "로딩 중" 에서 멈추지 않도록, 크리에이터 대시보드와 같은
 // 래퍼(재시도 → 실패 시 오류 경계)를 쓴다.
 import { lazyWithRetry, LazyRoute } from '../utils/lazyRoute';
 import { rememberTab, resumedTab } from '../utils/resumeTab';
 
 const BusinessEntCalendar = lazyWithRetry(() => import('./BusinessEntCalendar'));
-const AITrendAnalysis = lazyWithRetry(() => import('./AITrendAnalysis'));
 // 인플루언서 랭킹 — 운영자 콘솔과 같은 순위 화면을 브랜드 모드(순위만)로 연다.
 const InfluencerRanking = lazyWithRetry(() => import('./admin/AdminInfluencerDiscovery'));
 // AI 인플루언서 리스트업 — 요청 글에 맞는 인플루언서를 순위 후보에서 AI 가 골라 준다.
@@ -28,7 +20,7 @@ const BusinessCampaignHistory = lazyWithRetry(() => import('./BusinessCampaignHi
 // 광고 현황 — 이력에서 고른 콘텐츠를 광고로 돌린 결과를 보는 화면. 목록·상태·지표는
 // 메타 Marketing API 에서 읽는다.
 const BusinessAdStatus = lazyWithRetry(() => import('./BusinessAdStatus'));
-import { CAMPAIGN_MENUS_VISIBLE, CAMPAIGN_TOOL_MODE, canSeeAffiliateStore } from '../utils/featureFlags';
+import { CAMPAIGN_MENUS_VISIBLE, canSeeAffiliateStore } from '../utils/featureFlags';
 // 어필리에이트 스토어(ZVZO 방식) — 입점 신청 → 운영자 승인 → 상품 등록. 공개 여부는 utils/featureFlags.ts 에서 정한다.
 const BrandAffiliateStore = lazyWithRetry(() => import('./affiliateStore/BrandAffiliateStore'));
 
@@ -40,8 +32,8 @@ interface BusinessEnterpriseDashboardProps {
 
 // 링크 관리 · DM 자동화 · 인사이트 · 비즈니스 제안 현황 · 오픈 일정은 브랜드 메뉴에서 뺐다(2026-12).
 // 예전에 저장된 탭 · 알림 링크로 들어오면 대시보드로 간다.
-type BizSubView = 'dashboard' | 'ranking' | 'ai-listup' | 'trend' | 'calendar' | 'membership' | 'campaign-collab' | 'campaign-history' | 'ad-status' | 'affiliate-store' | 'team';
-const BIZ_SUBVIEWS: BizSubView[] = ['dashboard', 'ranking', 'ai-listup', 'trend', 'calendar', 'membership', 'campaign-collab', 'campaign-history', 'ad-status', 'affiliate-store', 'team'];
+type BizSubView = 'dashboard' | 'ranking' | 'ai-listup' | 'calendar' | 'membership' | 'campaign-collab' | 'campaign-history' | 'ad-status' | 'affiliate-store' | 'team';
+const BIZ_SUBVIEWS: BizSubView[] = ['dashboard', 'ranking', 'ai-listup', 'calendar', 'membership', 'campaign-collab', 'campaign-history', 'ad-status', 'affiliate-store', 'team'];
 
 const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = ({ businessUsername, companyName, onLogout }) => {
   // 새로고침 · 앱이 페이지를 새로 띄운 경우에는 보던 탭으로 돌아간다(utils/resumeTab).
@@ -79,7 +71,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       setCurrentSubView(showAffiliateStore ? 'affiliate-store' : 'dashboard');
     }
   }, [currentSubView, showAffiliateStore]);
-  const trendCacheKey = `picks_biz_trend`;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -89,7 +80,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       dashboard: 'dashboard',
       ranking: 'ranking',
       listup: 'ai-listup',
-      trend: 'trend',
       calendar: 'calendar',
       membership: 'membership',
       team: 'team',
@@ -179,122 +169,27 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     };
   }, [cleanUsername]);
 
-  const cachedTrend = React.useMemo(() => {
-    try { return localStorage.getItem(trendCacheKey) || '분석 중...'; }
-    catch { return '분석 중...'; }
-  }, [trendCacheKey]);
-
-  // Phone preview removed — the business home now matches the regular user
-  // dashboard's single-column layout.
-  const [topTrend, setTopTrend] = useState<string>(cachedTrend);
   /**
-   * 홈 상단 숫자.
-   *
-   * 예전에는 여기에 보낸 제안 · 수락됨 · 진행중 협업 · 이번 달 정산을 세워 두었다.
-   * 그런데 그 넷은 모두 다른 메뉴(제안 현황 · 캠페인 협업 · 협업 현황)에 각자의
-   * 화면이 있고, 홈에서 다시 세어 주면 같은 숫자가 두 곳에서 갈렸다. 홈에서
-   * 알고 싶은 것은 크리에이터 계정과 마찬가지로 "내 개인페이지가 얼마나 열렸고
-   * 링크가 얼마나 눌렸나" 다. 그래서 일반 계정 대시보드와 똑같은 세 칸을 쓴다.
+   * 홈: 링크 · 트렌드 숫자는 없앴다(2026-12, 브랜드 서비스가 인플루언서 찾기 · 캠페인 · 성과로 바뀜).
+   * 홈에서 바로 AI 리스트업을 시작하고, 최근 리스트업 · 이번 주 랭킹 상위를 보여 준다.
    */
-  const [stats, setStats] = useState({ views: 0, visitors: 0, clicks: 0, ctr: 0, engagementRate: 0 });
-  const [blocks, setBlocks] = useState<Block[]>([]);
-  const [topItemsData, setTopItemsData] = useState<{ id: string; count: number }[]>([]);
-  const [startDate, setStartDate] = useState(() => todayInSeoul());
-  const [endDate, setEndDate] = useState(() => todayInSeoul());
-
-  const fetchTopTrend = async (signal: AbortSignal) => {
-    try {
-      const response = await fetch('/.netlify/functions/api-naver-datalab', { signal });
-      if (response.ok) {
-        const data = await response.json();
-        if (signal.aborted) return;
-        if (data.mainInsight && data.mainInsight.keyword) {
-          setTopTrend(data.mainInsight.keyword);
-          try { localStorage.setItem(trendCacheKey, data.mainInsight.keyword); } catch {}
-        }
-      }
-    } catch (e) {
-      // 화면을 옮기면 요청을 끊는다(AbortError). 오류가 아니므로 남기지 않는다.
-      if ((e as { name?: string })?.name === 'AbortError') return;
-      console.error('Error fetching top trend:', e);
-    }
+  const [homeBrief, setHomeBrief] = useState('');
+  const [listupSeed, setListupSeed] = useState<{ brief: string; nonce: number } | null>(null);
+  const [recentListups, setRecentListups] = useState<any[]>([]);
+  const [rankingTop, setRankingTop] = useState<any[]>([]);
+  useVisiblePolling(async (signal) => {
+    const [listups, top] = await Promise.all([
+      apiService.getAiListup().catch(() => ({})),
+      apiService.getInfluencerDiscoveryTop('beauty', 'micro').catch(() => ({})),
+    ]);
+    if (signal.aborted) return;
+    setRecentListups(Array.isArray((listups as any)?.listups) ? (listups as any).listups.slice(0, 5) : []);
+    setRankingTop(Array.isArray((top as any)?.profiles) ? (top as any).profiles.slice(0, 5) : []);
+  }, 300000, currentSubView === 'dashboard', cleanUsername);
+  const startListup = (brief: string) => {
+    setListupSeed({ brief, nonce: Date.now() });
+    setCurrentSubView('ai-listup');
   };
-
-  /**
-   * 제안 목록은 홈에서 숫자로 세지 않지만, 협업 현황(캘린더)이 이 화면이 저장해 둔
-   * 목록을 먼저 읽고 그린다. 그래서 가져오는 일은 그대로 남겨 둔다 — 지우면
-   * 캘린더가 처음 열릴 때마다 빈 화면부터 시작한다.
-   */
-  const fetchProposalStats = async (signal: AbortSignal) => {
-    try {
-      const data = await apiService.getBusinessProposals(cleanUsername);
-      if (signal.aborted) return;
-      if (!data.error) {
-        rememberCalendarProposals(data.proposals || []);
-      }
-    } catch (e) {
-      console.error('Error fetching proposal stats:', e);
-    }
-  };
-
-  /**
-   * 개인페이지 방문자 · 참여율 · 클릭 TOP 3.
-   *
-   * 크리에이터 대시보드와 같은 두 곳을 함께 부른다 — 기간별 분석과 사이트 설정.
-   * 블록 제목은 설정에만 있고 클릭 수는 분석에만 있어서, 둘을 맞춰야 TOP 3 에
-   * 무엇이 눌렸는지 이름으로 적을 수 있다. 한쪽이 실패해도 나머지는 그린다.
-   */
-  const fetchPageStats = async (signal: AbortSignal) => {
-    if (!cleanUsername) return;
-    try {
-      const [statsResult, settingsResult] = await Promise.allSettled([
-        getAnalyticsForRange(cleanUsername, startDate, endDate, signal),
-        getSiteSettings(cleanUsername),
-      ]);
-      if (signal.aborted) return;
-
-      if (statsResult.status === 'fulfilled') {
-        setStats(statsResult.value.stats);
-      }
-      setBlocks(
-        settingsResult.status === 'fulfilled' && Array.isArray(settingsResult.value?.blocks)
-          ? settingsResult.value.blocks
-          : [],
-      );
-      setTopItemsData(
-        statsResult.status === 'fulfilled' && Array.isArray(statsResult.value.topItems)
-          ? statsResult.value.topItems
-          : [],
-      );
-    } catch (e) {
-      console.error('Error fetching page stats:', e);
-    }
-  };
-
-  useVisiblePolling(signal => Promise.all([
-    fetchTopTrend(signal), fetchProposalStats(signal), fetchPageStats(signal),
-  ]), 3600000, currentSubView === 'dashboard', `${cleanUsername}:${startDate}:${endDate}`);
-
-  // 클릭 수를 블록 제목에 맞춰 TOP 3 을 만든다. 아직 눌린 것이 없으면 블록 세 개를
-  // 0 회로 보여 준다 — 칸이 비어 있으면 "집계가 고장 났나" 로 읽힌다.
-  const topItems = (Array.isArray(topItemsData) ? topItemsData.map((item, idx) => {
-    if (!item || !item.id) return null;
-    const block = Array.isArray(blocks) ? blocks.find(b => b && String(b.id) === String(item.id)) : null;
-    if (!block) return null;
-    return { rank: idx + 1, name: block.title || 'Untitled', clicks: item.count || 0 };
-  }).filter(Boolean) : []).slice(0, 3) as { rank: number; name: string; clicks: number }[];
-
-  /** 오늘 하루만 고른 상태면 숫자가 지금 쌓이는 중이라는 표시를 붙인다. */
-  const isRealtimeRange = startDate === endDate && startDate === todayInSeoul();
-
-  const displayTopItems = topItems.length > 0
-    ? topItems
-    : (Array.isArray(blocks) ? blocks.filter(Boolean).slice(0, 3).map((block, idx) => ({
-        rank: idx + 1,
-        name: block.title || 'Untitled',
-        clicks: 0,
-      })) : []);
-
 
   /**
    * 메타 광고 계정 연동 콜백 복귀 — 광고 현황으로 되돌린다.
@@ -379,12 +274,9 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     case 'ai-listup':
       subComponent = (
         <main className="w-full p-4 md:p-10">
-          <LazyRoute><AiInfluencerListup /></LazyRoute>
+          <LazyRoute><AiInfluencerListup key={listupSeed?.nonce || 0} initialBrief={listupSeed?.brief} /></LazyRoute>
         </main>
       );
-      break;
-    case 'trend':
-      subComponent = <LazyRoute><AITrendAnalysis userName={businessUsername} /></LazyRoute>;
       break;
     case 'membership':
       subComponent = <LazyRoute><MembershipPlan userName={businessUsername} accountType="brand" onOpenTeam={CAMPAIGN_MENUS_VISIBLE ? () => setCurrentSubView('team') : undefined} /></LazyRoute>;
@@ -451,160 +343,115 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       subComponent = null;
   }
 
-  // Default dashboard view (matching user dashboard layout)
+  const STATUS: Record<string, string> = { queued: '시작 중', reading: '게시물 읽는 중', searching: '고르는 중', collecting: '새로 찾는 중', finalizing: '정리 중', done: '완료', failed: '실패' };
+  const fmt = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}만` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}천` : String(n || 0));
+
+  // 브랜드 홈 — 인플루언서 찾기(AI 리스트업 · 랭킹) → 캠페인 → 성과(캠페인 이력 · 메타 광고).
   const DashboardHome = () => (
-    <main className="p-4 md:p-14 w-full animate-in fade-in duration-500">
-      <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6 md:mb-10">
-        <div className="flex items-center justify-between w-full md:w-auto">
-          <h2 className="text-base md:text-3xl font-black text-slate-900 whitespace-nowrap">
-            반가워요, <span className="text-blue-600">{companyName}</span>님!
+    <main className="p-4 md:p-10 w-full max-w-6xl animate-in fade-in duration-500">
+      <header className="flex items-center justify-between mb-6 md:mb-8">
+        <div>
+          <h2 className="text-lg md:text-3xl font-black text-slate-900">
+            반가워요, <span className="text-blue-600">{companyName}</span>님
           </h2>
-          <button
-            onClick={() => setIsMobileMenuOpen(true)}
-            className="p-1.5 text-slate-900 md:hidden"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
-          </button>
+          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500">우리 브랜드에 맞는 인플루언서를 찾고, 캠페인과 성과까지 한곳에서 관리하세요.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-          {/* 기간 선택도 일반 계정 대시보드와 같은 자리 · 같은 모양이다. 아래 숫자
-              세 칸이 모두 이 기간의 값이다. */}
-          <div className="flex items-center gap-2 bg-white px-3 py-1.5 md:px-4 md:py-2 rounded-xl border border-slate-100 shadow-sm">
-            <span className="hidden md:inline text-[12px] font-black text-slate-400 uppercase tracking-widest">기간</span>
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="bg-transparent border-none font-bold text-[12px] md:text-sm focus:outline-none text-slate-700 w-[100px] md:w-auto"
-            />
-            <span className="text-slate-300 font-bold text-xs">~</span>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="bg-transparent border-none font-bold text-[12px] md:text-sm focus:outline-none text-slate-700 w-[100px] md:w-auto"
-            />
-          </div>
-          <button
-            onClick={() => {
-              openExternalUrl(`/${businessUsername}`);
-            }}
-            className="bg-slate-900 text-white px-4 py-2 rounded-xl font-black text-[12px] md:text-sm hover:bg-slate-800 transition-all shadow-xl flex items-center gap-2 border border-white/10"
-          >
-            <span className="hidden md:inline">내 페이지 실시간 보기</span>
-            <span className="md:hidden">내 링크</span>
-            <svg className="w-3 h-3 md:w-4 md:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-          </button>
-        </div>
+        <button onClick={() => setIsMobileMenuOpen(true)} className="p-1.5 text-slate-900 md:hidden" aria-label="메뉴">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+        </button>
       </header>
 
-      <div>
-          {/* Stats Row — 일반 계정 대시보드와 같은 세 칸(방문자 · 참여율 · 클릭 TOP 3). */}
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5 mb-6 md:mb-8">
-            <div className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm">
-              <p className="text-slate-400 text-[11px] md:text-xs font-black uppercase tracking-widest mb-2 md:mb-3">방문자 수</p>
-              <div className="flex items-end gap-2">
-                <span className="text-xl md:text-3xl font-black text-slate-900">{stats.visitors.toLocaleString()}</span>
-                {isRealtimeRange && <span className="text-[12px] md:text-sm font-black text-blue-600 mb-0.5">실시간</span>}
-              </div>
-            </div>
-            <div className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm">
-              <p className="text-slate-400 text-[11px] md:text-xs font-black uppercase tracking-widest mb-2 md:mb-3">참여율</p>
-              <div className="flex items-end gap-2">
-                <span className="text-xl md:text-3xl font-black text-slate-900">{stats.engagementRate}%</span>
-                {isRealtimeRange && <span className="text-[12px] md:text-sm font-black text-blue-600 mb-0.5">실시간</span>}
-              </div>
-            </div>
-            <div className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm col-span-2 lg:col-span-1">
-              <p className="text-slate-400 text-[11px] md:text-xs font-black uppercase tracking-widest mb-3">클릭 TOP 3</p>
-              {displayTopItems.length === 0 ? (
-                <p className="text-xs text-slate-300 font-bold">데이터 수집 중</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {displayTopItems.map((item) => (
-                    <div key={item.rank} className="flex items-center gap-2.5">
-                      <span className={`text-xs font-black w-4 ${item.rank === 1 ? 'text-blue-600' : 'text-slate-300'}`}>{item.rank}</span>
-                      <p className="text-xs font-bold text-slate-900 truncate flex-1">{item.name}</p>
-                      <span className="text-[12px] font-bold text-slate-400">{item.clicks}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+      {/* AI 리스트업 바로 시작 */}
+      <section className="rounded-2xl md:rounded-3xl bg-gradient-to-br from-violet-600 to-indigo-700 p-5 md:p-8 text-white shadow-xl mb-6 md:mb-8">
+        <p className="text-xs md:text-sm font-bold opacity-80">✨ AI 인플루언서 리스트업</p>
+        <h3 className="mt-1 text-base md:text-2xl font-black">어떤 인플루언서를 찾으세요?</h3>
+        <form
+          onSubmit={(e) => { e.preventDefault(); startListup(homeBrief.trim()); }}
+          className="mt-4 flex flex-col gap-2 md:flex-row"
+        >
+          <input
+            value={homeBrief}
+            onChange={(e) => setHomeBrief(e.target.value)}
+            placeholder="예: 약사 인플루언서 10명 찾아줘"
+            className="flex-1 rounded-xl bg-white/95 px-4 py-3 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400"
+          />
+          <button type="submit" className="rounded-xl bg-white px-5 py-3 text-sm font-black text-violet-700 hover:bg-violet-50">찾기</button>
+        </form>
+        <p className="mt-2 text-[11px] md:text-xs opacity-75">참고 게시물 링크로 비슷한 콘텐츠를 올리는 인플루언서도 찾을 수 있어요.</p>
+      </section>
 
+      {/* 바로가기 */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-8">
+        {[
+          { icon: '🏆', title: '인플루언서 랭킹', desc: '분야 · 규모별 반응 좋은 순위', view: 'ranking' as BizSubView, show: true, badge: 0 },
+          { icon: '📢', title: '캠페인', desc: '등록 · 진행 · 정산', view: 'campaign-collab' as BizSubView, show: CAMPAIGN_MENUS_VISIBLE, badge: collabUnread },
+          { icon: '🏬', title: '어필리에이트', desc: '상품 등록 · 판매 현황', view: 'affiliate-store' as BizSubView, show: showAffiliateStore, badge: 0 },
+          { icon: '📊', title: '캠페인 이력', desc: '콘텐츠 성과 · 광고 소재 고르기', view: 'campaign-history' as BizSubView, show: true, badge: 0 },
+          { icon: '📣', title: 'Meta 광고현황', desc: '광고로 돌린 콘텐츠 성과', view: 'ad-status' as BizSubView, show: true, badge: 0 },
+        ].filter((c) => c.show).map((c) => (
           <button
-            onClick={() => setCurrentSubView('ai-listup')}
-            className="w-full bg-blue-600 text-white py-3 md:py-5 rounded-2xl font-black text-xs md:text-lg mb-6 md:mb-8 shadow-[0_8px_30px_rgba(124,58,237,0.25)] hover:bg-blue-500 transition-all active:scale-[0.99]"
+            key={c.view}
+            type="button"
+            onClick={() => setCurrentSubView(c.view)}
+            className="relative text-left bg-white rounded-2xl border border-slate-100 p-4 md:p-5 shadow-sm hover:border-blue-500 hover:-translate-y-0.5 transition-all"
           >
-            ✨ AI로 우리 브랜드에 맞는 인플루언서 찾기
+            {c.badge > 0 && <span className="absolute right-3 top-3 bg-red-500 text-white text-[11px] font-black min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full">{c.badge > 99 ? '99+' : c.badge}</span>}
+            <span className="text-xl md:text-2xl">{c.icon}</span>
+            <p className="mt-2 text-sm md:text-base font-black text-slate-900">{c.title}</p>
+            <p className="mt-0.5 text-[11px] md:text-xs font-medium text-slate-500">{c.desc}</p>
           </button>
+        ))}
+      </div>
 
-          {/* AI Trend section — embedded directly on the home like the user
-              dashboard, so the business account sees the same AI capability. */}
-          <section className="mb-6 md:mb-8">
-            <LazyRoute>
-              <AITrendAnalysis userName={businessUsername} embedded />
-            </LazyRoute>
-          </section>
-
-          {/* Feature Cards (matching user dashboard) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-6 mb-6 md:mb-8">
-            <div className="bg-gradient-to-br from-indigo-600 to-blue-700 rounded-[1rem] md:rounded-[2.5rem] p-4 md:p-10 text-white flex flex-col justify-between min-h-[210px] md:min-h-[360px] shadow-xl">
-              <div>
-                <h3 className="text-sm md:text-2xl font-black mb-1">AI 트렌드 요약</h3>
-                <p className="opacity-80 font-bold text-[11px] md:text-base whitespace-nowrap">지금 "{topTrend}" 룩이 다시 부상하고 있어요.</p>
-              </div>
-              <button onClick={() => setCurrentSubView('trend')} className="bg-white text-blue-700 px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">분석 리포트 보기</button>
-            </div>
-            <div className="bg-slate-900 rounded-[1rem] md:rounded-[2.5rem] p-4 md:p-10 text-white flex flex-col justify-between min-h-[210px] md:min-h-[360px] shadow-xl">
-              <div>
-                <h3 className="text-sm md:text-2xl font-black mb-1">🏆 인플루언서 랭킹</h3>
-                <p className="opacity-80 font-bold text-[11px] md:text-base">평소 반응이 좋은 인플루언서를 분야 · 팔로워 규모별로 확인하세요.</p>
-              </div>
-              <button onClick={() => setCurrentSubView('ranking')} className="bg-blue-600 text-white px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">랭킹 보기</button>
-            </div>
+      <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
+        {/* 최근 리스트업 */}
+        <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 md:p-6">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-sm md:text-lg font-black text-slate-900">최근 리스트업</h4>
+            <button type="button" onClick={() => setCurrentSubView('ai-listup')} className="text-xs font-bold text-blue-600">전체 보기</button>
           </div>
+          {recentListups.length === 0 ? (
+            <p className="py-8 text-center text-xs md:text-sm text-slate-400">아직 요청한 리스트업이 없어요.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {recentListups.map((l) => (
+                <li key={l.id}>
+                  <button type="button" onClick={() => { try { localStorage.setItem('picks_ai_listup_last', String(l.id)); } catch { /* 무시 */ } setListupSeed(null); setCurrentSubView('ai-listup'); }} className="flex w-full items-center gap-3 py-2.5 text-left">
+                    <span className="min-w-0 flex-1 truncate text-sm text-slate-700">{l.brief || l.postUrl}</span>
+                    <span className="shrink-0 text-xs text-slate-400">{l.found}/{l.want}명</span>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${l.status === 'done' ? 'bg-emerald-50 text-emerald-700' : l.status === 'failed' ? 'bg-red-50 text-red-700' : 'bg-violet-50 text-violet-700'}`}>{STATUS[l.status] || l.status}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-          {/* Business management cards */}
-          <div className={`grid grid-cols-1 ${showAffiliateStore && CAMPAIGN_MENUS_VISIBLE ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-3 md:gap-6 mb-6 md:mb-8`}>
-            {CAMPAIGN_MENUS_VISIBLE && (
-            <div className="bg-gradient-to-br from-violet-600 to-fuchsia-700 rounded-[1rem] md:rounded-[2.5rem] p-4 md:p-10 text-white flex flex-col justify-between min-h-[210px] md:min-h-[300px] shadow-xl">
-              <div>
-                <h3 className="text-sm md:text-2xl font-black mb-1 flex items-center gap-2">
-                  📢 캠페인
-                  {collabUnread > 0 && (
-                    <span className="bg-red-500 text-white text-[12px] font-black min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full">{collabUnread > 99 ? '99+' : collabUnread}</span>
-                  )}
-                </h3>
-                <p className="opacity-80 font-bold text-[11px] md:text-base">
-                  {CAMPAIGN_TOOL_MODE
-                    ? '캠페인을 등록하고 인플루언서를 추가해 배송 · 기획안 · 초안 영상 · 업로드 · 정산 서류까지 링크로 진행하세요.'
-                    : '광고비 지급 캠페인을 등록하고, 담당자가 추천한 인플루언서를 선정해 기획안 · 초안 영상 · 업로드까지 진행하세요.'}
-                </p>
-              </div>
-              <button onClick={() => setCurrentSubView('campaign-collab')} className="bg-white text-violet-700 px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">캠페인 관리</button>
-            </div>
-            )}
-            {showAffiliateStore && (
-            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-[1rem] md:rounded-[2.5rem] p-4 md:p-10 text-white flex flex-col justify-between min-h-[210px] md:min-h-[300px] shadow-xl">
-              <div>
-                <h3 className="text-sm md:text-2xl font-black mb-1 flex items-center gap-2">🏬 어필리에이트</h3>
-                <p className="opacity-80 font-bold text-[11px] md:text-base">상품을 등록하고 인플루언서의 판매 신청 · 진행 · 판매 현황을 관리하세요.</p>
-              </div>
-              <button onClick={() => setCurrentSubView('affiliate-store')} className="bg-white text-blue-700 px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">어필리에이트 관리</button>
-            </div>
-            )}
-            <div className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-[1rem] md:rounded-[2.5rem] p-4 md:p-10 text-white flex flex-col justify-between min-h-[210px] md:min-h-[300px] shadow-xl">
-              <div>
-                <h3 className="text-sm md:text-2xl font-black mb-1">📊 캠페인 이력</h3>
-                <p className="opacity-80 font-bold text-[11px] md:text-base">진행한 인플루언서 콘텐츠의 성과를 확인하고 광고로 돌릴 콘텐츠를 고르세요.</p>
-              </div>
-              <button onClick={() => setCurrentSubView('campaign-history')} className="bg-white text-emerald-700 px-4 py-1.5 rounded-lg font-black text-[11px] md:text-sm w-fit mt-2">이력 보기</button>
-            </div>
+        {/* 이번 주 랭킹 */}
+        <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 md:p-6">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-sm md:text-lg font-black text-slate-900">이번 주 랭킹 <span className="text-xs font-bold text-slate-400">뷰티 · 마이크로</span></h4>
+            <button type="button" onClick={() => setCurrentSubView('ranking')} className="text-xs font-bold text-blue-600">전체 보기</button>
           </div>
-
-        </div>
+          {rankingTop.length === 0 ? (
+            <p className="py-8 text-center text-xs md:text-sm text-slate-400">랭킹을 불러오는 중이에요.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {rankingTop.map((p) => {
+                const handle = String(p.username).replace(/^tt:/, '');
+                return (
+                  <li key={p.username} className="flex items-center gap-3 py-2.5">
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${p.rank === 1 ? 'bg-amber-400 text-white' : p.rank === 2 ? 'bg-slate-400 text-white' : p.rank === 3 ? 'bg-orange-400 text-white' : 'bg-slate-100 text-slate-600'}`}>{p.rank}</span>
+                    <img src={`/api/discovery-avatar?u=${encodeURIComponent(p.username)}`} alt="" loading="lazy" className="h-8 w-8 shrink-0 rounded-full bg-slate-100 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+                    <a href={`https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm font-bold text-slate-800 hover:text-blue-600">{p.fullName || handle}</a>
+                    <span className="shrink-0 text-xs text-slate-400">팔로워 {fmt(p.followers)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
     </main>
   );
 

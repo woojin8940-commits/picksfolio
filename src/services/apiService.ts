@@ -3078,20 +3078,32 @@ export const apiService = {
     }
   },
 
-  /** AI 인플루언서 리스트업(브랜드) — 요청 글에 맞는 인플루언서를 순위 후보에서 골라 이유와 함께. */
-  async aiInfluencerListup(body: { category: string; tiers: string[]; brief: string; count: number }): Promise<any> {
+  /** AI 인플루언서 리스트업 시작(브랜드) — 요청 글 · 참고 게시물 링크. 백그라운드에서 진행된다. */
+  async aiInfluencerListup(body: { category: string; tiers: string[]; brief: string; postUrl?: string; count: number }, token?: string): Promise<any> {
     try {
       const res = await fetch('/api/influencer-discovery', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: await collabHeaders(),
+        headers: await collabHeaders(token),
         body: JSON.stringify({ action: 'aiListup', ...body }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) return { profiles: [], error: json?.error || '추천을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
+      if (!res.ok) return { error: json?.error || '요청하지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
       return json;
     } catch {
-      return { profiles: [], error: '네트워크 오류' };
+      return { error: '네트워크 오류' };
+    }
+  },
+
+  /** AI 리스트업 진행 상황 · 결과. id 없으면 최근 10건. */
+  async getAiListup(id?: number, token?: string): Promise<any> {
+    try {
+      const res = await fetch(`/api/influencer-discovery?${id ? `listup=${id}` : 'listups=1'}`, { credentials: 'same-origin', headers: await collabHeaders(token) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: json?.error || '불러오지 못했어요.' };
+      return json;
+    } catch {
+      return { error: '네트워크 오류' };
     }
   },
 
