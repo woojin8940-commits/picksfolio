@@ -157,7 +157,7 @@ export async function publishWeekly(db: any) {
 }
 
 /** 순위 대상 전체를 다시 받는다(카테고리마다 한 번, 여러 카테고리에 겹친 사람은 한 번만). */
-export async function startFill(db: any, createdBy: string) {
+export async function startFill(db: any, createdBy: string, rankedOnly = 0) {
   const cats = (await db.sql`SELECT key FROM discovery_categories ORDER BY sort`) as any[];
   const seen = new Set<string>();
   let started = 0;
@@ -168,12 +168,18 @@ export async function startFill(db: any, createdBy: string) {
       SELECT id FROM discovery_runs WHERE category_key = ${key} AND stage IN ('hashtags', 'profiles', 'classify', 'reels') LIMIT 1
     `) as any[];
     if (active[0]) continue;
-    const rows = (await db.sql`
-      SELECT username FROM discovery_profiles
-      WHERE eligible AND NOT excluded AND ai_classified_at IS NOT NULL
-        AND ai_categories @> ${JSON.stringify([key])}::jsonb
-    `) as any[];
-    const list = rows.map((r) => String(r.username)).filter((u) => !seen.has(u));
+    // rankedOnly: 등급마다 순위 위쪽 N명만 다시 받는다(사진 · 숫자 갱신, 최신 사진으로 AI 재분류). 비용을 줄일 때 쓴다.
+    const rows = rankedOnly > 0
+      ? (await Promise.all(TIERS.map(async (t) => {
+          const all = scoreRows(await loadTierRows(db, key, t.key)).sort((a, b) => b.score - a.score);
+          return all.slice(0, rankedOnly).map((x) => ({ username: x.row.username }));
+        }))).flat()
+      : ((await db.sql`
+          SELECT username FROM discovery_profiles
+          WHERE eligible AND NOT excluded AND ai_classified_at IS NOT NULL
+            AND ai_categories @> ${JSON.stringify([key])}::jsonb
+        `) as any[]);
+    const list = rows.map((r: any) => String(r.username)).filter((u: string) => !seen.has(u));
     list.forEach((u) => seen.add(u));
     if (!list.length) continue;
     await startFillRun(db, key, list, createdBy);
