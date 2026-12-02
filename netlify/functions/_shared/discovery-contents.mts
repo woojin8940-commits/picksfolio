@@ -252,7 +252,6 @@ export async function startContentsRun(db: any, createdBy: string, limit = 3000,
 /* ───────────── 릴스 자체의 분야 확인(AI) ───────────── */
 
 const CHECK_BATCH = 10;
-const SITE = (process.env.URL || "https://picks-folio.com").replace(/\/+$/, "");
 
 /** 보관 대상 릴스 중 썸네일이 있고 아직 분야를 확인하지 않은 것을 10편씩 AI 로 확인한다(정해진 시간까지). */
 export let lastCheckError = "";
@@ -275,9 +274,15 @@ export async function checkContentCategories(db: any, budgetMs = 60_000) {
     `) as any[];
     if (!rows.length) break;
     const blocks: any[] = [{ type: "text", text: "아래 릴스마다 정보와 썸네일이 이어집니다." }];
+    // 썸네일은 보관해 둔 사본을 직접 붙인다(우리 사이트 /api 주소는 robots.txt 때문에 AI 쪽이 가져오지 못한다).
+    const thumbs = getStore(THUMB_STORE);
     for (const r of rows) {
       blocks.push({ type: "text", text: JSON.stringify({ code: String(r.code), caption: String(r.caption || "").slice(0, 300) }) });
-      blocks.push({ type: "image", source: { type: "url", url: `${SITE}/api/discovery-thumb?c=${encodeURIComponent(String(r.code))}` } });
+      const img = await thumbs.getWithMetadata(String(r.code), { type: "arrayBuffer" }).catch(() => null);
+      const type = String(img?.metadata?.type || "image/jpeg");
+      if (img?.data && /^image\/(jpeg|png|webp|gif)$/.test(type) && (img.data as ArrayBuffer).byteLength < 4_000_000) {
+        blocks.push({ type: "image", source: { type: "base64", media_type: type, data: Buffer.from(img.data as ArrayBuffer).toString("base64") } });
+      }
     }
     blocks.push({ type: "text", text: "모든 릴스를 정해진 JSON 배열로만 답하세요." });
     const system = [
