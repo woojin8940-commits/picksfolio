@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Play, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react';
+import { ExternalLink, Flag, Globe2, Music2, Play, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 
 /**
@@ -16,10 +16,11 @@ type Category = { key: string; label: string; hashtags: string[]; keywords: stri
 /** 화면 구분: 한국 인스타 / 해외 인스타 / 해외 틱톡. */
 type Section = 'kr' | 'global' | 'tiktok';
 const SECTIONS: { key: Section; label: string; sub: string }[] = [
-  { key: 'kr', label: '한국 인플루언서', sub: '인스타그램 · 등급별' },
+  { key: 'kr', label: '한국', sub: '인스타그램 · 팔로워 규모별' },
   { key: 'global', label: '해외', sub: '인스타그램 · 일본 · 영어권' },
-  { key: 'tiktok', label: '틱톡', sub: '해외 · 영어권 · 동남아' },
+  { key: 'tiktok', label: '틱톡', sub: '틱톡 · 영어권 · 동남아' },
 ];
+const SECTION_ICON: Record<Section, React.ComponentType<{ className?: string; strokeWidth?: number }>> = { kr: Flag, global: Globe2, tiktok: Music2 };
 const REGION_LABEL: Record<string, string> = { jp: '일본', en: '영어권', sea: '동남아' };
 const BASE_LABEL: Record<string, string> = { beauty: '뷰티', fashion: '패션', living: '홈·리빙' };
 const sectionOf = (c: Category): Section => (c.platform === 'tiktok' ? 'tiktok' : (c.market || 'kr') === 'kr' ? 'kr' : 'global');
@@ -271,19 +272,26 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
         </p>
       </div>
 
-      {/* 1단: 한국 / 해외 / 틱톡 */}
-      <div className="flex gap-6 border-b border-slate-200">
-        {SECTIONS.filter((x) => sectionTotal(x.key) > 0).map((x) => (
-          <button
-            key={x.key}
-            type="button"
-            onClick={() => pickSection(x.key)}
-            className={`-mb-px border-b-2 pb-3 pt-1 text-left transition ${section === x.key ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
-          >
-            <span className="block text-base font-bold">{x.label}</span>
-            <span className="block text-xs font-normal opacity-80">{x.sub}</span>
-          </button>
-        ))}
+      {/* 1단: 한국 / 해외 / 틱톡 — 한 덩어리 세그먼트 버튼 + 고른 구분의 설명 */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          {SECTIONS.filter((x) => sectionTotal(x.key) > 0).map((x) => {
+            const Icon = SECTION_ICON[x.key];
+            const on = section === x.key;
+            return (
+              <button
+                key={x.key}
+                type="button"
+                onClick={() => pickSection(x.key)}
+                className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm transition ${on ? 'bg-slate-900 font-semibold text-white shadow-sm' : 'font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
+              >
+                <Icon className="h-4 w-4" strokeWidth={on ? 2.2 : 1.8} />
+                {x.label}
+              </button>
+            );
+          })}
+        </div>
+        <span className="text-xs text-slate-400">{SECTIONS.find((x) => x.key === section)?.sub}</span>
       </div>
 
       {/* 2단: 지역 · 분야 */}
