@@ -4,9 +4,9 @@
  * 팔로워는 등급(나노 · 마이크로 · 매크로 · 메가)을 나누는 데만 쓴다. 순위는 같은 카테고리 · 같은 등급 안에서
  * 실제 반응(조회수 · 좋아요 · 댓글)이 많은 사람이 위로 오도록, 절대 숫자의 상대 순위(백분위)로 매긴다.
  *
- *   댓글         40   최근 게시물 평균 댓글. 이벤트 · 추첨 · 공구 신청 게시물 댓글은 일반 게시물 댓글의 2배까지만 센다
+ *   댓글         40   최근 게시물(고정 제외) 댓글 중앙값. 이벤트 · 추첨 · 공구 신청 게시물 댓글은 일반 게시물 댓글의 2배까지만 센다
  *   릴스 조회수   30   최근 릴스 5개 조회수 중앙값(한 번 터진 것에 흔들리지 않는 평소 조회수)
- *   좋아요       20   최근 게시물 평균 좋아요
+ *   좋아요       20   최근 게시물(고정 제외) 좋아요 중앙값
  *   활동         10   최근 30일 게시 수(8개 만점) 60% + 마지막 게시일 40%
  */
 
@@ -42,9 +42,11 @@ const DAY = 86_400_000;
 
 export function scoreRows(rows: Row[], now = Date.now()) {
   const views = rows.map((r) => n(r.avg_views) || null);
-  const likes = rows.map((r) => n(r.avg_likes));
-  // 이벤트 게시물 댓글은 보정한 값으로(없으면 실제 평균 댓글).
-  const comments = rows.map((r) => (r.avg_comments_adj === null || r.avg_comments_adj === undefined ? n(r.avg_comments) : n(r.avg_comments_adj)));
+  // 좋아요 · 댓글은 평소 반응(최근 게시물 중앙값, 고정 게시물 제외)으로 본다. 아직 계산 전인 계정은 평균으로.
+  const has = (v: unknown) => v !== null && v !== undefined && v !== "";
+  const likes = rows.map((r) => (has(r.med_likes) ? n(r.med_likes) : n(r.avg_likes)));
+  // 댓글: 이벤트 게시물 댓글을 보정한 중앙값(없으면 보정 평균 → 실제 평균).
+  const comments = rows.map((r) => (has(r.med_comments) ? n(r.med_comments) : has(r.avg_comments_adj) ? n(r.avg_comments_adj) : n(r.avg_comments)));
   const pViews = percentiles(views);
   const pLikes = percentiles(likes);
   const pComments = percentiles(comments);

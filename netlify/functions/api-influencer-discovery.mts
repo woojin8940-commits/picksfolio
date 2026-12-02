@@ -168,14 +168,14 @@ export default async (req: Request) => {
       }
 
       const [categories, counts, runs] = await Promise.all([
-        db.sql`SELECT * FROM discovery_categories ORDER BY sort, created_at`,
+        db.sql`SELECT * FROM discovery_categories WHERE visible ORDER BY sort, created_at`,
         db.sql`
           SELECT c.key AS category, p.tier, COUNT(*)::int AS n
           FROM discovery_profiles p
           JOIN discovery_categories c
             ON (CASE WHEN p.ai_classified_at IS NOT NULL THEN p.ai_categories @> jsonb_build_array(CASE WHEN c.base = '' THEN c.key ELSE c.base END)
                      ELSE p.categories @> jsonb_build_array(c.key) END)
-           AND p.platform = c.platform AND COALESCE(NULLIF(p.ai_market, ''), p.market) = c.market
+           AND p.platform = c.platform AND (COALESCE(NULLIF(p.ai_market, ''), p.market) = c.market OR (c.market = 'sea' AND COALESCE(NULLIF(p.ai_market, ''), p.market) IN ('vn', 'th', 'id')))
           WHERE p.eligible AND NOT p.excluded AND (${aiConfigured()} = false OR p.ai_classified_at IS NOT NULL)
           GROUP BY c.key, p.tier
         `,

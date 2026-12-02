@@ -155,7 +155,10 @@ const VIRTUAL_TEXT = /(AI\s*로\s*생성|AI\s*생성|AI\s*(인플루언서|모�
 const AI_FLAG_KEY = /"(is_?ai\w*|ai_?(generated|agent\w*|info|label|creator)\w*)"\s*:\s*(true|"[^"]{1,40}")/i;
 
 export function looksVirtual(p: any): boolean {
-  const posts: any[] = Array.isArray(p?.latestPosts) ? p.latestPosts.slice(0, 12) : [];
+  // 고정 게시물은 예전에 크게 터진 것이 많아 평소 반응을 부풀린다. 고정이 아닌 최근 게시물로 본다(전부 고정이면 그대로).
+  const allPosts: any[] = Array.isArray(p?.latestPosts) ? p.latestPosts.slice(0, 12) : [];
+  const unpinned = allPosts.filter((x) => !x?.isPinned);
+  const posts: any[] = unpinned.length >= 3 ? unpinned : allPosts;
   const text = `${p?.fullName || ""} ${p?.biography || ""} ${posts.map((x) => x?.caption || "").join(" ")}`;
   if (p?.isAiGenerated || p?.is_ai_generated || p?.aiGenerated) return true;
   // 인스타의 'AI로 생성한 프로필' 표시가 어떤 이름의 칸으로 오는지 업체마다 달라서, 원본 전체에서 AI 표시 칸을 찾는다.
@@ -204,7 +207,7 @@ export function isAdPost(x: any): boolean {
 }
 
 /** 댓글 이벤트 · 추첨 · 공구 신청 게시물인지(캡션). 이런 게시물은 댓글이 평소보다 크게 몰린다. */
-const EVENT_TEXT = /(이벤트|추첨|경품|당첨|증정|기프티콘|giveaway|댓글\s*(을|를)?\s*(남겨|달아|적어|주시면|주세요|로)|댓글\s*이벤트|공구|공동구매|링크\s*(를|을)?\s*(dm|디엠)|dm\s*(으로|로)\s*(보내|드려)|선착순)/i;
+const EVENT_TEXT = /(이벤트|추첨|경품|당첨|증정|기프티콘|giveaway|댓글\s*(을|를)?\s*(남겨|달아|적어|주시면|주세요|로)|댓글\s*이벤트|공구|공동구매|링크\s*(를|을)?\s*(dm|디엠)|dm\s*(으로|로)\s*(보내|드려)|선착순|comment\s+to\s+win|to\s+enter|winner|give\s*away|プレゼント企画|プレゼントキャンペーン|懸賞|フォロー&いいね|แจก|ของรางวัล|ร่วมสนุก|quà\s*tặng|mini\s*game|bagi[-\s]?bagi|giveaway\s*time)/i;
 export function isEventPost(x: any): boolean {
   return EVENT_TEXT.test(String(x?.caption || ""));
 }
@@ -255,6 +258,8 @@ export type ProfileRow = {
   ad_retention: number | null;
   /** 이벤트 게시물 댓글을 보정한 평균 댓글(점수용)과 이벤트 게시물 수. */
   avg_comments_adj: number;
+  med_likes: number;
+  med_comments: number;
   event_count: number;
   /** 최근 게시물 썸네일 주소(최대 4개). AI 가 본인이 직접 나오는 계정인지 볼 때 쓴다. */
   recent_images: string[];
@@ -320,6 +325,9 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [],
     return normalComments.length ? Math.min(c, Math.max(normalMed * 2, 1)) : c * 0.3;
   });
   const avgCommentsAdj = posts.length ? adjComments.reduce((a, b) => a + b, 0) / posts.length : 0;
+  // 점수용 평소 반응: 중앙값(게시물 하나만 터진 계정이 위로 오지 않게).
+  const medLikes = median(likes);
+  const medComments = median(adjComments);
 
   const brand = looksLikeBrand(p);
   const virtual = looksVirtual(p);
@@ -366,6 +374,8 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [],
       .slice(0, 4),
     ad_count: adPosts.length,
     avg_comments_adj: Math.round(avgCommentsAdj),
+    med_likes: Math.round(medLikes * 10) / 10,
+    med_comments: Math.round(medComments * 10) / 10,
     event_count: eventPosts.length,
     ad_retention: adRetention,
     brand_rule: brand,
