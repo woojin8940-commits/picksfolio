@@ -159,7 +159,6 @@ export async function classifyProfiles(items: ClassifyInput[], categories: { key
       body: JSON.stringify({
         model,
         max_tokens: 2500,
-        temperature: 0,
         system: systemPrompt(categories),
         messages: [{ role: "user", content: withImages ? imageContent(items) : userPrompt(items) }],
       }),
