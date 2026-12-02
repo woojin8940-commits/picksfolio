@@ -158,7 +158,7 @@ export async function classifyProfiles(items: ClassifyInput[], categories: { key
       },
       body: JSON.stringify({
         model,
-        max_tokens: 2500,
+        max_tokens: 4000,
         system: systemPrompt(categories),
         messages: [{ role: "user", content: withImages ? imageContent(items) : userPrompt(items) }],
       }),
@@ -166,7 +166,10 @@ export async function classifyProfiles(items: ClassifyInput[], categories: { key
     const body = (await res.json().catch(() => null)) as any;
     if (res.ok) {
       text = (body?.content || []).filter((c: any) => c?.type === "text").map((c: any) => c.text).join("");
-      break;
+      if (text.trim()) break;
+      // 답이 비어 오면 다음 후보(같은 모델 글만 · 다음 모델)로.
+      lastError = `AI 응답이 비어 있어요 (${String(body?.stop_reason || "")})`;
+      continue;
     }
     // 원문 대신 상태 · 오류 종류 · 짧은 사유만 남긴다.
     lastError = `AI 분류 요청 실패 (${res.status} ${String(body?.error?.type || "")} ${String(body?.error?.message || "").slice(0, 120)})`.trim();
