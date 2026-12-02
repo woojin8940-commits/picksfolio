@@ -245,10 +245,11 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     <button
       type="button"
       onClick={onClick}
-      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[14px] transition-colors text-left ${
-        active ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900'
+      className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[14px] transition-colors text-left ${
+        active ? 'bg-white/10 text-white font-semibold' : 'text-slate-400 font-medium hover:bg-white/5 hover:text-white'
       }`}
     >
+      {active && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-blue-400" />}
       <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={active ? 2.2 : 1.8} />
       <span className="flex-1 truncate">{label}</span>
       {badge != null && badge > 0 && (
@@ -562,19 +563,21 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
 
   const SidebarBody = () => (
     <>
-      <div className="h-16 flex items-center px-5 border-b border-slate-100">
-        <button type="button" onClick={() => go('dashboard')} className="text-[19px] font-black tracking-tight text-blue-600">PICKSFOLIO</button>
+      <div className="h-16 flex items-center px-5 border-b border-white/[0.06]">
+        <button type="button" onClick={() => go('dashboard')} className="text-[19px] font-black tracking-tight text-white">
+          PICKSFOLIO<span className="text-blue-400">.</span>
+        </button>
       </div>
       <div className="px-4 pt-4">
-        <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 px-3 py-2.5">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-50 text-xs font-bold text-blue-600">{(companyName || 'B').slice(0, 1)}</span>
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{companyName}</span>
+        <div className="flex items-center gap-2.5 rounded-lg bg-white/[0.06] px-3 py-2.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-500 text-xs font-bold text-white">{(companyName || 'B').slice(0, 1)}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{companyName}</span>
         </div>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         {menuGroups.map((g, gi) => (
           <div key={gi} className={gi ? 'mt-5' : ''}>
-            {g.title && <p className="mb-1.5 px-3 text-xs font-medium text-slate-400">{g.title}</p>}
+            {g.title && <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wide text-slate-500">{g.title}</p>}
             <div className="space-y-0.5">
               {g.items.filter(visible).map((m) => (
                 <NavItem key={m.key} icon={m.icon} label={m.label} badge={m.badge} active={currentSubView === m.key} onClick={() => go(m.key)} />
@@ -583,7 +586,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
           </div>
         ))}
       </nav>
-      <div className="border-t border-slate-100 px-3 py-3 space-y-0.5">
+      <div className="border-t border-white/[0.06] px-3 py-3 space-y-0.5">
         {footerMenu.filter(visible).map((m) => (
           <NavItem key={m.key} icon={m.icon} label={m.label} active={currentSubView === m.key} onClick={() => go(m.key)} />
         ))}
@@ -595,7 +598,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-[#F7F8FA] text-slate-800 md:pb-0 pb-16">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-60 bg-white border-r border-slate-200 fixed h-full flex-col z-50">
+      <aside className="hidden md:flex w-60 bg-[#0F1B33] fixed h-full flex-col z-50">
         <SidebarBody />
       </aside>
 
@@ -612,7 +615,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       {isMobileMenuOpen && (
         <div className="md:hidden fixed inset-0 z-[200] animate-in fade-in duration-200">
           <div className="absolute inset-0 bg-slate-900/40" onClick={() => setIsMobileMenuOpen(false)} />
-          <aside className="absolute left-0 top-0 w-72 max-w-[85vw] h-full bg-white flex flex-col animate-in slide-in-from-left duration-200 overflow-y-auto overscroll-contain">
+          <aside className="absolute left-0 top-0 w-72 max-w-[85vw] h-full bg-[#0F1B33] flex flex-col animate-in slide-in-from-left duration-200 overflow-y-auto overscroll-contain">
             <SidebarBody />
           </aside>
         </div>
