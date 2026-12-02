@@ -81,7 +81,11 @@ async function callAi(system: string, user: string, maxTokens: number): Promise<
       body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
     });
     const body = (await res.json().catch(() => null)) as any;
-    if (res.ok) return (body?.content || []).filter((c: any) => c?.type === "text").map((c: any) => c.text).join("");
+    if (res.ok) {
+      const text = (body?.content || []).filter((c: any) => c?.type === "text").map((c: any) => c.text).join("");
+      if (text.trim()) return text;
+      continue; // 답이 비어 오면 다음 모델로.
+    }
     if (res.status !== 404 && res.status !== 400) throw new Error(`ai ${res.status}`);
   }
   throw new Error("ai model");

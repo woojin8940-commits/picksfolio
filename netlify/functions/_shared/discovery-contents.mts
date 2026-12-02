@@ -301,7 +301,7 @@ export async function checkContentCategories(db: any, budgetMs = 60_000) {
         signal: AbortSignal.timeout(60_000),
         method: "POST",
         headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({ model, max_tokens: 1200, system, messages: [{ role: "user", content: blocks }] }),
+        body: JSON.stringify({ model, max_tokens: 4000, system, messages: [{ role: "user", content: blocks }] }),
       }).catch((e) => {
         lastCheckError = `fetch: ${String((e as Error)?.message || "").slice(0, 80)}`;
         return null;
@@ -310,7 +310,10 @@ export async function checkContentCategories(db: any, budgetMs = 60_000) {
       const body = (await res.json().catch(() => null)) as any;
       if (res.ok) {
         text = (body?.content || []).filter((c: any) => c?.type === "text").map((c: any) => c.text).join("");
-        break;
+        // 답이 비어 오면(생각만 하다 끝난 경우 등) 다음 모델로.
+        if (text.trim()) break;
+        lastCheckError = `empty ${String(body?.stop_reason || "")} ${JSON.stringify((body?.content || []).map((c: any) => c?.type))}`.slice(0, 160);
+        continue;
       }
       lastCheckError = `ai ${res.status} ${String(body?.error?.message || "").slice(0, 160)}`;
       if (res.status !== 404 && res.status !== 400) break;
