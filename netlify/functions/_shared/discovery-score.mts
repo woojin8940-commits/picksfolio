@@ -4,7 +4,7 @@
  * 팔로워는 등급(나노 · 마이크로 · 매크로 · 메가)을 나누는 데만 쓴다. 순위는 같은 카테고리 · 같은 등급 안에서
  * 실제 반응(조회수 · 좋아요 · 댓글)이 많은 사람이 위로 오도록, 같은 목록 안에서 로그 눈금(몇 배 더 많은지)으로 매긴다.
  *
- *   (2026-12 개편) 댓글 45 · 조회수 40 · 좋아요 15 · 활동 0(조건으로만). 아래는 이전 설명.
+ *   (2026-12 개편) 댓글 55 · 조회수 30(조회 대비 댓글이 적으면 깎음) · 좋아요 15 · 활동 0(조건으로만). 아래는 이전 설명.
  *   댓글         40   최근 게시물(고정 제외) 댓글 중앙값. 이벤트 · 추첨 · 공구 신청 게시물 댓글은 일반 게시물 댓글의 2배까지만 센다
  *   릴스 조회수   30   최근 릴스 5개 조회수 중앙값(한 번 터진 것에 흔들리지 않는 평소 조회수)
  *   좋아요       20   최근 게시물(고정 제외) 좋아요 중앙값
@@ -69,6 +69,13 @@ export function scoreRows(rows: Row[], now = Date.now()) {
   const pComments = logScaled(comments);
   void percentiles;
 
+  // 조회수 대비 댓글: 많이 보지만 댓글(소통 · 구매 반응)이 적은 계정은 조회수 점수를 깎는다.
+  // 목록의 '조회 1만 회당 댓글' 중앙값의 절반에 못 미치면 그 비율만큼(최소 30%) 조회수 점수를 줄인다.
+  const ratio = rows.map((_, i) => (views[i] && comments[i] !== null ? ((comments[i] as number) / (views[i] as number)) * 10_000 : null));
+  const sortedRatio = (ratio.filter((v) => v !== null) as number[]).sort((a, b) => a - b);
+  const medRatio = sortedRatio.length ? sortedRatio[Math.floor(sortedRatio.length / 2)] : 0;
+  const viewPenalty = ratio.map((v) => (v === null || !medRatio ? 1 : Math.max(0.3, Math.min(1, v / (medRatio * 0.5)))));
+
   return rows.map((r, i) => {
     const last = r.last_post_at ? Date.parse(String(r.last_post_at)) : 0;
     const age = last ? (now - last) / DAY : Infinity;
@@ -76,8 +83,8 @@ export function scoreRows(rows: Row[], now = Date.now()) {
     const activity = 0.6 * Math.min((n(r.posts_30d) || 0) / 8, 1) + 0.4 * recency;
 
     const parts: [string, number | null, number][] = [
-      ["comments", pComments[i], 45],
-      ["views", pViews[i], 40],
+      ["comments", pComments[i], 55],
+      ["views", pViews[i] === null ? null : (pViews[i] as number) * viewPenalty[i], 30],
       ["likes", pLikes[i], 15],
       // 활동(게시 횟수)은 점수에 넣지 않는다. 최근 30일 2개 이상 게시를 순위 조건으로만 쓴다.
       ["activity", activity, 0],
