@@ -88,10 +88,10 @@ async function askAi(brief: string, rows: any[], count: number): Promise<{ usern
     }
     if (res.status !== 404 && res.status !== 400) break;
   }
-  const s = text.indexOf("[");
-  const e = text.lastIndexOf("]");
-  if (s < 0 || e <= s) throw new Error("empty");
-  const parsed = JSON.parse(text.slice(s, e + 1));
+  // 앞뒤 설명 · 코드 블록이 붙어 와도 객체 배열 부분만 읽는다.
+  const m = text.match(/\[\s*\{[\s\S]*\}\s*\]/) || (/\[\s*\]/.test(text) ? ["[]"] : null);
+  if (!m) throw new Error(`unparsable ${text.length}`);
+  const parsed = JSON.parse(m[0]);
   return (Array.isArray(parsed) ? parsed : []).map((x: any) => ({ username: String(x?.username || "").replace(/^@/, "").toLowerCase(), reason: clip(x?.reason, 120) }));
 }
 
@@ -130,18 +130,16 @@ export async function aiListup(db: any, opts: { category: string; tiers: string[
   const tiers = opts.tiers.length ? opts.tiers : ALL_TIER_KEYS;
   let all = await poolOf(db, opts.category, tiers);
   // 직업을 콕 집은 요청(예: 약사)은 그 직업으로 확인된 사람만 후보로 둔다. 비슷한 직업으로 채우지 않는다.
-  const jobs = requiredJobs(opts.brief, all.length ? all.map((x) => x.row) : []);
+  // 직업 이름은 다른 팔로워 규모까지 합친 후보에서 찾는다(고른 규모에 그 직업이 0명이어도 알아듣게).
+  const rest = opts.tiers.length ? TIERS.map((t) => t.key).filter((k) => !tiers.includes(k)) : [];
+  const others = rest.length ? await poolOf(db, opts.category, rest) : [];
+  const jobs = requiredJobs(opts.brief, [...all, ...others].map((x) => x.row));
   const otherTiers: Record<string, number> = {};
   if (jobs.length) {
     all = all.filter((x) => hasJob(x.row, jobs));
     // 고른 규모에 적으면, 다른 팔로워 규모에 몇 명 있는지 알려 준다.
     if (all.length < opts.count) {
-      const rest = (opts.tiers.length ? TIERS.map((t) => t.key).filter((k) => !tiers.includes(k)) : []);
-      if (rest.length) {
-        for (const x of await poolOf(db, opts.category, rest)) {
-          if (hasJob(x.row, jobs)) otherTiers[x.tier] = (otherTiers[x.tier] || 0) + 1;
-        }
-      }
+      for (const x of others) if (hasJob(x.row, jobs)) otherTiers[x.tier] = (otherTiers[x.tier] || 0) + 1;
     }
     if (!all.length) return { ai: true, pool: 0, picks: [] as { x: any; reason: string }[], jobs, otherTiers };
   }
