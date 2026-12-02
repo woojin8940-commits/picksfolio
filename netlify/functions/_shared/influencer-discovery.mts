@@ -13,6 +13,13 @@ const APIFY_BASE = "https://api.apify.com/v2";
 export const HASHTAG_ACTOR = "apify~instagram-hashtag-scraper";
 export const PROFILE_ACTOR = "apify~instagram-profile-scraper";
 export const REEL_ACTOR = "apify~instagram-reel-scraper";
+/** 틱톡: 해시태그 · 검색어 영상, 프로필(최근 영상) 모두 같은 업체 수집기를 쓴다. */
+export const TIKTOK_ACTOR = "clockworks~tiktok-scraper";
+/** 틱톡 계정은 인스타 아이디와 겹치지 않게 앞에 붙인다. */
+export const TIKTOK_PREFIX = "tt:";
+/** 시장(국가 · 언어권). kr 외에는 AI 가 캡션 · 소개글로 다시 확인한다. */
+export const MARKETS = ["kr", "jp", "en", "vn", "th", "id"] as const;
+export type Market = (typeof MARKETS)[number];
 /** 평소 릴스 반응을 볼 최근 릴스 수. */
 export const RECENT_REELS = 5;
 
@@ -203,6 +210,14 @@ export function isEventPost(x: any): boolean {
 }
 
 const HANGUL = /[가-힣]/;
+const LANG: Record<string, RegExp> = {
+  kr: HANGUL,
+  jp: /[\u3040-\u30ff]/,
+  th: /[\u0e00-\u0e7f]/,
+  vn: /[a-zA-Zăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/,
+  en: /[a-zA-Z]/,
+  id: /[a-zA-Z]/,
+};
 const median = (xs: number[]) => {
   if (!xs.length) return 0;
   const s = [...xs].sort((a, b) => a - b);
@@ -260,8 +275,9 @@ export type ProfileRow = {
  *   최근성 15    — 마지막 게시물이 3일 안이면 만점, 7일 0.7, 30일 0.4.
  * 릴스 조회수가 없으면 조회 반응 몫을 좋아요 · 댓글에 반씩 나눈다. 참여율이 25%를 넘으면 비정상으로 보고 절반만 준다.
  */
-export function profileToRow(p: any, now = Date.now(), reelViews: number[] = []): ProfileRow | null {
-  const username = cleanUsername(p?.username);
+export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [], market: string = "kr"): ProfileRow | null {
+  const base = cleanUsername(p?.username);
+  const username = base && p?.platform === "tiktok" ? `${TIKTOK_PREFIX}${base}` : base;
   if (!username) return null;
   const followers = Math.round(num(p?.followersCount));
   const posts: any[] = Array.isArray(p?.latestPosts) ? p.latestPosts.slice(0, 12) : [];
@@ -282,7 +298,8 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [])
   const vr = followers ? medViews / followers : 0;
 
   const text = `${p?.fullName || ""} ${p?.biography || ""} ${posts.map((x) => x?.caption || "").join(" ")}`;
-  const korean = HANGUL.test(text);
+  // 한국은 한글이 있어야 한다. 다른 시장은 그 나라 글자가 보이는지만 1차로 보고, 국가는 AI 가 다시 판단한다.
+  const korean = (LANG[market] || HANGUL).test(text);
   const tier = tierOf(followers);
   const isPrivate = Boolean(p?.private);
   // 광고 반응 유지율: 광고 게시물 반응(좋아요 + 댓글) 중앙값 ÷ 일반 게시물 반응 중앙값.
@@ -394,3 +411,88 @@ export function recentReelViews(items: any[]): Map<string, number[]> {
 }
 
 export const medianOf = (xs: number[]) => median(xs);
+
+
+/* ───────────────────────── 틱톡 ───────────────────────── */
+
+const ttName = (it: any) => cleanUsername(it?.authorMeta?.name || it?.author?.uniqueId || it?.authorMeta?.uniqueId);
+const ttViews = (it: any) => num(it?.playCount ?? it?.stats?.playCount);
+const ttLikes = (it: any) => num(it?.diggCount ?? it?.stats?.diggCount);
+const ttComments = (it: any) => num(it?.commentCount ?? it?.stats?.commentCount);
+const ttUrl = (it: any, name: string) => safeText(it?.webVideoUrl || (it?.id ? `https://www.tiktok.com/@${name}/video/${it.id}` : ""), 300);
+
+/** 틱톡 해시태그 · 검색 영상 → 작성자별(인스타 ownersFromHashtagItems 와 같은 모양). 키는 'tt:아이디'. */
+export function ownersFromTikTokItems(items: any[]) {
+  const owners = new Map<string, { hits: number; reaction: number; reelViews: number[]; best: { url: string; views: number; likes: number; comments: number } }>();
+  const seen = new Set<string>();
+  for (const it of items) {
+    const name = ttName(it);
+    if (!name) continue;
+    const key = String(it?.id || it?.webVideoUrl || "");
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    const views = ttViews(it);
+    const likes = ttLikes(it);
+    const comments = ttComments(it);
+    const reaction = views + likes * 20 + comments * 100;
+    const u = `${TIKTOK_PREFIX}${name}`;
+    const cur = owners.get(u) || { hits: 0, reaction: 0, reelViews: [], best: { url: "", views: 0, likes: 0, comments: 0 } };
+    cur.hits += 1;
+    if (views > 0 && cur.reelViews.length < 20) cur.reelViews.push(views);
+    if (reaction > cur.reaction) {
+      cur.reaction = reaction;
+      cur.best = { url: ttUrl(it, name), views, likes, comments };
+    }
+    owners.set(u, cur);
+  }
+  return owners;
+}
+
+/**
+ * 틱톡 프로필 수집 결과(최근 영상 목록, 영상마다 작성자 정보가 붙어 있다) → 작성자별로 인스타 프로필과 같은 모양.
+ * 그대로 profileToRow 에 넣는다. 최근 영상 조회수가 있으니 따로 릴스를 받을 필요가 없다.
+ */
+export function tiktokProfiles(items: any[]): any[] {
+  const by = new Map<string, any[]>();
+  for (const it of items) {
+    const name = ttName(it);
+    if (!name) continue;
+    (by.get(name) || by.set(name, []).get(name)!).push(it);
+  }
+  const out: any[] = [];
+  for (const [name, list] of by) {
+    const a = list[0]?.authorMeta || {};
+    const videos = list
+      .map((v) => ({ v, t: Date.parse(String(v?.createTimeISO || "")) || num(v?.createTime) * 1000 || 0 }))
+      .sort((x, y) => y.t - x.t)
+      .slice(0, 12);
+    out.push({
+      platform: "tiktok",
+      username: name,
+      fullName: a.nickName || a.nickname || "",
+      biography: a.signature || "",
+      profilePicUrl: a.avatar || a.originalAvatarUrl || "",
+      followersCount: num(a.fans),
+      followsCount: num(a.following),
+      postsCount: num(a.video),
+      private: Boolean(a.privateAccount),
+      verified: Boolean(a.verified),
+      isBusinessAccount: Boolean(a.commerceUserInfo?.commerceUser || a.ttSeller),
+      businessCategoryName: a.commerceUserInfo?.category || "",
+      latestPosts: videos.map(({ v, t }) => ({
+        timestamp: t ? new Date(t).toISOString() : "",
+        likesCount: ttLikes(v),
+        commentsCount: ttComments(v),
+        videoPlayCount: ttViews(v),
+        caption: String(v?.text || ""),
+        displayUrl: v?.videoMeta?.coverUrl || v?.videoMeta?.originalCoverUrl || "",
+        url: ttUrl(v, name),
+        isSponsored: Boolean(v?.isAd || v?.isSponsored),
+      })),
+    });
+  }
+  return out;
+}
+
+/** 틱톡 영상 수집기에 넘길 칸(필요한 것만 받아 메모리를 아낀다). */
+export const TIKTOK_FIELDS = ["id", "text", "createTime", "createTimeISO", "playCount", "diggCount", "commentCount", "webVideoUrl", "videoMeta", "isAd", "isSponsored", "authorMeta", "author", "stats"];

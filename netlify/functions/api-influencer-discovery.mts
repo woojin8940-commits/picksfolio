@@ -30,7 +30,7 @@ const LIMITS = [20, 30, 50, 100];
 const cleanHashtags = (raw: unknown) =>
   [...new Set(
     (Array.isArray(raw) ? raw : String(raw || "").split(/[,\n\s]+/))
-      .map((h) => String(h || "").trim().replace(/^#/, "").replace(/[^\p{L}\p{N}_]/gu, "").slice(0, 40))
+      .map((h) => String(h || "").trim().replace(/^#/, "").replace(/[^\p{L}\p{M}\p{N}_]/gu, "").slice(0, 40))
       .filter(Boolean),
   )].slice(0, 30);
 
@@ -173,7 +173,9 @@ export default async (req: Request) => {
           SELECT c.key AS category, p.tier, COUNT(*)::int AS n
           FROM discovery_profiles p
           JOIN discovery_categories c
-            ON (CASE WHEN p.ai_classified_at IS NOT NULL THEN p.ai_categories ELSE p.categories END) @> jsonb_build_array(c.key)
+            ON (CASE WHEN p.ai_classified_at IS NOT NULL THEN p.ai_categories @> jsonb_build_array(CASE WHEN c.base = '' THEN c.key ELSE c.base END)
+                     ELSE p.categories @> jsonb_build_array(c.key) END)
+           AND p.platform = c.platform AND COALESCE(NULLIF(p.ai_market, ''), p.market) = c.market
           WHERE p.eligible AND NOT p.excluded AND (${aiConfigured()} = false OR p.ai_classified_at IS NOT NULL)
           GROUP BY c.key, p.tier
         `,

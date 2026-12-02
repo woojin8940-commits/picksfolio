@@ -462,8 +462,8 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                 <Avatar username={p.username} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <a href={`https://www.instagram.com/${p.username}/`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-slate-900 hover:text-blue-600">
-                      @{p.username}{p.isVerified && <span className="text-blue-500" title="인증 계정">✓</span>}
+                    <a href={p.username.startsWith('tt:') ? `https://www.tiktok.com/@${p.username.slice(3)}` : `https://www.instagram.com/${p.username}/`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-slate-900 hover:text-blue-600">
+                      @{p.username.replace(/^tt:/, "")}{p.isVerified && <span className="text-blue-500" title="인증 계정">✓</span>}
                       <ExternalLink className="h-3 w-3 text-slate-400" />
                     </a>
                     {p.fullName && <span className="text-xs text-slate-500">{p.fullName}</span>}

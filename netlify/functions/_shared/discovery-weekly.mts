@@ -1,6 +1,6 @@
 import { aiConfigured } from "./influencer-discovery-ai.mts";
 import { TIERS } from "./influencer-discovery.mts";
-import { startDiscoveryRun, startFillRun } from "./influencer-discovery-runs.mts";
+import { categoryMeta, startDiscoveryRun, startFillRun } from "./influencer-discovery-runs.mts";
 import { TIER_LIMIT, scoreRows } from "./discovery-score.mts";
 
 /**
@@ -38,6 +38,8 @@ export async function saveWeeklySettings(db: any, patch: Partial<WeeklySettings>
 /** 카테고리 · 등급의 순위 후보 전체(점수 계산 전). q 는 직업 · 특징 · 소개 검색. */
 export async function loadTierRows(db: any, category: string, tier: string, q = "") {
   const aiOn = aiConfigured();
+  // 해외 · 틱톡 카테고리: 기본 분야(base)로 AI 분야를 보고, 시장 · 플랫폼이 같은 계정만.
+  const meta = await categoryMeta(db, category);
   const like = `%${q}%`;
   return (await db.sql`
     SELECT p.*,
@@ -55,7 +57,9 @@ export async function loadTierRows(db: any, category: string, tier: string, q = 
       -- 오래된 데이터는 빼기: 지금 기준 마지막 게시가 30일을 넘었거나, 마지막 수집이 45일을 넘은 계정.
       AND last_post_at > NOW() - INTERVAL '30 days'
       AND collected_at > NOW() - INTERVAL '45 days'
-      AND (CASE WHEN ai_classified_at IS NOT NULL THEN ai_categories ELSE categories END) @> ${JSON.stringify([category])}::jsonb
+      AND (CASE WHEN ai_classified_at IS NOT NULL THEN ai_categories @> ${JSON.stringify([meta.base])}::jsonb ELSE categories @> ${JSON.stringify([category])}::jsonb END)
+      AND platform = ${meta.platform}
+      AND COALESCE(NULLIF(ai_market, ''), market) = ${meta.market}
       AND (${q} = '' OR ai_jobs::text ILIKE ${like} OR ai_tags::text ILIKE ${like} OR ai_summary ILIKE ${like}
            OR biography ILIKE ${like} OR full_name ILIKE ${like} OR username ILIKE ${like})
   `) as any[];
@@ -106,7 +110,7 @@ export async function startWeekly(db: any, createdBy = "weekly", force = false) 
     const empty = (await db.sql`
       SELECT username FROM discovery_profiles
       WHERE eligible AND NOT excluded AND avg_views = 0 AND ai_classified_at IS NOT NULL
-        AND ai_categories @> ${JSON.stringify([key])}::jsonb
+        AND ai_categories @> ${JSON.stringify([(await categoryMeta(db, key)).base])}::jsonb
       LIMIT 500
     `) as any[];
     for (const r of empty) refresh.push(String(r.username));
@@ -175,9 +179,10 @@ export async function startFill(db: any, createdBy: string, rankedOnly = 0) {
           return all.slice(0, rankedOnly).map((x) => ({ username: x.row.username }));
         }))).flat()
       : ((await db.sql`
-          SELECT username FROM discovery_profiles
-          WHERE eligible AND NOT excluded AND ai_classified_at IS NOT NULL
-            AND ai_categories @> ${JSON.stringify([key])}::jsonb
+          SELECT p.username FROM discovery_profiles p, discovery_categories c
+          WHERE c.key = ${key} AND p.eligible AND NOT p.excluded AND p.ai_classified_at IS NOT NULL
+            AND p.ai_categories @> jsonb_build_array(CASE WHEN c.base = '' THEN c.key ELSE c.base END)
+            AND p.platform = c.platform AND COALESCE(NULLIF(p.ai_market, ''), p.market) = c.market
         `) as any[]);
     const list = rows.map((r: any) => String(r.username)).filter((u: string) => !seen.has(u));
     list.forEach((u) => seen.add(u));
