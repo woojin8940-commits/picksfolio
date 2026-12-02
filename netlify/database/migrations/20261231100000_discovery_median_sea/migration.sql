@@ -8,7 +8,7 @@ ALTER TABLE discovery_profiles ADD COLUMN IF NOT EXISTS med_comments NUMERIC;
 -- 2) 해외는 나라별로 나누지 않는다: 베트남 · 태국 · 인도네시아를 '동남아' 하나로 본다. 나라별 카테고리는 수집용으로만
 --    남기고(검색어가 나라마다 다르다) 화면 · 순위 확정에서는 숨긴다.
 ALTER TABLE discovery_categories ADD COLUMN IF NOT EXISTS visible BOOLEAN NOT NULL DEFAULT true;
-UPDATE discovery_categories SET visible = false WHERE market IN ('vn', 'th');
+UPDATE discovery_categories SET visible = false WHERE market IN ('vn', 'th', 'id');
 INSERT INTO discovery_categories (key, label, hashtags, keywords, sort, market, platform, base) VALUES
   ('sea_tt_beauty', '동남아 뷰티 (틱톡)', '[]'::jsonb, '[]'::jsonb, 40, 'sea', 'tiktok', 'beauty'),
   ('sea_tt_fashion', '동남아 패션 (틱톡)', '[]'::jsonb, '[]'::jsonb, 41, 'sea', 'tiktok', 'fashion'),
