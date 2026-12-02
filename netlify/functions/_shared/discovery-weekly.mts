@@ -62,7 +62,7 @@ export async function loadTierRows(db: any, category: string, tier: string, q = 
       AND (CASE WHEN ai_classified_at IS NOT NULL THEN ai_categories @> ${JSON.stringify([meta.base])}::jsonb ELSE categories @> ${JSON.stringify([category])}::jsonb END)
       AND platform = ${meta.platform}
       AND (COALESCE(NULLIF(ai_market, ''), market) = ${meta.market}
-           OR (${meta.market} = 'sea' AND COALESCE(NULLIF(ai_market, ''), market) IN ('vn', 'th', 'id')))
+           OR (${meta.market} = 'sea' AND COALESCE(NULLIF(ai_market, ''), market) IN ('vn', 'th')))
       AND (${q} = '' OR ai_jobs::text ILIKE ${like} OR ai_tags::text ILIKE ${like} OR ai_summary ILIKE ${like}
            OR biography ILIKE ${like} OR full_name ILIKE ${like} OR username ILIKE ${like})
   `) as any[];
@@ -188,7 +188,7 @@ export async function startFill(db: any, createdBy: string, rankedOnly = 0) {
           SELECT p.username FROM discovery_profiles p, discovery_categories c
           WHERE c.key = ${key} AND p.eligible AND NOT p.excluded AND p.ai_classified_at IS NOT NULL
             AND p.ai_categories @> jsonb_build_array(CASE WHEN c.base = '' THEN c.key ELSE c.base END)
-            AND p.platform = c.platform AND (COALESCE(NULLIF(p.ai_market, ''), p.market) = c.market OR (c.market = 'sea' AND COALESCE(NULLIF(p.ai_market, ''), p.market) IN ('vn', 'th', 'id')))
+            AND p.platform = c.platform AND (COALESCE(NULLIF(p.ai_market, ''), p.market) = c.market OR (c.market = 'sea' AND COALESCE(NULLIF(p.ai_market, ''), p.market) IN ('vn', 'th')))
         `) as any[]);
     const list = rows.map((r: any) => String(r.username)).filter((u: string) => !seen.has(u));
     list.forEach((u) => seen.add(u));
