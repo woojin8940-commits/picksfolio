@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowUp, BarChart3, ChevronRight, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, Plus, Sparkles, Store, TrendingUp, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, ChevronRight, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, Search, Sparkles, Store, TrendingUp, Trophy, Users, type LucideIcon } from 'lucide-react';
 import ErrorBoundary from './ErrorBoundary';
 import { isNativeApp } from '../utils/appEnv';
 import { apiService, setActiveBusinessAccount } from '../services/apiService';
@@ -178,17 +178,27 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   const [homeLink, setHomeLink] = useState('');
   const [homeLinkOpen, setHomeLinkOpen] = useState(false);
   const [listupSeed, setListupSeed] = useState<{ brief: string; postUrl: string; nonce: number } | null>(null);
-  const [recentListups, setRecentListups] = useState<any[]>([]);
-  const [rankingTop, setRankingTop] = useState<any[]>([]);
+  /** 홈 랭킹 미리보기: 한국 뷰티 · 패션 매크로, 틱톡 뷰티(지역 선택) 각각 5위까지. */
+  type Board = { profiles: any[]; total: number };
+  const [boards, setBoards] = useState<Record<string, Board>>({});
+  const [ttBeautyCats, setTtBeautyCats] = useState<{ key: string; market: string }[]>([]);
+  const [ttRegion, setTtRegion] = useState('');
   useVisiblePolling(async (signal) => {
-    const [listups, top] = await Promise.all([
-      apiService.getAiListup().catch(() => ({})),
-      apiService.getInfluencerDiscoveryTop('beauty', 'micro').catch(() => ({})),
-    ]);
+    const summary = await apiService.getInfluencerDiscovery().catch(() => ({}));
+    const cats = Array.isArray((summary as any)?.categories) ? (summary as any).categories : [];
+    const tt = cats.filter((c: any) => c.platform === 'tiktok' && String(c.key).endsWith('beauty')).map((c: any) => ({ key: String(c.key), market: String(c.market) }));
+    const want: [string, string, string][] = [['krBeauty', 'beauty', 'macro'], ['krFashion', 'fashion', 'macro'], ...tt.map((c: any) => [`tt:${c.key}`, c.key, 'all'] as [string, string, string])];
+    const res = await Promise.all(want.map(([, c, t]) => apiService.getInfluencerDiscoveryTop(c, t).catch(() => ({}))));
     if (signal.aborted) return;
-    setRecentListups(Array.isArray((listups as any)?.listups) ? (listups as any).listups.slice(0, 5) : []);
-    setRankingTop(Array.isArray((top as any)?.profiles) ? (top as any).profiles.slice(0, 5) : []);
-  }, 300000, currentSubView === 'dashboard', cleanUsername);
+    const next: Record<string, Board> = {};
+    want.forEach(([id], i) => {
+      const list = Array.isArray((res[i] as any)?.profiles) ? (res[i] as any).profiles : [];
+      next[id] = { profiles: list.slice(0, 5), total: list.length };
+    });
+    setBoards(next);
+    setTtBeautyCats(tt);
+    setTtRegion((cur) => cur || tt.find((c: any) => c.market === 'en')?.key || tt[0]?.key || '');
+  }, 600000, currentSubView === 'dashboard', cleanUsername);
   const startListup = (brief: string, postUrl = '') => {
     setListupSeed({ brief, postUrl, nonce: Date.now() });
     setHomeBrief('');
@@ -266,14 +276,14 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   const menuGroups: { title?: string; items: MenuItem[] }[] = [
     { items: [{ key: 'dashboard', icon: LayoutGrid, label: '대시보드', short: '홈' }] },
     {
-      title: '탐색',
+      title: '인플루언서 찾기',
       items: [
         { key: 'ranking', icon: Trophy, label: '인플루언서 랭킹', short: '랭킹' },
         { key: 'ai-listup', icon: Sparkles, label: 'AI 인플루언서 리스트업', short: 'AI 리스트업' },
       ],
     },
     {
-      title: '캠페인',
+      title: '캠페인 관리',
       items: [
         { key: 'campaign-collab', icon: Megaphone, label: '캠페인', short: '캠페인', badge: collabUnread, show: CAMPAIGN_MENUS_VISIBLE },
         { key: 'affiliate-store', icon: Store, label: '어필리에이트', short: '어필리에이트', show: showAffiliateStore },
@@ -370,7 +380,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       subComponent = null;
   }
 
-  const STATUS: Record<string, string> = { queued: '시작 중', reading: '게시물 읽는 중', searching: '고르는 중', collecting: '새로 찾는 중', finalizing: '정리 중', done: '완료', failed: '실패' };
   const fmt = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}만` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}천` : String(n || 0));
   const submitHome = () => {
     const brief = homeBrief.trim();
@@ -380,6 +389,59 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   };
 
   // 브랜드 홈 — 가운데 질문 하나로 AI 리스트업을 시작하고, 아래에 바로가기 · 최근 리스트업 · 이번 주 랭킹.
+  const REGION_NAME: Record<string, string> = { en: '영어권', sea: '동남아', jp: '일본', kr: '한국' };
+
+  /** 랭킹 카드 하나: 5위까지 + 아래에 '더 있어요' 표시. */
+  const RankBoard = ({ title, sub, board, tiktok, tabs }: { title: string; sub: string; board?: { profiles: any[]; total: number }; tiktok?: boolean; tabs?: React.ReactNode }) => (
+    <section className="flex flex-col rounded-xl border border-slate-200 bg-white">
+      <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-4 py-3.5">
+        <div className="min-w-0">
+          <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
+          <p className="mt-0.5 text-xs text-slate-400">{sub}</p>
+        </div>
+        {tabs}
+      </div>
+      {!board ? (
+        <p className="px-4 py-12 text-center text-sm text-slate-400">불러오는 중…</p>
+      ) : board.profiles.length === 0 ? (
+        <p className="px-4 py-12 text-center text-sm text-slate-400">아직 랭킹이 준비되지 않았어요.</p>
+      ) : (
+        <ul className="flex-1">
+          {board.profiles.map((p) => {
+            const handle = String(p.username).replace(/^tt:/, '');
+            return (
+              <li key={p.username} className="flex items-center gap-3 px-4 py-2.5">
+                <span className={`w-5 text-center text-sm tabular-nums ${p.rank <= 3 ? 'font-bold text-blue-600' : 'font-semibold text-slate-400'}`}>{p.rank}</span>
+                <img src={`/api/discovery-avatar?u=${encodeURIComponent(p.username)}`} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full bg-slate-100 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+                <span className="min-w-0 flex-1">
+                  <a href={tiktok ? `https://www.tiktok.com/@${handle}` : `https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-slate-900 hover:text-blue-600">{p.fullName || handle}</a>
+                  <span className="block truncate text-xs text-slate-400">@{handle}</span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-[11px] text-slate-400">팔로워</span>
+                  <span className="block text-xs font-semibold text-slate-700 tabular-nums">{fmt(p.followers)}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {board && board.total > 5 && (
+        <div className="relative border-t border-slate-100 px-4 py-3">
+          <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-slate-400">
+            <span className="flex gap-0.5" aria-hidden>
+              <span className="h-1 w-1 rounded-full bg-slate-300" />
+              <span className="h-1 w-1 rounded-full bg-slate-300" />
+              <span className="h-1 w-1 rounded-full bg-slate-300" />
+            </span>
+            6위 ~ {board.total}위 더 있어요
+          </div>
+        </div>
+      )}
+    </section>
+  );
+
+  // 브랜드 홈 — 인사 · AI 리스트업 검색 줄, 바로가기, 이번 주 랭킹(한국 뷰티 · 패션 매크로, 틱톡 뷰티).
   const DashboardHome = () => (
     <main className="w-full animate-in fade-in duration-300">
       <div className="h-14 md:h-16 flex items-center justify-between border-b border-slate-200 bg-white px-4 md:px-10">
@@ -389,152 +451,102 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
         </button>
       </div>
 
-      {/* 가운데 질문 */}
-      <section className="relative overflow-hidden px-4 pt-14 pb-12 md:pt-24 md:pb-16">
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-10 h-[320px] w-[720px] max-w-[120vw] -translate-x-1/2 rounded-full opacity-70 blur-[80px]" style={{ background: 'radial-gradient(closest-side, rgba(99,102,241,0.22), rgba(59,130,246,0.12), transparent)' }} />
-        <div className="relative mx-auto max-w-3xl text-center">
-          <p className="text-xl md:text-[28px] font-semibold leading-snug text-slate-900">
-            {companyName}님,<br />어떤 인플루언서를 찾고 계세요?
-          </p>
-          <div className="mt-7 md:mt-9 rounded-2xl border border-blue-300 bg-white text-left shadow-[0_8px_30px_-12px_rgba(37,99,235,0.25)] focus-within:border-blue-500">
-            <textarea
-              value={homeBrief}
-              onChange={(e) => setHomeBrief(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submitHome(); }
-              }}
-              rows={3}
-              placeholder="찾고 싶은 인플루언서를 문장으로 적어 주세요. 예: 약사 인플루언서 10명 찾아줘"
-              className="block w-full resize-none rounded-t-2xl bg-transparent px-4 pt-4 text-[15px] text-slate-900 outline-none placeholder:text-slate-400"
-            />
-            {homeLinkOpen && (
-              <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-slate-50 px-3">
-                <Link2 className="h-4 w-4 shrink-0 text-slate-400" />
-                <input
-                  value={homeLink}
-                  onChange={(e) => setHomeLink(e.target.value)}
-                  placeholder="참고 게시물 링크 (인스타그램 게시물 · 릴스, 틱톡 영상)"
-                  className="w-full bg-transparent py-2 text-sm outline-none"
-                />
-              </div>
-            )}
-            <div className="flex items-center justify-between px-3 pb-3 pt-1">
+      <div className="mx-auto max-w-6xl px-4 py-6 md:px-10 md:py-8">
+        {/* 인사 + AI 리스트업 검색 줄 */}
+        <section className="rounded-xl border border-slate-200 bg-white p-5 md:p-6">
+          <div className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="text-lg md:text-xl font-semibold text-slate-900">안녕하세요, {companyName}님</p>
+              <p className="mt-1 text-sm text-slate-500">원하는 인플루언서를 적으면 AI가 조건에 맞는 인플루언서를 골라 드려요.</p>
+            </div>
+          </div>
+          <form
+            onSubmit={(e) => { e.preventDefault(); submitHome(); }}
+            className="mt-4 flex flex-col gap-2 md:flex-row"
+          >
+            <div className="flex flex-1 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+              <Search className="h-4 w-4 shrink-0 text-slate-400" />
+              <input
+                value={homeBrief}
+                onChange={(e) => setHomeBrief(e.target.value)}
+                placeholder="예: 약사 인플루언서 10명, 30대 직장인 출근룩 크리에이터"
+                className="w-full bg-transparent py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+              />
               <button
                 type="button"
                 onClick={() => setHomeLinkOpen((v) => !v)}
-                className={`flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium ${homeLinkOpen ? 'border-blue-200 bg-blue-50 text-blue-600' : 'border-slate-200 text-slate-500 hover:bg-slate-50'}`}
-                title="참고 게시물 링크 넣기"
+                className={`shrink-0 rounded-md p-1.5 ${homeLinkOpen ? 'bg-blue-50 text-blue-600' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'}`}
+                title="참고 게시물 링크로 찾기"
+                aria-label="참고 게시물 링크"
               >
-                <Plus className="h-4 w-4" /> 참고 게시물
-              </button>
-              <button
-                type="button"
-                onClick={submitHome}
-                disabled={!homeBrief.trim() && !homeLink.trim()}
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white transition disabled:bg-slate-200 disabled:text-slate-400"
-                aria-label="찾기"
-              >
-                <ArrowUp className="h-4 w-4" strokeWidth={2.4} />
+                <Link2 className="h-4 w-4" />
               </button>
             </div>
-          </div>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {['약사 인플루언서 10명 찾아줘', '30대 직장인 출근룩 크리에이터', '육아맘 살림 인플루언서 20명'].map((x) => (
-              <button key={x} type="button" onClick={() => setHomeBrief(x)} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-300">
-                {x}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
+            <button
+              type="submit"
+              disabled={!homeBrief.trim() && !homeLink.trim()}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400"
+            >
+              <Sparkles className="h-4 w-4" /> AI 리스트업
+            </button>
+          </form>
+          {homeLinkOpen && (
+            <div className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3">
+              <Link2 className="h-4 w-4 shrink-0 text-slate-400" />
+              <input
+                value={homeLink}
+                onChange={(e) => setHomeLink(e.target.value)}
+                placeholder="참고 게시물 링크 — 이 게시물과 비슷한 콘텐츠를 올리는 인플루언서를 찾아요"
+                className="w-full bg-transparent py-2.5 text-sm outline-none"
+              />
+            </div>
+          )}
+        </section>
 
-      <div className="mx-auto max-w-6xl px-4 pb-16 md:px-10">
         {/* 바로가기 */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {menuGroups.flatMap((g) => g.items).filter((m) => m.key !== 'dashboard' && m.key !== 'ai-listup' && visible(m)).map((m) => (
             <button
               key={m.key}
               type="button"
               onClick={() => setCurrentSubView(m.key)}
-              className="group relative flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-blue-300 hover:shadow-sm"
+              className="group relative flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-left transition hover:border-blue-300"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-600">
-                <m.icon className="h-5 w-5" strokeWidth={1.8} />
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold text-slate-900">{m.label}</span>
-                <span className="block truncate text-xs text-slate-500">
-                  {{ ranking: '분야 · 규모별 순위', 'campaign-collab': '등록 · 진행 · 정산', 'affiliate-store': '상품 · 판매 현황', 'campaign-history': '콘텐츠 성과', 'ad-status': '광고 성과' }[m.key as string] || ''}
-                </span>
-              </span>
-              {m.badge ? <span className="absolute right-3 top-3 bg-blue-600 text-white text-[11px] font-semibold min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full">{m.badge > 99 ? '99+' : m.badge}</span> : null}
+              <m.icon className="h-5 w-5 shrink-0 text-slate-500 group-hover:text-blue-600" strokeWidth={1.8} />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800">{m.label}</span>
+              {m.badge ? <span className="bg-blue-600 text-white text-[11px] font-semibold min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full">{m.badge > 99 ? '99+' : m.badge}</span> : <ChevronRight className="h-4 w-4 text-slate-300" />}
             </button>
           ))}
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          {/* 최근 리스트업 */}
-          <section>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base md:text-lg font-semibold text-slate-900">최근 리스트업</h2>
-              <button type="button" onClick={() => setCurrentSubView('ai-listup')} className="inline-flex items-center gap-0.5 text-xs font-medium text-slate-500 hover:text-slate-900">
-                전체 보기 <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-white">
-              {recentListups.length === 0 ? (
-                <p className="px-4 py-12 text-center text-sm text-slate-400">아직 요청한 리스트업이 없어요.</p>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {recentListups.map((l) => (
-                    <li key={l.id}>
-                      <button
-                        type="button"
-                        onClick={() => { try { localStorage.setItem('picks_ai_listup_last', String(l.id)); } catch { /* 무시 */ } setListupSeed(null); setCurrentSubView('ai-listup'); }}
-                        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50"
-                      >
-                        <span className="min-w-0 flex-1 truncate text-sm text-slate-800">{l.brief || l.postUrl}</span>
-                        <span className="shrink-0 text-xs text-slate-400 tabular-nums">{l.found}/{l.want}명</span>
-                        <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${l.status === 'done' ? 'bg-emerald-50 text-emerald-700' : l.status === 'failed' ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'}`}>{STATUS[l.status] || l.status}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
-
-          {/* 이번 주 랭킹 */}
-          <section>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base md:text-lg font-semibold text-slate-900">이번 주 랭킹 <span className="ml-1 text-xs font-normal text-slate-400">뷰티 · 마이크로</span></h2>
-              <button type="button" onClick={() => setCurrentSubView('ranking')} className="inline-flex items-center gap-0.5 text-xs font-medium text-slate-500 hover:text-slate-900">
-                전체 보기 <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-white">
-              {rankingTop.length === 0 ? (
-                <p className="px-4 py-12 text-center text-sm text-slate-400">랭킹을 불러오는 중이에요.</p>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {rankingTop.map((p) => {
-                    const handle = String(p.username).replace(/^tt:/, '');
-                    return (
-                      <li key={p.username} className="flex items-center gap-3 px-4 py-3">
-                        <span className="w-5 text-center text-sm font-semibold text-slate-400 tabular-nums">{p.rank}</span>
-                        <img src={`/api/discovery-avatar?u=${encodeURIComponent(p.username)}`} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full bg-slate-100 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
-                        <span className="min-w-0 flex-1">
-                          <a href={`https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-slate-900 hover:text-blue-600">{p.fullName || handle}</a>
-                          <span className="block truncate text-xs text-slate-400">@{handle}</span>
-                        </span>
-                        <span className="shrink-0 text-xs text-slate-500 tabular-nums">팔로워 {fmt(p.followers)}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          </section>
+        {/* 이번 주 랭킹 */}
+        <div className="mt-8 mb-3 flex items-end justify-between">
+          <div>
+            <h2 className="text-base md:text-lg font-semibold text-slate-900">이번 주 랭킹</h2>
+            <p className="mt-0.5 text-xs text-slate-400">평소 반응(댓글 · 조회수 · 좋아요)이 좋은 순서예요</p>
+          </div>
+          <button type="button" onClick={() => setCurrentSubView('ranking')} className="inline-flex items-center gap-0.5 text-xs font-medium text-slate-500 hover:text-slate-900">
+            전체 랭킹 <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <RankBoard title="한국 뷰티" sub="인스타그램 · 매크로(팔로워 10만~50만)" board={boards.krBeauty} />
+          <RankBoard title="한국 패션" sub="인스타그램 · 매크로(팔로워 10만~50만)" board={boards.krFashion} />
+          <RankBoard
+            title="틱톡 뷰티"
+            sub={`${REGION_NAME[ttBeautyCats.find((c) => c.key === ttRegion)?.market || ''] || '해외'} · 팔로워 1천~50만`}
+            board={ttRegion ? boards[`tt:${ttRegion}`] : undefined}
+            tiktok
+            tabs={ttBeautyCats.length > 1 ? (
+              <div className="inline-flex shrink-0 rounded-md bg-slate-100 p-0.5">
+                {ttBeautyCats.map((c) => (
+                  <button key={c.key} type="button" onClick={() => setTtRegion(c.key)} className={`rounded px-2 py-1 text-[11px] font-medium ${ttRegion === c.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>
+                    {REGION_NAME[c.market] || c.market}
+                  </button>
+                ))}
+              </div>
+            ) : undefined}
+          />
         </div>
       </div>
     </main>
