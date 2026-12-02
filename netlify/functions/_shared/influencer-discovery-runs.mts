@@ -85,6 +85,8 @@ export async function startDiscoveryRun(
         resultsPerPage: opts.resultsLimit,
         searchSection: "/video",
         videoSearchDateFilter: "LAST_3_MONTHS",
+        // 나라를 지정하지 않으면 틱톡이 영어권 · 대만 등 다른 나라 영상을 섞어 준다. 그 나라에서 보는 결과로 받는다.
+        proxyCountryCode: ({ vn: "VN", th: "TH", id: "ID", en: "US", jp: "JP" } as Record<string, string>)[meta.market] || "None",
       })
     : brands.length
     ? await startActor(REEL_ACTOR, { username: brands, resultsLimit: Math.min(Math.max(opts.brandReels || 30, 5), 100), skipPinnedPosts: false })
