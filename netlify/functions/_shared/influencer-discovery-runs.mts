@@ -616,6 +616,28 @@ async function finish(db: any, id: number, stats: any) {
     UPDATE discovery_runs SET stage = 'done', stats = ${JSON.stringify(done)}::jsonb, finished_at = NOW(), updated_at = NOW()
     WHERE id = ${id}
   `;
+  await publishAfterRun(db);
+}
+
+/**
+ * 수집이 끝나면 순위를 바로 다시 확정한다(새로 찾은 좋은 인플루언서 · 새 조회수가 랭킹에 바로 보이게).
+ * 여러 수집이 비슷하게 끝날 때 몇 번씩 돌지 않도록 10분에 한 번까지만.
+ */
+async function publishAfterRun(db: any) {
+  try {
+    const claimed = (await db.sql`
+      INSERT INTO discovery_settings (key, value) VALUES ('last_auto_publish', to_jsonb(NOW()))
+      ON CONFLICT (key) DO UPDATE SET value = to_jsonb(NOW()), updated_at = NOW()
+      WHERE (discovery_settings.value #>> '{}')::timestamptz < NOW() - INTERVAL '10 minutes'
+      RETURNING key
+    `) as any[];
+    if (!claimed.length) return;
+    // 순환 참조를 피하려고 여기서 불러온다(주간 확정 모듈이 이 모듈을 쓴다).
+    const { publishWeekly } = await import("./discovery-weekly.mts");
+    await publishWeekly(db);
+  } catch (e) {
+    console.error("[discovery] auto publish failed", String((e as Error)?.message || "").slice(0, 120));
+  }
 }
 
 /** 진행 중인 실행을 한 단계씩 넘긴다. 다른 곳에서 방금 손댄 실행은 건너뛴다. */
