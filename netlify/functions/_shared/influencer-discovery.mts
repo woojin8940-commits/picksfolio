@@ -25,13 +25,14 @@ export const TIERS = [
   { key: "nano", label: "나노", min: 1_000, max: 10_000 },
   { key: "micro", label: "마이크로", min: 10_000, max: 100_000 },
   { key: "macro", label: "매크로", min: 100_000, max: 500_000 },
-  { key: "mega", label: "메가", min: 500_000, max: 1_000_000 },
+  // 메가는 50만 이상 전부(100만 넘는 크리에이터도 포함).
+  { key: "mega", label: "메가", min: 500_000, max: 1_000_000_000 },
 ] as const;
 export type TierKey = (typeof TIERS)[number]["key"];
 
 export function tierOf(followers: number): TierKey | "" {
   for (const t of TIERS) if (followers >= t.min && followers < t.max) return t.key;
-  return followers === 1_000_000 ? "mega" : "";
+  return "";
 }
 
 export function apifyConfigured() {

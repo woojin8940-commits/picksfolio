@@ -52,7 +52,7 @@ const when = (v: string | null) => {
   if (Number.isNaN(d.getTime())) return '';
   return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
-const tierRange = (t: Tier) => `${compact(t.min)}~${compact(t.max)}`;
+const tierRange = (t: Tier) => (t.max >= 100_000_000 ? `${compact(t.min)} 이상` : `${compact(t.min)}~${compact(t.max)}`);
 const isActive = (r: Run) => r.stage === 'hashtags' || r.stage === 'profiles' || r.stage === 'classify';
 
 /** 프로필 사진. 인스타 사진 주소는 다른 사이트에서 바로 못 쓰고 며칠 뒤 만료돼서, 서버가 받아 둔 사본을 쓴다. */
