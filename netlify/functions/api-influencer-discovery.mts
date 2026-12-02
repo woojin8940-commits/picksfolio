@@ -124,7 +124,7 @@ export default async (req: Request) => {
             const cur = weeks[0].week_start;
             const prev = weeks[1]?.week_start || null;
             const snap = (await db.sql`
-              SELECT s.rank, s.score, s.breakdown, s.pool, p.*,
+              SELECT p.*, s.rank, s.score AS snap_score, s.breakdown, s.pool,
                 (SELECT ps.rank FROM discovery_rank_snapshots ps
                   WHERE ps.week_start = ${prev} AND ps.category_key = ${category} AND ps.tier = ${tier} AND ps.username = s.username) AS prev_rank
               FROM discovery_rank_snapshots s
@@ -144,7 +144,7 @@ export default async (req: Request) => {
               limit,
               profiles: list.map((r) => ({
                 ...shapeProfile(r, Number(r.rank)),
-                score: Number(r.score),
+                score: Number(r.snap_score),
                 breakdown: typeof r.breakdown === "string" ? JSON.parse(r.breakdown) : r.breakdown,
                 prevRank: prev ? (r.prev_rank === null || r.prev_rank === undefined ? null : Number(r.prev_rank)) : undefined,
               })),
