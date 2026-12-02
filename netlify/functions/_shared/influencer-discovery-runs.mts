@@ -6,6 +6,11 @@ import {
   RUN_FINISHED,
   REEL_ACTOR,
   REEL_FIELDS,
+  TIKTOK_ACTOR,
+  TIKTOK_FIELDS,
+  TIKTOK_PREFIX,
+  ownersFromTikTokItems,
+  tiktokProfiles,
   RECENT_REELS,
   apifyConfigured,
   medianOf,
@@ -28,6 +33,25 @@ import { AI_VERSION, DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describ
  * 건드리지 않도록, 마지막으로 손댄 지 20초가 안 된 실행은 건너뛴다.
  */
 
+/** 카테고리의 시장 · 플랫폼 · 기본 분야. 기존 한국 카테고리는 kr · instagram · (자기 key). */
+export async function categoryMeta(db: any, key: string): Promise<{ market: string; platform: string; base: string }> {
+  const rows = (await db.sql`SELECT market, platform, base FROM discovery_categories WHERE key = ${key}`) as any[];
+  const r = rows[0] || {};
+  return { market: String(r.market || "kr"), platform: String(r.platform || "instagram"), base: String(r.base || "") || key };
+}
+
+const TT_BASE = { shouldDownloadVideos: false, shouldDownloadCovers: false, shouldDownloadSlideshowImages: false, shouldDownloadAvatars: false, shouldDownloadMusicCovers: false };
+/** 틱톡 프로필(최근 영상) 수집 시작. 아이디 앞의 'tt:' 는 떼고 넘긴다. */
+export function startTikTokProfiles(usernames: string[]) {
+  return startActor(TIKTOK_ACTOR, {
+    ...TT_BASE,
+    profiles: usernames.map((u) => u.replace(TIKTOK_PREFIX, "")),
+    resultsPerPage: RECENT_REELS + 1,
+    profileSorting: "latest",
+    excludePinnedPosts: true,
+  });
+}
+
 export async function startDiscoveryRun(
   db: any,
   opts: {
@@ -48,14 +72,26 @@ export async function startDiscoveryRun(
   },
 ) {
   const brands = (opts.brands || []).filter(Boolean);
+  const meta = await categoryMeta(db, opts.categoryKey);
+  const tiktok = meta.platform === "tiktok";
   // 해시태그 수집과 인스타 키워드 검색 수집을 함께 돌린다. 둘 다 최근 릴스만 받는다.
   // 브랜드 모드: 해시태그 자리에 브랜드 릴스 수집을 넣는다(진행 단계는 같다).
-  const tagRun = brands.length
+  // 틱톡: 해시태그와 검색어를 한 번에 넘긴다(최근 3개월 영상). 키워드 칸은 쓰지 않는다.
+  const tagRun = tiktok
+    ? await startActor(TIKTOK_ACTOR, {
+        ...TT_BASE,
+        hashtags: opts.hashtags,
+        searchQueries: opts.keywords,
+        resultsPerPage: opts.resultsLimit,
+        searchSection: "/video",
+        videoSearchDateFilter: "LAST_3_MONTHS",
+      })
+    : brands.length
     ? await startActor(REEL_ACTOR, { username: brands, resultsLimit: Math.min(Math.max(opts.brandReels || 30, 5), 100), skipPinnedPosts: false })
     : opts.hashtags.length
     ? await startActor(HASHTAG_ACTOR, { hashtags: opts.hashtags, resultsType: "reels", resultsLimit: opts.resultsLimit, keywordSearch: false })
     : null;
-  const keyRun = !brands.length && opts.keywords.length
+  const keyRun = !tiktok && !brands.length && opts.keywords.length
     ? await startActor(HASHTAG_ACTOR, { hashtags: opts.keywords, resultsType: "reels", resultsLimit: opts.resultsLimit, keywordSearch: true })
     : null;
   const rows = (await db.sql`
@@ -111,7 +147,9 @@ async function advanceOne(db: any, run: any) {
     const states = await Promise.all(sources.map((x) => getRun(x.runId)));
     if (states.some((r) => !RUN_FINISHED.has(r.status))) return;
     // 중간에 멈춘 수집(사용 한도 초과 등)도 그때까지 받은 결과는 쓴다.
-    const lists = await Promise.all(sources.map((x, i) => datasetItems(states[i].datasetId || x.datasetId)));
+    const meta = await categoryMeta(db, category);
+    const tiktok = meta.platform === "tiktok";
+    const lists = await Promise.all(sources.map((x, i) => (tiktok ? datasetItems(states[i].datasetId || x.datasetId, 20000, TIKTOK_FIELDS) : datasetItems(states[i].datasetId || x.datasetId))));
     const items = lists.flat();
     if (!items.length) return fail(db, id, `릴스 수집이 끝나지 못했어요 (${states.map((r) => r.status).join(", ")})`);
     const failedSources = sources.filter((_, i) => states[i].status !== "SUCCEEDED").map((x) => x.name);
@@ -123,7 +161,7 @@ async function advanceOne(db: any, run: any) {
       stats.mentions = taggedFromItems(items).filter((u) => !brandSet.has(u));
       stats.brandTagged = stats.mentions.length;
     }
-    const owners = brandMode ? new Map() as ReturnType<typeof ownersFromHashtagItems> : ownersFromHashtagItems(items);
+    const owners = tiktok ? ownersFromTikTokItems(items) : brandMode ? new Map() as ReturnType<typeof ownersFromHashtagItems> : ownersFromHashtagItems(items);
     const all = [...owners.keys()];
     const allJson = JSON.stringify(all);
 
@@ -200,7 +238,7 @@ async function advanceOne(db: any, run: any) {
       return;
     }
 
-    const p = await startActor(PROFILE_ACTOR, { usernames: candidates });
+    const p = tiktok ? await startTikTokProfiles(candidates) : await startActor(PROFILE_ACTOR, { usernames: candidates });
     await db.sql`
       UPDATE discovery_runs
       SET stage = 'profiles', profile_run_id = ${p.id}, profile_dataset_id = ${p.datasetId},
@@ -213,7 +251,12 @@ async function advanceOne(db: any, run: any) {
   if (run.stage === "profiles") {
     const r = await getRun(run.profile_run_id);
     if (!RUN_FINISHED.has(r.status)) return;
-    const items = await datasetItems(r.datasetId || run.profile_dataset_id);
+    const meta = await categoryMeta(db, category);
+    const tiktok = meta.platform === "tiktok";
+    // 틱톡은 최근 영상 목록이 오므로 작성자별 프로필 모양으로 묶는다.
+    const items = tiktok
+      ? tiktokProfiles(await datasetItems(r.datasetId || run.profile_dataset_id, 20000, TIKTOK_FIELDS))
+      : await datasetItems(r.datasetId || run.profile_dataset_id);
     // 중간에 멈췄어도(사용 한도 초과 등) 받은 프로필은 저장한다. 하나도 없을 때만 실패로 끝낸다.
     if (!items.length) return fail(db, id, `프로필 수집이 끝나지 못했어요 (${r.status})`);
     if (r.status !== "SUCCEEDED") stats.partialProfiles = r.status;
@@ -221,7 +264,8 @@ async function advanceOne(db: any, run: any) {
     // 멈췄다 다시 시도한 수집은 같은 프로필이 두 번 들어 있을 수 있다. 한 사람당 한 줄만 남긴다.
     const unique = new Map<string, NonNullable<ReturnType<typeof profileToRow>>>();
     for (const it of items) {
-      const row = profileToRow(it, Date.now(), Array.isArray(best[String(it?.username || "").toLowerCase()]?.reelViews) ? best[String(it?.username || "").toLowerCase()].reelViews : []);
+      const key = `${tiktok ? TIKTOK_PREFIX : ""}${String(it?.username || "").toLowerCase()}`;
+      const row = profileToRow(it, Date.now(), Array.isArray(best[key]?.reelViews) ? best[key].reelViews : [], meta.market);
       if (row) unique.set(row.username, row);
     }
     // 숫자 칸에 빈 값 · 무한대가 섞이면 DB 가 저장 전체를 거부한다. 저장 전에 0 으로 바꾼다(광고 반응은 '없음'을 유지).
@@ -236,7 +280,7 @@ async function advanceOne(db: any, run: any) {
     });
 
     if (rows.length) {
-      const saved = await saveProfiles(db, rows, category);
+      const saved = await saveProfiles(db, rows, category, meta.market, meta.platform);
       if (saved.skipped) {
         stats.skippedRows = saved.skipped;
         stats.skipReason = saved.reason;
@@ -272,7 +316,8 @@ async function advanceOne(db: any, run: any) {
     `) as any[];
     if (!pending.length) return afterClassify(db, id, stats);
 
-    const cats = ((await db.sql`SELECT key, label FROM discovery_categories ORDER BY sort`) as any[]).map((c) => ({ key: String(c.key), label: String(c.label) }));
+    // 분야 목록은 기본 분야(뷰티 · 패션 · 리빙)만 넘긴다. 나라는 market 으로 따로 받는다.
+    const cats = ((await db.sql`SELECT key, label FROM discovery_categories WHERE base = '' ORDER BY sort`) as any[]).map((c) => ({ key: String(c.key), label: String(c.label) }));
     const batches: any[][] = [];
     for (let i = 0; i < pending.length; i += CLASSIFY_BATCH) batches.push(pending.slice(i, i + CLASSIFY_BATCH));
     // 한 번에 하나씩 보낸다. 동시에 여러 개를 보내면 게이트웨이 연결이 끊기는 경우가 있었다.
@@ -298,6 +343,7 @@ async function advanceOne(db: any, run: any) {
           ai_style = x.style,
           ai_version = ${AI_VERSION},
           ai_categories = x.categories,
+          ai_market = x.market,
           ai_jobs = x.jobs,
           ai_tags = x.tags,
           ai_summary = x.summary,
@@ -305,8 +351,8 @@ async function advanceOne(db: any, run: any) {
           ai_classified_at = NOW(),
           eligible = p.eligible AND x.account_type = 'creator' AND x.style <> 'product'
         FROM jsonb_to_recordset(${JSON.stringify(results.map((r) => ({
-          username: r.username, account_type: r.accountType, style: r.contentStyle, categories: r.categories, jobs: r.jobs, tags: r.tags, summary: r.summary,
-        })))}::jsonb) AS x(username TEXT, account_type TEXT, style TEXT, categories JSONB, jobs JSONB, tags JSONB, summary TEXT)
+          username: r.username, account_type: r.accountType, style: r.contentStyle, categories: r.categories, market: r.market, jobs: r.jobs, tags: r.tags, summary: r.summary,
+        })))}::jsonb) AS x(username TEXT, account_type TEXT, style TEXT, categories JSONB, market TEXT, jobs JSONB, tags JSONB, summary TEXT)
         WHERE p.username = x.username
       `;
     }
@@ -374,7 +420,7 @@ async function advanceOne(db: any, run: any) {
  * 프로필 저장. 한 번에 저장하다 실패하면(값 하나가 DB 조건에 안 맞는 경우) 25명씩, 그래도 실패하면
  * 한 명씩 저장하고 안 되는 사람만 건너뛴다. 한 명 때문에 수집 전체가 멈추지 않게 하려는 것이다.
  */
-async function saveProfiles(db: any, rows: any[], category: string): Promise<{ skipped: number; reason: string }> {
+async function saveProfiles(db: any, rows: any[], category: string, market = "kr", platform = "instagram"): Promise<{ skipped: number; reason: string }> {
   const cat = JSON.stringify([category]);
   const write = async (part: any[]) => {
     const payload = JSON.stringify(part);
@@ -382,13 +428,15 @@ async function saveProfiles(db: any, rows: any[], category: string): Promise<{ s
           INSERT INTO discovery_profiles (
             username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
             is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
-            posts_30d, last_post_at, tier, eligible, score, categories, top_post, recent_captions, recent_images, ad_count, ad_retention, avg_comments_adj, event_count, collected_at
+            posts_30d, last_post_at, tier, eligible, score, categories, top_post, recent_captions, recent_images, ad_count, ad_retention, avg_comments_adj, event_count, collected_at,
+            market, platform
           )
           SELECT
             username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
             is_korean, COALESCE(followers, 0), COALESCE(follows, 0), COALESCE(posts_count, 0), COALESCE(avg_likes, 0), COALESCE(avg_comments, 0),
             COALESCE(avg_views, 0), COALESCE(engagement_rate, 0), COALESCE(view_rate, 0),
-            COALESCE(posts_30d, 0), last_post_at, COALESCE(tier, ''), COALESCE(eligible, false), COALESCE(score, 0), ${cat}::jsonb, top_post, recent_captions, recent_images, ad_count, ad_retention, avg_comments_adj, event_count, NOW()
+            COALESCE(posts_30d, 0), last_post_at, COALESCE(tier, ''), COALESCE(eligible, false), COALESCE(score, 0), ${cat}::jsonb, top_post, recent_captions, recent_images, ad_count, ad_retention, avg_comments_adj, event_count, NOW(),
+            ${market}, ${platform}
           FROM jsonb_to_recordset(${payload}::jsonb) AS x(
             username TEXT, full_name TEXT, biography TEXT, profile_pic_url TEXT, business_category TEXT,
             is_business BOOLEAN, is_private BOOLEAN, is_verified BOOLEAN, is_korean BOOLEAN,
@@ -479,9 +527,12 @@ async function saveProfiles(db: any, rows: any[], category: string): Promise<{ s
 async function afterClassify(db: any, id: number, stats: any) {
   const usernames: string[] = Array.isArray(stats.usernames) ? stats.usernames : [];
   if (!usernames.length || !apifyConfigured()) return finish(db, id, stats);
+  // 틱톡은 프로필 수집 때 최근 영상 조회수를 이미 받았다. 인스타 릴스 단계는 건너뛴다.
+  const tiktokUsers = usernames.filter((u) => u.startsWith(TIKTOK_PREFIX));
+  if (tiktokUsers.length === usernames.length) return finish(db, id, stats);
   const targets = (await db.sql`
     UPDATE discovery_profiles SET reels_requested_at = NOW()
-    WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(usernames)}::jsonb))
+    WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(usernames.filter((u) => !u.startsWith(TIKTOK_PREFIX)))}::jsonb))
       AND eligible AND NOT excluded
       AND (reels_requested_at IS NULL OR reels_requested_at < NOW() - INTERVAL '6 days'
            -- 요청했는데 아무것도 못 받은 사람은 30분 뒤 다시 요청할 수 있다.
@@ -597,7 +648,10 @@ export async function retryDiscoveryRun(db: any, id: number) {
  */
 export async function startFillRun(db: any, categoryKey: string, usernames: string[], createdBy: string) {
   if (!usernames.length) return null;
-  const run = await startActor(PROFILE_ACTOR, { usernames });
+  const meta = await categoryMeta(db, categoryKey);
+  const run = meta.platform === "tiktok"
+    ? await startTikTokProfiles(usernames.filter((u) => u.startsWith(TIKTOK_PREFIX)))
+    : await startActor(PROFILE_ACTOR, { usernames: usernames.filter((u) => !u.startsWith(TIKTOK_PREFIX)) });
   const rows = (await db.sql`
     INSERT INTO discovery_runs (category_key, stage, profile_run_id, profile_dataset_id, created_by, kind, stats)
     VALUES (${categoryKey}, 'profiles', ${run.id}, ${run.datasetId}, ${createdBy}, 'fill',

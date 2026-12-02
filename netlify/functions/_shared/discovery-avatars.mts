@@ -8,7 +8,7 @@ import { getStore } from "@netlify/blobs";
  */
 
 export const AVATAR_STORE = "discovery-avatars";
-const ALLOWED_HOST = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/i;
+const ALLOWED_HOST = /(^|\.)(cdninstagram\.com|fbcdn\.net|tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com|ibyteimg\.com|muscdn\.com)$/i;
 const MAX_BYTES = 1_000_000;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 

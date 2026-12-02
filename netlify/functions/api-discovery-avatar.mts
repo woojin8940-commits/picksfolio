@@ -14,7 +14,9 @@ const miss = (reason: string) => new Response("Not found", { status: 404, header
 
 export default async (req: Request) => {
   const u = new URL(req.url).searchParams.get("u") || "";
-  const username = u.toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 60);
+  // 틱톡 계정은 'tt:' 로 시작한다.
+  const lower = u.toLowerCase();
+  const username = (lower.startsWith("tt:") ? "tt:" + lower.slice(3).replace(/[^a-z0-9._]/g, "") : lower.replace(/[^a-z0-9._]/g, "")).slice(0, 63);
   if (!username) return miss("username");
 
   const store = getStore(AVATAR_STORE);
