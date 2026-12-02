@@ -430,7 +430,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
 
                   {/* 최근 게시물 3개 썸네일(등록 시점). 누르면 게시물로 간다. */}
                   {(row.recentMedia || []).length > 0 && (
-                    <div className="mt-2 grid grid-cols-3 gap-1.5 items-start">
+                    <div className="mt-2 grid grid-cols-3 gap-1.5">
                       {(row.recentMedia || []).slice(0, 3).map((m, k) => {
                         return (
                           <a
@@ -440,11 +440,11 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                             rel="noopener noreferrer"
                             className="relative block rounded-lg overflow-hidden bg-slate-100 group"
                           >
-                            {/* 게시물 원래 비율 그대로(릴스 9:16 · 피드 4:5 · 정사각형). 자르지 않는다. */}
+                            {/* 세 칸 모두 같은 크기(4:5)로 맞추고 가운데를 보여 준다. 원래 비율대로 두면 릴스 · 피드 · 정사각형이 섞여 높이가 들쭉날쭉했다. */}
                             {m.imageUrl ? (
-                              <img src={m.imageUrl} alt="" loading="lazy" className="block w-full h-auto group-hover:opacity-90 transition-opacity" />
+                              <img src={m.imageUrl} alt="" loading="lazy" className="block w-full aspect-[4/5] object-cover group-hover:opacity-90 transition-opacity" />
                             ) : (
-                              <span className={`w-full flex items-center justify-center text-slate-300 text-lg ${m.type === 'VIDEO' ? 'aspect-[9/16]' : 'aspect-[4/5]'}`}>{m.type === 'VIDEO' ? '▶' : '▣'}</span>
+                              <span className="w-full aspect-[4/5] flex items-center justify-center text-slate-300 text-lg">{m.type === 'VIDEO' ? '▶' : '▣'}</span>
                             )}
                           </a>
                         );
