@@ -73,7 +73,7 @@ const Avatar: React.FC<{ username: string }> = ({ username }) => {
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold uppercase text-slate-400">
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-slate-100 to-slate-200 text-base font-bold uppercase text-slate-400">
         {username.slice(0, 1)}
       </span>
     );
@@ -84,19 +84,23 @@ const Avatar: React.FC<{ username: string }> = ({ username }) => {
       alt=""
       loading="lazy"
       onError={() => setFailed(true)}
-      className="h-12 w-12 shrink-0 rounded-full bg-slate-100 object-cover ring-1 ring-slate-200"
+      className="h-14 w-14 shrink-0 rounded-full bg-slate-100 object-cover ring-2 ring-white shadow-sm"
     />
   );
 };
 
 const Stat: React.FC<{ label: string; value: string; hint?: string; href?: string }> = ({ label, value, hint, href }) => (
-  <span className="inline-flex items-baseline gap-1 whitespace-nowrap" title={hint}>
-    <span className="text-xs text-slate-400">{label}</span>
+  <div className="min-w-0" title={hint}>
+    <div className="text-[11px] text-slate-400">{label}</div>
     {href && value !== '-'
-      ? <a href={href} target="_blank" rel="noreferrer" className="font-semibold tabular-nums text-blue-600 hover:underline">{value}</a>
-      : <span className="font-semibold tabular-nums text-slate-900">{value}</span>}
-  </span>
+      ? <a href={href} target="_blank" rel="noreferrer" className="block truncate text-[15px] font-semibold tabular-nums text-blue-600 hover:underline">{value}</a>
+      : <div className="truncate text-[15px] font-semibold tabular-nums text-slate-900">{value}</div>}
+  </div>
 );
+
+/** 1~3위 배지 색. */
+const rankStyle = (r: number) =>
+  r === 1 ? 'bg-amber-400 text-white' : r === 2 ? 'bg-slate-400 text-white' : r === 3 ? 'bg-orange-400 text-white' : 'bg-slate-100 text-slate-600';
 
 /**
  * mode: operator(기본) — 순위 + 운영 도구(수집 · 검색어 · 주간 갱신). brand — 순위만(브랜드 대시보드용).
@@ -116,7 +120,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
   const [toast, setToast] = useState('');
   const [query, setQuery] = useState('');
   const [q, setQ] = useState('');
-  const [view, setView] = useState<'week' | 'live'>('week');
+  const view = 'week' as const;
   const [meta, setMeta] = useState<{ view: string; weekStart?: string; pool?: number; hasPrev?: boolean }>({ view: 'live' });
 
   const notify = (m: string) => {
@@ -162,7 +166,6 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
     setBusy(false);
     if (res.error) return setError(res.error);
     notify('지금 데이터로 이번 주 순위를 확정했어요.');
-    setView('week');
     void loadList();
   };
 
@@ -260,32 +263,25 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
       )}
 
       {/* 머리말 */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">인플루언서 순위</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {meta.view === 'week' && meta.weekStart
-              ? `${Number(String(meta.weekStart).slice(5, 7))}월 ${Number(String(meta.weekStart).slice(8, 10))}일 확정 · 평소 반응(댓글 · 조회수 · 좋아요)이 좋은 순`
-              : '평소 반응(댓글 · 조회수 · 좋아요)이 좋은 순'}
-          </p>
-        </div>
-        <div className="inline-flex rounded-lg bg-slate-100 p-1 text-sm">
-          <button type="button" onClick={() => setView('week')} className={`rounded-md px-3 py-1.5 font-semibold ${view === 'week' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>이번 주</button>
-          <button type="button" onClick={() => setView('live')} className={`rounded-md px-3 py-1.5 font-semibold ${view === 'live' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>실시간</button>
-        </div>
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">인플루언서 순위</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          평소 반응(댓글 · 조회수 · 좋아요)이 꾸준히 좋은 순서예요
+          {meta.view === 'week' && meta.weekStart ? ` · ${Number(String(meta.weekStart).slice(5, 7))}월 ${Number(String(meta.weekStart).slice(8, 10))}일 업데이트` : ''}
+        </p>
       </div>
 
       {/* 1단: 한국 / 해외 / 틱톡 */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="flex gap-6 border-b border-slate-200">
         {SECTIONS.filter((x) => sectionTotal(x.key) > 0).map((x) => (
           <button
             key={x.key}
             type="button"
             onClick={() => pickSection(x.key)}
-            className={`rounded-2xl px-4 py-3 text-left transition ${section === x.key ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}
+            className={`-mb-px border-b-2 pb-3 pt-1 text-left transition ${section === x.key ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
           >
-            <span className="block text-sm font-bold md:text-base">{x.label}</span>
-            <span className={`mt-0.5 block text-xs ${section === x.key ? 'text-white/60' : 'text-slate-400'}`}>{x.sub}</span>
+            <span className="block text-base font-bold">{x.label}</span>
+            <span className="block text-xs font-normal opacity-80">{x.sub}</span>
           </button>
         ))}
       </div>
@@ -307,7 +303,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
               key={c.key}
               type="button"
               onClick={() => { setCategory(c.key); setEditing(null); }}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${category === c.key ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`}
+              className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${category === c.key ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`}
             >
               {baseLabel(c)}
             </button>
@@ -320,21 +316,21 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
           {/* 3단: 등급 · 검색 */}
           <div className="flex flex-wrap items-center gap-2">
             {single ? (
-              <span className="rounded-xl bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700">
-                TOP {tierList[0].limit || 100} <span className="font-normal text-blue-600/70">· 팔로워 1천~50만 (나노~매크로)</span>
-              </span>
+              <span className="text-sm text-slate-500"><b className="font-semibold text-slate-900">TOP {tierList[0].limit || 100}</b> · 팔로워 1천~50만</span>
             ) : (
-              tierList.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setTier(t.key)}
-                  className={`rounded-xl px-4 py-2 text-left transition ${tier === t.key ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}
-                >
-                  <span className="block text-sm font-bold">{t.label} <span className="font-normal opacity-80">TOP {t.limit || 100}</span></span>
-                  <span className={`block text-xs ${tier === t.key ? 'text-white/70' : 'text-slate-400'}`}>팔로워 {tierRange(t)}</span>
-                </button>
-              ))
+              <div className="inline-flex rounded-xl bg-slate-100 p-1">
+                {tierList.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => setTier(t.key)}
+                    title={`팔로워 ${tierRange(t)}`}
+                    className={`rounded-lg px-3.5 py-1.5 text-sm transition ${tier === t.key ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    {t.label} <span className="text-xs text-slate-400">{tierRange(t)}</span>
+                  </button>
+                ))}
+              </div>
             )}
             <form onSubmit={(e) => { e.preventDefault(); setQ(query.trim()); }} className="ml-auto flex items-center gap-1 rounded-lg bg-white px-2 ring-1 ring-slate-200">
               <Search className="h-4 w-4 text-slate-400" />
@@ -351,81 +347,83 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
           </div>
 
           {/* 목록 */}
-          <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            {listLoading && profiles.length === 0 && <p className="px-4 py-12 text-center text-sm text-slate-400">불러오는 중…</p>}
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            {listLoading && profiles.length === 0 && <p className="px-4 py-16 text-center text-sm text-slate-400">불러오는 중…</p>}
             {!listLoading && profiles.length === 0 && (
-              <p className="px-4 py-12 text-center text-sm text-slate-400">
+              <p className="px-4 py-16 text-center text-sm text-slate-400">
                 {q ? `'${q}'에 맞는 인플루언서가 없어요.` : '아직 순위가 준비되지 않았어요.'}
               </p>
             )}
-            {profiles.map((p) => (
-              <div key={p.username} className="flex gap-3 px-4 py-4 hover:bg-slate-50/60 md:gap-4">
-                <span className="w-9 shrink-0 pt-2 text-center">
-                  <span className={`block text-base font-bold ${p.rank <= 3 ? 'text-blue-600' : 'text-slate-900'}`}>{p.rank}</span>
-                  {p.prevRank !== undefined && (
-                    p.prevRank === null
-                      ? <span className="block text-[10px] font-bold text-emerald-600">NEW</span>
-                      : p.prevRank > p.rank
-                        ? <span className="block text-[11px] font-semibold text-red-500">▲{p.prevRank - p.rank}</span>
-                        : p.prevRank < p.rank
-                          ? <span className="block text-[11px] font-semibold text-blue-500">▼{p.rank - p.prevRank}</span>
-                          : <span className="block text-[11px] text-slate-300">–</span>
-                  )}
-                </span>
-                <Avatar username={p.username} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <a href={p.username.startsWith('tt:') ? `https://www.tiktok.com/@${p.username.slice(3)}` : `https://www.instagram.com/${p.username}/`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-slate-900 hover:text-blue-600">
-                      @{p.username.replace(/^tt:/, '')}{p.isVerified && <span className="text-blue-500" title="인증 계정">✓</span>}
-                      <ExternalLink className="h-3 w-3 text-slate-400" />
-                    </a>
-                    {p.fullName && <span className="truncate text-xs text-slate-500">{p.fullName}</span>}
+            {profiles.map((p) => {
+              const tt = p.username.startsWith('tt:');
+              const handle = p.username.replace(/^tt:/, '');
+              return (
+                <div key={p.username} className="group flex flex-col gap-3 border-b border-slate-100 px-4 py-4 last:border-b-0 hover:bg-slate-50/70 md:flex-row md:items-center md:gap-5 md:px-5">
+                  <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
+                    <div className="flex w-8 shrink-0 flex-col items-center">
+                      <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${rankStyle(p.rank)}`}>{p.rank}</span>
+                      {p.prevRank !== undefined && (
+                        p.prevRank === null
+                          ? <span className="mt-0.5 text-[10px] font-bold text-emerald-600">NEW</span>
+                          : p.prevRank > p.rank
+                            ? <span className="mt-0.5 text-[10px] font-semibold text-red-500">▲{p.prevRank - p.rank}</span>
+                            : p.prevRank < p.rank
+                              ? <span className="mt-0.5 text-[10px] font-semibold text-blue-500">▼{p.rank - p.prevRank}</span>
+                              : null
+                      )}
+                    </div>
+                    <Avatar username={p.username} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <a href={tt ? `https://www.tiktok.com/@${handle}` : `https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="truncate font-semibold text-slate-900 hover:text-blue-600">
+                          {p.fullName || handle}
+                        </a>
+                        {p.isVerified && <span className="text-xs text-blue-500" title="인증 계정">✓</span>}
+                        <ExternalLink className="h-3 w-3 shrink-0 text-slate-300 group-hover:text-slate-400" />
+                      </div>
+                      <div className="truncate text-xs text-slate-400">@{handle}</div>
+                      {p.ai?.summary
+                        ? <p className="mt-1 line-clamp-1 text-[13px] text-slate-600">{p.ai.summary}</p>
+                        : p.biography && <p className="mt-1 line-clamp-1 text-[13px] text-slate-400">{p.biography}</p>}
+                      {p.ai && (p.ai.jobs.length > 0 || p.ai.tags.length > 0) && (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {p.ai.jobs.map((j: string) => <span key={`j${j}`} className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">{j}</span>)}
+                          {p.ai.tags.slice(0, 4).map((t: string) => <span key={`t${t}`} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{t}</span>)}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-700">
+                  <div className="grid shrink-0 grid-cols-5 gap-3 pl-11 md:w-[440px] md:pl-0">
                     <Stat label="팔로워" value={compact(p.followers)} />
                     <Stat
-                      label={p.username.startsWith('tt:') ? '평균 조회수' : '릴스 평균 조회수'}
+                      label="평균 조회수"
                       value={p.avgViews ? compact(p.avgViews) : '-'}
                       hint={p.reelsCollected ? `최근 ${(p.reelViews || []).length}개 조회수 중앙값 (${(p.reelViews || []).map((v: number) => compact(v)).join(' · ')})` : '최근 영상 조회수 중앙값'}
                     />
-                    <Stat label={p.username.startsWith('tt:') ? '대표 영상' : '대표 릴스'} value={p.topPost?.views ? `${compact(p.topPost.views)}회` : '-'} href={p.topPost?.url} />
                     <Stat label="평균 좋아요" value={compact(p.avgLikes)} />
                     <Stat label="평균 댓글" value={compact(p.avgComments)} />
+                    <Stat label={tt ? '대표 영상' : '대표 릴스'} value={p.topPost?.views ? compact(p.topPost.views) : '-'} href={p.topPost?.url} />
                   </div>
-                  {p.ai?.summary
-                    ? <p className="mt-1.5 text-xs text-slate-600">{p.ai.summary}</p>
-                    : p.biography && <p className="mt-1.5 line-clamp-2 text-xs text-slate-400">{p.biography}</p>}
-                  {p.ai && (p.ai.jobs.length > 0 || p.ai.tags.length > 0) && (
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {p.ai.jobs.map((j: string) => <span key={`j${j}`} className="rounded bg-violet-100 px-1.5 py-0.5 text-[11px] font-semibold text-violet-700">{j}</span>)}
-                      {p.ai.tags.map((t: string) => <span key={`t${t}`} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{t}</span>)}
+                  {operator && (
+                    <div className="flex shrink-0 justify-end md:w-12">
+                      {excludeAsk === p.username ? (
+                        <span className="inline-flex gap-1">
+                          <button type="button" onClick={() => exclude(p.username)} className="rounded-md bg-red-600 px-2 py-1 text-xs font-semibold text-white">제외</button>
+                          <button type="button" onClick={() => setExcludeAsk('')} className="rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100">취소</button>
+                        </span>
+                      ) : (
+                        <button type="button" onClick={() => setExcludeAsk(p.username)} className="rounded-md p-1.5 text-slate-300 opacity-0 transition hover:bg-slate-100 hover:text-slate-500 group-hover:opacity-100" aria-label="순위에서 제외" title="순위에서 제외">
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-2">
-                  <span className="text-right">
-                    <span className="block text-[11px] text-slate-400">점수</span>
-                    <span
-                      className="text-xl font-bold tabular-nums text-blue-600"
-                      title={p.breakdown ? `댓글 ${p.breakdown.comments ?? '-'} · 조회수 ${p.breakdown.views ?? '-'} · 좋아요 ${p.breakdown.likes ?? '-'} · 활동 ${p.breakdown.activity ?? '-'} (같은 목록 안 상대 순위, 각 100점 기준)` : undefined}
-                    >
-                      {Math.round(p.score)}
-                    </span>
-                  </span>
-                  {operator && (excludeAsk === p.username ? (
-                    <span className="inline-flex gap-1">
-                      <button type="button" onClick={() => exclude(p.username)} className="rounded-md bg-red-600 px-2 py-1 text-xs font-semibold text-white">제외</button>
-                      <button type="button" onClick={() => setExcludeAsk('')} className="rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100">취소</button>
-                    </span>
-                  ) : (
-                    <button type="button" onClick={() => setExcludeAsk(p.username)} className="rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-600">제외</button>
-                  ))}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
           <p className="text-xs leading-relaxed text-slate-400">
-            점수는 같은 목록 안에서 평소 반응이 얼마나 좋은지로 매겨요: 댓글 40% · 조회수(최근 5개 중앙값) 30% · 좋아요 20% · 활동 10%.
+            순위는 같은 목록 안에서 평소 반응이 얼마나 좋은지로 매겨요: 댓글 40% · 조회수(최근 5개 중앙값) 30% · 좋아요 20% · 활동 10%.
             좋아요 · 댓글도 최근 게시물(고정 게시물 제외)의 중앙값이라 한 번만 크게 터진 계정은 위로 오지 않고, 이벤트 · 추첨 게시물 댓글은 보정해요.
             회사 · 브랜드 · 쇼핑몰 · 매체, 제품만 나오는 계정, AI 계정, 연예인 계정, 30일 넘게 게시하지 않은 계정은 빠져요.
             {section === 'kr' ? ' 팔로워는 등급을 나누는 데만 써요. 메가는 상위 50명까지예요.' : ' 해외는 팔로워 1천~50만(나노~매크로) 계정 중 상위 100명이에요.'}
