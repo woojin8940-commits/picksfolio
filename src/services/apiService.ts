@@ -3107,6 +3107,21 @@ export const apiService = {
     }
   },
 
+  /** 콘텐츠 랭킹(한국 인스타 릴스) — 분야 · 규모별 50편. */
+  async getContentRanking(category: string, tier: string, token?: string): Promise<any> {
+    try {
+      const res = await fetch(`/api/influencer-discovery?contents=1&category=${encodeURIComponent(category)}&tier=${encodeURIComponent(tier)}`, {
+        credentials: 'same-origin',
+        headers: await collabHeaders(token),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { contents: [], error: json?.error || '랭킹을 불러오지 못했어요.' };
+      return json;
+    } catch {
+      return { contents: [], error: '네트워크 오류' };
+    }
+  },
+
   /** 인플루언서 발굴 — 카테고리 · 등급 TOP 100. */
   async getInfluencerDiscoveryTop(category: string, tier: string, token?: string, q = '', view: 'week' | 'live' = 'week'): Promise<any> {
     try {

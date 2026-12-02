@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BarChart3, ChevronRight, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, Sparkles, Store, TrendingUp, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, ChevronRight, Clapperboard, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, Sparkles, Store, TrendingUp, Trophy, Users, type LucideIcon } from 'lucide-react';
 import ErrorBoundary from './ErrorBoundary';
 import { isNativeApp } from '../utils/appEnv';
 import { apiService, setActiveBusinessAccount } from '../services/apiService';
@@ -14,6 +14,8 @@ const BusinessEntCalendar = lazyWithRetry(() => import('./BusinessEntCalendar'))
 const InfluencerRanking = lazyWithRetry(() => import('./admin/AdminInfluencerDiscovery'));
 // AI 인플루언서 리스트업 — 요청 글에 맞는 인플루언서를 순위 후보에서 AI 가 골라 준다.
 const AiInfluencerListup = lazyWithRetry(() => import('./AiInfluencerListup'));
+// 콘텐츠 랭킹 — 한국 인스타 릴스(분야 · 규모별 50편).
+const ContentRanking = lazyWithRetry(() => import('./ContentRanking'));
 const MembershipPlan = lazyWithRetry(() => import('./MembershipPlan'));
 const BrandTeamManagement = lazyWithRetry(() => import('./BrandTeamManagement'));
 const CampaignCollabManagement = lazyWithRetry(() => import('./CampaignCollabManagement'));
@@ -33,8 +35,8 @@ interface BusinessEnterpriseDashboardProps {
 
 // 링크 관리 · DM 자동화 · 인사이트 · 비즈니스 제안 현황 · 오픈 일정은 브랜드 메뉴에서 뺐다(2026-12).
 // 예전에 저장된 탭 · 알림 링크로 들어오면 대시보드로 간다.
-type BizSubView = 'dashboard' | 'ranking' | 'ai-listup' | 'calendar' | 'membership' | 'campaign-collab' | 'campaign-history' | 'ad-status' | 'affiliate-store' | 'team';
-const BIZ_SUBVIEWS: BizSubView[] = ['dashboard', 'ranking', 'ai-listup', 'calendar', 'membership', 'campaign-collab', 'campaign-history', 'ad-status', 'affiliate-store', 'team'];
+type BizSubView = 'dashboard' | 'ranking' | 'content-ranking' | 'ai-listup' | 'calendar' | 'membership' | 'campaign-collab' | 'campaign-history' | 'ad-status' | 'affiliate-store' | 'team';
+const BIZ_SUBVIEWS: BizSubView[] = ['dashboard', 'ranking', 'content-ranking', 'ai-listup', 'calendar', 'membership', 'campaign-collab', 'campaign-history', 'ad-status', 'affiliate-store', 'team'];
 
 const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = ({ businessUsername, companyName, onLogout }) => {
   // 새로고침 · 앱이 페이지를 새로 띄운 경우에는 보던 탭으로 돌아간다(utils/resumeTab).
@@ -80,6 +82,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     const tabs: Record<string, BizSubView> = {
       dashboard: 'dashboard',
       ranking: 'ranking',
+      contents: 'content-ranking',
       listup: 'ai-listup',
       calendar: 'calendar',
       membership: 'membership',
@@ -280,6 +283,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       title: '인플루언서 찾기',
       items: [
         { key: 'ranking', icon: Trophy, label: '인플루언서 랭킹', short: '랭킹' },
+        { key: 'content-ranking', icon: Clapperboard, label: '콘텐츠 랭킹', short: '콘텐츠' },
         { key: 'ai-listup', icon: Sparkles, label: 'AI 인플루언서 리스트업', short: 'AI 리스트업' },
       ],
     },
@@ -306,6 +310,13 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       subComponent = (
         <main className="w-full p-4 md:p-10">
           <LazyRoute><InfluencerRanking token="" mode="brand" /></LazyRoute>
+        </main>
+      );
+      break;
+    case 'content-ranking':
+      subComponent = (
+        <main className="w-full p-4 md:p-10">
+          <LazyRoute><ContentRanking /></LazyRoute>
         </main>
       );
       break;

@@ -22,7 +22,9 @@ import {
   ownersFromHashtagItems,
   profileToRow,
   startActor,
+  contentsFromReelItems,
 } from "./influencer-discovery.mts";
+import { cacheThumbs, saveContents } from "./discovery-contents.mts";
 import { cacheAvatars } from "./discovery-avatars.mts";
 import { AI_VERSION, DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describeFetchError } from "./influencer-discovery-ai.mts";
 
@@ -384,6 +386,14 @@ async function advanceOne(db: any, run: any) {
     const items = await datasetItems(r.datasetId || run.reel_dataset_id, 20000, REEL_FIELDS);
     const byUser = recentReelViews(items);
     const bestReel = bestRecentReel(items);
+    // 콘텐츠 랭킹: 릴스 한 편씩 남기고 최근 릴스 썸네일을 보관한다(실패해도 순위 갱신은 계속).
+    try {
+      const contents = contentsFromReelItems(items);
+      stats.contents = await saveContents(db, contents);
+      stats.thumbs = await cacheThumbs(db, contents);
+    } catch (e) {
+      stats.contentError = String((e as Error)?.message || "").slice(0, 160);
+    }
     const users = [...byUser.keys()];
     if (users.length) {
       const fol = (await db.sql`

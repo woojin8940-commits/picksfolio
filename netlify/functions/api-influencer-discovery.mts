@@ -3,6 +3,7 @@ import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { cleanPostUrl, etaSeconds } from "./_shared/discovery-listup.mts";
+import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, startContentsRun } from "./_shared/discovery-contents.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
@@ -203,6 +204,15 @@ export default async (req: Request) => {
       if (!["done", "failed"].includes(String(rows[0].status))) await wakeDiscoveryWorker();
       return json({ listup: await shapeListup(db, rows[0], brand) });
     }
+    // 콘텐츠 랭킹(한국 인스타 릴스): ?contents=1&category=beauty|fashion|living|daily&tier=nano|micro|macro
+    if (req.method === "GET" && url.searchParams.get("contents")) {
+      const category = clip(url.searchParams.get("category"), 20);
+      const tier = clip(url.searchParams.get("tier"), 10);
+      if (!CONTENT_CATEGORIES.some((c) => c.key === category) || !(CONTENT_TIERS as readonly string[]).includes(tier)) {
+        return json({ categories: CONTENT_CATEGORIES, tiers: CONTENT_TIERS }, category || tier ? 400 : 200);
+      }
+      return json(await contentRanking(db, category, tier));
+    }
     if (req.method === "GET" && url.searchParams.get("listups")) {
       const rows = (await db.sql`SELECT * FROM discovery_listups WHERE owner = ${owner} ORDER BY created_at DESC LIMIT 10`) as any[];
       return json({ listups: rows.map((r) => listupHead(r)) });
@@ -339,6 +349,15 @@ export default async (req: Request) => {
     if (req.method !== "POST") return json({ error: "지원하지 않는 요청이에요." }, 405);
     const body = (await req.json().catch(() => ({}))) as any;
     const action = String(body.action || "");
+
+    if (action === "contentsRun") {
+      // 콘텐츠 랭킹용: 한국 순위 대상 계정의 최근 릴스를 받는다(최근 6일 안에 받은 사람 제외).
+      const limit = Math.min(Math.max(Number(body.limit) || 3000, 1), 5000);
+      const perUser = Math.min(Math.max(Number(body.perUser) || 8, 3), 12);
+      const res = await startContentsRun(db, operator.username, limit, perUser);
+      if (res) await wakeDiscoveryWorker();
+      return json({ started: Boolean(res), targets: res?.targets || 0, run: res ? shapeRun(res.run) : null });
+    }
 
     if (action === "advance") {
       return json({ ok: true, woke: await wakeDiscoveryWorker() });

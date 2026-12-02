@@ -23,6 +23,7 @@ import AdminInfluencerApplications from './admin/AdminInfluencerApplications';
 import AdminBrandDeckRequests from './admin/AdminBrandDeckRequests';
 import AdminListupRequests from './admin/AdminListupRequests';
 import AdminInfluencerDiscovery from './admin/AdminInfluencerDiscovery';
+import ContentRanking from './ContentRanking';
 import AdminEnterpriseInquiries from './admin/AdminEnterpriseInquiries';
 import AdminBrandMembershipGrant from './admin/AdminBrandMembershipGrant';
 import AdminAffiliateStoreApplications from './admin/AdminAffiliateStoreApplications';
@@ -73,6 +74,7 @@ type OperatorTab =
   | 'brandleads'
   | 'listup-requests'
   | 'discovery'
+  | 'content-ranking'
   | 'enterprise'
   | 'brand-membership'
   | 'affiliate-store'
@@ -423,6 +425,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
       tabs: [
         ...(CAMPAIGN_MENUS_HIDDEN ? [] : [{ key: 'creator-applications' as OperatorTab, label: '크리에이터 승인' }]),
         { key: 'discovery', label: '인플루언서 순위' },
+        { key: 'content-ranking', label: '콘텐츠 랭킹' },
         { key: 'influencerdb', label: '인플루언서 DB' },
         { key: 'applicants', label: '인플루언서 지원자' },
         { key: 'brandleads', label: '브랜드 신청자' },
@@ -985,6 +988,12 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
             ? (
               <AdminInfluencerDiscovery token={adminToken} />
             )
+            : <EmptyTabState message="아직 데이터가 없습니다." subMessage="관리자 인증이 완료되면 표시됩니다." />
+        )}
+
+        {activeTab === 'content-ranking' && (
+          adminToken
+            ? <ContentRanking token={adminToken} />
             : <EmptyTabState message="아직 데이터가 없습니다." subMessage="관리자 인증이 완료되면 표시됩니다." />
         )}
 
