@@ -4,9 +4,9 @@
  * 팔로워는 등급(나노 · 마이크로 · 매크로 · 메가)을 나누는 데만 쓴다. 순위는 같은 카테고리 · 같은 등급 안에서
  * 실제 반응(조회수 · 좋아요 · 댓글)이 많은 사람이 위로 오도록, 절대 숫자의 상대 순위(백분위)로 매긴다.
  *
- *   릴스 조회수   40   최근 릴스 5개 조회수 중앙값(한 번 터진 것에 흔들리지 않는 평소 조회수)
- *   댓글         40   최근 게시물 평균 댓글(이벤트 게시물 포함)
- *   좋아요       10   최근 게시물 평균 좋아요
+ *   댓글         50   최근 게시물 평균 댓글(이벤트 게시물 포함)
+ *   릴스 조회수   25   최근 릴스 5개 조회수 중앙값(한 번 터진 것에 흔들리지 않는 평소 조회수)
+ *   좋아요       15   최근 게시물 평균 좋아요
  *   활동         10   최근 30일 게시 수(8개 만점) 60% + 마지막 게시일 40%
  */
 
@@ -52,9 +52,9 @@ export function scoreRows(rows: Row[], now = Date.now()) {
     const activity = 0.6 * Math.min((n(r.posts_30d) || 0) / 8, 1) + 0.4 * recency;
 
     const parts: [string, number | null, number][] = [
-      ["views", pViews[i], 40],
-      ["likes", pLikes[i], 10],
-      ["comments", pComments[i], 40],
+      ["views", pViews[i], 25],
+      ["likes", pLikes[i], 15],
+      ["comments", pComments[i], 50],
       ["activity", activity, 10],
     ];
     const used = parts.filter(([, v]) => v !== null);
