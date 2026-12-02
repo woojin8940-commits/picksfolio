@@ -497,7 +497,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
                     <span className="block text-[11px] text-slate-400">점수</span>
                     <span
                       className="text-xl font-bold tabular-nums text-blue-600"
-                      title={p.breakdown ? `평소 릴스 ${p.breakdown.reels ?? '-'} · 꾸준히 터짐 ${p.breakdown.hits ?? '-'} · 좋아요·댓글 ${p.breakdown.engagement ?? '-'} · 광고 반응 ${p.breakdown.ad ?? '-'} · 성장 ${p.breakdown.growth ?? '-'} · 활동 ${p.breakdown.activity ?? '-'} (각 100점 기준, - 는 자료 없음)` : undefined}
+                      title={p.breakdown ? `릴스 조회수 ${p.breakdown.views ?? '-'} · 좋아요 ${p.breakdown.likes ?? '-'} · 댓글 ${p.breakdown.comments ?? '-'} · 활동 ${p.breakdown.activity ?? '-'} (같은 등급 안 상대 순위, 각 100점 기준)` : undefined}
                     >
                       {Math.round(p.score)}
                     </span>
@@ -515,9 +515,9 @@ const AdminInfluencerDiscovery: React.FC<{ token: string }> = ({ token }) => {
             ))}
           </div>
           <p className="text-xs leading-relaxed text-slate-400">
-            점수는 같은 카테고리 · 같은 등급 안에서의 상대 순위예요. 평소 릴스 반응(최근 릴스 5개 조회수 ÷ 팔로워) 30%, 꾸준히 터짐(팔로워 이상 조회된 릴스 비율) 15%,
-            좋아요 · 댓글 반응(이벤트 게시물 포함) 15%, 광고 반응(일반 게시물 대비, 60% 이상이면 만점) 15%, 성장세(주당 팔로워 증가) 15%, 활동 10%로 매겨요.
-            자료가 없는 항목은 빼고 나머지로 계산해요. 회사 · 브랜드 · 쇼핑몰 · 매체 계정, 제품만 나오는 계정, AI 가상 인물 계정, 비공개 · 한국어 없는 계정, 30일 넘게 게시하지 않은 계정은 빠져요. 메가는 상위 30명까지 보여 줘요.
+            팔로워는 등급을 나누는 데만 써요. 점수는 같은 카테고리 · 같은 등급 안에서 실제 반응이 얼마나 많은지로 매겨요:
+            릴스 조회수(최근 릴스 5개 중앙값) 40%, 평균 좋아요 25%, 평균 댓글(이벤트 포함) 25%, 활동 10%.
+            회사 · 브랜드 · 쇼핑몰 · 매체 계정, 제품만 나오는 계정, AI 가상 인물 계정, 비공개 · 한국어 없는 계정, 30일 넘게 게시하지 않은 계정은 빠져요. 메가는 상위 30명까지 보여 줘요.
           </p>
         </div>
       )}
