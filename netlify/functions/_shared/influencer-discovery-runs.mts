@@ -6,6 +6,7 @@ import {
   RUN_FINISHED,
   REEL_ACTOR,
   REEL_FIELDS,
+  IG_SCRAPER,
   TIKTOK_ACTOR,
   TIKTOK_FIELDS,
   TIKTOK_PREFIX,
@@ -69,6 +70,8 @@ export async function startDiscoveryRun(
     /** 브랜드 계정: 이 계정들의 최근 릴스에 태그 · 언급된 크리에이터를 후보로 삼는다. */
     brands?: string[];
     brandReels?: number;
+    /** 이 계정들이 '태그된' 게시물(브랜드 · 메가 인플루언서를 태그한 크리에이터)의 작성자를 후보로. */
+    mentionsOf?: string[];
   },
 ) {
   const brands = (opts.brands || []).filter(Boolean);
@@ -77,7 +80,15 @@ export async function startDiscoveryRun(
   // 해시태그 수집과 인스타 키워드 검색 수집을 함께 돌린다. 둘 다 최근 릴스만 받는다.
   // 브랜드 모드: 해시태그 자리에 브랜드 릴스 수집을 넣는다(진행 단계는 같다).
   // 틱톡: 해시태그와 검색어를 한 번에 넘긴다(최근 3개월 영상). 키워드 칸은 쓰지 않는다.
-  const tagRun = tiktok
+  const mentionsOf = (opts.mentionsOf || []).filter(Boolean);
+  const tagRun = mentionsOf.length
+    ? await startActor(IG_SCRAPER, {
+        directUrls: mentionsOf.map((u) => `https://www.instagram.com/${u}/`),
+        resultsType: "mentions",
+        resultsLimit: opts.resultsLimit,
+        onlyPostsNewerThan: "6 months",
+      })
+    : tiktok
     ? await startActor(TIKTOK_ACTOR, {
         ...TT_BASE,
         hashtags: opts.hashtags,
@@ -93,7 +104,7 @@ export async function startDiscoveryRun(
     : opts.hashtags.length
     ? await startActor(HASHTAG_ACTOR, { hashtags: opts.hashtags, resultsType: "reels", resultsLimit: opts.resultsLimit, keywordSearch: false })
     : null;
-  const keyRun = !tiktok && !brands.length && opts.keywords.length
+  const keyRun = !mentionsOf.length && !tiktok && !brands.length && opts.keywords.length
     ? await startActor(HASHTAG_ACTOR, { hashtags: opts.keywords, resultsType: "reels", resultsLimit: opts.resultsLimit, keywordSearch: true })
     : null;
   const rows = (await db.sql`
@@ -105,7 +116,7 @@ export async function startDiscoveryRun(
       ${opts.categoryKey}, 'hashtags', ${JSON.stringify(opts.hashtags)}::jsonb, ${JSON.stringify(opts.keywords)}::jsonb, ${opts.resultsLimit},
       ${tagRun?.id || ""}, ${tagRun?.datasetId || ""}, ${keyRun?.id || ""}, ${keyRun?.datasetId || ""}, ${opts.createdBy},
       ${opts.kind || "manual"},
-      ${JSON.stringify({ refresh: opts.refresh || [], mentions: opts.mentions || [], maxProfiles: opts.maxProfiles || 0, ...(brands.length ? { brands } : {}) })}::jsonb
+      ${JSON.stringify({ refresh: opts.refresh || [], mentions: opts.mentions || [], maxProfiles: opts.maxProfiles || 0, ...(brands.length ? { brands } : {}), ...(mentionsOf.length ? { mentionsOf: mentionsOf.length } : {}) })}::jsonb
     )
     RETURNING *
   `) as any[];
@@ -143,7 +154,7 @@ async function advanceOne(db: any, run: any) {
   if (run.stage === "hashtags") {
     // 해시태그 수집과 키워드 수집이 둘 다 끝나야 넘어간다. 한쪽만 실패하면 다른 쪽 결과로 진행한다.
     const sources = [
-      { runId: String(run.hashtag_run_id || ""), datasetId: String(run.hashtag_dataset_id || ""), name: Array.isArray(stats.brands) ? "브랜드" : "해시태그" },
+      { runId: String(run.hashtag_run_id || ""), datasetId: String(run.hashtag_dataset_id || ""), name: Array.isArray(stats.brands) ? "브랜드" : stats.mentionsOf ? "태그된 게시물" : "해시태그" },
       { runId: String(run.keyword_run_id || ""), datasetId: String(run.keyword_dataset_id || ""), name: "키워드" },
     ].filter((x) => x.runId);
     const states = await Promise.all(sources.map((x) => getRun(x.runId)));
