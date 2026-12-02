@@ -16,7 +16,26 @@ export const TIER_LIMIT: Record<string, number> = { nano: 100, micro: 100, macro
 export const ALL_TIER = { key: "all", label: "나노~매크로", min: 1_000, max: 500_000 } as const;
 export const ALL_TIER_KEYS = ["nano", "micro", "macro"];
 
+import { COMMENT_TRIGGER, isEventPost } from "./influencer-discovery.mts";
+
 type Row = Record<string, any>;
+
+/**
+ * 댓글 보정(이미 저장된 계정에도 적용): 최근 캡션 절반 이상이 '댓글 남기면 DM' · 이벤트 게시물이거나,
+ * 댓글이 좋아요보다 많으면(키워드 댓글로 부풀려진 경우) 댓글은 좋아요의 30%까지만 센다.
+ * 좋아요를 숨긴 계정은 그런 게시물이 절반 이상일 때 30%만 센다.
+ */
+export function adjustComments(r: Row, comments: number | null, likes: number | null): number | null {
+  if (comments === null) return null;
+  const caps = String(r.recent_captions || "").split(" / ").filter(Boolean);
+  const trig = caps.filter((c) => COMMENT_TRIGGER.test(c) || isEventPost({ caption: c })).length;
+  const mostlyTrigger = caps.length > 0 && trig / caps.length >= 0.5;
+  if (likes && likes > 0) {
+    if (mostlyTrigger || comments > likes) return Math.min(comments, likes * 0.3);
+    return comments;
+  }
+  return mostlyTrigger ? comments * 0.3 : comments;
+}
 const n = (v: unknown) => {
   const x = Number(v);
   return Number.isFinite(x) ? x : null;
@@ -62,7 +81,8 @@ export function scoreRows(rows: Row[], now = Date.now()) {
   const has = (v: unknown) => v !== null && v !== undefined && v !== "";
   const likes = rows.map((r) => (has(r.med_likes) ? n(r.med_likes) : n(r.avg_likes)));
   // 댓글: 이벤트 게시물 댓글을 보정한 중앙값(없으면 보정 평균 → 실제 평균).
-  const comments = rows.map((r) => (has(r.med_comments) ? n(r.med_comments) : has(r.avg_comments_adj) ? n(r.avg_comments_adj) : n(r.avg_comments)));
+  const rawComments = rows.map((r) => (has(r.med_comments) ? n(r.med_comments) : has(r.avg_comments_adj) ? n(r.avg_comments_adj) : n(r.avg_comments)));
+  const comments = rows.map((r, i) => adjustComments(r, rawComments[i], likes[i]));
   // 백분위 대신 로그 눈금(몇 배 더 많은지가 반영되게).
   const pViews = logScaled(views);
   const pLikes = logScaled(likes);
