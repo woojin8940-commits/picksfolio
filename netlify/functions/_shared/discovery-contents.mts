@@ -1,5 +1,7 @@
 import { getStore } from "@netlify/blobs";
-import { fetchAvatar } from "./discovery-avatars.mts";
+import { allowedAvatarUrl } from "./discovery-avatars.mts";
+
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 import { scoreRows } from "./discovery-score.mts";
 import { REEL_ACTOR, startActor, type ContentRow } from "./influencer-discovery.mts";
 
@@ -15,6 +17,11 @@ import { REEL_ACTOR, startActor, type ContentRow } from "./influencer-discovery.
  */
 
 export const THUMB_STORE = "discovery-thumbs";
+export const VIDEO_STORE = "discovery-videos";
+/** 영상 사본 한 편의 최대 크기(재생 응답을 스트리밍으로 보낼 수 있는 한도 안). */
+export const VIDEO_MAX_BYTES = 18_000_000;
+/** 목록마다 보관해 둘 상위 릴스 수(썸네일을 못 받은 릴스가 빠져도 50편이 차도록 여유를 둔다). */
+const WANTED_PER_LIST = 70;
 export const CONTENT_LIMIT = 50;
 export const CONTENT_TIERS = ["nano", "micro", "macro"] as const;
 export const CONTENT_CATEGORIES = [
@@ -31,10 +38,10 @@ export async function saveContents(db: any, rows: ContentRow[]) {
   for (let i = 0; i < rows.length; i += 500) {
     const part = rows.slice(i, i + 500);
     await db.sql`
-      INSERT INTO discovery_contents (code, username, platform, url, caption, thumb_url, posted_at, views, likes, comments, is_ad, collected_at)
-      SELECT code, username, 'instagram', url, caption, thumb_url, posted_at, views, likes, comments, is_ad, NOW()
+      INSERT INTO discovery_contents (code, username, platform, url, caption, thumb_url, video_url, posted_at, views, likes, comments, is_ad, collected_at)
+      SELECT code, username, 'instagram', url, caption, thumb_url, video_url, posted_at, views, likes, comments, is_ad, NOW()
       FROM jsonb_to_recordset(${JSON.stringify(part)}::jsonb) AS x(
-        code TEXT, username TEXT, url TEXT, caption TEXT, thumb_url TEXT, posted_at TIMESTAMPTZ, views BIGINT, likes BIGINT, comments BIGINT, is_ad BOOLEAN
+        code TEXT, username TEXT, url TEXT, caption TEXT, thumb_url TEXT, video_url TEXT, posted_at TIMESTAMPTZ, views BIGINT, likes BIGINT, comments BIGINT, is_ad BOOLEAN
       )
       ON CONFLICT (code) DO UPDATE SET
         views = GREATEST(discovery_contents.views, EXCLUDED.views),
@@ -43,49 +50,114 @@ export async function saveContents(db: any, rows: ContentRow[]) {
         caption = EXCLUDED.caption,
         is_ad = EXCLUDED.is_ad,
         thumb_url = CASE WHEN EXCLUDED.thumb_url <> '' THEN EXCLUDED.thumb_url ELSE discovery_contents.thumb_url END,
+        video_url = CASE WHEN EXCLUDED.video_url <> '' THEN EXCLUDED.video_url ELSE discovery_contents.video_url END,
+        -- 새 주소를 받았으니 보관을 다시 시도할 수 있다.
+        media_tries = 0,
         collected_at = NOW()
     `;
   }
   return rows.length;
 }
 
-/** 최근 35일 릴스의 썸네일을 블롭에 보관(아직 없는 것만, 8개씩). 인스타 주소는 몇 시간 뒤 막힌다. */
-export async function cacheThumbs(db: any, rows: ContentRow[], deadline = Date.now() + 240_000) {
-  const store = getStore(THUMB_STORE);
-  // 순위에 들 가능성이 큰(조회수 많은) 것부터. 시간 안에 못 받은 것은 화면에서 처음 볼 때 한 번 더 받아 본다.
-  const recent = rows
-    .filter((r) => r.thumb_url && r.posted_at && Date.parse(r.posted_at) > Date.now() - 35 * 86_400_000)
-    .sort((a, b) => b.views - a.views);
-  const done: string[] = [];
-  for (let i = 0; i < recent.length && Date.now() < deadline; i += 8) {
+async function fetchMedia(src: string, maxBytes: number, accept: string): Promise<{ buf: ArrayBuffer; type: string } | null> {
+  if (!allowedAvatarUrl(src)) return null;
+  try {
+    const res = await fetch(src, { redirect: "follow", signal: AbortSignal.timeout(25_000), headers: { "User-Agent": UA, Accept: accept } });
+    const type = res.headers.get("content-type") || "";
+    if (!res.ok) return null;
+    const len = Number(res.headers.get("content-length") || 0);
+    if (len && len > maxBytes) return null;
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength > maxBytes || !buf.byteLength) return null;
+    return { buf, type: type || "application/octet-stream" };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 순위에 들 릴스 표시: 목록(분야 4 × 규모 3)마다 썸네일 여부와 상관없이 계산한 상위 70편을 media_wanted 로.
+ * 이 릴스들의 썸네일 · 영상을 먼저 보관한다(cacheWantedMedia).
+ */
+export async function markWanted(db: any) {
+  const codes = new Set<string>();
+  for (const c of CONTENT_CATEGORIES) {
+    for (const t of CONTENT_TIERS) {
+      const { contents } = await contentRanking(db, c.key, t, { requireThumb: false, limit: WANTED_PER_LIST });
+      for (const x of contents) codes.add(x.code);
+    }
+  }
+  const list = [...codes];
+  await db.sql`UPDATE discovery_contents SET media_wanted = false WHERE media_wanted AND NOT (code = ANY(${list}))`;
+  if (list.length) await db.sql`UPDATE discovery_contents SET media_wanted = true WHERE code = ANY(${list})`;
+  return list.length;
+}
+
+/** 보관할 릴스(썸네일 또는 영상이 아직 없는 것)가 남았는지. 주소는 몇 시간 뒤 막히므로 최근 12시간 안에 받은 것만. */
+export async function pendingMedia(db: any) {
+  const rows = (await db.sql`
+    SELECT COUNT(*)::int AS n FROM discovery_contents
+    WHERE media_wanted AND media_tries < 3 AND collected_at > NOW() - INTERVAL '12 hours'
+      AND ((NOT thumb_cached AND thumb_url <> '') OR (NOT video_cached AND video_url <> ''))
+  `) as any[];
+  return Number(rows[0]?.n || 0);
+}
+
+/** 보관 대상 릴스의 썸네일 · 영상을 블롭에 보관(정해진 시간까지, 4개씩). 실패하면 3번까지 다시 시도. */
+export async function cacheWantedMedia(db: any, budgetMs = 60_000) {
+  const deadline = Date.now() + budgetMs;
+  const thumbs = getStore(THUMB_STORE);
+  const videos = getStore(VIDEO_STORE);
+  let saved = 0;
+  while (Date.now() < deadline) {
+    const rows = (await db.sql`
+      UPDATE discovery_contents SET media_tries = media_tries + 1
+      WHERE code IN (
+        SELECT code FROM discovery_contents
+        WHERE media_wanted AND media_tries < 3 AND collected_at > NOW() - INTERVAL '12 hours'
+          AND ((NOT thumb_cached AND thumb_url <> '') OR (NOT video_cached AND video_url <> ''))
+        ORDER BY views DESC
+        LIMIT 4
+      )
+      RETURNING code, thumb_url, video_url, thumb_cached, video_cached
+    `) as any[];
+    if (!rows.length) break;
     await Promise.all(
-      recent.slice(i, i + 8).map(async (r) => {
-        const got = await fetchAvatar(r.thumb_url);
-        if ("error" in got) return;
-        try {
-          await store.set(r.code, got.buf, { metadata: { type: got.type } });
-          done.push(r.code);
-        } catch {
-          // 다음에 다시.
+      rows.map(async (r) => {
+        const code = String(r.code);
+        if (!r.thumb_cached && r.thumb_url) {
+          const got = await fetchMedia(String(r.thumb_url), 2_000_000, "image/*");
+          if (got && got.type.startsWith("image/")) {
+            await thumbs.set(code, got.buf, { metadata: { type: got.type } }).then(() => db.sql`UPDATE discovery_contents SET thumb_cached = true WHERE code = ${code}`).then(() => (saved += 1)).catch(() => null);
+          }
+        }
+        if (!r.video_cached && r.video_url) {
+          const got = await fetchMedia(String(r.video_url), VIDEO_MAX_BYTES, "video/*");
+          if (got && (got.type.startsWith("video/") || got.type === "application/octet-stream")) {
+            await videos.set(code, got.buf, { metadata: { type: got.type.startsWith("video/") ? got.type : "video/mp4", size: got.buf.byteLength } }).then(() => db.sql`UPDATE discovery_contents SET video_cached = true WHERE code = ${code}`).catch(() => null);
+          }
         }
       }),
     );
   }
-  if (done.length) await db.sql`UPDATE discovery_contents SET thumb_cached = true WHERE code = ANY(${done})`;
-  return done.length;
+  return saved;
 }
 
 /** 콘텐츠 랭킹 한 목록(분야 · 규모). */
-export async function contentRanking(db: any, category: string, tier: string) {
+export async function contentRanking(db: any, category: string, tier: string, opts: { requireThumb?: boolean; limit?: number } = {}) {
   const daily = category === "daily";
+  const requireThumb = opts.requireThumb !== false;
+  const limit = opts.limit || CONTENT_LIMIT;
   const rows = (await db.sql`
-    SELECT c.code, c.username, c.url, c.caption, c.posted_at, c.views, c.likes, c.comments, c.is_ad, c.thumb_cached,
+    SELECT c.code, c.username, c.url, c.caption, c.posted_at, c.views, c.likes, c.comments, c.is_ad, c.thumb_cached, c.video_cached,
       p.full_name, p.followers, p.is_verified
     FROM discovery_contents c
     JOIN discovery_profiles p ON p.username = c.username
     WHERE c.platform = 'instagram'
       AND c.posted_at > NOW() - INTERVAL '30 days'
       AND c.views > 0
+      -- 화면에는 썸네일 사본이 있는 릴스만(빈 썸네일이 보이지 않게).
+      AND (${requireThumb} = false OR c.thumb_cached)
       AND p.eligible AND NOT p.excluded AND p.platform = 'instagram'
       AND p.tier = ${tier}
       AND p.ai_classified_at IS NOT NULL
@@ -115,7 +187,7 @@ export async function contentRanking(db: any, category: string, tier: string) {
     if (n >= PER_CREATOR) continue;
     per.set(x.row.username, n + 1);
     top.push(x.row);
-    if (top.length >= CONTENT_LIMIT) break;
+    if (top.length >= limit) break;
   }
   return {
     pool: rows.length,
@@ -130,6 +202,7 @@ export async function contentRanking(db: any, category: string, tier: string) {
       comments: Number(r.comments || 0),
       isAd: Boolean(r.is_ad),
       thumb: Boolean(r.thumb_cached),
+      video: Boolean(r.video_cached),
       username: String(r.username),
       fullName: String(r.full_name || ""),
       followers: Number(r.followers || 0),

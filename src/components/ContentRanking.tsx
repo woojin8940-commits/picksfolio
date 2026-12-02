@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Eye, Heart, MessageCircle, Play, RefreshCw } from 'lucide-react';
+import { Eye, Heart, MessageCircle, RefreshCw } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { compact } from './admin/AdminInfluencerDiscovery';
 
@@ -37,6 +37,7 @@ type Content = {
   fullName: string;
   followers: number;
   isVerified: boolean;
+  video?: boolean;
 };
 
 const ago = (v: string) => {
@@ -46,16 +47,27 @@ const ago = (v: string) => {
   return d <= 0 ? '오늘' : `${d}일 전`;
 };
 
-const Thumb: React.FC<{ code: string }> = ({ code }) => {
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return (
-      <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 text-slate-300">
-        <Play className="h-8 w-8" />
-      </span>
-    );
-  }
-  return <img src={`/api/discovery-thumb?c=${encodeURIComponent(code)}`} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />;
+/** 썸네일 + 마우스를 올리면 소리 없이 재생(영상 사본이 있을 때). 영상이 준비되기 전까지는 썸네일이 그대로 보인다. */
+const Preview: React.FC<{ code: string; video?: boolean }> = ({ code, video }) => {
+  const [hover, setHover] = useState(false);
+  const [ready, setReady] = useState(false);
+  return (
+    <span className="absolute inset-0" onMouseEnter={() => setHover(true)} onMouseLeave={() => { setHover(false); setReady(false); }}>
+      <img src={`/api/discovery-thumb?c=${encodeURIComponent(code)}`} alt="" loading="lazy" className="h-full w-full object-cover" />
+      {video && hover && (
+        <video
+          src={`/api/discovery-video?c=${encodeURIComponent(code)}`}
+          muted
+          autoPlay
+          loop
+          playsInline
+          preload="auto"
+          onPlaying={() => setReady(true)}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${ready ? 'opacity-100' : 'opacity-0'}`}
+        />
+      )}
+    </span>
+  );
 };
 
 const ContentRanking: React.FC<{ token?: string }> = ({ token }) => {
@@ -124,12 +136,12 @@ const ContentRanking: React.FC<{ token?: string }> = ({ token }) => {
         {items.map((c) => (
           <div key={c.code} className="group overflow-hidden rounded-xl border border-slate-200 bg-white">
             <a href={c.url} target="_blank" rel="noreferrer" className="relative block aspect-[9/16] overflow-hidden bg-slate-100">
-              <Thumb code={c.code} />
-              <span className={`absolute left-2 top-2 flex h-7 min-w-[28px] items-center justify-center rounded-md px-1.5 text-xs font-bold shadow-sm ${c.rank <= 3 ? 'bg-blue-600 text-white' : 'bg-white/95 text-slate-800'}`}>
+              <Preview code={c.code} video={c.video} />
+              <span className={`pointer-events-none absolute left-2 top-2 flex h-7 min-w-[28px] items-center justify-center rounded-md px-1.5 text-xs font-bold shadow-sm ${c.rank <= 3 ? 'bg-blue-600 text-white' : 'bg-white/95 text-slate-800'}`}>
                 {c.rank}
               </span>
-              {c.isAd && <span className="absolute right-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">광고</span>}
-              <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-8 text-xs font-semibold text-white">
+              {c.isAd && <span className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">광고</span>}
+              <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-8 text-xs font-semibold text-white">
                 <Eye className="h-3.5 w-3.5" /> {compact(c.views)}
                 <span className="ml-auto font-normal opacity-80">{ago(c.postedAt)}</span>
               </span>

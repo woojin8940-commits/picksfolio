@@ -98,7 +98,7 @@ export async function datasetItems(datasetId: string, limit = 5000, fields: stri
 }
 
 /** 최근 릴스 단계에서 쓰는 칸. */
-export const REEL_FIELDS = ["ownerUsername", "owner", "username", "shortCode", "id", "url", "timestamp", "videoPlayCount", "videoViewCount", "playCount", "viewCount", "likesCount", "commentsCount", "displayUrl", "caption", "isSponsored", "paidPartnership"];
+export const REEL_FIELDS = ["ownerUsername", "owner", "username", "shortCode", "id", "url", "timestamp", "videoPlayCount", "videoViewCount", "playCount", "viewCount", "likesCount", "commentsCount", "displayUrl", "videoUrl", "caption", "isSponsored", "paidPartnership"];
 
 /** 진행 중이 아닌 상태(성공 · 실패 · 중단 · 시간 초과). */
 export const RUN_FINISHED = new Set(["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"]);
@@ -432,7 +432,7 @@ export function recentReelViews(items: any[]): Map<string, number[]> {
 
 export const medianOf = (xs: number[]) => median(xs);
 /** 콘텐츠 랭킹용: 최근 릴스 결과 → 릴스 한 편씩(인스타). 썸네일 주소는 몇 시간 뒤 막히므로 받은 자리에서 보관한다. */
-export type ContentRow = { code: string; username: string; url: string; caption: string; thumb_url: string; posted_at: string | null; views: number; likes: number; comments: number; is_ad: boolean };
+export type ContentRow = { code: string; username: string; url: string; caption: string; thumb_url: string; video_url: string; posted_at: string | null; views: number; likes: number; comments: number; is_ad: boolean };
 export function contentsFromReelItems(items: any[]): ContentRow[] {
   const out = new Map<string, ContentRow>();
   for (const it of items) {
@@ -447,6 +447,7 @@ export function contentsFromReelItems(items: any[]): ContentRow[] {
       url: `https://www.instagram.com/reel/${code}/`,
       caption: safeText(stripContacts(caption.replace(/\s+/g, " ")), 300),
       thumb_url: safeText(it?.displayUrl || "", 800),
+      video_url: safeText(it?.videoUrl || "", 3000),
       posted_at: Number.isFinite(t) ? new Date(t).toISOString() : null,
       views: Math.round(viewsOf(it)),
       likes: Math.max(0, Math.round(num(it?.likesCount))),
