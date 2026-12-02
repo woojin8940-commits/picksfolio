@@ -255,6 +255,7 @@ const CHECK_BATCH = 10;
 const SITE = (process.env.URL || "https://picks-folio.com").replace(/\/+$/, "");
 
 /** 보관 대상 릴스 중 썸네일이 있고 아직 분야를 확인하지 않은 것을 10편씩 AI 로 확인한다(정해진 시간까지). */
+export let lastCheckError = "";
 export async function checkContentCategories(db: any, budgetMs = 60_000) {
   const { aiConfigured, DISCOVERY_AI_MODEL } = await import("./influencer-discovery-ai.mts");
   if (!aiConfigured()) return 0;
@@ -296,17 +297,27 @@ export async function checkContentCategories(db: any, budgetMs = 60_000) {
         method: "POST",
         headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },
         body: JSON.stringify({ model, max_tokens: 1200, temperature: 0, system, messages: [{ role: "user", content: blocks }] }),
-      }).catch(() => null);
+      }).catch((e) => {
+        lastCheckError = `fetch: ${String((e as Error)?.message || "").slice(0, 80)}`;
+        return null;
+      });
       if (!res) break;
       const body = (await res.json().catch(() => null)) as any;
       if (res.ok) {
         text = (body?.content || []).filter((c: any) => c?.type === "text").map((c: any) => c.text).join("");
         break;
       }
+      lastCheckError = `ai ${res.status} ${String(body?.error?.message || "").slice(0, 160)}`;
       if (res.status !== 404 && res.status !== 400) break;
     }
     const m = text.match(/\[\s*\{[\s\S]*\}\s*\]/);
-    if (!m) continue;
+    if (!m) {
+      // AI 가 실패하면 이번 차례는 멈춘다(시도 횟수를 다 써 버리지 않게 되돌린다).
+      const codes = rows.map((r) => String(r.code));
+      await db.sql`UPDATE discovery_contents SET content_check_tries = GREATEST(content_check_tries - 1, 0) WHERE code = ANY(${codes})`;
+      if (!lastCheckError) lastCheckError = `unparsable ${text.slice(0, 120)}`;
+      break;
+    }
     let parsed: any[] = [];
     try {
       parsed = JSON.parse(m[0]);

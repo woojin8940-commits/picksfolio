@@ -350,6 +350,22 @@ export default async (req: Request) => {
     const body = (await req.json().catch(() => ({}))) as any;
     const action = String(body.action || "");
 
+    if (action === "contentsCheckNow") {
+      // 확인용: 릴스 분야 확인을 지금 한 번 돌려 결과 · 오류를 본다.
+      const { checkContentCategories, pendingContentChecks } = await import("./_shared/discovery-contents.mts");
+      const mod = await import("./_shared/discovery-contents.mts");
+      const done = await checkContentCategories(db, 15_000);
+      const counts = (await db.sql`
+        SELECT COUNT(*) FILTER (WHERE media_wanted)::int AS wanted,
+               COUNT(*) FILTER (WHERE media_wanted AND thumb_cached)::int AS thumbs,
+               COUNT(*) FILTER (WHERE media_wanted AND video_cached)::int AS videos,
+               COUNT(*) FILTER (WHERE media_wanted AND content_checked_at IS NOT NULL)::int AS checked,
+               COUNT(*) FILTER (WHERE media_wanted AND content_check_tries >= 3 AND content_checked_at IS NULL)::int AS gaveup
+        FROM discovery_contents
+      `) as any[];
+      return json({ done, error: mod.lastCheckError, pending: await pendingContentChecks(db), ...counts[0] });
+    }
+
     if (action === "contentsRefresh") {
       // 콘텐츠 랭킹 보관 대상 다시 고르기(썸네일 · 영상 · 분야 확인은 백그라운드 작업이 이어서).
       const wanted = await markWanted(db);
