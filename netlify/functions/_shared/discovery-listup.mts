@@ -233,8 +233,12 @@ export async function searchListup(db: any, opts: { category: string; tiers: str
     .map((v) => ({ x: byHandle.get(v.username), fit: v.fit, reason: v.reason }))
     // 정확히 맞는 사람 먼저, 그 안에서는 순위 점수(평소 반응) 순.
     .sort((a, b) => b.fit - a.fit || b.x.score - a.x.score);
-  // AI 를 하나도 못 쓴 경우: 직업으로 걸러진 후보는 그대로 믿고, 아니면 낱말 일치 순.
-  if (!verdicts.length && !ai) picks = candidates.filter((x) => jobs.length || x.match > 0).map((x) => ({ x, fit: 2, reason: "" }));
+  // AI 를 하나도 못 쓴 경우: 직업으로 걸러진 후보는 그대로 믿는다. 그 밖에는 확인 안 된 사람을 보여 주지 않고
+  // 잠시 뒤 다시 시도한다(advanceListups 가 잠금을 풀고 다음 차례에 다시 잡는다).
+  if (!verdicts.length && !ai) {
+    if (!jobs.length) throw new Error("AI 판정을 하지 못했어요");
+    picks = candidates.map((x) => ({ x, fit: 2, reason: "" }));
+  }
   return {
     ai,
     pool: all.length,
@@ -399,7 +403,8 @@ export async function advanceListups(db: any) {
         if (age > 2 * 3_600_000 || /Apify 월 사용 한도/.test(msg)) {
           await db.sql`UPDATE discovery_listups SET status = 'failed', note = ${/Apify/.test(msg) ? "지금은 새로 수집할 수 없어요. 잠시 뒤 다시 시도해 주세요." : "처리 중 오류가 났어요."}, locked_until = NULL, finished_at = NOW() WHERE id = ${Number(l.id)}`;
         } else {
-          await db.sql`UPDATE discovery_listups SET locked_until = NULL WHERE id = ${Number(l.id)}`;
+          // 잠시 뒤 다시(1분). 화면에는 다시 시도 중이라고 알린다.
+          await db.sql`UPDATE discovery_listups SET locked_until = NOW() + INTERVAL '1 minute', note = ${"AI 연결이 잠시 원활하지 않아 다시 시도하고 있어요."} WHERE id = ${Number(l.id)}`;
         }
       }
     }),
