@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ArrowUp, BarChart3, ChevronRight, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, Plus, Sparkles, Store, TrendingUp, Trophy, Users, type LucideIcon } from 'lucide-react';
 import ErrorBoundary from './ErrorBoundary';
 import { isNativeApp } from '../utils/appEnv';
 import { apiService, setActiveBusinessAccount } from '../services/apiService';
@@ -174,7 +175,9 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
    * 홈에서 바로 AI 리스트업을 시작하고, 최근 리스트업 · 이번 주 랭킹 상위를 보여 준다.
    */
   const [homeBrief, setHomeBrief] = useState('');
-  const [listupSeed, setListupSeed] = useState<{ brief: string; nonce: number } | null>(null);
+  const [homeLink, setHomeLink] = useState('');
+  const [homeLinkOpen, setHomeLinkOpen] = useState(false);
+  const [listupSeed, setListupSeed] = useState<{ brief: string; postUrl: string; nonce: number } | null>(null);
   const [recentListups, setRecentListups] = useState<any[]>([]);
   const [rankingTop, setRankingTop] = useState<any[]>([]);
   useVisiblePolling(async (signal) => {
@@ -186,8 +189,10 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     setRecentListups(Array.isArray((listups as any)?.listups) ? (listups as any).listups.slice(0, 5) : []);
     setRankingTop(Array.isArray((top as any)?.profiles) ? (top as any).profiles.slice(0, 5) : []);
   }, 300000, currentSubView === 'dashboard', cleanUsername);
-  const startListup = (brief: string) => {
-    setListupSeed({ brief, nonce: Date.now() });
+  const startListup = (brief: string, postUrl = '') => {
+    setListupSeed({ brief, postUrl, nonce: Date.now() });
+    setHomeBrief('');
+    setHomeLink('');
     setCurrentSubView('ai-listup');
   };
 
@@ -225,42 +230,64 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     };
   }, []);
 
-  const NavItem: React.FC<{ icon: string; label: string; active?: boolean; onClick?: () => void; badge?: number }> = ({ icon, label, active, onClick, badge }) => (
+  /** 메뉴 한 줄. 선 아이콘 · 보통 굵기로 공식 서비스처럼 담백하게. */
+  const NavItem: React.FC<{ icon: LucideIcon; label: string; active?: boolean; onClick?: () => void; badge?: number }> = ({ icon: Icon, label, active, onClick, badge }) => (
     <button
+      type="button"
       onClick={onClick}
-      className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-black text-sm transition-all text-left relative group ${
-        active
-          ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-900/40'
-          : 'text-slate-400 hover:bg-white/5 hover:text-white'
+      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[14px] transition-colors text-left ${
+        active ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900'
       }`}
     >
-      {active && (
-        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-white rounded-r-full"></div>
-      )}
-      <span className="text-base">{icon}</span>
-      <span className="flex-1">{label}</span>
+      <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={active ? 2.2 : 1.8} />
+      <span className="flex-1 truncate">{label}</span>
       {badge != null && badge > 0 && (
-        <span className="bg-red-500 text-white text-[12px] font-bold min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full">{badge > 99 ? '99+' : badge}</span>
+        <span className="bg-blue-600 text-white text-[11px] font-semibold min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full">{badge > 99 ? '99+' : badge}</span>
       )}
     </button>
   );
 
-  const MobileNavItem = ({ icon, label, active, onClick, badge }: { icon: string; label: string; active: boolean; onClick: () => void; badge?: number }) => (
+  const MobileNavItem = ({ icon: Icon, label, active, onClick, badge }: { icon: LucideIcon; label: string; active: boolean; onClick: () => void; badge?: number }) => (
     <button
+      type="button"
       onClick={onClick}
-      className={`flex flex-col items-center justify-center p-1 rounded-xl transition-all min-w-[46px] flex-shrink-0 relative ${
-        active ? 'text-blue-400' : 'text-slate-500'
-      }`}
+      className={`relative flex flex-col items-center justify-center gap-0.5 px-1 py-1 min-w-[56px] flex-shrink-0 ${active ? 'text-blue-600' : 'text-slate-400'}`}
     >
-      <span className="text-base mb-0.5 relative">
-        {icon}
-        {badge != null && badge > 0 && (
-          <span className="absolute -top-1.5 -right-2.5 bg-red-500 text-white text-[10px] font-bold min-w-[14px] h-[14px] flex items-center justify-center px-0.5 rounded-full">{badge > 99 ? '99+' : badge}</span>
-        )}
-      </span>
-      <span className="text-[10px] font-black tracking-tighter whitespace-nowrap">{label}</span>
+      <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.8} />
+      {badge != null && badge > 0 && (
+        <span className="absolute top-0 right-2 bg-blue-600 text-white text-[10px] font-semibold min-w-[15px] h-[15px] flex items-center justify-center px-0.5 rounded-full">{badge > 99 ? '99+' : badge}</span>
+      )}
+      <span className={`text-[10px] whitespace-nowrap ${active ? 'font-semibold' : 'font-medium'}`}>{label}</span>
     </button>
   );
+
+  /** 메뉴 구성(사이드바 · 모바일 공용). */
+  type MenuItem = { key: BizSubView; icon: LucideIcon; label: string; short: string; badge?: number; show?: boolean };
+  const menuGroups: { title?: string; items: MenuItem[] }[] = [
+    { items: [{ key: 'dashboard', icon: LayoutGrid, label: '대시보드', short: '홈' }] },
+    {
+      title: '탐색',
+      items: [
+        { key: 'ranking', icon: Trophy, label: '인플루언서 랭킹', short: '랭킹' },
+        { key: 'ai-listup', icon: Sparkles, label: 'AI 인플루언서 리스트업', short: 'AI 리스트업' },
+      ],
+    },
+    {
+      title: '캠페인',
+      items: [
+        { key: 'campaign-collab', icon: Megaphone, label: '캠페인', short: '캠페인', badge: collabUnread, show: CAMPAIGN_MENUS_VISIBLE },
+        { key: 'affiliate-store', icon: Store, label: '어필리에이트', short: '어필리에이트', show: showAffiliateStore },
+        { key: 'campaign-history', icon: BarChart3, label: '캠페인 이력', short: '이력' },
+        { key: 'ad-status', icon: TrendingUp, label: 'Meta 광고현황', short: '광고현황' },
+      ],
+    },
+  ];
+  const footerMenu: MenuItem[] = [
+    { key: 'team', icon: Users, label: '팀원 관리', short: '팀원', show: CAMPAIGN_MENUS_VISIBLE },
+    { key: 'membership', icon: Gem, label: '멤버십 플랜', short: '멤버십', show: !isNativeApp() },
+  ];
+  const visible = (m: MenuItem) => m.show !== false;
+  const go = (key: BizSubView) => { setCurrentSubView(key); setIsMobileMenuOpen(false); };
 
   let subComponent: React.ReactNode = null;
   switch (currentSubView) {
@@ -274,7 +301,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     case 'ai-listup':
       subComponent = (
         <main className="w-full p-4 md:p-10">
-          <LazyRoute><AiInfluencerListup key={listupSeed?.nonce || 0} initialBrief={listupSeed?.brief} /></LazyRoute>
+          <LazyRoute><AiInfluencerListup key={listupSeed?.nonce || 0} initialBrief={listupSeed?.brief} initialPostUrl={listupSeed?.postUrl} autoStart={Boolean(listupSeed)} /></LazyRoute>
         </main>
       );
       break;
@@ -345,204 +372,228 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
 
   const STATUS: Record<string, string> = { queued: '시작 중', reading: '게시물 읽는 중', searching: '고르는 중', collecting: '새로 찾는 중', finalizing: '정리 중', done: '완료', failed: '실패' };
   const fmt = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}만` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}천` : String(n || 0));
+  const submitHome = () => {
+    const brief = homeBrief.trim();
+    const link = homeLink.trim();
+    if (!brief && !link) return;
+    startListup(brief, link);
+  };
 
-  // 브랜드 홈 — 인플루언서 찾기(AI 리스트업 · 랭킹) → 캠페인 → 성과(캠페인 이력 · 메타 광고).
+  // 브랜드 홈 — 가운데 질문 하나로 AI 리스트업을 시작하고, 아래에 바로가기 · 최근 리스트업 · 이번 주 랭킹.
   const DashboardHome = () => (
-    <main className="p-4 md:p-10 w-full max-w-6xl animate-in fade-in duration-500">
-      <header className="flex items-center justify-between mb-6 md:mb-8">
-        <div>
-          <h2 className="text-lg md:text-3xl font-black text-slate-900">
-            반가워요, <span className="text-blue-600">{companyName}</span>님
-          </h2>
-          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500">우리 브랜드에 맞는 인플루언서를 찾고, 캠페인과 성과까지 한곳에서 관리하세요.</p>
-        </div>
-        <button onClick={() => setIsMobileMenuOpen(true)} className="p-1.5 text-slate-900 md:hidden" aria-label="메뉴">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+    <main className="w-full animate-in fade-in duration-300">
+      <div className="h-14 md:h-16 flex items-center justify-between border-b border-slate-200 bg-white px-4 md:px-10">
+        <h1 className="text-[15px] md:text-base font-semibold text-slate-900">대시보드</h1>
+        <button onClick={() => setIsMobileMenuOpen(true)} className="p-1.5 text-slate-700 md:hidden" aria-label="메뉴">
+          <Menu className="h-5 w-5" />
         </button>
-      </header>
-
-      {/* AI 리스트업 바로 시작 */}
-      <section className="rounded-2xl md:rounded-3xl bg-gradient-to-br from-violet-600 to-indigo-700 p-5 md:p-8 text-white shadow-xl mb-6 md:mb-8">
-        <p className="text-xs md:text-sm font-bold opacity-80">✨ AI 인플루언서 리스트업</p>
-        <h3 className="mt-1 text-base md:text-2xl font-black">어떤 인플루언서를 찾으세요?</h3>
-        <form
-          onSubmit={(e) => { e.preventDefault(); startListup(homeBrief.trim()); }}
-          className="mt-4 flex flex-col gap-2 md:flex-row"
-        >
-          <input
-            value={homeBrief}
-            onChange={(e) => setHomeBrief(e.target.value)}
-            placeholder="예: 약사 인플루언서 10명 찾아줘"
-            className="flex-1 rounded-xl bg-white/95 px-4 py-3 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400"
-          />
-          <button type="submit" className="rounded-xl bg-white px-5 py-3 text-sm font-black text-violet-700 hover:bg-violet-50">찾기</button>
-        </form>
-        <p className="mt-2 text-[11px] md:text-xs opacity-75">참고 게시물 링크로 비슷한 콘텐츠를 올리는 인플루언서도 찾을 수 있어요.</p>
-      </section>
-
-      {/* 바로가기 */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-8">
-        {[
-          { icon: '🏆', title: '인플루언서 랭킹', desc: '분야 · 규모별 반응 좋은 순위', view: 'ranking' as BizSubView, show: true, badge: 0 },
-          { icon: '📢', title: '캠페인', desc: '등록 · 진행 · 정산', view: 'campaign-collab' as BizSubView, show: CAMPAIGN_MENUS_VISIBLE, badge: collabUnread },
-          { icon: '🏬', title: '어필리에이트', desc: '상품 등록 · 판매 현황', view: 'affiliate-store' as BizSubView, show: showAffiliateStore, badge: 0 },
-          { icon: '📊', title: '캠페인 이력', desc: '콘텐츠 성과 · 광고 소재 고르기', view: 'campaign-history' as BizSubView, show: true, badge: 0 },
-          { icon: '📣', title: 'Meta 광고현황', desc: '광고로 돌린 콘텐츠 성과', view: 'ad-status' as BizSubView, show: true, badge: 0 },
-        ].filter((c) => c.show).map((c) => (
-          <button
-            key={c.view}
-            type="button"
-            onClick={() => setCurrentSubView(c.view)}
-            className="relative text-left bg-white rounded-2xl border border-slate-100 p-4 md:p-5 shadow-sm hover:border-blue-500 hover:-translate-y-0.5 transition-all"
-          >
-            {c.badge > 0 && <span className="absolute right-3 top-3 bg-red-500 text-white text-[11px] font-black min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full">{c.badge > 99 ? '99+' : c.badge}</span>}
-            <span className="text-xl md:text-2xl">{c.icon}</span>
-            <p className="mt-2 text-sm md:text-base font-black text-slate-900">{c.title}</p>
-            <p className="mt-0.5 text-[11px] md:text-xs font-medium text-slate-500">{c.desc}</p>
-          </button>
-        ))}
       </div>
 
-      <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
-        {/* 최근 리스트업 */}
-        <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 md:p-6">
-          <div className="flex items-center justify-between mb-3">
-            <h4 className="text-sm md:text-lg font-black text-slate-900">최근 리스트업</h4>
-            <button type="button" onClick={() => setCurrentSubView('ai-listup')} className="text-xs font-bold text-blue-600">전체 보기</button>
+      {/* 가운데 질문 */}
+      <section className="relative overflow-hidden px-4 pt-14 pb-12 md:pt-24 md:pb-16">
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-10 h-[320px] w-[720px] max-w-[120vw] -translate-x-1/2 rounded-full opacity-70 blur-[80px]" style={{ background: 'radial-gradient(closest-side, rgba(99,102,241,0.22), rgba(59,130,246,0.12), transparent)' }} />
+        <div className="relative mx-auto max-w-3xl text-center">
+          <p className="text-xl md:text-[28px] font-semibold leading-snug text-slate-900">
+            {companyName}님,<br />어떤 인플루언서를 찾고 계세요?
+          </p>
+          <div className="mt-7 md:mt-9 rounded-2xl border border-blue-300 bg-white text-left shadow-[0_8px_30px_-12px_rgba(37,99,235,0.25)] focus-within:border-blue-500">
+            <textarea
+              value={homeBrief}
+              onChange={(e) => setHomeBrief(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submitHome(); }
+              }}
+              rows={3}
+              placeholder="찾고 싶은 인플루언서를 문장으로 적어 주세요. 예: 약사 인플루언서 10명 찾아줘"
+              className="block w-full resize-none rounded-t-2xl bg-transparent px-4 pt-4 text-[15px] text-slate-900 outline-none placeholder:text-slate-400"
+            />
+            {homeLinkOpen && (
+              <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-slate-50 px-3">
+                <Link2 className="h-4 w-4 shrink-0 text-slate-400" />
+                <input
+                  value={homeLink}
+                  onChange={(e) => setHomeLink(e.target.value)}
+                  placeholder="참고 게시물 링크 (인스타그램 게시물 · 릴스, 틱톡 영상)"
+                  className="w-full bg-transparent py-2 text-sm outline-none"
+                />
+              </div>
+            )}
+            <div className="flex items-center justify-between px-3 pb-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setHomeLinkOpen((v) => !v)}
+                className={`flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium ${homeLinkOpen ? 'border-blue-200 bg-blue-50 text-blue-600' : 'border-slate-200 text-slate-500 hover:bg-slate-50'}`}
+                title="참고 게시물 링크 넣기"
+              >
+                <Plus className="h-4 w-4" /> 참고 게시물
+              </button>
+              <button
+                type="button"
+                onClick={submitHome}
+                disabled={!homeBrief.trim() && !homeLink.trim()}
+                className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white transition disabled:bg-slate-200 disabled:text-slate-400"
+                aria-label="찾기"
+              >
+                <ArrowUp className="h-4 w-4" strokeWidth={2.4} />
+              </button>
+            </div>
           </div>
-          {recentListups.length === 0 ? (
-            <p className="py-8 text-center text-xs md:text-sm text-slate-400">아직 요청한 리스트업이 없어요.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {recentListups.map((l) => (
-                <li key={l.id}>
-                  <button type="button" onClick={() => { try { localStorage.setItem('picks_ai_listup_last', String(l.id)); } catch { /* 무시 */ } setListupSeed(null); setCurrentSubView('ai-listup'); }} className="flex w-full items-center gap-3 py-2.5 text-left">
-                    <span className="min-w-0 flex-1 truncate text-sm text-slate-700">{l.brief || l.postUrl}</span>
-                    <span className="shrink-0 text-xs text-slate-400">{l.found}/{l.want}명</span>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${l.status === 'done' ? 'bg-emerald-50 text-emerald-700' : l.status === 'failed' ? 'bg-red-50 text-red-700' : 'bg-violet-50 text-violet-700'}`}>{STATUS[l.status] || l.status}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {['약사 인플루언서 10명 찾아줘', '30대 직장인 출근룩 크리에이터', '육아맘 살림 인플루언서 20명'].map((x) => (
+              <button key={x} type="button" onClick={() => setHomeBrief(x)} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-300">
+                {x}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
 
-        {/* 이번 주 랭킹 */}
-        <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 md:p-6">
-          <div className="flex items-center justify-between mb-3">
-            <h4 className="text-sm md:text-lg font-black text-slate-900">이번 주 랭킹 <span className="text-xs font-bold text-slate-400">뷰티 · 마이크로</span></h4>
-            <button type="button" onClick={() => setCurrentSubView('ranking')} className="text-xs font-bold text-blue-600">전체 보기</button>
-          </div>
-          {rankingTop.length === 0 ? (
-            <p className="py-8 text-center text-xs md:text-sm text-slate-400">랭킹을 불러오는 중이에요.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {rankingTop.map((p) => {
-                const handle = String(p.username).replace(/^tt:/, '');
-                return (
-                  <li key={p.username} className="flex items-center gap-3 py-2.5">
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${p.rank === 1 ? 'bg-amber-400 text-white' : p.rank === 2 ? 'bg-slate-400 text-white' : p.rank === 3 ? 'bg-orange-400 text-white' : 'bg-slate-100 text-slate-600'}`}>{p.rank}</span>
-                    <img src={`/api/discovery-avatar?u=${encodeURIComponent(p.username)}`} alt="" loading="lazy" className="h-8 w-8 shrink-0 rounded-full bg-slate-100 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
-                    <a href={`https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm font-bold text-slate-800 hover:text-blue-600">{p.fullName || handle}</a>
-                    <span className="shrink-0 text-xs text-slate-400">팔로워 {fmt(p.followers)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+      <div className="mx-auto max-w-6xl px-4 pb-16 md:px-10">
+        {/* 바로가기 */}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {menuGroups.flatMap((g) => g.items).filter((m) => m.key !== 'dashboard' && m.key !== 'ai-listup' && visible(m)).map((m) => (
+            <button
+              key={m.key}
+              type="button"
+              onClick={() => setCurrentSubView(m.key)}
+              className="group relative flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-blue-300 hover:shadow-sm"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-600">
+                <m.icon className="h-5 w-5" strokeWidth={1.8} />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-slate-900">{m.label}</span>
+                <span className="block truncate text-xs text-slate-500">
+                  {{ ranking: '분야 · 규모별 순위', 'campaign-collab': '등록 · 진행 · 정산', 'affiliate-store': '상품 · 판매 현황', 'campaign-history': '콘텐츠 성과', 'ad-status': '광고 성과' }[m.key as string] || ''}
+                </span>
+              </span>
+              {m.badge ? <span className="absolute right-3 top-3 bg-blue-600 text-white text-[11px] font-semibold min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full">{m.badge > 99 ? '99+' : m.badge}</span> : null}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          {/* 최근 리스트업 */}
+          <section>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-base md:text-lg font-semibold text-slate-900">최근 리스트업</h2>
+              <button type="button" onClick={() => setCurrentSubView('ai-listup')} className="inline-flex items-center gap-0.5 text-xs font-medium text-slate-500 hover:text-slate-900">
+                전체 보기 <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white">
+              {recentListups.length === 0 ? (
+                <p className="px-4 py-12 text-center text-sm text-slate-400">아직 요청한 리스트업이 없어요.</p>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {recentListups.map((l) => (
+                    <li key={l.id}>
+                      <button
+                        type="button"
+                        onClick={() => { try { localStorage.setItem('picks_ai_listup_last', String(l.id)); } catch { /* 무시 */ } setListupSeed(null); setCurrentSubView('ai-listup'); }}
+                        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50"
+                      >
+                        <span className="min-w-0 flex-1 truncate text-sm text-slate-800">{l.brief || l.postUrl}</span>
+                        <span className="shrink-0 text-xs text-slate-400 tabular-nums">{l.found}/{l.want}명</span>
+                        <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${l.status === 'done' ? 'bg-emerald-50 text-emerald-700' : l.status === 'failed' ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'}`}>{STATUS[l.status] || l.status}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+
+          {/* 이번 주 랭킹 */}
+          <section>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-base md:text-lg font-semibold text-slate-900">이번 주 랭킹 <span className="ml-1 text-xs font-normal text-slate-400">뷰티 · 마이크로</span></h2>
+              <button type="button" onClick={() => setCurrentSubView('ranking')} className="inline-flex items-center gap-0.5 text-xs font-medium text-slate-500 hover:text-slate-900">
+                전체 보기 <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white">
+              {rankingTop.length === 0 ? (
+                <p className="px-4 py-12 text-center text-sm text-slate-400">랭킹을 불러오는 중이에요.</p>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {rankingTop.map((p) => {
+                    const handle = String(p.username).replace(/^tt:/, '');
+                    return (
+                      <li key={p.username} className="flex items-center gap-3 px-4 py-3">
+                        <span className="w-5 text-center text-sm font-semibold text-slate-400 tabular-nums">{p.rank}</span>
+                        <img src={`/api/discovery-avatar?u=${encodeURIComponent(p.username)}`} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full bg-slate-100 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+                        <span className="min-w-0 flex-1">
+                          <a href={`https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-slate-900 hover:text-blue-600">{p.fullName || handle}</a>
+                          <span className="block truncate text-xs text-slate-400">@{handle}</span>
+                        </span>
+                        <span className="shrink-0 text-xs text-slate-500 tabular-nums">팔로워 {fmt(p.followers)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   );
 
+  const SidebarBody = () => (
+    <>
+      <div className="h-16 flex items-center px-5 border-b border-slate-100">
+        <button type="button" onClick={() => go('dashboard')} className="text-[19px] font-black tracking-tight text-blue-600">PICKSFOLIO</button>
+      </div>
+      <div className="px-4 pt-4">
+        <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 px-3 py-2.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-50 text-xs font-bold text-blue-600">{(companyName || 'B').slice(0, 1)}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{companyName}</span>
+        </div>
+      </div>
+      <nav className="flex-1 overflow-y-auto px-3 py-4">
+        {menuGroups.map((g, gi) => (
+          <div key={gi} className={gi ? 'mt-5' : ''}>
+            {g.title && <p className="mb-1.5 px-3 text-xs font-medium text-slate-400">{g.title}</p>}
+            <div className="space-y-0.5">
+              {g.items.filter(visible).map((m) => (
+                <NavItem key={m.key} icon={m.icon} label={m.label} badge={m.badge} active={currentSubView === m.key} onClick={() => go(m.key)} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+      <div className="border-t border-slate-100 px-3 py-3 space-y-0.5">
+        {footerMenu.filter(visible).map((m) => (
+          <NavItem key={m.key} icon={m.icon} label={m.label} active={currentSubView === m.key} onClick={() => go(m.key)} />
+        ))}
+        <NavItem icon={LogOut} label="로그아웃" onClick={onLogout} />
+      </div>
+    </>
+  );
+
   return (
-    <div className={`flex flex-col md:flex-row min-h-screen bg-[#f8fafc] text-slate-800 md:pb-0 pb-20`}>
+    <div className="flex flex-col md:flex-row min-h-screen bg-[#F7F8FA] text-slate-800 md:pb-0 pb-16">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-60 bg-[#0b1221] text-white fixed h-full flex-col p-6 z-50">
-        <div
-          className="text-xl font-black text-blue-500 tracking-tighter mb-8 cursor-pointer hover:scale-105 transition-transform"
-          onClick={() => setCurrentSubView('dashboard')}
-        >
-          PICKSFOLIO
-        </div>
-
-        <nav className="flex-1 space-y-1">
-          <NavItem icon="🏠" label="대시보드" active={currentSubView === 'dashboard'} onClick={() => setCurrentSubView('dashboard')} />
-          <NavItem icon="🏆" label="인플루언서 랭킹" active={currentSubView === 'ranking'} onClick={() => setCurrentSubView('ranking')} />
-          <NavItem icon="✨" label="AI 인플루언서 리스트업" active={currentSubView === 'ai-listup'} onClick={() => setCurrentSubView('ai-listup')} />
-          <div className="my-3 border-t border-white/10" />
-          {CAMPAIGN_MENUS_VISIBLE && <NavItem icon="📢" label="캠페인" active={currentSubView === 'campaign-collab'} onClick={() => setCurrentSubView('campaign-collab')} badge={collabUnread} />}
-          {showAffiliateStore && (
-            <NavItem icon="🏬" label="어필리에이트" active={currentSubView === 'affiliate-store'} onClick={() => setCurrentSubView('affiliate-store')} />
-          )}
-          <NavItem icon="📊" label="캠페인 이력" active={currentSubView === 'campaign-history'} onClick={() => setCurrentSubView('campaign-history')} />
-          {/* 광고 현황은 이력에서 고른 콘텐츠의 다음 단계라, 이력 바로 아래에 둔다. */}
-          <NavItem icon="📣" label="Meta 광고현황" active={currentSubView === 'ad-status'} onClick={() => setCurrentSubView('ad-status')} />
-        </nav>
-
-        <div className="mt-auto pt-6 border-t border-white/5 space-y-2">
-          {CAMPAIGN_MENUS_VISIBLE && <NavItem icon="👥" label="팀원 관리" active={currentSubView === 'team'} onClick={() => setCurrentSubView('team')} />}
-          {!isNativeApp() && (
-            <NavItem icon="💎" label="멤버십 플랜" active={currentSubView === 'membership'} onClick={() => setCurrentSubView('membership')} />
-          )}
-          <button
-            type="button" onClick={onLogout}
-            className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-400 font-bold hover:bg-white/5 hover:text-white transition-all text-sm cursor-pointer"
-          >
-            <span>👤</span>
-            <span>로그아웃</span>
-          </button>
-        </div>
+      <aside className="hidden md:flex w-60 bg-white border-r border-slate-200 fixed h-full flex-col z-50">
+        <SidebarBody />
       </aside>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 w-full bg-[#0b1221] text-white z-[100] border-t border-white/10 fixed-bottom-nav">
-        <div className="flex overflow-x-auto scrollbar-hide px-1 py-2 gap-0.5" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
-          <MobileNavItem icon="🏠" label="홈" active={currentSubView === 'dashboard'} onClick={() => setCurrentSubView('dashboard')} />
-          <MobileNavItem icon="🏆" label="랭킹" active={currentSubView === 'ranking'} onClick={() => setCurrentSubView('ranking')} />
-          <MobileNavItem icon="✨" label="AI 리스트업" active={currentSubView === 'ai-listup'} onClick={() => setCurrentSubView('ai-listup')} />
-          {CAMPAIGN_MENUS_VISIBLE && <MobileNavItem icon="📢" label="캠페인" active={currentSubView === 'campaign-collab'} onClick={() => setCurrentSubView('campaign-collab')} badge={collabUnread} />}
-          {showAffiliateStore && (
-            <MobileNavItem icon="🏬" label="어필리에이트" active={currentSubView === 'affiliate-store'} onClick={() => setCurrentSubView('affiliate-store')} />
-          )}
-          <MobileNavItem icon="📊" label="캠페인이력" active={currentSubView === 'campaign-history'} onClick={() => setCurrentSubView('campaign-history')} />
-          <MobileNavItem icon="📣" label="Meta 광고현황" active={currentSubView === 'ad-status'} onClick={() => setCurrentSubView('ad-status')} />
-          {CAMPAIGN_MENUS_VISIBLE && <MobileNavItem icon="👥" label="팀원" active={currentSubView === 'team'} onClick={() => setCurrentSubView('team')} />}
-          {!isNativeApp() && (
-            <MobileNavItem icon="💎" label="멤버십" active={currentSubView === 'membership'} onClick={() => setCurrentSubView('membership')} />
-          )}
+      <nav className="md:hidden fixed bottom-0 left-0 w-full bg-white z-[100] border-t border-slate-200 fixed-bottom-nav">
+        <div className="flex overflow-x-auto scrollbar-hide px-1 py-1.5" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
+          {[...menuGroups.flatMap((g) => g.items), ...footerMenu].filter(visible).map((m) => (
+            <MobileNavItem key={m.key} icon={m.icon} label={m.short} badge={m.badge} active={currentSubView === m.key} onClick={() => setCurrentSubView(m.key)} />
+          ))}
         </div>
       </nav>
 
       {/* Mobile Sidebar Drawer */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-[200] animate-in fade-in duration-300">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)} />
-          <aside className="absolute left-0 top-0 w-72 max-w-[85vw] h-full bg-[#0b1221] text-white p-6 flex flex-col animate-in slide-in-from-left duration-300 overflow-y-auto overscroll-contain">
-            <div className="text-2xl font-black text-blue-500 tracking-tighter mb-8" onClick={() => { setCurrentSubView('dashboard'); setIsMobileMenuOpen(false); }}>
-              PICKSFOLIO
-            </div>
-            <nav className="flex-1 space-y-1 overflow-y-auto">
-              <NavItem icon="🏠" label="대시보드" active={currentSubView === 'dashboard'} onClick={() => { setCurrentSubView('dashboard'); setIsMobileMenuOpen(false); }} />
-              <NavItem icon="🏆" label="인플루언서 랭킹" active={currentSubView === 'ranking'} onClick={() => { setCurrentSubView('ranking'); setIsMobileMenuOpen(false); }} />
-              <NavItem icon="✨" label="AI 인플루언서 리스트업" active={currentSubView === 'ai-listup'} onClick={() => { setCurrentSubView('ai-listup'); setIsMobileMenuOpen(false); }} />
-              <div className="my-2 border-t border-white/10" />
-              {CAMPAIGN_MENUS_VISIBLE && <NavItem icon="📢" label="캠페인" active={currentSubView === 'campaign-collab'} onClick={() => { setCurrentSubView('campaign-collab'); setIsMobileMenuOpen(false); }} badge={collabUnread} />}
-              {showAffiliateStore && (
-                <NavItem icon="🏬" label="어필리에이트" active={currentSubView === 'affiliate-store'} onClick={() => { setCurrentSubView('affiliate-store'); setIsMobileMenuOpen(false); }} />
-              )}
-              <NavItem icon="📊" label="캠페인 이력" active={currentSubView === 'campaign-history'} onClick={() => { setCurrentSubView('campaign-history'); setIsMobileMenuOpen(false); }} />
-              <NavItem icon="📣" label="Meta 광고현황" active={currentSubView === 'ad-status'} onClick={() => { setCurrentSubView('ad-status'); setIsMobileMenuOpen(false); }} />
-            </nav>
-            <div className="mt-auto pt-6 border-t border-white/5 space-y-2">
-              {CAMPAIGN_MENUS_VISIBLE && <NavItem icon="👥" label="팀원 관리" active={currentSubView === 'team'} onClick={() => { setCurrentSubView('team'); setIsMobileMenuOpen(false); }} />}
-              {!isNativeApp() && (
-                <NavItem icon="💎" label="멤버십 플랜" active={currentSubView === 'membership'} onClick={() => { setCurrentSubView('membership'); setIsMobileMenuOpen(false); }} />
-              )}
-              <button type="button" onClick={onLogout} className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-400 font-bold hover:bg-white/5 hover:text-white transition-all text-sm">
-                <span>👤</span><span>로그아웃</span>
-              </button>
-            </div>
+        <div className="md:hidden fixed inset-0 z-[200] animate-in fade-in duration-200">
+          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setIsMobileMenuOpen(false)} />
+          <aside className="absolute left-0 top-0 w-72 max-w-[85vw] h-full bg-white flex flex-col animate-in slide-in-from-left duration-200 overflow-y-auto overscroll-contain">
+            <SidebarBody />
           </aside>
         </div>
       )}
