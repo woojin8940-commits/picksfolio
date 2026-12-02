@@ -3,7 +3,7 @@ import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { cleanPostUrl, etaSeconds } from "./_shared/discovery-listup.mts";
-import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, startContentsRun } from "./_shared/discovery-contents.mts";
+import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, markWanted, startContentsRun } from "./_shared/discovery-contents.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
@@ -349,6 +349,13 @@ export default async (req: Request) => {
     if (req.method !== "POST") return json({ error: "지원하지 않는 요청이에요." }, 405);
     const body = (await req.json().catch(() => ({}))) as any;
     const action = String(body.action || "");
+
+    if (action === "contentsRefresh") {
+      // 콘텐츠 랭킹 보관 대상 다시 고르기(썸네일 · 영상 · 분야 확인은 백그라운드 작업이 이어서).
+      const wanted = await markWanted(db);
+      await wakeDiscoveryWorker();
+      return json({ wanted });
+    }
 
     if (action === "contentsRun") {
       // 콘텐츠 랭킹용: 한국 순위 대상 계정의 최근 릴스를 받는다(최근 6일 안에 받은 사람 제외).

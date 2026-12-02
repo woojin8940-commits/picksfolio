@@ -2,7 +2,7 @@ import { getDatabase } from "@picks/netlify-database";
 import { verifyDiscoveryWorker } from "./_shared/discovery-worker.mts";
 import { advanceDiscoveryRuns } from "./_shared/influencer-discovery-runs.mts";
 import { activeListups, advanceListups } from "./_shared/discovery-listup.mts";
-import { cacheWantedMedia, pendingMedia } from "./_shared/discovery-contents.mts";
+import { cacheWantedMedia, checkContentCategories, pendingContentChecks, pendingMedia } from "./_shared/discovery-contents.mts";
 
 /**
  * 인플루언서 발굴 수집 진행(백그라운드, 최대 15분).
@@ -19,8 +19,8 @@ export default async (req: Request) => {
   while (Date.now() < deadline) {
     // 수집 진행과 AI 리스트업(브랜드 요청)을 함께 넘긴다.
     // 콘텐츠 랭킹 썸네일 · 영상 보관도 함께(인스타 주소가 막히기 전에).
-    const [runs, listups, media] = await Promise.allSettled([advanceDiscoveryRuns(db), advanceListups(db), cacheWantedMedia(db, 60_000)]);
-    for (const r of [runs, listups, media]) if (r.status === "rejected") console.error("[discovery-worker] advance failed:", (r.reason as Error)?.message);
+    const [runs, listups, media, checks] = await Promise.allSettled([advanceDiscoveryRuns(db), advanceListups(db), cacheWantedMedia(db, 60_000), checkContentCategories(db, 60_000)]);
+    for (const r of [runs, listups, media, checks]) if (r.status === "rejected") console.error("[discovery-worker] advance failed:", (r.reason as Error)?.message);
     let active = 0;
     try {
       const rows = (await db.sql`
@@ -33,6 +33,7 @@ export default async (req: Request) => {
     try {
       active += await activeListups(db);
       active += await pendingMedia(db);
+      active += await pendingContentChecks(db);
     } catch {
       // 리스트업 표가 아직 없으면(배포 직후) 수집만 본다.
     }
