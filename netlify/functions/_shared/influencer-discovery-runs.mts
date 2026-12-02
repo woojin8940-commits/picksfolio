@@ -193,7 +193,7 @@ async function advanceOne(db: any, run: any) {
       if (row) unique.set(row.username, row);
     }
     // 숫자 칸에 빈 값 · 무한대가 섞이면 DB 가 저장 전체를 거부한다. 저장 전에 0 으로 바꾼다(광고 반응은 '없음'을 유지).
-    const NUM = ["followers", "follows", "posts_count", "avg_likes", "avg_comments", "avg_views", "engagement_rate", "view_rate", "posts_30d", "score", "ad_count"] as const;
+    const NUM = ["followers", "follows", "posts_count", "avg_likes", "avg_comments", "avg_views", "engagement_rate", "view_rate", "posts_30d", "score", "ad_count", "avg_comments_adj", "event_count"] as const;
     const rows = [...unique.values()].map((row) => {
       const { reelViews: _views, ...top } = best[row.username] || {};
       const clean: any = { ...row, top_post: top };
@@ -350,19 +350,19 @@ async function saveProfiles(db: any, rows: any[], category: string): Promise<{ s
           INSERT INTO discovery_profiles (
             username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
             is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
-            posts_30d, last_post_at, tier, eligible, score, categories, top_post, recent_captions, recent_images, ad_count, ad_retention, collected_at
+            posts_30d, last_post_at, tier, eligible, score, categories, top_post, recent_captions, recent_images, ad_count, ad_retention, avg_comments_adj, event_count, collected_at
           )
           SELECT
             username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
             is_korean, COALESCE(followers, 0), COALESCE(follows, 0), COALESCE(posts_count, 0), COALESCE(avg_likes, 0), COALESCE(avg_comments, 0),
             COALESCE(avg_views, 0), COALESCE(engagement_rate, 0), COALESCE(view_rate, 0),
-            COALESCE(posts_30d, 0), last_post_at, COALESCE(tier, ''), COALESCE(eligible, false), COALESCE(score, 0), ${cat}::jsonb, top_post, recent_captions, recent_images, ad_count, ad_retention, NOW()
+            COALESCE(posts_30d, 0), last_post_at, COALESCE(tier, ''), COALESCE(eligible, false), COALESCE(score, 0), ${cat}::jsonb, top_post, recent_captions, recent_images, ad_count, ad_retention, avg_comments_adj, event_count, NOW()
           FROM jsonb_to_recordset(${payload}::jsonb) AS x(
             username TEXT, full_name TEXT, biography TEXT, profile_pic_url TEXT, business_category TEXT,
             is_business BOOLEAN, is_private BOOLEAN, is_verified BOOLEAN, is_korean BOOLEAN,
             followers INT, follows INT, posts_count INT, avg_likes NUMERIC, avg_comments NUMERIC, avg_views NUMERIC,
             engagement_rate NUMERIC, view_rate NUMERIC, posts_30d INT, last_post_at TIMESTAMPTZ, tier TEXT,
-            eligible BOOLEAN, score NUMERIC, top_post JSONB, recent_captions TEXT, recent_images JSONB, ad_count INT, ad_retention NUMERIC
+            eligible BOOLEAN, score NUMERIC, top_post JSONB, recent_captions TEXT, recent_images JSONB, ad_count INT, ad_retention NUMERIC, avg_comments_adj NUMERIC, event_count INT
           )
           ON CONFLICT (username) DO UPDATE SET
             full_name = EXCLUDED.full_name,
@@ -393,6 +393,8 @@ async function saveProfiles(db: any, rows: any[], category: string): Promise<{ s
             recent_images = EXCLUDED.recent_images,
             ad_count = EXCLUDED.ad_count,
             ad_retention = EXCLUDED.ad_retention,
+            avg_comments_adj = EXCLUDED.avg_comments_adj,
+            event_count = EXCLUDED.event_count,
             score = EXCLUDED.score,
             categories = CASE WHEN discovery_profiles.categories @> EXCLUDED.categories
               THEN discovery_profiles.categories ELSE discovery_profiles.categories || EXCLUDED.categories END,
@@ -548,7 +550,7 @@ export async function retryDiscoveryRun(db: any, id: number) {
   const rows = (await db.sql`
     UPDATE discovery_runs SET
       -- 받아 둔 릴스부터 다시 읽어야 조회수 · 대표 릴스가 함께 계산된다. 프로필은 새로 받지 않는다.
-      stage = 'hashtags',
+      stage = CASE WHEN hashtag_run_id = '' AND keyword_run_id = '' AND profile_run_id <> '' THEN 'profiles' ELSE 'hashtags' END,
       stats = stats - 'classifyMisses' - 'aiError',
       error = '', finished_at = NULL, locked_until = NULL, updated_at = NOW() - INTERVAL '1 minute'
     WHERE id = ${id} AND (stage = 'failed' OR (stage = 'done' AND profile_run_id <> '')) AND (profile_run_id <> '' OR hashtag_run_id <> '' OR keyword_run_id <> '')

@@ -4,9 +4,9 @@
  * 팔로워는 등급(나노 · 마이크로 · 매크로 · 메가)을 나누는 데만 쓴다. 순위는 같은 카테고리 · 같은 등급 안에서
  * 실제 반응(조회수 · 좋아요 · 댓글)이 많은 사람이 위로 오도록, 절대 숫자의 상대 순위(백분위)로 매긴다.
  *
- *   댓글         50   최근 게시물 평균 댓글(이벤트 게시물 포함)
- *   릴스 조회수   25   최근 릴스 5개 조회수 중앙값(한 번 터진 것에 흔들리지 않는 평소 조회수)
- *   좋아요       15   최근 게시물 평균 좋아요
+ *   댓글         40   최근 게시물 평균 댓글. 이벤트 · 추첨 · 공구 신청 게시물 댓글은 일반 게시물 댓글의 2배까지만 센다
+ *   릴스 조회수   30   최근 릴스 5개 조회수 중앙값(한 번 터진 것에 흔들리지 않는 평소 조회수)
+ *   좋아요       20   최근 게시물 평균 좋아요
  *   활동         10   최근 30일 게시 수(8개 만점) 60% + 마지막 게시일 40%
  */
 
@@ -40,7 +40,8 @@ const DAY = 86_400_000;
 export function scoreRows(rows: Row[], now = Date.now()) {
   const views = rows.map((r) => n(r.avg_views) || null);
   const likes = rows.map((r) => n(r.avg_likes));
-  const comments = rows.map((r) => n(r.avg_comments));
+  // 이벤트 게시물 댓글은 보정한 값으로(없으면 실제 평균 댓글).
+  const comments = rows.map((r) => (r.avg_comments_adj === null || r.avg_comments_adj === undefined ? n(r.avg_comments) : n(r.avg_comments_adj)));
   const pViews = percentiles(views);
   const pLikes = percentiles(likes);
   const pComments = percentiles(comments);
@@ -52,9 +53,9 @@ export function scoreRows(rows: Row[], now = Date.now()) {
     const activity = 0.6 * Math.min((n(r.posts_30d) || 0) / 8, 1) + 0.4 * recency;
 
     const parts: [string, number | null, number][] = [
-      ["views", pViews[i], 25],
-      ["likes", pLikes[i], 15],
-      ["comments", pComments[i], 50],
+      ["views", pViews[i], 30],
+      ["likes", pLikes[i], 20],
+      ["comments", pComments[i], 40],
       ["activity", activity, 10],
     ];
     const used = parts.filter(([, v]) => v !== null);
