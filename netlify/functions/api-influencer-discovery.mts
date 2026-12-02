@@ -1,6 +1,8 @@
 import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
+import { requireSignedInUser } from "./_shared/user-auth.mts";
+import { aiListup } from "./_shared/discovery-listup.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
@@ -20,6 +22,10 @@ import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
  *   POST { action: "run", category, resultsLimit }
  *   POST { action: "run", category, resultsLimit, keywords?, hashtags?, maxProfiles?, brands?, brandReels? }  brands: 브랜드가 태그한 크리에이터를 후보로  keywords · hashtags는 이번 수집에만 쓴다
  *   POST { action: "exclude", username, excluded }
+ *
+ * 브랜드 계정(브랜드 대시보드)은 순위 보기(GET, 확정 순위만)와
+ *   POST { action: "aiListup", category, tiers, brief, count }   AI 인플루언서 리스트업
+ * 만 쓸 수 있다. 수집 설정 · 실행 기록 · 점수는 보이지 않는다.
  */
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -98,13 +104,48 @@ const shapeProfile = (r: any, rank: number) => ({
   collectedAt: r.collected_at,
 });
 
-export default async (req: Request) => {
+/** 운영자, 아니면 브랜드 계정(회사 · 직원). 그 밖에는 막는다. */
+async function authorize(req: Request): Promise<{ ok: true; username: string; brand: boolean } | { ok: false; response: Response }> {
   const operator = await requireOperator(req);
+  if (operator.ok) return { ok: true, username: operator.username, brand: false };
+  const user = await requireSignedInUser(req);
+  if (user.ok && user.teamRole && user.username) return { ok: true, username: user.username, brand: true };
+  return { ok: false, response: operator.response };
+}
+
+/** 브랜드에게는 점수 · 점수 내역을 보내지 않는다. */
+const forBrand = (p: any) => {
+  const { score: _s, breakdown: _b, growthWeekly: _g, ...rest } = p;
+  return rest;
+};
+
+export default async (req: Request) => {
+  const operator = await authorize(req);
   if (!operator.ok) return operator.response;
+  const brand = operator.brand;
   const db = getDatabase();
   const url = new URL(req.url);
 
   try {
+    if (brand && req.method === "POST") {
+      const body = (await req.json().catch(() => ({}))) as any;
+      if (String(body.action || "") !== "aiListup") return json({ error: "지원하지 않는 요청이에요." }, 403);
+      const category = clip(body.category, 40);
+      const cats = (await db.sql`SELECT key FROM discovery_categories WHERE visible AND key = ${category}`) as any[];
+      if (!cats.length) return json({ error: "카테고리를 골라 주세요." }, 400);
+      const brief = clip(body.brief, 600);
+      if (brief.length < 5) return json({ error: "원하는 인플루언서를 조금 더 자세히 적어 주세요." }, 400);
+      const tiers = (Array.isArray(body.tiers) ? body.tiers : []).map(String).filter((t: string) => TIERS.some((x) => x.key === t));
+      const count = [10, 20, 30].includes(Number(body.count)) ? Number(body.count) : 20;
+      const res = await aiListup(db, { category, tiers, brief, count });
+      return json({
+        ai: res.ai,
+        pool: res.pool,
+        profiles: res.picks.map((p, i) => ({ ...forBrand(shapeProfile(p.x.row, i + 1)), reason: p.reason })),
+      });
+    }
+    if (brand && req.method !== "GET") return json({ error: "지원하지 않는 요청이에요." }, 405);
+
     if (req.method === "GET") {
       const category = clip(url.searchParams.get("category"), 40);
       const tier = clip(url.searchParams.get("tier"), 10);
@@ -113,7 +154,7 @@ export default async (req: Request) => {
         if (!TIER_KEYS.includes(tier)) return json({ error: "등급이 올바르지 않아요." }, 400);
         const q = clip(url.searchParams.get("q"), 30).replace(/[%_\\]/g, "");
         const limit = TIER_LIMIT[tier] || 100;
-        const view = url.searchParams.get("view") === "live" ? "live" : "week";
+        const view = !brand && url.searchParams.get("view") === "live" ? "live" : "week";
 
         // 이번 주 확정 순위(월 09:00). 없거나 실시간 보기면 지금 데이터로 계산한다.
         if (view === "week") {
@@ -143,12 +184,15 @@ export default async (req: Request) => {
               hasPrev: Boolean(prev),
               pool: Number(snap[0]?.pool || 0),
               limit,
-              profiles: list.map((r) => ({
-                ...shapeProfile(r, Number(r.rank)),
-                score: Number(r.snap_score),
-                breakdown: typeof r.breakdown === "string" ? JSON.parse(r.breakdown) : r.breakdown,
-                prevRank: prev ? (r.prev_rank === null || r.prev_rank === undefined ? null : Number(r.prev_rank)) : undefined,
-              })),
+              profiles: list.map((r) => {
+                const p = {
+                  ...shapeProfile(r, Number(r.rank)),
+                  score: Number(r.snap_score),
+                  breakdown: typeof r.breakdown === "string" ? JSON.parse(r.breakdown) : r.breakdown,
+                  prevRank: prev ? (r.prev_rank === null || r.prev_rank === undefined ? null : Number(r.prev_rank)) : undefined,
+                };
+                return brand ? forBrand(p) : p;
+              }),
             });
           }
         }
@@ -158,12 +202,10 @@ export default async (req: Request) => {
           view: "live",
           pool,
           limit,
-          profiles: ranked.map((x, i) => ({
-            ...shapeProfile(x.row, i + 1),
-            score: x.score,
-            breakdown: x.breakdown,
-            growthWeekly: x.growthWeekly,
-          })),
+          profiles: ranked.map((x, i) => {
+            const p = { ...shapeProfile(x.row, i + 1), score: x.score, breakdown: x.breakdown, growthWeekly: x.growthWeekly };
+            return brand ? forBrand(p) : p;
+          }),
         });
       }
 
@@ -183,6 +225,30 @@ export default async (req: Request) => {
       ]);
       const countMap: Record<string, Record<string, number>> = {};
       for (const r of counts as any[]) (countMap[r.category] ||= {})[r.tier] = Number(r.n);
+      if (brand) {
+        // 브랜드: 순위 화면에 필요한 것만(검색어 · 해시태그 · 수집 기록 · 설정은 빼고).
+        return json({
+          configured: true,
+          ai: "",
+          tiers: TIERS.map((t) => ({ ...t, limit: TIER_LIMIT[t.key] || 100 })),
+          limits: [],
+          runs: [],
+          categories: (categories as any[]).map((c) => {
+            const counts = countMap[String(c.key)] || {};
+            const tiktok = String(c.platform || "instagram") === "tiktok" || String(c.market || "kr") !== "kr";
+            return {
+              key: String(c.key),
+              label: String(c.label),
+              hashtags: [],
+              keywords: [],
+              market: String(c.market || "kr"),
+              platform: String(c.platform || "instagram"),
+              tiers: tiktok ? [{ ...ALL_TIER, limit: TIER_LIMIT.all }] : undefined,
+              counts: tiktok ? { ...counts, all: ALL_TIER_KEYS.reduce((a, k) => a + Number(counts[k] || 0), 0) } : counts,
+            };
+          }),
+        });
+      }
       return json({
         configured: apifyConfigured(),
         weekly: await weeklySettings(db),

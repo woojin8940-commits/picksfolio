@@ -3078,6 +3078,23 @@ export const apiService = {
     }
   },
 
+  /** AI 인플루언서 리스트업(브랜드) — 요청 글에 맞는 인플루언서를 순위 후보에서 골라 이유와 함께. */
+  async aiInfluencerListup(body: { category: string; tiers: string[]; brief: string; count: number }): Promise<any> {
+    try {
+      const res = await fetch('/api/influencer-discovery', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: await collabHeaders(),
+        body: JSON.stringify({ action: 'aiListup', ...body }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { profiles: [], error: json?.error || '추천을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
+      return json;
+    } catch {
+      return { profiles: [], error: '네트워크 오류' };
+    }
+  },
+
   /** 인플루언서 발굴 — 카테고리 · 등급 TOP 100. */
   async getInfluencerDiscoveryTop(category: string, tier: string, token?: string, q = '', view: 'week' | 'live' = 'week'): Promise<any> {
     try {
