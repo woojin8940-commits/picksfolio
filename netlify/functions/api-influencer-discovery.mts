@@ -277,7 +277,8 @@ export default async (req: Request) => {
       const active = (await db.sql`
         SELECT id FROM discovery_runs WHERE category_key = ${key} AND stage IN ('hashtags', 'profiles', 'classify', 'reels') LIMIT 1
       `) as any[];
-      if (active[0]) return json({ error: "이 카테고리는 이미 수집 중이에요. 끝난 뒤 다시 실행해 주세요." }, 409);
+      // 브랜드 태그 수집은 다른 수집과 겹치지 않으므로 함께 돌려도 된다.
+      if (active[0] && !Array.isArray(body.brands)) return json({ error: "이 카테고리는 이미 수집 중이에요. 끝난 뒤 다시 실행해 주세요." }, 409);
       const limit = LIMITS.includes(Number(body.resultsLimit)) ? Number(body.resultsLimit) : 30;
       const maxProfiles = Math.min(Math.max(Number(body.maxProfiles) || 0, 0), 3000);
       const run = await startDiscoveryRun(db, { categoryKey: key, hashtags, keywords, resultsLimit: limit, createdBy: operator.username, maxProfiles, brands, brandReels: Number(body.brandReels) || 30 });
