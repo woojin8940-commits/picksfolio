@@ -354,6 +354,7 @@ export default async (req: Request) => {
       // 확인용: 릴스 분야 확인을 지금 한 번 돌려 결과 · 오류를 본다.
       const { checkContentCategories, pendingContentChecks } = await import("./_shared/discovery-contents.mts");
       const mod = await import("./_shared/discovery-contents.mts");
+      if (body.reset) await db.sql`UPDATE discovery_contents SET content_check_tries = 0 WHERE content_checked_at IS NULL AND content_check_tries > 0`;
       const done = await checkContentCategories(db, 15_000);
       const counts = (await db.sql`
         SELECT COUNT(*) FILTER (WHERE media_wanted)::int AS wanted,
