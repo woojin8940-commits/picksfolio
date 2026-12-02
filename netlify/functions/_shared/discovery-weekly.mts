@@ -61,9 +61,10 @@ export async function loadTierRows(db: any, category: string, tier: string, q = 
       -- 최근 30일에 2개 이상 게시한 계정만(게시 횟수는 점수가 아니라 조건).
       AND posts_30d >= 2
       -- 한국 순위: AI 가 국가를 아직 안 본 계정은 캡션의 한글 비중이 30% 이상일 때만(해외 계정이 섞이지 않게).
-      AND (${meta.market} <> 'kr' OR ai_market = 'kr' OR (COALESCE(ai_market, '') = ''
+      -- 한국 순위: AI 가 한국으로 본 계정만(국가를 아직 안 본 계정은 허용), 그리고 캡션 · 소개글의 한글 비중이 20% 이상.
+      AND (${meta.market} <> 'kr' OR (COALESCE(ai_market, 'kr') IN ('kr', '')
            AND length(regexp_replace(COALESCE(recent_captions, '') || ' ' || COALESCE(biography, ''), '[^가-힣]', '', 'g'))::float
-               / NULLIF(length(regexp_replace(COALESCE(recent_captions, '') || ' ' || COALESCE(biography, ''), '[^가-힣a-zA-Z]', '', 'g')), 0) >= 0.3))
+               / NULLIF(length(regexp_replace(COALESCE(recent_captions, '') || ' ' || COALESCE(biography, ''), '[^가-힣a-zA-Z]', '', 'g')), 0) >= 0.2))
       AND collected_at > NOW() - INTERVAL '45 days'
       AND (CASE WHEN ai_classified_at IS NOT NULL THEN ai_categories @> ${JSON.stringify([meta.base])}::jsonb ELSE categories @> ${JSON.stringify([category])}::jsonb END)
       AND platform = ${meta.platform}
