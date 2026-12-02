@@ -2,7 +2,7 @@
  * 인플루언서 발굴 — 심사 점수(기준 3).
  *
  * 팔로워는 등급(나노 · 마이크로 · 매크로 · 메가)을 나누는 데만 쓴다. 순위는 같은 카테고리 · 같은 등급 안에서
- * 실제 반응(조회수 · 좋아요 · 댓글)이 많은 사람이 위로 오도록, 절대 숫자의 상대 순위(백분위)로 매긴다.
+ * 실제 반응(조회수 · 좋아요 · 댓글)이 많은 사람이 위로 오도록, 같은 목록 안에서 로그 눈금(몇 배 더 많은지)으로 매긴다.
  *
  *   댓글         40   최근 게시물(고정 제외) 댓글 중앙값. 이벤트 · 추첨 · 공구 신청 게시물 댓글은 일반 게시물 댓글의 2배까지만 센다
  *   릴스 조회수   30   최근 릴스 5개 조회수 중앙값(한 번 터진 것에 흔들리지 않는 평소 조회수)
@@ -38,6 +38,21 @@ function percentiles(values: (number | null)[]): (number | null)[] {
   return out;
 }
 
+/**
+ * 크기 점수(0~1): 로그 눈금으로 목록 안 하위 5% ~ 상위 1% 사이 어디쯤인지.
+ * 백분위만 쓰면 상위권끼리는 반응이 10배 차이 나도 점수가 몇 점밖에 안 벌어졌다. 로그 눈금은 '몇 배 더 많은지'를 그대로 반영한다.
+ */
+function logScaled(values: (number | null)[]): (number | null)[] {
+  const logs = values.map((v) => (v === null || v === undefined || !(v > 0) ? null : Math.log1p(v)));
+  const present = (logs.filter((v) => v !== null) as number[]).sort((a, b) => a - b);
+  if (!present.length) return logs.map(() => null);
+  const q = (f: number) => present[Math.min(present.length - 1, Math.max(0, Math.round(f * (present.length - 1))))];
+  const lo = q(0.05);
+  const hi = q(0.99);
+  const span = hi - lo || 1;
+  return values.map((v, i) => (v === null || v === undefined ? null : logs[i] === null ? 0 : Math.max(0, Math.min(1, ((logs[i] as number) - lo) / span))));
+}
+
 const DAY = 86_400_000;
 
 export function scoreRows(rows: Row[], now = Date.now()) {
@@ -47,9 +62,11 @@ export function scoreRows(rows: Row[], now = Date.now()) {
   const likes = rows.map((r) => (has(r.med_likes) ? n(r.med_likes) : n(r.avg_likes)));
   // 댓글: 이벤트 게시물 댓글을 보정한 중앙값(없으면 보정 평균 → 실제 평균).
   const comments = rows.map((r) => (has(r.med_comments) ? n(r.med_comments) : has(r.avg_comments_adj) ? n(r.avg_comments_adj) : n(r.avg_comments)));
-  const pViews = percentiles(views);
-  const pLikes = percentiles(likes);
-  const pComments = percentiles(comments);
+  // 백분위 대신 로그 눈금(몇 배 더 많은지가 반영되게).
+  const pViews = logScaled(views);
+  const pLikes = logScaled(likes);
+  const pComments = logScaled(comments);
+  void percentiles;
 
   return rows.map((r, i) => {
     const last = r.last_post_at ? Date.parse(String(r.last_post_at)) : 0;
