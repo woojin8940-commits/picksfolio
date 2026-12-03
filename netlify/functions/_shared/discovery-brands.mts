@@ -180,6 +180,28 @@ async function ingestProfiles(db: any, datasetId: string) {
 
 export let lastBrandError = "";
 
+/** AI 답에서 객체를 하나씩 꺼낸다(배열 전체가 깨져도 읽을 수 있는 것은 읽는다). */
+function parseObjects(text: string): any[] {
+  const out: any[] = [];
+  for (const m of text.matchAll(/\{[^{}]*\}/g)) {
+    try {
+      out.push(JSON.parse(m[0]));
+    } catch {
+      // 깨진 하나는 건너뛴다.
+    }
+  }
+  return out;
+}
+
+async function saveAiError(db: any, where: string, text: string) {
+  const msg = `${where}: ${lastBrandError || ""} ${text.slice(0, 160)}`.slice(0, 300);
+  await db.sql`
+    INSERT INTO discovery_settings (key, value) VALUES ('brand_ai_error', ${JSON.stringify({ at: new Date().toISOString(), msg })}::jsonb)
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+  `.catch(() => null);
+}
+
+
 async function classifyBatch(db: any) {
   const { aiConfigured, DISCOVERY_AI_MODEL } = await import("./influencer-discovery-ai.mts");
   if (!aiConfigured()) return 0;
@@ -187,7 +209,7 @@ async function classifyBatch(db: any) {
     UPDATE discovery_brands SET ai_tries = ai_tries + 1
     WHERE username IN (
       SELECT username FROM discovery_brands WHERE profiled_at IS NOT NULL AND ai_checked_at IS NULL AND ai_tries < 3
-      ORDER BY mentions DESC LIMIT 40
+      ORDER BY mentions DESC LIMIT 25
     )
     RETURNING username, full_name, biography, business_category, followers, mention_category
   `) as any[];
@@ -225,16 +247,11 @@ async function classifyBatch(db: any) {
     lastBrandError = `ai ${res.status} ${String(body?.error?.message || "").slice(0, 120)}`;
     if (res.status !== 404 && res.status !== 400) break;
   }
-  const m = text.match(/\[\s*\{[\s\S]*\}\s*\]/);
-  if (!m) {
-    await db.sql`UPDATE discovery_brands SET ai_tries = GREATEST(ai_tries - 1, 0) WHERE username = ANY(${rows.map((r) => String(r.username))})`;
+  // 읽을 수 있는 답이 없으면 이번 시도는 쓴 것으로 둔다(3번 뒤엔 넘어가서 멈추지 않게).
+  const parsed = parseObjects(text);
+  if (!parsed.length) {
+    await saveAiError(db, "classify", text);
     return -1;
-  }
-  let parsed: any[] = [];
-  try {
-    parsed = JSON.parse(m[0]);
-  } catch {
-    return 0;
   }
   const asked = new Set(rows.map((r) => String(r.username)));
   const keys = new Set(BRAND_CATEGORIES.map((c) => c.key as string));
@@ -297,16 +314,10 @@ async function koreanBatch(db: any) {
     lastBrandError = `korean ai ${res.status}`;
     if (res.status !== 404 && res.status !== 400) break;
   }
-  const m = text.match(/\[\s*\{[\s\S]*\}\s*\]/);
-  if (!m) {
-    await db.sql`UPDATE discovery_brands SET korean_tries = GREATEST(korean_tries - 1, 0) WHERE username = ANY(${rows.map((r) => String(r.username))})`;
+  const parsed = parseObjects(text);
+  if (!parsed.length) {
+    await saveAiError(db, "korean", text);
     return -1;
-  }
-  let parsed: any[] = [];
-  try {
-    parsed = JSON.parse(m[0]);
-  } catch {
-    return 0;
   }
   const asked = new Set(rows.map((r) => String(r.username)));
   const out = parsed.filter((x) => asked.has(clean(x?.username))).map((x) => ({ username: clean(x.username), korean: Boolean(x.korean) }));
@@ -577,6 +588,12 @@ export async function brandPipelineStatus(db: any) {
     FROM discovery_brands
   `) as any[];
   const posts = (await db.sql`SELECT COUNT(*)::int AS n FROM discovery_brand_posts`) as any[];
+  const aiErr = ((await db.sql`SELECT value FROM discovery_settings WHERE key = 'brand_ai_error'`.catch(() => [])) as any[])[0]?.value || null;
+  const waiting = ((await db.sql`
+    SELECT COUNT(*) FILTER (WHERE profiled_at IS NOT NULL AND ai_checked_at IS NULL AND ai_tries < 3)::int AS ai_waiting,
+      COUNT(*) FILTER (WHERE profiled_at IS NOT NULL AND ai_checked_at IS NULL AND ai_tries >= 3)::int AS ai_gaveup
+    FROM discovery_brands
+  `) as any[])[0];
   const ads = (await db.sql`
     SELECT COUNT(*) FILTER (WHERE is_ad)::int AS ads,
       COUNT(*) FILTER (WHERE is_ad AND source = 'mention')::int AS mention_ads,
@@ -586,7 +603,7 @@ export async function brandPipelineStatus(db: any) {
       COUNT(*) FILTER (WHERE is_ad AND content_category IS NOT NULL)::int AS categorized
     FROM discovery_brand_posts WHERE posted_at > NOW() - make_interval(days => ${WINDOW_DAYS})
   `) as any[];
-  return { ...rows[0], ...ads[0], discover: setting?.discover ? { creators: setting.discover.creators, posts: setting.discover.posts, candidates: setting.discover.candidates, profiling: setting.discover.profiling, ingestedAt: setting.discover.ingestedAt } : null, posts: Number(posts[0]?.n || 0), running: Boolean(setting?.startedAt), error: setting?.error || "", aiError: lastBrandError, perCategory: setting?.perCategory };
+  return { ...rows[0], ...ads[0], ...waiting, aiErr, discover: setting?.discover ? { creators: setting.discover.creators, posts: setting.discover.posts, candidates: setting.discover.candidates, profiling: setting.discover.profiling, ingestedAt: setting.discover.ingestedAt } : null, posts: Number(posts[0]?.n || 0), running: Boolean(setting?.startedAt), error: setting?.error || "", aiError: lastBrandError, perCategory: setting?.perCategory };
 }
 
 
@@ -636,20 +653,10 @@ async function classifyPostsBatch(db: any) {
     lastBrandError = `post ai ${res.status}`;
     if (res.status !== 404 && res.status !== 400) break;
   }
-  const m = text.match(/\[\s*\{[\s\S]*\}\s*\]/);
-  if (!m) {
-    await db.sql`
-      UPDATE discovery_brand_posts p SET category_tries = GREATEST(category_tries - 1, 0)
-      FROM jsonb_to_recordset(${JSON.stringify(rows.map((r) => ({ b: String(r.brand_username), c: String(r.code) })))}::jsonb) AS x(b TEXT, c TEXT)
-      WHERE p.brand_username = x.b AND p.code = x.c
-    `;
+  const parsed = parseObjects(text);
+  if (!parsed.length) {
+    await saveAiError(db, "posts", text);
     return -1;
-  }
-  let parsed: any[] = [];
-  try {
-    parsed = JSON.parse(m[0]);
-  } catch {
-    return 0;
   }
   const keys = new Set(["beauty", "fashion", "living", "other"]);
   const out = parsed
