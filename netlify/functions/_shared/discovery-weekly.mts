@@ -1,7 +1,7 @@
 import { aiConfigured } from "./influencer-discovery-ai.mts";
 import { TIERS } from "./influencer-discovery.mts";
 import { categoryMeta, startDiscoveryRun, startFillRun } from "./influencer-discovery-runs.mts";
-import { ALL_TIER, TIER_LIMIT, scoreRows } from "./discovery-score.mts";
+import { ALL_TIER, TIER_LIMIT, scoreRows, sortRowsBy } from "./discovery-score.mts";
 
 /**
  * 인플루언서 발굴 — 매주 월요일 갱신.
@@ -79,6 +79,13 @@ export async function rankTier(db: any, category: string, tier: string, q = "") 
   const rows = await loadTierRows(db, category, tier, q);
   const ranked = scoreRows(rows).sort((a, b) => b.score - a.score);
   return { pool: rows.length, ranked: ranked.slice(0, TIER_LIMIT[tier] || 100) };
+}
+
+/** 조회수 순 · 댓글 순 목록(지금 데이터 기준, 종합 순위와 같은 대상). */
+export async function rankTierBy(db: any, category: string, tier: string, metric: "views" | "comments", q = "") {
+  const rows = await loadTierRows(db, category, tier, q);
+  const sorted = sortRowsBy(rows, metric);
+  return { pool: rows.length, ranked: sorted.slice(0, TIER_LIMIT[tier] || 100) };
 }
 
 /** 서울 날짜(YYYY-MM-DD). */

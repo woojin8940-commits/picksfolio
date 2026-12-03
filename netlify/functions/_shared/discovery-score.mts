@@ -122,3 +122,19 @@ export function scoreRows(rows: Row[], now = Date.now()) {
     return { row: r, score: Math.round(score * 10) / 10, breakdown, growthWeekly: null as number | null };
   });
 }
+
+
+/**
+ * 한 가지 지표 순: views(평소 릴스 조회수 중앙값) · comments(평소 댓글 — 이벤트 · 키워드 댓글을 보정한 값, 종합 점수와 같은 값).
+ * 값이 없는 계정은 뺀다. value 는 정렬에 쓴 값(화면에 그대로 보여 준다).
+ */
+export function sortRowsBy(rows: Row[], metric: "views" | "comments") {
+  const has = (v: unknown) => v !== null && v !== undefined && v !== "";
+  const out = rows.map((r) => {
+    if (metric === "views") return { row: r, value: n(r.avg_views) };
+    const likes = has(r.med_likes) ? n(r.med_likes) : has(r.avg_likes) ? n(r.avg_likes) : null;
+    const raw = has(r.med_comments) ? n(r.med_comments) : has(r.avg_comments_adj) ? n(r.avg_comments_adj) : n(r.avg_comments);
+    return { row: r, value: Number(adjustComments(r, raw, likes) || 0) };
+  });
+  return out.filter((x) => x.value > 0).sort((a, b) => b.value - a.value);
+}

@@ -126,6 +126,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
   const [query, setQuery] = useState('');
   const [q, setQ] = useState('');
   const view = 'week' as const;
+  const [sort, setSort] = useState<'score' | 'views' | 'comments'>('score');
   const [meta, setMeta] = useState<{ view: string; weekStart?: string; pool?: number; hasPrev?: boolean }>({ view: 'live' });
 
   const notify = (m: string) => {
@@ -151,12 +152,12 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
   const loadList = useCallback(async () => {
     if (!category) return;
     setListLoading(true);
-    const res = await apiService.getInfluencerDiscoveryTop(category, tier, token, q, view);
+    const res = await apiService.getInfluencerDiscoveryTop(category, tier, token, q, view, sort);
     setListLoading(false);
     if (res.error) return setError(res.error);
     setProfiles(res.profiles || []);
     setMeta({ view: res.view, weekStart: res.weekStart, pool: res.pool, hasPrev: res.hasPrev });
-  }, [category, tier, token, q, view]);
+  }, [category, tier, token, q, view, sort]);
 
   const saveWeekly = async (patch: { enabled?: boolean; resultsLimit?: number }) => {
     const res = await apiService.influencerDiscoveryAction({ action: 'weeklySettings', ...patch }, token);
@@ -363,6 +364,19 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
                 ))}
               </div>
             )}
+            <div className="inline-flex rounded-xl bg-slate-100 p-1" role="group" aria-label="정렬">
+              {([['score', '종합'], ['views', '조회수순'], ['comments', '댓글순']] as const).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setSort(k)}
+                  aria-pressed={sort === k}
+                  className={`rounded-lg px-3.5 py-1.5 text-sm transition ${sort === k ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <form onSubmit={(e) => { e.preventDefault(); setQ(query.trim()); }} className="ml-auto flex items-center gap-1 rounded-lg bg-white px-2 ring-1 ring-slate-200">
               <Search className="h-4 w-4 text-slate-400" />
               <input
