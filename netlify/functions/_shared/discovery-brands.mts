@@ -662,6 +662,17 @@ async function classifyPostsBatch(db: any) {
     lastBrandError = `post ai ${res.status}`;
     if (res.status !== 404 && res.status !== 400) break;
   }
+  if (!text.trim()) {
+    // 인증 · 한도 · 서버 오류처럼 응답 자체를 못 받았으면 시도 횟수를 돌려준다(오류가 풀리면 다시 분류).
+    const back = JSON.stringify(rows.map((r) => ({ b: String(r.brand_username), c: String(r.code) })));
+    await db.sql`
+      UPDATE discovery_brand_posts p SET category_tries = GREATEST(p.category_tries - 1, 0)
+      FROM jsonb_to_recordset(${back}::jsonb) AS x(b TEXT, c TEXT)
+      WHERE p.brand_username = x.b AND p.code = x.c
+    `;
+    await saveAiError(db, "posts", "");
+    return -1;
+  }
   const parsed = parseObjects(text);
   if (!parsed.length) {
     await saveAiError(db, "posts", text);
