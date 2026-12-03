@@ -6,7 +6,7 @@ import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } f
 import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, listupPosts, markWanted, prepareListupPosts, startContentsRun } from "./_shared/discovery-contents.mts";
 import { hasMembershipPlan } from "./_shared/membership-access.mts";
 import { megaStatus, startMegaDiscovery } from "./_shared/discovery-mega.mts";
-import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, addBrands, expandBrandSources, retryBrandDiscovery, startBrandDiscovery, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
+import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, addBrands, expandBrandSources, retryBrandDiscovery, startBrandDiscovery, startBrandSnowball, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
 import { BRAND_PLAN_TIERS } from "./_shared/membership-billing.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
@@ -547,6 +547,12 @@ export default async (req: Request) => {
     if (action === "brandsDiscover") {
       const perCategory = Math.min(100, Math.max(5, Number(body.perCategory) || 30));
       const res = await startBrandDiscovery(db, perCategory);
+      await wakeDiscoveryWorker();
+      return json({ ...res, status: await brandPipelineStatus(db) });
+    }
+    // 이어서 찾기(눈덩이): 광고한 인플루언서 → 그 인플루언서의 다른 협업 브랜드(중소형 포함) → 태그 게시물. 인플루언서 DB 도 함께 채운다.
+    if (action === "brandsSnowball") {
+      const res = await startBrandSnowball(db, Number(body.waves) || 2);
       await wakeDiscoveryWorker();
       return json({ ...res, status: await brandPipelineStatus(db) });
     }

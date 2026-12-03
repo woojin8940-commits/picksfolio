@@ -479,6 +479,28 @@ async function pickBrands(db: any, perCategory: number) {
     `) as any[];
     picked += rows.length;
   }
+  // 이어서 찾기 중이면: 분야별 몫과 상관없이 광고를 많이 한 브랜드(중소형 포함)를 더 고른다.
+  const sb = (await readSetting(db).catch(() => ({})))?.snowball;
+  if (sb && !sb.done) {
+    const total = Number(((await db.sql`SELECT COUNT(*)::int AS n FROM discovery_brands WHERE picked`) as any[])[0]?.n || 0);
+    const room = Math.max(0, SNOWBALL_MAX_PICKED - total);
+    if (room) {
+      const rows = (await db.sql`
+        UPDATE discovery_brands SET picked = true,
+          tagged_status = CASE WHEN tagged_status = 'done' THEN 'done' ELSE 'queued' END,
+          collab_status = CASE WHEN collab_status = 'done' THEN 'done' ELSE 'queued' END, updated_at = NOW()
+        WHERE username IN (
+          SELECT username FROM discovery_brands
+          WHERE is_brand AND is_korean AND NOT picked AND review_status = 'ok' AND mentions >= ${SNOWBALL_MIN_ADS}
+            AND category_key IN ('beauty', 'fashion', 'living')
+            AND username NOT IN (SELECT jsonb_array_elements_text(${NOT_BRANDS}::jsonb))
+          ORDER BY mentions DESC LIMIT ${room}
+        )
+        RETURNING username
+      `) as any[];
+      picked += rows.length;
+    }
+  }
   return picked;
 }
 
@@ -686,6 +708,11 @@ export async function advanceBrands(db: any): Promise<boolean> {
     `) as any[])[0]?.n || 0);
     if (uncat) return true;
   }
+  // 이어서 찾기(눈덩이): 수집한 광고의 인플루언서 → 그 인플루언서들의 협업 광고 → 새 브랜드 → 다시 태그 게시물.
+  if (!left && setting.snowball && (await advanceWave(db, setting).catch((e) => { setting.error = String((e as Error)?.message || "").slice(0, 160); setting.snowball.done = true; return false; }))) {
+    await writeSetting(db, setting);
+    return true;
+  }
   if (!left && !busy) {
     setting.finishedAt = new Date().toISOString();
     setting.startedAt = "";
@@ -736,7 +763,7 @@ export async function brandPipelineStatus(db: any) {
       COUNT(*) FILTER (WHERE is_ad AND content_category IS NOT NULL)::int AS categorized
     FROM discovery_brand_posts WHERE posted_at > NOW() - make_interval(days => ${WINDOW_DAYS})
   `) as any[];
-  return { ...rows[0], ...ads[0], ...waiting, aiErr, discover: setting?.discover ? { creators: setting.discover.creators, posts: setting.discover.posts, candidates: setting.discover.candidates, profiling: setting.discover.profiling, ingestedAt: setting.discover.ingestedAt } : null, posts: Number(posts[0]?.n || 0), running: Boolean(setting?.startedAt), error: setting?.error || "", aiError: lastBrandError, perCategory: setting?.perCategory };
+  return { ...rows[0], ...ads[0], ...waiting, aiErr, discover: setting?.discover ? { creators: setting.discover.creators, posts: setting.discover.posts, candidates: setting.discover.candidates, profiling: setting.discover.profiling, ingestedAt: setting.discover.ingestedAt } : null, posts: Number(posts[0]?.n || 0), running: Boolean(setting?.startedAt), error: setting?.error || "", aiError: lastBrandError, perCategory: setting?.perCategory, snowball: setting?.snowball ? { wave: setting.snowball.wave, maxWaves: setting.snowball.maxWaves, done: setting.snowball.done, crawled: (setting.snowball.crawled || []).length, history: setting.snowball.history || [] } : null };
 }
 
 
@@ -1395,4 +1422,185 @@ export async function retryBrandDiscovery(db: any) {
   s.error = "";
   await writeSetting(db, s);
   return true;
+}
+
+
+/* ───────────── 이어서 찾기(눈덩이): 브랜드 → 광고한 인플루언서 → 그 인플루언서의 다른 협업 브랜드 ───────────── */
+
+/**
+ * 대형 브랜드 목록에서 시작하면 광고를 많이 하는 중소형 브랜드가 빠진다. 그래서 광고에서 거꾸로 넓힌다:
+ *   1. 지금까지 받은 광고 게시물(태그 · 협업)을 올린 국내 인플루언서 + 국내 인플루언서 DB 상위 계정 중 아직 안 본 계정
+ *   2. 그 인플루언서들의 최근 50일 유료 파트너십 게시물(브랜디드 콘텐츠) → 협업 브랜드를 후보로 센다(광고 수)
+ *   3. 새 후보 → 프로필 → 브랜드 · 국내 판별 → 분야 정밀 검토 → 광고 SNOWBALL_MIN_ADS 건 이상이면 선정(크기 무관) → 태그 게시물
+ *   4. 처음 보는 인플루언서는 인플루언서 DB 수집(프로필 → AI 판별 → 최근 릴스)에도 넣는다.
+ * 이 과정을 maxWaves 번 반복한다.
+ */
+const SNOWBALL_CREATORS = 2000;
+const SNOWBALL_NEW_INFLUENCERS = 2000;
+const SNOWBALL_MIN_ADS = 5;
+const SNOWBALL_MAX_PICKED = 450;
+const SNOWBALL_CHUNK = 1000;
+
+export async function startBrandSnowball(db: any, maxWaves = 2) {
+  const s: any = await readSetting(db).catch(() => ({}));
+  // 1단계에서 이미 본 인플루언서(국내 상위 800명)는 다시 보지 않는다.
+  const seen = ((await db.sql`
+    SELECT username FROM discovery_profiles
+    WHERE eligible AND NOT excluded AND platform = 'instagram' AND followers >= 10000
+      AND COALESCE(NULLIF(ai_market, ''), market) = 'kr' AND ai_classified_at IS NOT NULL
+      AND last_post_at > NOW() - INTERVAL '30 days'
+    ORDER BY score DESC NULLS LAST LIMIT ${CREATOR_COLLAB_CREATORS}
+  `) as any[]).map((r) => String(r.username));
+  await writeSetting(db, {
+    ...s,
+    startedAt: new Date().toISOString(),
+    finishedAt: "",
+    expand: true,
+    error: "",
+    snowball: { maxWaves: Math.min(4, Math.max(1, maxWaves)), wave: 0, crawled: seen, runs: [], ingestedAt: "", done: false, history: [] },
+  });
+  return { maxWaves };
+}
+
+/** 할 일이 남았으면 true. */
+async function advanceWave(db: any, setting: any): Promise<boolean> {
+  const sb = setting.snowball;
+  if (!sb || sb.done) return false;
+  // 진행 중인 협업 수집이 있으면 기다렸다가 받는다.
+  if (sb.runs?.length && !sb.ingestedAt) {
+    for (const run of sb.runs) {
+      const r = await getRun(run.id);
+      if (!RUN_FINISHED.has(r.status)) return true;
+      if (r.datasetId) run.datasetId = r.datasetId;
+    }
+    await ingestWave(db, setting);
+    return true;
+  }
+  // 프로필 · 판별 · 선정 · 태그가 다 끝난 상태에서만 다음 물결.
+  if (setting.profileRun?.id) return true;
+  if (sb.wave >= sb.maxWaves) {
+    sb.done = true;
+    return false;
+  }
+  const crawled = new Set<string>((sb.crawled || []).map(String));
+  const creators = new Set<string>(
+    ((await db.sql`SELECT username FROM discovery_profiles WHERE ai_account_type IN ('creator', 'celebrity', 'virtual', 'media')`) as any[]).map((r) => String(r.username)),
+  );
+  const brands = new Set<string>(((await db.sql`SELECT username FROM discovery_brands WHERE is_brand`) as any[]).map((r) => String(r.username)));
+  // 1) 받은 광고를 올린 국내 인플루언서(광고가 많은 순).
+  const owners = ((await db.sql`
+    SELECT owner_username AS u, COUNT(*)::int AS n FROM discovery_brand_posts
+    WHERE is_ad AND posted_at > NOW() - make_interval(days => ${WINDOW_DAYS})
+      AND (caption = '' OR length(regexp_replace(caption, '[^가-힣]', '', 'g'))::float / NULLIF(length(regexp_replace(caption, '[^가-힣a-zA-Z]', '', 'g')), 0) >= 0.3)
+    GROUP BY owner_username ORDER BY n DESC LIMIT 8000
+  `) as any[]).map((r) => clean(r.u));
+  // 2) 국내 인플루언서 DB(점수 순).
+  const db_creators = ((await db.sql`
+    SELECT username FROM discovery_profiles
+    WHERE NOT excluded AND platform = 'instagram' AND followers >= 3000
+      AND COALESCE(NULLIF(ai_market, ''), market) = 'kr'
+      AND last_post_at > NOW() - INTERVAL '45 days'
+    ORDER BY score DESC NULLS LAST LIMIT 8000
+  `) as any[]).map((r) => String(r.username));
+  const pick: string[] = [];
+  for (const u of [...owners, ...db_creators]) {
+    if (!u || crawled.has(u) || brands.has(u) || pick.includes(u)) continue;
+    pick.push(u);
+    if (pick.length >= SNOWBALL_CREATORS) break;
+  }
+  if (!pick.length) {
+    sb.done = true;
+    return false;
+  }
+  // 처음 보는 인플루언서는 인플루언서 DB 에도 넣는다(프로필 → AI 판별 → 최근 릴스).
+  const unknown = owners.filter((u) => u && !creators.has(u) && !brands.has(u));
+  const known = new Set(((await db.sql`SELECT username FROM discovery_profiles WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(unknown)}::jsonb))`) as any[]).map((r) => String(r.username)));
+  const fresh = unknown.filter((u) => !known.has(u)).slice(0, SNOWBALL_NEW_INFLUENCERS);
+  let fill = 0;
+  try {
+    const { startFillRun } = await import("./influencer-discovery-runs.mts");
+    for (let i = 0; i < fresh.length; i += SNOWBALL_CHUNK) {
+      const run = await startFillRun(db, "beauty", fresh.slice(i, i + SNOWBALL_CHUNK), "brand_snowball");
+      if (run) fill += Math.min(SNOWBALL_CHUNK, fresh.length - i);
+    }
+  } catch (e) {
+    setting.error = `influencer fill: ${String((e as Error)?.message || "").slice(0, 120)}`;
+  }
+  const since = new Date(Date.now() - WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const runs: any[] = [];
+  for (let i = 0; i < pick.length; i += SNOWBALL_CHUNK) {
+    const part = pick.slice(i, i + SNOWBALL_CHUNK);
+    const run = await startActor(COLLAB_ACTOR, { startUrls: part.map((u) => `https://www.instagram.com/${u}/`), resultsLimit: CREATOR_COLLAB_LIMIT, onlyPostsNewerThan: since });
+    runs.push({ id: run.id, datasetId: run.datasetId, n: part.length });
+  }
+  sb.wave += 1;
+  sb.runs = runs;
+  sb.ingestedAt = "";
+  sb.crawled = [...crawled, ...pick];
+  sb.history = [...(sb.history || []), { wave: sb.wave, creators: pick.length, newInfluencers: fill, startedAt: new Date().toISOString() }];
+  return true;
+}
+
+/** 물결 하나의 협업 수집 결과 → 브랜드 후보(광고 수) → 새 후보 프로필 수집. 이미 선정한 브랜드는 그대로 둔다. */
+async function ingestWave(db: any, setting: any) {
+  const sb = setting.snowball;
+  const creators = new Set<string>(
+    ((await db.sql`SELECT username FROM discovery_profiles WHERE ai_account_type IN ('creator', 'celebrity', 'virtual', 'media')`) as any[]).map((r) => String(r.username)),
+  );
+  const uniq = new Map<string, any>();
+  for (const run of sb.runs || []) {
+    const items = await datasetItems(run.datasetId, Number(run.n || SNOWBALL_CHUNK) * CREATOR_COLLAB_LIMIT + 500);
+    for (const it of items) {
+      const code = codeFromLink(it?.link);
+      const owner = clean(String(it?.creator?.name || ""));
+      const t = Date.parse(String(it?.dateCreated || ""));
+      if (!code || !owner) continue;
+      for (const b of Array.isArray(it?.brandPartners) ? it.brandPartners : []) {
+        const h = clean(b?.name);
+        if (!h || h === owner || creators.has(h)) continue;
+        const key = `${h}|${code}`;
+        if (uniq.has(key)) continue;
+        uniq.set(key, {
+          brand: h, code, owner, url: String(it?.link || "").slice(0, 300), posted_at: Number.isFinite(t) ? new Date(t).toISOString() : null,
+          is_video: String(it?.type || "") === "reel",
+        });
+      }
+    }
+  }
+  const rows = [...uniq.values()];
+  for (let i = 0; i < rows.length; i += 2000) {
+    await db.sql`
+      INSERT INTO discovery_brand_posts (brand_username, code, owner_username, url, posted_at, is_video, is_ad, is_event, source, details_needed, collected_at)
+      SELECT brand, code, owner, url, posted_at, is_video, true, false, 'discover_collab', true, NOW()
+      FROM jsonb_to_recordset(${JSON.stringify(rows.slice(i, i + 2000))}::jsonb) AS x(brand TEXT, code TEXT, owner TEXT, url TEXT, posted_at TIMESTAMPTZ, is_video BOOLEAN)
+      ON CONFLICT (brand_username, code) DO UPDATE SET is_ad = true
+    `;
+  }
+  // 후보 점수(광고 수)를 다시 센다 — 선정은 풀지 않는다.
+  const counts = (await db.sql`
+    SELECT brand_username AS username, COUNT(DISTINCT code)::int AS n
+    FROM discovery_brand_posts
+    WHERE source = ANY(${DISCOVER_SOURCES}) AND (posted_at IS NULL OR posted_at > NOW() - make_interval(days => ${WINDOW_DAYS}))
+    GROUP BY brand_username HAVING COUNT(DISTINCT code) >= 2
+  `) as any[];
+  for (let i = 0; i < counts.length; i += 5000) {
+    await db.sql`
+      INSERT INTO discovery_brands (username, mentions)
+      SELECT username, n FROM jsonb_to_recordset(${JSON.stringify(counts.slice(i, i + 5000))}::jsonb) AS x(username TEXT, n INT)
+      ON CONFLICT (username) DO UPDATE SET mentions = CASE WHEN discovery_brands.mentions >= ${FORCE_MENTIONS} THEN discovery_brands.mentions ELSE GREATEST(discovery_brands.mentions, EXCLUDED.mentions) END, updated_at = NOW()
+    `;
+  }
+  const need = ((await db.sql`
+    SELECT username FROM discovery_brands WHERE profiled_at IS NULL AND mentions >= ${SNOWBALL_MIN_ADS} ORDER BY mentions DESC LIMIT 1500
+  `) as any[]).map((r) => String(r.username));
+  if (need.length) {
+    const run = await startActor(PROFILE_ACTOR, { usernames: need });
+    setting.profileRun = { id: run.id, datasetId: run.datasetId, count: need.length };
+  }
+  sb.ingestedAt = new Date().toISOString();
+  const h = sb.history?.[sb.history.length - 1];
+  if (h) {
+    h.posts = rows.length;
+    h.profiling = need.length;
+  }
 }
