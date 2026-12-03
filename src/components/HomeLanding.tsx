@@ -1,13 +1,13 @@
-import React from 'react';
-import { ArrowRight, BarChart3, CheckCircle2, Megaphone, Search, Sparkles } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 /**
- * 메인 홈(2026-12 개편 · 2차).
+ * 메인 홈(2026-12, 3차).
  *
- * 픽스폴리오 색(파랑 · 남색)으로 담백하게. 브랜드를 먼저: AI 리스트업으로 찾고 → 캠페인 진행 → 성과 · Meta 광고.
- * 인플루언서 랭킹 데이터와 순위 기준은 홈에 노출하지 않는다(가입한 브랜드에게만).
- * 화면 미리보기는 실제 데이터가 아닌 모양만 그린 예시다(이름 · 숫자 없음).
+ * 한 가지를 크게: 브랜드가 실제로 적는 요청 한 줄이 그대로 헤드라인이 된다(몇 가지 예시가 한 번씩 타이핑된다).
+ * 나머지는 조용하게 — 흰 바탕, 남색 글자, 픽스폴리오 파랑은 행동(버튼 · 진행 표시)에만.
+ * 인플루언서 랭킹 데이터 · 순위 기준은 노출하지 않는다. 화면 예시는 이름 · 숫자 없는 모양뿐이다.
  */
 
 interface Props {
@@ -16,55 +16,98 @@ interface Props {
   onCreatorSignup: () => void;
 }
 
+const INK = '#0E1A33';
 const BLUE = '#2563EB';
-const NAVY = '#0F1B33';
+const LINE = '#E3E8F1';
+const MIST = '#F5F7FB';
+const MUTED = '#55617A';
 
-/** 이름 · 숫자 없이 모양만: 회색 막대. */
-const Bar: React.FC<{ w: string; h?: string; tone?: string }> = ({ w, h = 'h-2', tone = 'bg-slate-200' }) => <span className={`block ${h} ${w} rounded-full ${tone}`} />;
+const REQUESTS_KO = ['약사 인플루언서 10명 찾아줘', '30대 직장인 출근룩 잘 올리는 분', '민감성 피부 진정 앰플, 솔직하게 리뷰해 줄 분'];
+const REQUESTS_EN = ['Find 10 pharmacist creators', 'Office-wear creators in their 30s', 'Honest reviewers for a calming serum'];
 
-/** 히어로 오른쪽: 대시보드 창 모양(사이드바 + AI 검색 + 결과 줄). */
-const DashboardMock: React.FC<{ label: string; query: string }> = ({ label, query }) => (
-  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_40px_80px_-40px_rgba(15,27,51,0.45)]">
-    <div className="flex items-center gap-1.5 border-b border-slate-100 px-4 py-2.5">
-      <span className="h-2.5 w-2.5 rounded-full bg-slate-200" />
-      <span className="h-2.5 w-2.5 rounded-full bg-slate-200" />
-      <span className="h-2.5 w-2.5 rounded-full bg-slate-200" />
-    </div>
-    <div className="flex">
-      <div className="hidden w-32 shrink-0 space-y-3 p-4 sm:block" style={{ background: NAVY }}>
-        <span className="block text-[11px] font-black tracking-tight text-white">PICKSFOLIO<span className="text-blue-400">.</span></span>
-        {[70, 85, 60, 75, 55].map((w, i) => (
-          <span key={i} className={`block h-2 rounded-full ${i === 1 ? 'bg-blue-400/80' : 'bg-white/15'}`} style={{ width: `${w}%` }} />
+/** 요청 문장을 한 글자씩 적고, 잠시 뒤 다음 예시로. 움직임을 줄인 환경에서는 첫 문장만 그대로. */
+function useTypedRequest(list: string[]) {
+  const [i, setI] = useState(0);
+  const [n, setN] = useState(0);
+  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => {
+    if (reduced) return;
+    const full = list[i];
+    const t = window.setTimeout(
+      () => {
+        if (n < full.length) setN(n + 1);
+        else { setI((i + 1) % list.length); setN(0); }
+      },
+      n < full.length ? 70 : 2600,
+    );
+    return () => window.clearTimeout(t);
+  }, [i, n, list, reduced]);
+  return reduced ? list[0] : list[i].slice(0, n);
+}
+
+/** 히어로 오른쪽: 리스트업 결과 화면의 모양(이름 · 숫자 없이). 인플루언서마다 최근 게시물 3편. */
+const ResultSketch: React.FC<{ title: string; sub: string }> = ({ title, sub }) => {
+  const tones = [
+    ['#C9D6F2', '#E6ECF8', '#D7DEEC'],
+    ['#E4DCEF', '#D9E3F3', '#ECEFF5'],
+    ['#D5E6EA', '#E8EDF5', '#CFD9EE'],
+  ];
+  return (
+    <div className="rounded-[20px] border bg-white" style={{ borderColor: LINE }}>
+      <div className="flex items-baseline justify-between border-b px-5 py-4" style={{ borderColor: LINE }}>
+        <span className="text-[15px] font-semibold" style={{ color: INK }}>{title}</span>
+        <span className="text-xs" style={{ color: MUTED }}>{sub}</span>
+      </div>
+      <ul>
+        {tones.map((row, r) => (
+          <li key={r} className="flex items-center gap-4 border-b px-5 py-4 last:border-b-0" style={{ borderColor: LINE }}>
+            <span className="w-4 text-sm font-semibold tabular-nums" style={{ color: r === 0 ? BLUE : MUTED }}>{r + 1}</span>
+            <span className="h-10 w-10 shrink-0 rounded-full" style={{ background: row[0] }} />
+            <span className="min-w-0 flex-1 space-y-2">
+              <span className="block h-2.5 rounded-full" style={{ width: ['62%', '48%', '56%'][r], background: '#CBD3E1' }} />
+              <span className="block h-2 rounded-full" style={{ width: ['80%', '70%', '76%'][r], background: '#E6EAF1' }} />
+            </span>
+            <span className="hidden gap-1.5 sm:flex">
+              {row.map((c, k) => (
+                <span key={k} className="relative h-[60px] w-[45px] overflow-hidden rounded-md" style={{ background: c }}>
+                  <span className="absolute inset-x-1.5 bottom-1.5 h-1 rounded-full bg-white/80" />
+                </span>
+              ))}
+            </span>
+          </li>
         ))}
-      </div>
-      <div className="min-w-0 flex-1 p-4 md:p-5">
-        <div className="rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-3">
-          <span className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-            <Sparkles className="h-3 w-3" /> {label}
-          </span>
-          <div className="mt-2 flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2">
-            <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-            <span className="truncate text-xs font-medium text-slate-700">{query}</span>
-          </div>
-        </div>
-        <ul className="mt-3 divide-y divide-slate-100">
-          {[0, 1, 2, 3].map((i) => (
-            <li key={i} className="flex items-center gap-3 py-2.5">
-              <span className="w-4 text-center text-xs font-bold text-blue-600">{i + 1}</span>
-              <span className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-br from-slate-200 to-slate-100" />
-              <span className="min-w-0 flex-1 space-y-1.5">
-                <Bar w={['w-24', 'w-20', 'w-28', 'w-16'][i]} tone="bg-slate-300" />
-                <Bar w={['w-40', 'w-32', 'w-36', 'w-44'][i]} h="h-1.5" />
+      </ul>
+    </div>
+  );
+};
+
+/** 인플루언서 진행 링크의 모양: 단계 체크. */
+const PhoneSketch: React.FC<{ steps: string[]; current: number; title: string }> = ({ steps, current, title }) => (
+  <div className="mx-auto w-[260px] rounded-[36px] border border-white/15 bg-white/[0.04] p-2.5">
+    <div className="rounded-[28px] bg-white px-5 pb-7 pt-6">
+      <span className="mx-auto mb-6 block h-1.5 w-14 rounded-full bg-slate-200" />
+      <span className="block text-[15px] font-semibold" style={{ color: INK }}>{title}</span>
+      <span className="mt-1.5 block h-2 w-28 rounded-full bg-slate-100" />
+      <ol className="mt-6 space-y-4">
+        {steps.map((s, i) => {
+          const done = i < current;
+          const now = i === current;
+          return (
+            <li key={s} className="flex items-center gap-3">
+              <span
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+                style={done ? { background: BLUE, color: '#fff' } : now ? { border: `1.5px solid ${BLUE}`, color: BLUE } : { border: `1.5px solid ${LINE}`, color: '#A3ADBF' }}
+              >
+                {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
               </span>
-              <span className="hidden grid-cols-3 gap-3 sm:grid">
-                <Bar w="w-8" />
-                <Bar w="w-8" />
-                <Bar w="w-8" />
-              </span>
+              <span className="text-sm" style={{ color: done || now ? INK : '#A3ADBF', fontWeight: now ? 600 : 400 }}>{s}</span>
             </li>
-          ))}
-        </ul>
-      </div>
+          );
+        })}
+      </ol>
+      <span className="mt-7 block rounded-xl py-3 text-center text-sm font-semibold text-white" style={{ background: BLUE }}>
+        {steps[current]}
+      </span>
     </div>
   </div>
 );
@@ -73,173 +116,136 @@ const HomeLanding: React.FC<Props> = ({ onBrandSignup, onBrandLogin, onCreatorSi
   const { language } = useLanguage();
   const en = language === 'en';
   const tx = (ko: string, eng: string) => (en ? eng : ko);
+  const typed = useTypedRequest(en ? REQUESTS_EN : REQUESTS_KO);
 
-  const features = [
+  const flow = [
     {
-      icon: Sparkles,
-      title: tx('AI 인플루언서 리스트업', 'AI influencer list-up'),
-      desc: tx(
-        '원하는 인플루언서를 문장으로 적거나 참고 게시물 링크만 넣으세요. 조건에 정확히 맞는 인플루언서를 평소 반응이 좋은 순서로 골라 드려요.',
-        'Describe who you need or paste a reference post. AI picks creators who truly fit, ordered by everyday engagement.',
+      title: tx('찾기', 'Find'),
+      body: tx(
+        '원하는 인플루언서를 문장으로 적거나 참고 게시물 링크를 넣으면, 조건에 맞는 사람만 골라 평소 반응이 좋은 순서로 보여 드려요. 최근 게시물과 조회수 · 좋아요 · 댓글도 같이 봐요.',
+        'Describe who you need or paste a reference post. We pick only creators who fit and show them by everyday engagement, with recent posts and their numbers.',
       ),
-      points: [tx('직업 · 분야 · 분위기까지 이해', 'Understands roles, niches and tone'), tx('한국 · 해외 · 틱톡', 'Korea, overseas and TikTok')],
     },
     {
-      icon: Megaphone,
-      title: tx('캠페인 진행 관리', 'Campaign management'),
-      desc: tx(
-        '배송 정보, 기획안, 영상 초안, 업로드까지 인플루언서는 링크 하나로 진행하고, 브랜드는 한 화면에서 확인해요.',
-        'Creators move through shipping, drafts and uploads with one link; brands track it all on one screen.',
+      title: tx('진행', 'Run'),
+      body: tx(
+        '캠페인을 열면 인플루언서는 링크 하나로 배송 정보, 기획안, 영상 초안, 업로드 링크를 차례로 보내요. 브랜드는 누가 어디까지 왔는지 한 화면에서 확인해요.',
+        'Open a campaign and creators send shipping info, plans, drafts and upload links through one link. You see who is where on one screen.',
       ),
-      points: [tx('단계별 진행 링크 · 일정 관리', 'Step links and schedule tracking'), tx('파트너십 광고 코드 수집', 'Partnership ad codes collected')],
     },
     {
-      icon: BarChart3,
-      title: tx('성과 · Meta 광고', 'Results & Meta ads'),
-      desc: tx(
-        '올라간 콘텐츠의 조회 · 도달 · 저장 성과를 모아 보고, 반응 좋은 콘텐츠는 그 자리에서 Meta 광고로 돌려요.',
-        'See views, reach and saves for every post, and boost the best ones as Meta ads right away.',
+      title: tx('성과', 'Measure'),
+      body: tx(
+        '올라간 콘텐츠의 조회 · 도달 · 저장을 캠페인별로 모아 보고, 반응이 좋은 콘텐츠는 그 자리에서 파트너십 광고로 집행해요.',
+        'Views, reach and saves are collected per campaign, and your best posts can run as partnership ads right away.',
       ),
-      points: [tx('캠페인 · 기간별 성과 내보내기', 'Export results by campaign or period'), tx('파트너십 광고 바로 집행', 'Run partnership ads instantly')],
     },
   ];
 
   return (
-    <div className="bg-white text-slate-900">
-      {/* ── 히어로 ── */}
-      <section className="relative overflow-hidden border-b border-slate-100 pb-16 pt-28 md:pb-24 md:pt-36">
-        <div aria-hidden className="absolute inset-x-0 top-0 -z-0 h-[420px] bg-gradient-to-b from-blue-50/70 to-transparent" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1.05fr_1fr]">
-          <div className="text-center lg:text-left">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-white px-3 py-1 text-xs font-semibold text-blue-600">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-600" /> {tx('브랜드를 위한 인플루언서 마케팅', 'Influencer marketing for brands')}
-            </span>
-            <h1 className="mt-5 text-[2rem] font-bold leading-[1.2] tracking-tight sm:text-[2.6rem] md:text-[3.2rem] md:leading-[1.15]">
-              {en ? (
-                <>From finding influencers<br />to results, <span style={{ color: BLUE }}>in one place</span></>
-              ) : (
-                <>인플루언서 찾기부터<br />성과까지, <span style={{ color: BLUE }}>한 곳에서</span></>
-              )}
+    <div className="bg-white" style={{ color: INK }}>
+      {/* 히어로: 브랜드가 적는 요청 한 줄 */}
+      <section className="mx-auto max-w-[1180px] px-5 pb-20 pt-28 md:px-8 md:pb-28 md:pt-40">
+        <div className="grid items-end gap-14 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
+          <div>
+            <p className="text-[15px] font-medium" style={{ color: MUTED }}>
+              {tx('브랜드는 이렇게 한 줄만 적으면 돼요', 'All a brand has to write is one line')}
+            </p>
+            <h1
+              className="mt-5 min-h-[3.3em] text-[2.6rem] font-bold leading-[1.12] tracking-[-0.045em] sm:min-h-[2.3em] sm:text-[3.4rem] lg:text-[4.1rem]"
+              aria-label={(en ? REQUESTS_EN : REQUESTS_KO)[0]}
+            >
+              <span aria-hidden className="mr-[0.04em] font-semibold lg:-ml-[0.45em]" style={{ color: BLUE }}>“</span>
+              <span aria-hidden>{typed}</span>
+              <span aria-hidden className="ml-1 inline-block h-[0.82em] w-[3px] translate-y-[0.08em] animate-pulse motion-reduce:animate-none" style={{ background: BLUE }} />
             </h1>
-            <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-slate-500 md:text-lg lg:mx-0">
+            <p className="mt-7 max-w-[34rem] text-[17px] leading-[1.75]" style={{ color: MUTED }}>
               {tx(
-                'AI가 우리 브랜드에 맞는 인플루언서를 골라 드리고, 캠페인 진행과 성과 · Meta 광고까지 픽스폴리오 하나로 관리하세요.',
-                'AI finds influencers that fit your brand. Run campaigns, track results and boost with Meta ads, all in Picksfolio.',
+                '픽스폴리오가 조건에 맞는 인플루언서를 찾아 드리고, 제안부터 콘텐츠 업로드 · 성과까지 한 흐름으로 이어 드려요.',
+                'Picksfolio finds creators who fit, then carries you from the offer through uploads and results in one flow.',
               )}
             </p>
-            <div className="mt-8 flex flex-col justify-center gap-2.5 sm:flex-row lg:justify-start">
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
               <button
                 type="button"
                 onClick={onBrandSignup}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg px-6 py-3.5 text-[15px] font-semibold text-white shadow-sm transition hover:opacity-90"
-                style={{ background: BLUE }}
+                className="rounded-xl px-7 py-4 text-[16px] font-semibold text-white transition-colors hover:bg-[#1D4ED8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{ background: BLUE, outlineColor: BLUE }}
               >
-                {tx('브랜드로 시작하기', 'Start as a brand')} <ArrowRight className="h-4 w-4" />
+                {tx('브랜드로 시작하기', 'Start as a brand')}
               </button>
-              <button
-                type="button"
-                onClick={onBrandLogin}
-                className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-6 py-3.5 text-[15px] font-semibold text-slate-700 hover:border-slate-300"
-              >
-                {tx('브랜드 로그인', 'Brand log in')}
+              <button type="button" onClick={onBrandLogin} className="text-[15px] font-medium underline decoration-1 underline-offset-[6px] hover:opacity-70" style={{ color: INK, textDecorationColor: '#B8C2D6' }}>
+                {tx('이미 브랜드 계정이 있어요', 'I already have a brand account')}
               </button>
             </div>
-            <p className="mt-5 text-xs text-slate-400">{tx('월 결제 · 부가세 포함 · 언제든 해지', 'Monthly billing · VAT included · Cancel anytime')}</p>
           </div>
-          <div className="mx-auto w-full max-w-[560px]">
-            <DashboardMock label={tx('AI 인플루언서 리스트업', 'AI list-up')} query={tx('30대 직장인 출근룩을 올리는 패션 크리에이터 20명', '20 fashion creators posting office looks')} />
-          </div>
+          <ResultSketch title={tx('추천 인플루언서', 'Recommended')} sub={tx('조건에 맞는 순', 'Best fit first')} />
         </div>
       </section>
 
-      {/* ── 기능 3가지 ── */}
-      <section className="py-16 md:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="text-center">
-            <p className="text-sm font-semibold" style={{ color: BLUE }}>{tx('픽스폴리오로 할 수 있는 일', 'What you can do')}</p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight md:text-[2.2rem]">{tx('찾고, 진행하고, 성과를 보는 것까지', 'Find, run and measure')}</h2>
-          </div>
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {features.map((f, i) => (
-              <div key={f.title} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 md:p-7">
-                <div className="flex items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50">
-                    <f.icon className="h-5 w-5" style={{ color: BLUE }} strokeWidth={2} />
-                  </span>
-                  <span className="text-xs font-semibold text-slate-300">0{i + 1}</span>
-                </div>
-                <h3 className="mt-5 text-lg font-bold">{f.title}</h3>
-                <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-500">{f.desc}</p>
-                <ul className="mt-5 space-y-2 border-t border-slate-100 pt-4">
-                  {f.points.map((p) => (
-                    <li key={p} className="flex items-center gap-2 text-[13px] font-medium text-slate-600">
-                      <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: BLUE }} /> {p}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 진행 순서 ── */}
-      <section className="border-y border-slate-100 bg-slate-50/70 py-16 md:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="text-center text-2xl font-bold tracking-tight md:text-[2rem]">{tx('이렇게 진행돼요', 'How it works')}</h2>
-          <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              [tx('조건 입력', 'Describe'), tx('원하는 인플루언서를 문장이나 참고 게시물로 알려 주세요', 'Tell us who you need in a sentence or a post link')],
-              [tx('AI 리스트업', 'AI list-up'), tx('조건에 맞는 인플루언서를 반응 좋은 순서로 받아요', 'Get matching creators ranked by engagement')],
-              [tx('캠페인 진행', 'Run'), tx('선택한 인플루언서와 링크 하나로 진행해요', 'Work with selected creators through one link')],
-              [tx('성과 확인', 'Measure'), tx('성과를 모아 보고 잘된 콘텐츠는 광고로', 'Track results and boost the winners')],
-            ].map(([t, d], i) => (
-              <li key={t} className="rounded-xl bg-white p-5 ring-1 ring-slate-200">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white" style={{ background: BLUE }}>{i + 1}</span>
-                <p className="mt-3 text-[15px] font-bold">{t}</p>
-                <p className="mt-1 text-sm leading-relaxed text-slate-500">{d}</p>
+      {/* 흐름: 찾기 → 진행 → 성과 (실제 순서라 번호를 쓴다) */}
+      <section style={{ background: MIST }}>
+        <div className="mx-auto max-w-[1180px] px-5 py-20 md:px-8 md:py-28">
+          <h2 className="max-w-[22ch] text-[1.9rem] font-bold leading-[1.25] tracking-[-0.035em] md:text-[2.6rem]">
+            {tx('찾는 일부터 성과까지, 한 흐름으로 이어져요', 'From finding to results, in one flow')}
+          </h2>
+          <ol className="relative mt-14 grid gap-12 md:mt-20 md:grid-cols-3 md:gap-10">
+            <span aria-hidden className="absolute left-0 right-0 top-[15px] hidden h-px md:block" style={{ background: '#CBD3E1' }} />
+            {flow.map((f, i) => (
+              <li key={f.title} className="relative">
+                <span className="relative flex h-[31px] w-[31px] items-center justify-center rounded-full text-sm font-semibold text-white" style={{ background: i === 0 ? BLUE : INK }}>
+                  {i + 1}
+                </span>
+                <h3 className="mt-6 text-[1.35rem] font-bold tracking-[-0.03em]">{f.title}</h3>
+                <p className="mt-3 max-w-[30rem] text-[15.5px] leading-[1.8]" style={{ color: MUTED }}>{f.body}</p>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      {/* ── 인플루언서 ── */}
-      <section className="py-16 md:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid items-center gap-8 rounded-2xl p-7 text-white md:grid-cols-[1.4fr_1fr] md:p-12" style={{ background: NAVY }}>
-            <div>
-              <p className="text-sm font-semibold text-blue-300">{tx('인플루언서라면', 'For creators')}</p>
-              <h2 className="mt-2 text-2xl font-bold leading-snug tracking-tight md:text-[2rem]">
-                {tx('브랜드 협업 제안을 받고,', 'Get brand offers,')}<br />{tx('진행과 정산까지 한 곳에서', 'run and settle them in one place')}
-              </h2>
-              <p className="mt-3 text-sm text-white/60">{tx('카카오로 1분 가입 · 진행은 링크 하나로 · 정산 현황 확인', 'Sign up with Kakao · One link to run · Track payouts')}</p>
-            </div>
-            <div className="flex md:justify-end">
-              <button
-                type="button"
-                onClick={onCreatorSignup}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-white px-6 py-3.5 text-[15px] font-semibold md:w-auto"
-                style={{ color: NAVY }}
-              >
-                {tx('인플루언서로 가입하기', 'Join as a creator')} <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
+      {/* 인플루언서 쪽: 링크 하나로 진행 */}
+      <section style={{ background: INK }} className="text-white">
+        <div className="mx-auto grid max-w-[1180px] items-center gap-14 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[1fr_auto] lg:gap-24">
+          <div>
+            <h2 className="max-w-[18ch] text-[1.9rem] font-bold leading-[1.25] tracking-[-0.035em] md:text-[2.6rem]">
+              {tx('인플루언서는 앱 설치 없이 링크 하나로 진행해요', 'Creators follow one link, no app needed')}
+            </h2>
+            <p className="mt-6 max-w-[32rem] text-[17px] leading-[1.75] text-white/70">
+              {tx(
+                '해야 할 일이 순서대로 보이니 묻고 답하는 메시지가 줄어요. 단계가 끝날 때마다 브랜드 화면에 바로 반영돼요.',
+                'Each step is laid out in order, so fewer back-and-forth messages. Every finished step shows up on the brand side right away.',
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={onCreatorSignup}
+              className="mt-9 rounded-xl border border-white/25 px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              {tx('인플루언서로 시작하기', 'Join as a creator')}
+            </button>
           </div>
+          <PhoneSketch
+            title={tx('캠페인 진행', 'Campaign')}
+            steps={en ? ['Shipping info', 'Content plan', 'Video draft', 'Upload link'] : ['배송 정보 입력', '기획안 제출', '영상 초안 제출', '업로드 링크 제출']}
+            current={2}
+          />
         </div>
       </section>
 
-      {/* ── 마무리 ── */}
-      <section className="pb-20 pt-4 text-center md:pb-28">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="text-2xl font-bold tracking-tight md:text-[2.2rem]">{tx('우리 브랜드에 맞는 인플루언서, 지금 찾아보세요', 'Find influencers who fit your brand')}</h2>
+      {/* 마무리 */}
+      <section className="mx-auto max-w-[1180px] px-5 py-24 md:px-8 md:py-32">
+        <div className="flex flex-col gap-8 border-t pt-14 md:flex-row md:items-end md:justify-between" style={{ borderColor: LINE }}>
+          <h2 className="max-w-[20ch] text-[1.9rem] font-bold leading-[1.25] tracking-[-0.035em] md:text-[2.6rem]">
+            {tx('이번 캠페인에 맞는 인플루언서, 한 줄로 찾아보세요', 'Find the right creators for your next campaign')}
+          </h2>
           <button
             type="button"
             onClick={onBrandSignup}
-            className="mt-7 inline-flex items-center gap-1.5 rounded-lg px-7 py-3.5 text-[15px] font-semibold text-white hover:opacity-90"
+            className="shrink-0 self-start rounded-xl px-7 py-4 text-[16px] font-semibold text-white transition-colors hover:bg-[#1D4ED8] md:self-auto"
             style={{ background: BLUE }}
           >
-            {tx('브랜드로 시작하기', 'Start as a brand')} <ArrowRight className="h-4 w-4" />
+            {tx('브랜드로 시작하기', 'Start as a brand')}
           </button>
         </div>
       </section>

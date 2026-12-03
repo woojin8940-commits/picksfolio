@@ -2349,7 +2349,6 @@ const App: React.FC = () => {
         onNavigateSignup={() => navigate('signup')}
         onNavigateLogin={() => navigate('login')}
         onNavigateDashboard={() => navigate('admin')}
-        onNavigateBusiness={view === 'home' ? () => navigate('business-login') : undefined}
         onLogout={handleLogout}
         isLoggedIn={isLoggedIn}
       />

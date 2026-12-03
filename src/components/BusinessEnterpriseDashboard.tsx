@@ -11,6 +11,7 @@ import { rememberTab, resumedTab } from '../utils/resumeTab';
 
 const BusinessEntCalendar = lazyWithRetry(() => import('./BusinessEntCalendar'));
 // 인플루언서 랭킹 — 운영자 콘솔과 같은 순위 화면을 브랜드 모드(순위만)로 연다.
+import { LockedAvatar, LockedName } from './DiscoveryMedia';
 const InfluencerRanking = lazyWithRetry(() => import('./admin/AdminInfluencerDiscovery'));
 // AI 인플루언서 리스트업 — 요청 글에 맞는 인플루언서를 순위 후보에서 AI 가 골라 준다.
 const AiInfluencerListup = lazyWithRetry(() => import('./AiInfluencerListup'));
@@ -309,21 +310,21 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     case 'ranking':
       subComponent = (
         <main className="w-full p-4 md:p-10">
-          <LazyRoute><InfluencerRanking token="" mode="brand" /></LazyRoute>
+          <LazyRoute><InfluencerRanking token="" mode="brand" onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
         </main>
       );
       break;
     case 'content-ranking':
       subComponent = (
         <main className="w-full p-4 md:p-10">
-          <LazyRoute><ContentRanking /></LazyRoute>
+          <LazyRoute><ContentRanking onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
         </main>
       );
       break;
     case 'ai-listup':
       subComponent = (
         <main className="w-full p-4 md:p-10">
-          <LazyRoute><AiInfluencerListup key={listupSeed?.nonce || 0} initialBrief={listupSeed?.brief} initialPostUrl={listupSeed?.postUrl} autoStart={Boolean(listupSeed)} /></LazyRoute>
+          <LazyRoute><AiInfluencerListup key={listupSeed?.nonce || 0} initialBrief={listupSeed?.brief} initialPostUrl={listupSeed?.postUrl} autoStart={Boolean(listupSeed)} onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
         </main>
       );
       break;
@@ -424,11 +425,20 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
             return (
               <li key={p.username} className="flex items-center gap-3 px-4 py-2.5">
                 <span className={`w-5 text-center text-sm tabular-nums ${p.rank <= 3 ? 'font-bold text-blue-600' : 'font-semibold text-slate-400'}`}>{p.rank}</span>
-                <img src={`/api/discovery-avatar?u=${encodeURIComponent(p.username)}`} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full bg-slate-100 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
-                <span className="min-w-0 flex-1">
-                  <a href={tiktok ? `https://www.tiktok.com/@${handle}` : `https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-slate-900 hover:text-blue-600">{p.fullName || handle}</a>
-                  <span className="block truncate text-xs text-slate-400">@{handle}</span>
-                </span>
+                {p.masked ? (
+                  <>
+                    <LockedAvatar size={36} />
+                    <span className="min-w-0 flex-1"><LockedName /></span>
+                  </>
+                ) : (
+                  <>
+                    <img src={`/api/discovery-avatar?u=${encodeURIComponent(p.username)}`} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full bg-slate-100 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+                    <span className="min-w-0 flex-1">
+                      <a href={tiktok ? `https://www.tiktok.com/@${handle}` : `https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-slate-900 hover:text-blue-600">{p.fullName || handle}</a>
+                      <span className="block truncate text-xs text-slate-400">@{handle}</span>
+                    </span>
+                  </>
+                )}
                 <span className="shrink-0 text-right">
                   <span className="block text-[11px] text-slate-400">팔로워</span>
                   <span className="block text-xs font-semibold text-slate-700 tabular-nums">{fmt(p.followers)}</span>

@@ -24,7 +24,7 @@ import {
   startActor,
   contentsFromReelItems,
 } from "./influencer-discovery.mts";
-import { cacheWantedMedia, markWanted, saveContents } from "./discovery-contents.mts";
+import { cacheWantedMedia, markListupWanted, markWanted, saveContents } from "./discovery-contents.mts";
 import { cacheAvatars } from "./discovery-avatars.mts";
 import { AI_VERSION, DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describeFetchError } from "./influencer-discovery-ai.mts";
 
@@ -390,6 +390,8 @@ async function advanceOne(db: any, run: any) {
     try {
       const contents = contentsFromReelItems(items);
       stats.contents = await saveContents(db, contents);
+      // 리스트업 게시물용으로 새로 받은 릴스면 그 사람들의 3편을 먼저 보관 대상으로.
+      if (stats.listup) stats.listupWanted = await markListupWanted(db, [...new Set(contents.map((c) => c.username))]);
       // 순위에 들 릴스를 표시하고, 그 썸네일 · 영상부터 보관한다(남은 것은 백그라운드 작업이 이어서).
       stats.mediaWanted = await markWanted(db);
       stats.thumbs = await cacheWantedMedia(db, 120_000);

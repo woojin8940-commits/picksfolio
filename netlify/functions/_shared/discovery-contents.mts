@@ -93,11 +93,11 @@ export async function markWanted(db: any) {
   return list.length;
 }
 
-/** 보관할 릴스(썸네일 또는 영상이 아직 없는 것)가 남았는지. 주소는 몇 시간 뒤 막히므로 최근 12시간 안에 받은 것만. */
+/** 보관할 릴스(콘텐츠 랭킹 · 리스트업, 썸네일 또는 영상이 아직 없는 것)가 남았는지. 주소는 몇 시간 뒤 막히므로 최근 12시간 안에 받은 것만. */
 export async function pendingMedia(db: any) {
   const rows = (await db.sql`
     SELECT COUNT(*)::int AS n FROM discovery_contents
-    WHERE media_wanted AND media_tries < 3 AND collected_at > NOW() - INTERVAL '12 hours'
+    WHERE (media_wanted OR listup_wanted) AND media_tries < 3 AND collected_at > NOW() - INTERVAL '12 hours'
       AND ((NOT thumb_cached AND thumb_url <> '') OR (NOT video_cached AND video_url <> ''))
   `) as any[];
   return Number(rows[0]?.n || 0);
@@ -114,9 +114,10 @@ export async function cacheWantedMedia(db: any, budgetMs = 60_000) {
       UPDATE discovery_contents SET media_tries = media_tries + 1
       WHERE code IN (
         SELECT code FROM discovery_contents
-        WHERE media_wanted AND media_tries < 3 AND collected_at > NOW() - INTERVAL '12 hours'
+        WHERE (media_wanted OR listup_wanted) AND media_tries < 3 AND collected_at > NOW() - INTERVAL '12 hours'
           AND ((NOT thumb_cached AND thumb_url <> '') OR (NOT video_cached AND video_url <> ''))
-        ORDER BY views DESC
+        -- 브랜드가 리스트업 화면에서 기다리는 것부터.
+        ORDER BY listup_wanted DESC, views DESC
         LIMIT 4
       )
       RETURNING code, thumb_url, video_url, thumb_cached, video_cached
@@ -361,4 +362,112 @@ export async function pendingContentChecks(db: any) {
     WHERE media_wanted AND thumb_cached AND content_checked_at IS NULL AND content_check_tries < 3
   `) as any[];
   return Number(rows[0]?.n || 0);
+}
+
+
+/* ───────────── AI 리스트업: 추천 인플루언서마다 게시물 3편 ───────────── */
+
+export const LISTUP_POSTS = 3;
+/** 리스트업 한 건에서 릴스를 새로 받을 최대 인원. */
+const LISTUP_REFRESH_MAX = 50;
+
+export type ListupPost = {
+  code: string;
+  url: string;
+  postedAt: string | null;
+  views: number;
+  likes: number | null;
+  likesHidden: boolean;
+  comments: number;
+  thumb: boolean;
+  video: boolean;
+  pending: boolean;
+};
+
+/**
+ * 사람마다 보여 줄 릴스 3편: 최근 60일 안에 올린 것 중 조회수 높은 순(없으면 예전 것).
+ * 썸네일 보관을 끝내 실패한 릴스는 뒤로 미룬다(빈 칸이 남지 않게).
+ */
+async function pickListupRows(db: any, usernames: string[]) {
+  if (!usernames.length) return [] as any[];
+  return (await db.sql`
+    SELECT * FROM (
+      SELECT c.code, c.username, c.url, c.posted_at, c.views, c.likes, c.comments, c.thumb_cached, c.video_cached,
+        c.media_tries, c.collected_at, c.thumb_url,
+        ROW_NUMBER() OVER (
+          PARTITION BY c.username
+          ORDER BY (c.thumb_cached OR (c.media_tries < 3 AND c.thumb_url <> '' AND c.collected_at > NOW() - INTERVAL '12 hours')) DESC,
+            (c.posted_at > NOW() - INTERVAL '60 days') DESC, c.views DESC
+        ) AS rn
+      FROM discovery_contents c
+      WHERE c.username = ANY(${usernames})
+    ) x WHERE rn <= ${LISTUP_POSTS}
+    ORDER BY username, rn
+  `) as any[];
+}
+
+/** 리스트업 추천 인플루언서의 게시물(사람별). */
+export async function listupPosts(db: any, usernames: string[]): Promise<Map<string, ListupPost[]>> {
+  const rows = await pickListupRows(db, usernames.filter((u) => !u.startsWith("tt:")));
+  const out = new Map<string, ListupPost[]>();
+  for (const r of rows) {
+    const likes = Number(r.likes || 0);
+    const fresh = r.collected_at && Date.parse(String(r.collected_at)) > Date.now() - 12 * 3600_000;
+    const post: ListupPost = {
+      code: String(r.code),
+      url: String(r.url || `https://www.instagram.com/reel/${r.code}/`),
+      postedAt: r.posted_at ? new Date(r.posted_at).toISOString() : null,
+      views: Number(r.views || 0),
+      likes: likes > 0 ? likes : null,
+      likesHidden: likes <= 0,
+      comments: Number(r.comments || 0),
+      thumb: Boolean(r.thumb_cached),
+      video: Boolean(r.video_cached),
+      pending: !r.thumb_cached && Number(r.media_tries || 0) < 3 && Boolean(fresh) && String(r.thumb_url || "") !== "",
+    };
+    const list = out.get(String(r.username)) || [];
+    list.push(post);
+    out.set(String(r.username), list);
+  }
+  return out;
+}
+
+/** 이 사람들의 게시물 3편을 보관 대상(listup_wanted)으로 표시한다. 표시한(아직 썸네일이 없는) 수를 돌려준다. */
+export async function markListupWanted(db: any, usernames: string[]) {
+  const rows = await pickListupRows(db, usernames.filter((u) => !u.startsWith("tt:")));
+  const codes = rows.filter((r) => !r.thumb_cached || !r.video_cached).map((r) => String(r.code));
+  if (codes.length) await db.sql`UPDATE discovery_contents SET listup_wanted = true WHERE code = ANY(${codes}) AND NOT listup_wanted`;
+  return rows.filter((r) => !r.thumb_cached).length;
+}
+
+/**
+ * 리스트업 결과의 게시물 준비: 보관 대상 표시 + 썸네일을 받을 수 없는 사람(받아 둔 릴스가 없거나 12시간이 지나 주소가 막힌 경우)은
+ * 리스트업 한 건당 한 번 릴스를 새로 받는다(작은 수집 실행 하나, 끝나면 '릴스' 단계가 저장 · 표시 · 보관까지 한다).
+ * 새로 받기를 시작했으면 true.
+ */
+export async function prepareListupPosts(db: any, listupId: number, usernames: string[], allowRefresh: boolean) {
+  const ig = usernames.filter((u) => u && !u.startsWith("tt:"));
+  if (!ig.length) return false;
+  await markListupWanted(db, ig);
+  if (!allowRefresh) return false;
+  const posts = await listupPosts(db, ig);
+  const stale = ig.filter((u) => !(posts.get(u) || []).some((p) => p.thumb || p.pending)).slice(0, LISTUP_REFRESH_MAX);
+  if (!stale.length) return false;
+  // 한 건당 한 번만(동시에 여러 화면이 열려도).
+  const claimed = (await db.sql`
+    UPDATE discovery_listups SET media_requested_at = NOW() WHERE id = ${listupId} AND media_requested_at IS NULL RETURNING id
+  `) as any[];
+  if (!claimed.length) return false;
+  try {
+    const run = await startActor(REEL_ACTOR, { username: stale, resultsLimit: 6, skipPinnedPosts: true });
+    await db.sql`
+      INSERT INTO discovery_runs (category_key, stage, reel_run_id, reel_dataset_id, created_by, kind, stats)
+      VALUES ('beauty', 'reels', ${run.id}, ${run.datasetId}, ${`listup:${listupId}`}, 'contents',
+        ${JSON.stringify({ reelTargets: stale.length, contents: true, listup: listupId })}::jsonb)
+    `;
+    return true;
+  } catch (e) {
+    console.warn("[discovery-contents] listup reels refresh failed:", String((e as Error)?.message || "").slice(0, 120));
+    return false;
+  }
 }
