@@ -483,7 +483,7 @@ async function pickBrands(db: any, perCategory: number) {
   const sb = (await readSetting(db).catch(() => ({})))?.snowball;
   if (sb && !sb.done) {
     const total = Number(((await db.sql`SELECT COUNT(*)::int AS n FROM discovery_brands WHERE picked`) as any[])[0]?.n || 0);
-    const room = Math.max(0, SNOWBALL_MAX_PICKED - total);
+    const room = Math.max(0, Number(sb.maxPicked || SNOWBALL_MAX_PICKED) - total);
     if (room) {
       const rows = (await db.sql`
         UPDATE discovery_brands SET picked = true,
@@ -1306,7 +1306,8 @@ export async function brandRanking(db: any, category: string, sort: BrandSort = 
   }));
   const key = sort === "views" ? "views" : sort === "comments" ? "comments" : sort === "likes" ? "likes" : "score";
   list.sort((a, z) => (z as any)[key] - (a as any)[key]);
-  return list.map((x, i) => ({ ...x, rank: i + 1 }));
+  // 분야마다 30위까지만 보여 준다.
+  return list.slice(0, 30).map((x, i) => ({ ...x, rank: i + 1 }));
 }
 
 /** 브랜드 하나: 최근 100일 광고 게시물(그 분야) 중 반응 좋은 5편(썸네일 보관된 것 우선). */
@@ -1441,7 +1442,7 @@ const SNOWBALL_MIN_ADS = 5;
 const SNOWBALL_MAX_PICKED = 450;
 const SNOWBALL_CHUNK = 1000;
 
-export async function startBrandSnowball(db: any, maxWaves = 2) {
+export async function startBrandSnowball(db: any, maxWaves = 1, opts: { creators?: number; maxPicked?: number; newInfluencers?: number } = {}) {
   const s: any = await readSetting(db).catch(() => ({}));
   // 1단계에서 이미 본 인플루언서(국내 상위 800명)는 다시 보지 않는다.
   const seen = ((await db.sql`
@@ -1457,9 +1458,13 @@ export async function startBrandSnowball(db: any, maxWaves = 2) {
     finishedAt: "",
     expand: true,
     error: "",
-    snowball: { maxWaves: Math.min(4, Math.max(1, maxWaves)), wave: 0, crawled: seen, runs: [], ingestedAt: "", done: false, history: [] },
+    snowball: {
+      maxWaves: Math.min(4, Math.max(1, maxWaves)), wave: 0,
+      creators: Math.min(SNOWBALL_CREATORS, Math.max(100, Number(opts.creators) || 1000)),
+      maxPicked: Math.min(SNOWBALL_MAX_PICKED, Math.max(90, Number(opts.maxPicked) || 200)),
+      newInfluencers: Math.min(SNOWBALL_NEW_INFLUENCERS, Math.max(0, Number(opts.newInfluencers ?? 500))), crawled: seen, runs: [], ingestedAt: "", done: false, history: [] },
   });
-  return { maxWaves };
+  return { maxWaves, ...opts };
 }
 
 /** 할 일이 남았으면 true. */
@@ -1506,7 +1511,7 @@ async function advanceWave(db: any, setting: any): Promise<boolean> {
   for (const u of [...owners, ...db_creators]) {
     if (!u || crawled.has(u) || brands.has(u) || pick.includes(u)) continue;
     pick.push(u);
-    if (pick.length >= SNOWBALL_CREATORS) break;
+    if (pick.length >= Number(sb.creators || SNOWBALL_CREATORS)) break;
   }
   if (!pick.length) {
     sb.done = true;
@@ -1515,7 +1520,7 @@ async function advanceWave(db: any, setting: any): Promise<boolean> {
   // 처음 보는 인플루언서는 인플루언서 DB 에도 넣는다(프로필 → AI 판별 → 최근 릴스).
   const unknown = owners.filter((u) => u && !creators.has(u) && !brands.has(u));
   const known = new Set(((await db.sql`SELECT username FROM discovery_profiles WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(unknown)}::jsonb))`) as any[]).map((r) => String(r.username)));
-  const fresh = unknown.filter((u) => !known.has(u)).slice(0, SNOWBALL_NEW_INFLUENCERS);
+  const fresh = unknown.filter((u) => !known.has(u)).slice(0, Number(sb.newInfluencers ?? SNOWBALL_NEW_INFLUENCERS));
   let fill = 0;
   try {
     const { startFillRun } = await import("./influencer-discovery-runs.mts");
