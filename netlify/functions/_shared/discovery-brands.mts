@@ -534,11 +534,10 @@ export async function brandRanking(db: any, category: string, sort: BrandSort = 
     JOIN discovery_brand_posts p ON p.brand_username = b.username
       AND p.posted_at > NOW() - INTERVAL '30 days'
       AND p.owner_username NOT IN (SELECT username FROM discovery_brands WHERE is_brand)
-      -- 국내 인플루언서 콘텐츠만: 한국 계정으로 확인된 사람, 모르는 사람은 캡션 한글 비중 30% 이상.
+      -- 국내 콘텐츠만: 한국 계정으로 확인된 사람이거나, 캡션이 한국어(한글 비중 30% 이상)면 외국인이어도 포함. 해외 콘텐츠는 뺀다.
       AND (
         EXISTS (SELECT 1 FROM discovery_profiles dp WHERE dp.username = p.owner_username AND COALESCE(NULLIF(dp.ai_market, ''), dp.market) = 'kr')
-        OR (NOT EXISTS (SELECT 1 FROM discovery_profiles dp WHERE dp.username = p.owner_username)
-            AND length(regexp_replace(p.caption, '[^가-힣]', '', 'g'))::float / NULLIF(length(regexp_replace(p.caption, '[^가-힣a-zA-Z]', '', 'g')), 0) >= 0.3)
+        OR length(regexp_replace(p.caption, '[^가-힣]', '', 'g'))::float / NULLIF(length(regexp_replace(p.caption, '[^가-힣a-zA-Z]', '', 'g')), 0) >= 0.3
       )
     WHERE b.picked AND b.is_korean IS NOT FALSE AND b.category_key = ${category}
     GROUP BY b.username, b.brand_name, b.full_name, b.followers
@@ -573,8 +572,7 @@ export async function brandTopPosts(db: any, brand: string) {
       AND p.owner_username NOT IN (SELECT username FROM discovery_brands WHERE is_brand)
       AND (
         EXISTS (SELECT 1 FROM discovery_profiles dp WHERE dp.username = p.owner_username AND COALESCE(NULLIF(dp.ai_market, ''), dp.market) = 'kr')
-        OR (NOT EXISTS (SELECT 1 FROM discovery_profiles dp WHERE dp.username = p.owner_username)
-            AND length(regexp_replace(p.caption, '[^가-힣]', '', 'g'))::float / NULLIF(length(regexp_replace(p.caption, '[^가-힣a-zA-Z]', '', 'g')), 0) >= 0.3)
+        OR length(regexp_replace(p.caption, '[^가-힣]', '', 'g'))::float / NULLIF(length(regexp_replace(p.caption, '[^가-힣a-zA-Z]', '', 'g')), 0) >= 0.3
       )
   `) as any[];
   const comments = rows.map((r) => (r.is_event ? Math.min(Number(r.comments), Number(r.likes) * 0.3) : Number(r.comments)));
