@@ -1088,7 +1088,9 @@ const logNorm = (xs: number[]) => {
 
 /** 화면 이름 다듬기: "VT코스메틱 한국 공식 인스타그램" → "VT코스메틱", "토리든 (KR)" → "토리든", 이모지 제거. */
 function displayName(raw: string, username: string) {
+  // 인스타 이름은 한글이 자모로 풀린(NFD) 채 오는 경우가 있어 먼저 합친다.
   const name = raw
+    .normalize("NFC")
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
     .replace(/(한국\s*)?공식\s*(인스타그램|인스타|계정)?/g, "")
     .replace(/\b(official|officials|korea official|kr official)\b/gi, "")
