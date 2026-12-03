@@ -7,7 +7,7 @@ import { useLanguage } from '../contexts/LanguageContext';
  *
  * 공통점: 브랜드 색을 크게 쓴 첫 화면, 실제 제품 화면처럼 보이는 미리보기, 기능은 줄 단위로 또렷하게.
  * 픽스폴리오는 파랑 · 남색으로, 첫 화면에 랭킹 · 콘텐츠 · 캠페인 화면을 겹쳐 보여 준다.
- * 미리보기의 아이디는 가린 예시(실제 인플루언서 아님), 썸네일 · 프로필은 실제 랭킹 콘텐츠를 굵게 모자이크한 이미지 — 실제 랭킹 데이터는 노출하지 않는다.
+ * 미리보기의 아이디는 회색 막대로 가리고 수치는 실제와 무관한 예시, 썸네일 · 프로필은 실제 랭킹 콘텐츠를 굵게 모자이크한 이미지 — 실제 랭킹 데이터는 노출하지 않는다.
  */
 
 interface Props {
@@ -28,16 +28,21 @@ const Pic: React.FC<{ src: string; className?: string }> = ({ src, className = '
   <img src={src} alt="" loading="lazy" decoding="async" className={`block object-cover [image-rendering:pixelated] ${className}`} style={{ background: '#E5E7EB' }} />
 );
 
+/** 아이디 자리: 글자 대신 회색 막대(누구인지 유추할 수 없게). */
+const Hidden: React.FC<{ w: number; className?: string }> = ({ w, className = '' }) => (
+  <span aria-label="비공개" className={`block h-[11px] rounded-full ${className}`} style={{ width: w, background: '#DDE2EA' }} />
+);
+
 const fmt = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}만` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}천` : String(n));
 
 /** 첫 화면 오른쪽: 인플루언서 랭킹 창. */
 const HeroProduct: React.FC<{ en: boolean }> = ({ en }) => {
   const rows = [
-    { h: 'ha***_log', tag: en ? 'Skincare' : '스킨케어', f: 84200, v: 126000, c: 412, move: '▲2' },
-    { h: 'mi***.daily', tag: en ? 'Makeup' : '메이크업', f: 61500, v: 98000, c: 377, move: 'NEW' },
-    { h: 'so***room', tag: en ? 'Skincare' : '스킨케어', f: 92300, v: 87000, c: 301, move: '▲1' },
-    { h: 'yu***_beauty', tag: en ? 'Pharmacist' : '약사', f: 47800, v: 71000, c: 288, move: '▼1' },
-    { h: 'da***ing', tag: en ? 'Haircare' : '헤어', f: 55100, v: 64000, c: 254, move: '-' },
+    { h: 'r1', w: 74, tag: en ? 'Skincare' : '스킨케어', f: 73000, v: 152000, c: 468, move: '▲2' },
+    { h: 'r2', w: 58, tag: en ? 'Makeup' : '메이크업', f: 58000, v: 104000, c: 391, move: 'NEW' },
+    { h: 'r3', w: 66, tag: en ? 'Skincare' : '스킨케어', f: 81000, v: 93000, c: 322, move: '▲1' },
+    { h: 'r4', w: 80, tag: en ? 'Pharmacist' : '약사', f: 39000, v: 76000, c: 275, move: '▼1' },
+    { h: 'r5', w: 54, tag: en ? 'Haircare' : '헤어', f: 64000, v: 61000, c: 236, move: '-' },
   ];
   return (
     <div>
@@ -68,7 +73,7 @@ const HeroProduct: React.FC<{ en: boolean }> = ({ en }) => {
               <span className="flex min-w-0 items-center gap-2.5">
                 <Pic src={`/home/avatar-${(i + 5) % 10}.jpg`} className="h-8 w-8 shrink-0 rounded-full" />
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold">{r.h}</span>
+                  <Hidden w={r.w} className="mb-1" />
                   <span className="mt-0.5 inline-block rounded px-1.5 py-px text-[10px] font-semibold" style={{ background: '#EEF2FF', color: BLUE }}>{r.tag}</span>
                 </span>
               </span>
@@ -87,12 +92,12 @@ const HeroProduct: React.FC<{ en: boolean }> = ({ en }) => {
 /** 첫 화면 아래: 콘텐츠 랭킹(크게, 여러 편). */
 const ContentStrip: React.FC<{ en: boolean }> = ({ en }) => {
   const items = [
-    { v: 482000, l: 21000, c: 930, h: 'ha***_log', f: 84200, d: 3 },
-    { v: 365000, l: 15800, c: 611, h: 'je***.mood', f: 52400, d: 5 },
-    { v: 298000, l: 12400, c: 540, h: 'so***room', f: 92300, d: 2 },
-    { v: 251000, l: null, c: 486, h: 'mi***.daily', f: 61500, d: 8 },
-    { v: 214000, l: 9800, c: 402, h: 'yu***_beauty', f: 47800, d: 4 },
-    { v: 187000, l: 8600, c: 377, h: 'da***ing', f: 55100, d: 6 },
+    { v: 530000, l: 18000, c: 870, h: 'c1', w: 70, d: 3 },
+    { v: 410000, l: 14000, c: 640, h: 'c2', w: 56, d: 5 },
+    { v: 320000, l: 11000, c: 510, h: 'c3', w: 64, d: 2 },
+    { v: 270000, l: null, c: 450, h: 'c4', w: 76, d: 8 },
+    { v: 230000, l: 9000, c: 380, h: 'c5', w: 60, d: 4 },
+    { v: 190000, l: 7000, c: 340, h: 'c6', w: 68, d: 6 },
   ];
   return (
     <div className="rounded-2xl border bg-white p-5 shadow-[0_24px_60px_-32px_rgba(15,27,51,0.25)] md:p-6" style={{ borderColor: LINE, color: INK }}>
@@ -120,8 +125,8 @@ const ContentStrip: React.FC<{ en: boolean }> = ({ en }) => {
             <span className="mt-2.5 flex items-center gap-2">
               <Pic src={`/home/avatar-${i}.jpg`} className="h-7 w-7 shrink-0 rounded-full" />
               <span className="min-w-0">
-                <span className="block truncate text-[12.5px] font-semibold">{x.h}</span>
-                <span className="block truncate text-[11px]" style={{ color: MUTED }}>{en ? `${fmt(x.f)} followers · ${x.d}d ago` : `팔로워 ${fmt(x.f)} · ${x.d}일 전`}</span>
+                <Hidden w={x.w} />
+                <span className="mt-1.5 block h-[8px] w-10 rounded-full" style={{ background: '#EBEEF3' }} />
               </span>
             </span>
           </div>
@@ -137,11 +142,11 @@ const CampaignPreview: React.FC<{ en: boolean }> = ({ en }) => {
     ? { ship: 'Shipped', plan: 'Plan review', draft: 'Draft review', up: 'Uploaded', late: 'Upload due D-1' }
     : { ship: '배송 완료', plan: '기획안 확인', draft: '초안 확인', up: '업로드 완료', late: '업로드 D-1' };
   const rows = [
-    { h: 'ha***_log', s: S.up, tone: 'done', due: '' },
-    { h: 'mi***.daily', s: S.up, tone: 'done', due: '' },
-    { h: 'so***room', s: S.draft, tone: 'act', due: en ? 'Needs review' : '확인 필요' },
-    { h: 'yu***_beauty', s: S.plan, tone: 'act', due: en ? 'Needs review' : '확인 필요' },
-    { h: 'da***ing', s: S.ship, tone: 'wait', due: S.late },
+    { h: 'p0', w: 72, s: S.up, tone: 'done', due: '' },
+    { h: 'p1', w: 58, s: S.up, tone: 'done', due: '' },
+    { h: 'p2', w: 66, s: S.draft, tone: 'act', due: en ? 'Needs review' : '확인 필요' },
+    { h: 'p3', w: 80, s: S.plan, tone: 'act', due: en ? 'Needs review' : '확인 필요' },
+    { h: 'p4', w: 54, s: S.ship, tone: 'wait', due: S.late },
   ];
   const pill = (t: string) =>
     t === 'done' ? { background: '#ECFDF5', color: '#047857' } : t === 'act' ? { background: '#EEF2FF', color: BLUE } : { background: '#FFF7ED', color: '#C2410C' };
@@ -158,7 +163,7 @@ const CampaignPreview: React.FC<{ en: boolean }> = ({ en }) => {
         {rows.map((r, i) => (
           <li key={r.h} className="flex items-center gap-3 border-t px-4 py-2.5 text-[12.5px]" style={{ borderColor: LINE }}>
             <Pic src={`/home/avatar-${(i + 6) % 10}.jpg`} className="h-7 w-7 shrink-0 rounded-full" />
-            <span className="min-w-0 flex-1 truncate font-semibold">{r.h}</span>
+            <span className="min-w-0 flex-1"><Hidden w={r.w} /></span>
             {r.due && <span className="hidden text-[11px] sm:inline" style={{ color: r.tone === 'wait' ? '#C2410C' : MUTED }}>{r.due}</span>}
             <span className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold" style={pill(r.tone)}>{r.s}</span>
           </li>
