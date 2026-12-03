@@ -4,6 +4,7 @@ import {
   IG_SCRAPER,
   PROFILE_ACTOR,
   RUN_FINISHED,
+  abortRun,
   datasetItems,
   getRun,
   isAdPost,
@@ -1638,4 +1639,28 @@ async function deepenTopBrands(db: any) {
     RETURNING username
   `) as any[];
   return rows.length;
+}
+
+
+/** 브랜드 수집 중단: 돌고 있는 수집(태그 · 협업 · 상세 · 물결)을 멈추고 대기열을 비운다. 이미 받은 데이터 · 랭킹은 그대로. */
+export async function stopBrandPipeline(db: any) {
+  const s: any = await readSetting(db).catch(() => ({}));
+  const runs: string[] = [];
+  for (const r of (await db.sql`SELECT tagged_run_id AS id FROM discovery_brands WHERE tagged_status IN ('running', 'running_more')`) as any[]) runs.push(String(r.id));
+  for (const r of (await db.sql`SELECT collab_run_id AS id FROM discovery_brands WHERE collab_status = 'running'`) as any[]) runs.push(String(r.id));
+  for (const r of s?.snowball?.runs || []) runs.push(String(r.id));
+  for (const k of ["profileRun", "detailRun", "hashtagRun"]) if (s?.[k]?.id) runs.push(String(s[k].id));
+  for (const id of runs) await abortRun(id);
+  await db.sql`UPDATE discovery_brands SET tagged_status = CASE WHEN tagged_posts > 0 THEN 'done' ELSE '' END WHERE tagged_status IN ('queued', 'queued_more', 'starting', 'running', 'running_more', 'ingesting')`;
+  await db.sql`UPDATE discovery_brands SET collab_status = CASE WHEN collab_posts > 0 THEN 'done' ELSE '' END WHERE collab_status IN ('queued', 'starting', 'running')`;
+  if (s.snowball) s.snowball = { ...s.snowball, runs: [], done: true };
+  s.profileRun = null;
+  s.detailRun = null;
+  s.hashtagRun = null;
+  s.hashtagDone = s.hashtagDone || new Date().toISOString();
+  s.startedAt = "";
+  s.finishedAt = new Date().toISOString();
+  s.stoppedAt = s.finishedAt;
+  await writeSetting(db, s);
+  return { aborted: runs.length };
 }
