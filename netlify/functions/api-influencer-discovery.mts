@@ -541,9 +541,10 @@ export default async (req: Request) => {
     }
     if (action === "brandsStatus") return json({ status: await brandPipelineStatus(db) });
     if (action === "brandsReingest") {
-      const done = await reingestBrands(db);
+      const since = clip(body.since, 40) || new Date().toISOString();
+      const res = await reingestBrands(db, since);
       await wakeDiscoveryWorker();
-      return json({ done, status: await brandPipelineStatus(db) });
+      return json({ ...res, since });
     }
     if (action === "brandsResume") {
       await resumeBrandPipeline(db);

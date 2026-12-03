@@ -627,17 +627,31 @@ export async function resumeBrandPipeline(db: any) {
   await writeSetting(db, { ...s, startedAt: s?.startedAt || new Date().toISOString(), profileRun: s?.profileRun || null });
 }
 
-/** 이미 받은 태그 수집 결과(Apify 데이터셋, 며칠 보관)를 다시 읽어 저장 · TOP5 썸네일 보관을 다시 한다(새 수집 비용 없음). */
-export async function reingestBrands(db: any) {
-  const rows = (await db.sql`SELECT username, tagged_dataset_id FROM discovery_brands WHERE tagged_status = 'done' AND tagged_dataset_id <> ''`) as any[];
+/**
+ * 이미 받은 태그 수집 결과(Apify 데이터셋, 며칠 보관)를 다시 읽어 저장 · TOP5 썸네일 보관을 다시 한다(새 수집 비용 없음).
+ * since 보다 먼저 받은 브랜드만, 정해진 시간(budgetMs) 안에서. 남은 브랜드 수를 돌려준다(0 이 될 때까지 다시 부른다).
+ */
+export async function reingestBrands(db: any, since: string, budgetMs = 18_000) {
+  const deadline = Date.now() + budgetMs;
   let done = 0;
-  for (const r of rows) {
+  while (Date.now() < deadline) {
+    const rows = (await db.sql`
+      SELECT username, tagged_dataset_id FROM discovery_brands
+      WHERE tagged_status = 'done' AND tagged_dataset_id <> '' AND tagged_collected_at < ${since}
+      ORDER BY tagged_collected_at LIMIT 1
+    `) as any[];
+    const r = rows[0];
+    if (!r) break;
     try {
       await ingestTagged(db, String(r.username), String(r.tagged_dataset_id));
-      done += 1;
     } catch {
       // 데이터셋이 지워졌으면 건너뛴다.
     }
+    await db.sql`UPDATE discovery_brands SET tagged_collected_at = NOW() WHERE username = ${String(r.username)}`;
+    done += 1;
   }
-  return done;
+  const left = (await db.sql`
+    SELECT COUNT(*)::int AS n FROM discovery_brands WHERE tagged_status = 'done' AND tagged_dataset_id <> '' AND tagged_collected_at < ${since}
+  `) as any[];
+  return { done, left: Number(left[0]?.n || 0) };
 }
