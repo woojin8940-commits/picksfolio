@@ -336,7 +336,8 @@ export default async (req: Request) => {
     if (req.method === "GET" && url.searchParams.get("brand")) {
       if (locked) return json({ posts: [], locked: true });
       const username = clip(url.searchParams.get("brand"), 60).toLowerCase();
-      return json({ posts: await brandTopPosts(db, username) });
+      const cat = clip(url.searchParams.get("category"), 20);
+      return json({ posts: await brandTopPosts(db, username, BRAND_CATEGORIES.some((c) => c.key === cat) ? cat : "") });
     }
     if (req.method === "GET" && url.searchParams.get("listups")) {
       const rows = (await db.sql`SELECT * FROM discovery_listups WHERE owner = ${owner} ORDER BY created_at DESC LIMIT 10`) as any[];
@@ -552,7 +553,7 @@ export default async (req: Request) => {
       return json({ ...res, since });
     }
     if (action === "brandsResume") {
-      await resumeBrandPipeline(db);
+      await resumeBrandPipeline(db, { more: body.more !== false });
       await wakeDiscoveryWorker();
       return json({ status: await brandPipelineStatus(db) });
     }

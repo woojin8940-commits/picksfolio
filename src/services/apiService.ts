@@ -3122,7 +3122,7 @@ export const apiService = {
     }
   },
 
-  /** 브랜드 현황 — 분야별 인플루언서 광고 브랜드 랭킹(최근 30일). */
+  /** 브랜드 랭킹 — 분야별 인플루언서 광고 브랜드 랭킹(최근 100일). */
   async getBrandRanking(category: string, sort = 'score', token?: string): Promise<any> {
     try {
       const res = await fetch(`/api/influencer-discovery?brands=1&category=${encodeURIComponent(category)}&sort=${encodeURIComponent(sort)}`, {
@@ -3138,9 +3138,9 @@ export const apiService = {
   },
 
   /** 브랜드 현황 — 브랜드 하나의 반응 좋은 협업 콘텐츠 5편. */
-  async getBrandTopPosts(username: string, token?: string): Promise<any> {
+  async getBrandTopPosts(username: string, token?: string, category = ''): Promise<any> {
     try {
-      const res = await fetch(`/api/influencer-discovery?brand=${encodeURIComponent(username)}`, {
+      const res = await fetch(`/api/influencer-discovery?brand=${encodeURIComponent(username)}${category ? `&category=${encodeURIComponent(category)}` : ''}`, {
         credentials: 'same-origin',
         headers: await collabHeaders(token),
       });
