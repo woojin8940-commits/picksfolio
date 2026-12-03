@@ -3122,7 +3122,7 @@ export const apiService = {
     }
   },
 
-  /** 브랜드 랭킹 — 분야별 인플루언서 광고 브랜드 랭킹(최근 100일). */
+  /** 브랜드 랭킹 — 분야별 인플루언서 광고 브랜드 랭킹(최근 50일). */
   async getBrandRanking(category: string, sort = 'score', token?: string): Promise<any> {
     try {
       const res = await fetch(`/api/influencer-discovery?brands=1&category=${encodeURIComponent(category)}&sort=${encodeURIComponent(sort)}`, {
