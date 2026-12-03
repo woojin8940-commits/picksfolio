@@ -1,5 +1,5 @@
 import { startFillRun } from "./influencer-discovery-runs.mts";
-import { PROFILE_ACTOR, RUN_FINISHED, datasetItems, getRun, startActor } from "./influencer-discovery.mts";
+import { PROFILE_ACTOR, RUN_FINISHED, abortRun, datasetItems, getRun, startActor } from "./influencer-discovery.mts";
 
 /**
  * 메가 인플루언서 찾기(팔로워 50만 이상, 한국).
@@ -244,4 +244,20 @@ async function advanceFollow(db: any, s: any): Promise<boolean> {
   f.seeds = next;
   f.roundQueued = false;
   return true;
+}
+
+
+/** 메가 찾기 중단: 돌고 있는 팔로잉 수집을 멈추고 남은 후보 · 회차를 비운다(이미 넣은 후보 수집은 그대로 끝난다). */
+export async function stopMega(db: any) {
+  const s: any = await readSetting(db).catch(() => ({}));
+  const live = s?.follow?.live || [];
+  for (const r of live) await abortRun(String(r.id));
+  if (s.seedRun?.id) await abortRun(String(s.seedRun.id));
+  if (s.follow) s.follow = { ...s.follow, seeds: [], live: [], done: true };
+  s.seedRun = null;
+  s.queue = [];
+  s.finishedAt = new Date().toISOString();
+  s.stoppedAt = s.finishedAt;
+  await writeSetting(db, s);
+  return { aborted: live.length };
 }

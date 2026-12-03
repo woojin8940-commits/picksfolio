@@ -5,8 +5,8 @@ import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } from "./_shared/discovery-listup.mts";
 import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, listupPosts, markWanted, prepareListupPosts, startContentsRun } from "./_shared/discovery-contents.mts";
 import { hasMembershipPlan } from "./_shared/membership-access.mts";
-import { megaStatus, startMegaDiscovery, startMegaFollowing } from "./_shared/discovery-mega.mts";
-import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, addBrands, expandBrandSources, retryBrandDiscovery, startBrandDiscovery, startBrandSnowball, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
+import { megaStatus, startMegaDiscovery, startMegaFollowing, stopMega } from "./_shared/discovery-mega.mts";
+import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, addBrands, expandBrandSources, retryBrandDiscovery, startBrandDiscovery, startBrandSnowball, stopBrandPipeline, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
 import { BRAND_PLAN_TIERS } from "./_shared/membership-billing.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
@@ -37,7 +37,9 @@ import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const clip = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
-const TIER_KEYS = [...TIERS.map((t) => t.key), "all"] as string[];
+// 랭킹에는 메가를 노출하지 않는다(나노 · 마이크로 · 매크로까지).
+const RANK_TIERS = TIERS.filter((t) => t.key !== "mega");
+const TIER_KEYS = [...RANK_TIERS.map((t) => t.key), "all"] as string[];
 const LIMITS = [20, 30, 50, 100];
 
 const cleanHashtags = (raw: unknown) =>
@@ -460,7 +462,7 @@ export default async (req: Request) => {
           configured: true,
           locked,
           ai: "",
-          tiers: TIERS.map((t) => ({ ...t, limit: TIER_LIMIT[t.key] || 100 })),
+          tiers: RANK_TIERS.map((t) => ({ ...t, limit: TIER_LIMIT[t.key] || 100 })),
           limits: [],
           runs: [],
           categories: (categories as any[]).map((c) => {
@@ -483,7 +485,7 @@ export default async (req: Request) => {
         configured: apifyConfigured(),
         weekly: await weeklySettings(db),
         ai: aiConfigured() ? DISCOVERY_AI_MODEL : "",
-        tiers: TIERS.map((t) => ({ ...t, limit: TIER_LIMIT[t.key] || 100 })),
+        tiers: RANK_TIERS.map((t) => ({ ...t, limit: TIER_LIMIT[t.key] || 100 })),
         limits: LIMITS,
         categories: (categories as any[]).map((c) => {
           const counts = countMap[String(c.key)] || {};
@@ -573,6 +575,8 @@ export default async (req: Request) => {
       await wakeDiscoveryWorker();
       return json({ ...res, status: await megaStatus(db) });
     }
+    if (action === "megaStop") return json({ ...(await stopMega(db)), status: await megaStatus(db) });
+    if (action === "brandsStop") return json({ ...(await stopBrandPipeline(db)), status: await brandPipelineStatus(db) });
     if (action === "megaStatus") return json({ status: await megaStatus(db) });
     if (action === "brandsExpand") {
       await expandBrandSources(db);

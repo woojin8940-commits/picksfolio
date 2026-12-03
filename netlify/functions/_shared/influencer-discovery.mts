@@ -76,6 +76,12 @@ export async function startActor(actor: string, input: Record<string, unknown>):
   return shapeRun(body?.data);
 }
 
+/** 돌고 있는 수집을 멈춘다(이미 끝났으면 무시). */
+export async function abortRun(runId: string) {
+  if (!runId) return;
+  await apify(`/actor-runs/${encodeURIComponent(runId)}/abort`, { method: "POST" }).catch(() => null);
+}
+
 export async function getRun(runId: string): Promise<ApifyRun> {
   const body = await apify(`/actor-runs/${encodeURIComponent(runId)}`);
   return shapeRun(body?.data);
