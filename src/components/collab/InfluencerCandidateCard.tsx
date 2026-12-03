@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { formatCountKo, formatKoreanWon, formatNumberWithCommas, parseWonText } from '../../utils/formatters';
 import { reelTrendOf, trendIsVolatile, trendTone } from '../../utils/reelTrend';
 import { MediaLink, MediaThumb } from './MediaThumb';
+import { ReelStats } from '../DiscoveryMedia';
 import { copyText } from '../../utils/clipboard';
 
 /**
@@ -150,6 +151,8 @@ export type MediaSlot = {
   permalink: string;
   /** 릴스만 조회수를 갖는다. 피드 사진에는 조회수 지표가 없다. */
   views: number;
+  likes: number | null;
+  comments: number | null;
   isReel: boolean;
   isVideo: boolean;
 };
@@ -194,6 +197,8 @@ export const buildMediaStrip = (
       thumbnailUrl: String(item?.thumbnailUrl || ''),
       permalink: String(item?.permalink || ''),
       views: Number(item?.views || 0),
+      likes: typeof item?.likes === 'number' ? item.likes : null,
+      comments: typeof item?.comments === 'number' ? item.comments : null,
       isReel,
       isVideo: isReel || String(item?.mediaType || '').toUpperCase() === 'VIDEO',
     });
@@ -568,28 +573,21 @@ const InfluencerCandidateCard: React.FC<InfluencerCandidateCardProps> = ({
    * 자리에 '비공개'라고 적으면 값을 숨긴 계정으로 잘못 읽힌다.
    */
   const mediaThumb = (slot: MediaSlot) => {
+    const hasStats = slot.views > 0 || slot.likes !== null || slot.comments !== null;
     const inner = (
-      <>
-        <div className="relative">
-          {/* 메타 주소는 만료된다. 죽은 주소는 회색 자리로 남겨 "게시물이 없는
-              계정"과 구분한다(MediaThumb 주석). */}
-          <MediaThumb
-            src={slot.thumbnailUrl}
-            label={slot.isVideo ? '영상' : '사진'}
-            className="w-full aspect-[4/5] rounded-lg"
-          />
-        </div>
-        {slot.isReel ? (
-          <p
-            className="text-[12px] text-slate-500 font-bold mt-1 truncate text-center"
-            title={slot.views ? `조회 ${formatNumberWithCommas(slot.views)}` : '조회수 비공개'}
-          >
-            {slot.views ? `조회 ${formatCountKo(slot.views)}` : '비공개'}
-          </p>
-        ) : (
-          <p className="text-[12px] text-slate-300 font-bold mt-1 truncate text-center">게시물</p>
+      <div className="relative overflow-hidden rounded-lg">
+        {/* 메타 주소는 만료된다. 죽은 주소는 회색 자리로 남겨 "게시물이 없는
+            계정"과 구분한다(MediaThumb 주석). */}
+        <MediaThumb
+          src={slot.thumbnailUrl}
+          label={slot.isVideo ? '영상' : '사진'}
+          className="w-full aspect-[4/5] rounded-lg"
+        />
+        {/* 반응 수치는 콘텐츠 랭킹과 같은 자리(썸네일 아래쪽). 피드 사진은 조회수가 없어 좋아요 · 댓글만. */}
+        {hasStats && (
+          <ReelStats size="sm" views={slot.isReel ? slot.views : null} likes={slot.likes} likesHidden={slot.likes === null} comments={slot.comments} />
         )}
-      </>
+      </div>
     );
     return (
       <MediaLink key={slot.id} permalink={slot.permalink} className="block">

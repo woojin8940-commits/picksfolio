@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { authHeaders } from '../../services/apiService';
+import { ReelStats } from '../DiscoveryMedia';
 import { digitsOnly, formatCountKo, formatKoreanWon, formatNumberWithCommas } from '../../utils/formatters';
 
 /**
@@ -445,6 +446,10 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                               <img src={m.imageUrl} alt="" loading="lazy" className="block w-full aspect-[4/5] object-cover group-hover:opacity-90 transition-opacity" />
                             ) : (
                               <span className="w-full aspect-[4/5] flex items-center justify-center text-slate-300 text-lg">{m.type === 'VIDEO' ? '▶' : '▣'}</span>
+                            )}
+                            {/* 반응 수치(콘텐츠 랭킹과 같은 자리 · 모양). 받지 못한 값은 빼고 그린다. */}
+                            {(m.views != null || m.likes != null || m.comments != null) && (
+                              <ReelStats size="sm" views={m.views} likes={m.likes} likesHidden={m.likes == null} comments={m.comments} />
                             )}
                           </a>
                         );
