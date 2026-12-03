@@ -25,8 +25,8 @@ const Footer: React.FC<FooterProps> = ({ onNavigateTerms, onNavigatePrivacy }) =
             </h2>
             <p className="text-[#5B6382] text-sm font-bold leading-relaxed">
               {en
-                ? 'Influencer marketing for brands — find the right creators with rankings and AI, then run campaigns and track results in one place.'
-                : '브랜드를 위한 인플루언서 마케팅. 랭킹과 AI로 맞는 인플루언서를 찾고, 캠페인과 성과까지 한 곳에서 관리하세요.'}
+                ? 'Influencer marketing for brands — find the right creators with AI, then run campaigns and track results in one place.'
+                : '브랜드를 위한 인플루언서 마케팅. AI로 맞는 인플루언서를 찾고, 캠페인과 성과까지 한 곳에서 관리하세요.'}
             </p>
           </div>
 
