@@ -39,6 +39,8 @@ const TOP_POSTS = 5;
 const SETTING = "brand_pipeline";
 const MENTION = /@([a-z0-9._]{2,30})/gi;
 const SEED_MENTIONS = 500;
+/** 운영자가 직접 추가한 브랜드(분야별 개수와 상관없이 수집). */
+const FORCE_MENTIONS = 1000;
 
 const TAGGED_FIELDS = ["shortCode", "url", "ownerUsername", "timestamp", "likesCount", "commentsCount", "videoViewCount", "videoPlayCount", "playCount", "type", "displayUrl", "videoUrl", "caption", "isSponsored", "paidPartnership", "mentions", "taggedUsers", "coauthorProducers"];
 const num = (v: unknown) => {
@@ -310,7 +312,13 @@ async function koreanBatch(db: any) {
 }
 
 async function pickBrands(db: any, perCategory: number) {
-  let picked = 0;
+  // 직접 추가한 브랜드는 계정이 확인되면(프로필 · 팔로워) 바로 수집 대상.
+  const forced = (await db.sql`
+    UPDATE discovery_brands SET picked = true, tagged_status = 'queued', updated_at = NOW()
+    WHERE mentions >= ${FORCE_MENTIONS} AND NOT picked AND is_brand AND is_korean IS NOT FALSE AND followers > 0
+    RETURNING username
+  `) as any[];
+  let picked = forced.length;
   for (const c of BRAND_CATEGORIES) {
     const have = Number(((await db.sql`SELECT COUNT(*)::int AS n FROM discovery_brands WHERE picked AND is_korean IS NOT FALSE AND category_key = ${c.key}`) as any[])[0]?.n || 0);
     if (have >= perCategory) continue;
@@ -667,4 +675,19 @@ export async function reingestBrands(db: any, since: string, budgetMs = 18_000) 
     SELECT COUNT(*)::int AS n FROM discovery_brands WHERE tagged_status = 'done' AND tagged_dataset_id <> '' AND tagged_collected_at < ${since}
   `) as any[];
   return { done, left: Number(left[0]?.n || 0) };
+}
+
+/** 운영자가 브랜드 계정을 직접 추가(국내 브랜드로): 프로필을 받고, 계정이 있으면 태그 게시물을 수집한다. */
+export async function addBrands(db: any, category: string, usernames: string[]) {
+  const list = [...new Set(usernames.map(clean).filter((u) => /^[a-z0-9._]{2,30}$/.test(u)))].slice(0, 30);
+  if (!list.length || !BRAND_CATEGORIES.some((c) => c.key === category)) return { added: 0 };
+  await db.sql`
+    INSERT INTO discovery_brands (username, mention_category, mentions, is_korean)
+    SELECT u, ${category}, ${FORCE_MENTIONS}, true FROM jsonb_array_elements_text(${JSON.stringify(list)}::jsonb) AS u
+    ON CONFLICT (username) DO UPDATE SET mention_category = ${category}, category_key = ${category}, mentions = ${FORCE_MENTIONS}, is_korean = true, is_brand = true, updated_at = NOW()
+  `;
+  const s = await readSetting(db).catch(() => ({}));
+  const run = await startActor(PROFILE_ACTOR, { usernames: list });
+  await writeSetting(db, { ...s, startedAt: new Date().toISOString(), profileRun: { id: run.id, datasetId: run.datasetId, count: list.length } });
+  return { added: list.length };
 }
