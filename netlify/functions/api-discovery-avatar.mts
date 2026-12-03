@@ -29,6 +29,8 @@ export default async (req: Request) => {
 
   const rows = (await getDatabase().sql`
     SELECT profile_pic_url FROM discovery_profiles WHERE username = ${username} AND NOT excluded
+    UNION ALL
+    SELECT profile_pic_url FROM discovery_brands WHERE username = ${username} AND profile_pic_url <> ''
   `) as any[];
   const src = String(rows[0]?.profile_pic_url || "");
   if (!src) return miss("no-url");

@@ -3122,6 +3122,36 @@ export const apiService = {
     }
   },
 
+  /** 브랜드 현황 — 분야별 인플루언서 광고 브랜드 랭킹(최근 30일). */
+  async getBrandRanking(category: string, sort = 'score', token?: string): Promise<any> {
+    try {
+      const res = await fetch(`/api/influencer-discovery?brands=1&category=${encodeURIComponent(category)}&sort=${encodeURIComponent(sort)}`, {
+        credentials: 'same-origin',
+        headers: await collabHeaders(token),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { brands: [], error: json?.error || '랭킹을 불러오지 못했어요.' };
+      return json;
+    } catch {
+      return { brands: [], error: '네트워크 오류' };
+    }
+  },
+
+  /** 브랜드 현황 — 브랜드 하나의 반응 좋은 협업 콘텐츠 5편. */
+  async getBrandTopPosts(username: string, token?: string): Promise<any> {
+    try {
+      const res = await fetch(`/api/influencer-discovery?brand=${encodeURIComponent(username)}`, {
+        credentials: 'same-origin',
+        headers: await collabHeaders(token),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { posts: [], error: json?.error || '콘텐츠를 불러오지 못했어요.' };
+      return json;
+    } catch {
+      return { posts: [], error: '네트워크 오류' };
+    }
+  },
+
   /** 인플루언서 발굴 — 카테고리 · 등급 TOP 100. */
   async getInfluencerDiscoveryTop(category: string, tier: string, token?: string, q = '', view: 'week' | 'live' = 'week', sort: 'score' | 'views' | 'comments' = 'score'): Promise<any> {
     try {
