@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Eye, Heart, MessageCircle, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { compact } from './admin/AdminInfluencerDiscovery';
+import { LockBanner, LockedAvatar, LockedName, LockedThumb, ReelPreview, ReelStats } from './DiscoveryMedia';
 
 /**
  * 콘텐츠 랭킹 — 한국 인스타 릴스, 최근 30일.
@@ -39,6 +40,7 @@ type Content = {
   isVerified: boolean;
   video?: boolean;
   likesHidden?: boolean;
+  masked?: boolean;
 };
 
 const ago = (v: string) => {
@@ -48,35 +50,13 @@ const ago = (v: string) => {
   return d <= 0 ? '오늘' : `${d}일 전`;
 };
 
-/** 썸네일 + 마우스를 올리면 소리 없이 재생(영상 사본이 있을 때). 영상이 준비되기 전까지는 썸네일이 그대로 보인다. */
-const Preview: React.FC<{ code: string; video?: boolean }> = ({ code, video }) => {
-  const [hover, setHover] = useState(false);
-  const [ready, setReady] = useState(false);
-  return (
-    <span className="absolute inset-0" onMouseEnter={() => setHover(true)} onMouseLeave={() => { setHover(false); setReady(false); }}>
-      <img src={`/api/discovery-thumb?c=${encodeURIComponent(code)}`} alt="" loading="lazy" className="h-full w-full object-cover" />
-      {video && hover && (
-        <video
-          src={`/api/discovery-video?c=${encodeURIComponent(code)}`}
-          muted
-          autoPlay
-          loop
-          playsInline
-          preload="auto"
-          onPlaying={() => setReady(true)}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${ready ? 'opacity-100' : 'opacity-0'}`}
-        />
-      )}
-    </span>
-  );
-};
-
-const ContentRanking: React.FC<{ token?: string }> = ({ token }) => {
+const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ token, onUpgrade }) => {
   const [category, setCategory] = useState('beauty');
   const [tier, setTier] = useState('micro');
   const [items, setItems] = useState<Content[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [locked, setLocked] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -85,6 +65,7 @@ const ContentRanking: React.FC<{ token?: string }> = ({ token }) => {
     if (res.error) return setError(res.error);
     setError('');
     setItems(res.contents || []);
+    setLocked(Boolean(res.locked));
   }, [category, tier, token]);
 
   useEffect(() => { void load(); }, [load]);
@@ -127,6 +108,7 @@ const ContentRanking: React.FC<{ token?: string }> = ({ token }) => {
         </button>
       </div>
 
+      {locked && <LockBanner onUpgrade={onUpgrade} what="콘텐츠와 올린 인플루언서" />}
       {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       {loading && items.length === 0 && <p className="py-16 text-center text-sm text-slate-400">불러오는 중…</p>}
       {!loading && !error && items.length === 0 && (
@@ -135,18 +117,30 @@ const ContentRanking: React.FC<{ token?: string }> = ({ token }) => {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
         {items.map((c) => (
+          c.masked ? (
+            <div key={c.code} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <div className="relative block aspect-[9/16] overflow-hidden bg-slate-100">
+                <LockedThumb seed={c.rank} />
+                <span className={`pointer-events-none absolute left-2 top-2 flex h-7 min-w-[28px] items-center justify-center rounded-md px-1.5 text-xs font-bold shadow-sm ${c.rank <= 3 ? 'bg-blue-600 text-white' : 'bg-white/95 text-slate-800'}`}>{c.rank}</span>
+                <ReelStats views={c.views} likes={c.likes} likesHidden={c.likesHidden} comments={c.comments} />
+              </div>
+              <div className="flex items-center gap-2 p-2.5">
+                <LockedAvatar size={32} />
+                <span className="min-w-0">
+                  <LockedName />
+                  <span className="block truncate text-[11px] text-slate-400">팔로워 {compact(c.followers)} · {ago(c.postedAt)}</span>
+                </span>
+              </div>
+            </div>
+          ) : (
           <div key={c.code} className="group overflow-hidden rounded-xl border border-slate-200 bg-white">
             <a href={c.url} target="_blank" rel="noreferrer" className="relative block aspect-[9/16] overflow-hidden bg-slate-100">
-              <Preview code={c.code} video={c.video} />
+              <ReelPreview code={c.code} video={c.video} />
               <span className={`pointer-events-none absolute left-2 top-2 flex h-7 min-w-[28px] items-center justify-center rounded-md px-1.5 text-xs font-bold shadow-sm ${c.rank <= 3 ? 'bg-blue-600 text-white' : 'bg-white/95 text-slate-800'}`}>
                 {c.rank}
               </span>
               {c.isAd && <span className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">광고</span>}
-              <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-2.5 bg-gradient-to-t from-black/75 via-black/40 to-transparent px-2.5 pb-2.5 pt-10 text-[13px] font-semibold text-white">
-                <span className="inline-flex items-center gap-1"><Eye className="h-4 w-4" />{compact(c.views)}</span>
-                <span className="inline-flex items-center gap-1" title={c.likesHidden ? '작성자가 좋아요 수를 숨겼어요' : undefined}><Heart className="h-4 w-4" />{c.likesHidden ? <span className="text-[11px] font-medium text-white/80">비공개</span> : compact(c.likes)}</span>
-                <span className="inline-flex items-center gap-1"><MessageCircle className="h-4 w-4" />{compact(c.comments)}</span>
-              </span>
+              <ReelStats views={c.views} likes={c.likes} likesHidden={c.likesHidden} comments={c.comments} />
             </a>
             <div className="p-2.5">
               <a href={`https://www.instagram.com/${c.username}/`} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2">
@@ -158,6 +152,7 @@ const ContentRanking: React.FC<{ token?: string }> = ({ token }) => {
               </a>
             </div>
           </div>
+          )
         ))}
       </div>
     </div>

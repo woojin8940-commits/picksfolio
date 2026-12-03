@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Link2, Sparkles } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { Avatar, Stat, compact } from './admin/AdminInfluencerDiscovery';
+import { LockBanner, LockedAvatar, LockedName, LockedThumb, ReelPreview, ReelStats } from './DiscoveryMedia';
 
 /**
  * AI 인플루언서 리스트업(브랜드 대시보드).
@@ -28,6 +29,8 @@ type Listup = {
   jobs?: string[];
   otherTiers?: Record<string, number>;
   profiles?: any[];
+  postsPending?: boolean;
+  locked?: boolean;
 };
 
 const REGIONS: { key: string; label: string }[] = [
@@ -83,7 +86,7 @@ function guessFilters(text: string) {
   return { region, platform, base, tiers: named.length ? named.map((x) => x.key) : ['nano', 'micro', 'macro'] };
 }
 
-const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; initialPostUrl?: string; autoStart?: boolean }> = ({ token, initialBrief, initialPostUrl, autoStart }) => {
+const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; initialPostUrl?: string; autoStart?: boolean ; onUpgrade?: () => void }> = ({ token, initialBrief, initialPostUrl, autoStart , onUpgrade }) => {
   const guessed = useMemo(() => guessFilters(`${initialBrief || ''}`), [initialBrief]);
   const [cats, setCats] = useState<Category[]>([]);
   const [region, setRegion] = useState(autoStart ? guessed.region : 'kr');
@@ -133,6 +136,18 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
     }, 5000);
     return () => window.clearInterval(t);
   }, [current, token, loadRecent]);
+
+  // 다 끝났지만 게시물 썸네일을 아직 준비 중이면 15초마다 다시 읽는다(최대 10분).
+  useEffect(() => {
+    if (!current || active(current.status) || !current.postsPending) return;
+    const started = Date.now();
+    const t = window.setInterval(async () => {
+      if (Date.now() - started > 600_000) return window.clearInterval(t);
+      const res = await apiService.getAiListup(current.id, token);
+      if (!res.error) setCurrent(res.listup);
+    }, 15000);
+    return () => window.clearInterval(t);
+  }, [current, token]);
 
   const category = useMemo(
     () => cats.find((c) => (c.market || 'kr') === region && (c.platform || 'instagram') === platform && baseOf(c.key) === base) || null,
@@ -350,6 +365,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
             )}
           </div>
 
+          {current.locked && (current.profiles || []).length > 0 && <LockBanner onUpgrade={onUpgrade} what="추천 인플루언서" />}
           {(current.profiles || []).length > 0 && (
             <>
               <h3 className="text-lg font-bold text-slate-900">
@@ -360,20 +376,27 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
                 {(current.profiles || []).map((p) => {
                   const tt = String(p.username).startsWith('tt:');
                   const handle = String(p.username).replace(/^tt:/, '');
+                  const posts: any[] = Array.isArray(p.posts) ? p.posts : [];
                   return (
-                    <div key={p.username} className="group flex flex-col gap-3 border-b border-slate-100 px-4 py-4 last:border-b-0 md:flex-row md:items-center md:gap-5 md:px-5">
+                    <div key={p.username} className="group flex flex-col gap-4 border-b border-slate-100 px-4 py-4 last:border-b-0 lg:flex-row lg:items-center lg:gap-6 lg:px-5">
                       <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-50 text-xs font-bold text-violet-700">{p.rank}</span>
-                        <Avatar username={p.username} />
+                        {p.masked ? <LockedAvatar /> : <Avatar username={p.username} />}
                         <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            <a href={tt ? `https://www.tiktok.com/@${handle}` : `https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="truncate font-semibold text-slate-900 hover:text-blue-600">
-                              {p.fullName || handle}
-                            </a>
-                            {p.isVerified && <span className="text-xs text-blue-500" title="인증 계정">✓</span>}
-                            <ExternalLink className="h-3 w-3 shrink-0 text-slate-300" />
-                          </div>
-                          <div className="truncate text-xs text-slate-400">@{handle}</div>
+                          {p.masked ? (
+                            <LockedName />
+                          ) : (
+                            <>
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <a href={tt ? `https://www.tiktok.com/@${handle}` : `https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="truncate font-semibold text-slate-900 hover:text-blue-600">
+                                  {p.fullName || handle}
+                                </a>
+                                {p.isVerified && <span className="text-xs text-blue-500" title="인증 계정">✓</span>}
+                                <ExternalLink className="h-3 w-3 shrink-0 text-slate-300" />
+                              </div>
+                              <div className="truncate text-xs text-slate-400">@{handle}</div>
+                            </>
+                          )}
                           {p.reason
                             ? <p className="mt-1 text-[13px] font-medium text-violet-700">{p.reason}</p>
                             : p.ai?.summary && <p className="mt-1 line-clamp-1 text-[13px] text-slate-600">{p.ai.summary}</p>}
@@ -383,14 +406,39 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
                               {(p.ai.tags || []).slice(0, 4).map((t: string) => <span key={`t${t}`} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{t}</span>)}
                             </div>
                           )}
+                          <div className="mt-3 grid max-w-[360px] grid-cols-4 gap-3">
+                            <Stat label="팔로워" value={compact(p.followers)} />
+                            <Stat label="평균 조회수" value={p.avgViews ? compact(p.avgViews) : '-'} />
+                            <Stat label="평균 좋아요" value={compact(p.avgLikes)} />
+                            <Stat label="평균 댓글" value={compact(p.avgComments)} />
+                          </div>
                         </div>
                       </div>
-                      <div className="grid shrink-0 grid-cols-4 gap-3 pl-10 md:w-[360px] md:pl-0">
-                        <Stat label="팔로워" value={compact(p.followers)} />
-                        <Stat label="평균 조회수" value={p.avgViews ? compact(p.avgViews) : '-'} />
-                        <Stat label="평균 좋아요" value={compact(p.avgLikes)} />
-                        <Stat label="평균 댓글" value={compact(p.avgComments)} />
-                      </div>
+                      {!tt && (
+                        <div className="grid shrink-0 grid-cols-3 gap-2 pl-10 sm:max-w-[380px] lg:w-[348px] lg:pl-0">
+                          {[0, 1, 2].map((i) => {
+                            const x = posts[i];
+                            if (!x) {
+                              return (
+                                <div key={i} className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-lg bg-slate-50 text-[11px] text-slate-300 ring-1 ring-slate-100">
+                                  {current.postsPending ? <span className="absolute inset-0 animate-pulse bg-slate-100" /> : '게시물 없음'}
+                                </div>
+                              );
+                            }
+                            const body = (
+                              <>
+                                {x.thumb ? <ReelPreview code={x.code} video={x.video} /> : p.masked ? <LockedThumb seed={p.rank + i} /> : <span className={`absolute inset-0 bg-slate-100 ${x.pending || current.postsPending ? 'animate-pulse' : ''}`} />}
+                                <ReelStats size="sm" views={x.views} likes={x.likes} likesHidden={x.likesHidden} comments={x.comments} />
+                              </>
+                            );
+                            return x.url ? (
+                              <a key={x.code} href={x.url} target="_blank" rel="noreferrer" className="relative block aspect-[3/4] overflow-hidden rounded-lg bg-slate-100">{body}</a>
+                            ) : (
+                              <div key={x.code} className="relative aspect-[3/4] overflow-hidden rounded-lg bg-slate-100">{body}</div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

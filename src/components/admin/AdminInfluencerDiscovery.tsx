@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Flag, Globe2, Play, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 import { PlatformMark } from '../PlatformLogo';
+import { LockBanner, LockedAvatar, LockedName } from '../DiscoveryMedia';
 
 /**
  * 인플루언서 발굴 — 카테고리별 등급 TOP 100 (운영자 콘솔).
@@ -109,9 +110,9 @@ const rankStyle = (r: number) =>
 /**
  * mode: operator(기본) — 순위 + 운영 도구(수집 · 검색어 · 주간 갱신). brand — 순위만(브랜드 대시보드용).
  */
-const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'brand' }> = ({ token, mode = 'operator' }) => {
+const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'brand'; onUpgrade?: () => void }> = ({ token, mode = 'operator', onUpgrade }) => {
   const [toolsOpen, setToolsOpen] = useState(false);
-  const [data, setData] = useState<{ configured: boolean; ai: string; weekly?: { enabled: boolean; resultsLimit: number }; tiers: Tier[]; limits: number[]; categories: Category[]; runs: Run[] } | null>(null);
+  const [data, setData] = useState<{ configured: boolean; locked?: boolean; ai: string; weekly?: { enabled: boolean; resultsLimit: number }; tiers: Tier[]; limits: number[]; categories: Category[]; runs: Run[] } | null>(null);
   const [error, setError] = useState('');
   const [category, setCategory] = useState('');
   const [tier, setTier] = useState('micro');
@@ -272,6 +273,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
   return (
     <div className="space-y-6">
       {toast && <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">{toast}</div>}
+      {data?.locked && <LockBanner onUpgrade={onUpgrade} what="인플루언서" />}
       {error && (
         <div className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           <span>{error}</span>
@@ -401,16 +403,25 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
                               : null
                       )}
                     </div>
-                    <Avatar username={p.username} />
+                    {p.masked ? <LockedAvatar /> : <Avatar username={p.username} />}
                     <div className="min-w-0 flex-1">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <a href={tt ? `https://www.tiktok.com/@${handle}` : `https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="truncate font-semibold text-slate-900 hover:text-blue-600">
-                          {p.fullName || handle}
-                        </a>
-                        {p.isVerified && <span className="text-xs text-blue-500" title="인증 계정">✓</span>}
-                        <ExternalLink className="h-3 w-3 shrink-0 text-slate-300 group-hover:text-slate-400" />
-                      </div>
-                      <div className="truncate text-xs text-slate-400">@{handle}</div>
+                      {p.masked ? (
+                        <>
+                          <LockedName />
+                          <div className="mt-1 h-3 w-16 rounded bg-slate-100" aria-hidden />
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <a href={tt ? `https://www.tiktok.com/@${handle}` : `https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="truncate font-semibold text-slate-900 hover:text-blue-600">
+                              {p.fullName || handle}
+                            </a>
+                            {p.isVerified && <span className="text-xs text-blue-500" title="인증 계정">✓</span>}
+                            <ExternalLink className="h-3 w-3 shrink-0 text-slate-300 group-hover:text-slate-400" />
+                          </div>
+                          <div className="truncate text-xs text-slate-400">@{handle}</div>
+                        </>
+                      )}
                       {p.ai?.summary
                         ? <p className="mt-1 line-clamp-1 text-[13px] text-slate-600">{p.ai.summary}</p>
                         : p.biography && <p className="mt-1 line-clamp-1 text-[13px] text-slate-400">{p.biography}</p>}
@@ -431,7 +442,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
                     />
                     <Stat label="평균 좋아요" value={compact(p.avgLikes)} />
                     <Stat label="평균 댓글" value={compact(p.avgComments)} />
-                    <Stat label={tt ? '대표 영상' : '대표 릴스'} value={p.topPost?.views ? compact(p.topPost.views) : '-'} href={p.topPost?.url} />
+                    <Stat label={tt ? '대표 영상' : '대표 릴스'} value={p.topPost?.views ? compact(p.topPost.views) : '-'} href={p.masked ? undefined : p.topPost?.url} />
                   </div>
                   {operator && (
                     <div className="flex shrink-0 justify-end md:w-12">

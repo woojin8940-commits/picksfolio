@@ -7,8 +7,6 @@ interface HeaderProps {
   onNavigateSignup: () => void;
   onNavigateLogin: () => void;
   onNavigateDashboard: () => void;
-  /** 브랜드(비즈니스) 로그인. 로그인 전 홈에서만 보인다. */
-  onNavigateBusiness?: () => void;
   onLogout: () => void;
   isLoggedIn?: boolean;
   /**
@@ -23,7 +21,6 @@ const SiteHeader: React.FC<HeaderProps> = ({
   onNavigateHome,
   onNavigateLogin,
   onNavigateDashboard,
-  onNavigateBusiness,
   onLogout,
   isLoggedIn,
   variant = 'dark',
@@ -82,22 +79,12 @@ const SiteHeader: React.FC<HeaderProps> = ({
             </button>
           </>
         ) : (
-          <>
-            {onNavigateBusiness && (
-              <button
-                onClick={onNavigateBusiness}
-                className={`px-6 py-2.5 rounded-full transition-all active:scale-95 font-bold text-sm ${ghostBtn}`}
-              >
-                {t('nav.brandLogin', '브랜드 로그인', 'For Brands')}
-              </button>
-            )}
-            <button
-              onClick={onNavigateLogin}
-              className={`px-6 py-2.5 rounded-full transition-all active:scale-95 font-bold text-sm ${primaryBtn}`}
-            >
-              {t('nav.creatorLogin', '인플루언서 로그인', 'Creator Log In')}
-            </button>
-          </>
+          <button
+            onClick={onNavigateLogin}
+            className={`px-6 py-2.5 rounded-full transition-all active:scale-95 font-bold text-sm ${primaryBtn}`}
+          >
+            {t('nav.login', '로그인', 'Log In')}
+          </button>
         )}
         {/* 종이색 헤더에서는 흰 글씨 토글이 보이지 않는다. 밝은 배경용
             판('dashboard')으로 한국어 · English 를 같은 자리에 나란히 그린다. */}
@@ -125,22 +112,12 @@ const SiteHeader: React.FC<HeaderProps> = ({
             </button>
           </>
         ) : (
-          <>
-            {onNavigateBusiness && (
-              <button
-                onClick={onNavigateBusiness}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap ${ghostBtn}`}
-              >
-                {t('nav.brand', '브랜드', 'Brands')}
-              </button>
-            )}
-            <button
-              onClick={onNavigateLogin}
-              className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap ${primaryBtn}`}
-            >
-              {t('nav.login', '로그인', 'Log In')}
-            </button>
-          </>
+          <button
+            onClick={onNavigateLogin}
+            className={`px-4 py-2 rounded-full text-[11px] font-bold uppercase tracking-wide whitespace-nowrap ${primaryBtn}`}
+          >
+            {t('nav.login', '로그인', 'Log In')}
+          </button>
         )}
         {/* 모바일은 로그인 · 대시보드 버튼과 한 줄을 다투므로 한 칸 토글로 둔다. */}
         <LanguageSwitcher variant="compact" className={langClass} />

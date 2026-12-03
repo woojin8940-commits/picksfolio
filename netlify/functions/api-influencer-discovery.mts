@@ -3,7 +3,9 @@ import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } from "./_shared/discovery-listup.mts";
-import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, markWanted, startContentsRun } from "./_shared/discovery-contents.mts";
+import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, listupPosts, markWanted, prepareListupPosts, startContentsRun } from "./_shared/discovery-contents.mts";
+import { hasMembershipPlan } from "./_shared/membership-access.mts";
+import { BRAND_PLAN_TIERS } from "./_shared/membership-billing.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
@@ -128,30 +130,112 @@ const listupHead = (r: any) => {
   };
 };
 
-async function shapeListup(db: any, r: any, brand: boolean) {
+async function shapeListup(db: any, r: any, brand: boolean, locked = false) {
   const head = listupHead(r);
   const result = typeof r.result === "string" ? JSON.parse(r.result || "{}") : r.result || {};
   const picks: { username: string; fit: number; reason: string }[] = Array.isArray(result.picks) ? result.picks : [];
   const names = picks.map((p) => p.username);
   const rows = names.length ? ((await db.sql`SELECT * FROM discovery_profiles WHERE username = ANY(${names})`) as any[]) : [];
   const byName = new Map(rows.map((x) => [String(x.username), x]));
+  // 추천마다 게시물 3편. 썸네일이 없으면 보관을 걸고, 다 끝난 리스트업은 한 번 새로 받는다(멤버십 없는 브랜드는 새로 받지 않음).
+  let refreshing = false;
+  if (names.length) {
+    try {
+      refreshing = await prepareListupPosts(db, Number(r.id), names, String(r.status) === "done" && !locked);
+      if (refreshing) await wakeDiscoveryWorker();
+    } catch (e) {
+      console.warn("[api-influencer-discovery] listup posts prepare failed:", String((e as Error)?.message || "").slice(0, 120));
+    }
+  }
+  const posts = names.length ? await listupPosts(db, names).catch(() => new Map()) : new Map();
+  const requestedAt = r.media_requested_at ? Date.parse(String(r.media_requested_at)) : 0;
+  const recentRefresh = refreshing || (requestedAt > Date.now() - 15 * 60_000);
   const profiles = picks
     .filter((p) => byName.has(p.username))
     .map((p, i) => {
-      const shaped = { ...shapeProfile(byName.get(p.username), i + 1), reason: p.reason, fit: p.fit };
-      return brand ? forBrand(shaped) : shaped;
+      const list = posts.get(p.username) || [];
+      const shaped = { ...shapeProfile(byName.get(p.username), i + 1), reason: p.reason, fit: p.fit, posts: list };
+      if (!brand) return shaped;
+      return locked ? maskProfile(forBrand(shaped)) : forBrand(shaped);
     });
-  return { ...head, jobs: result.jobs || [], otherTiers: result.otherTiers || {}, ai: result.ai !== false, profiles };
+  // 게시물이 아직 준비 중이면(보관 중이거나 새로 받는 중) 화면이 잠시 뒤 다시 불러온다.
+  const postsPending = profiles.some((p: any) =>
+    !String(p.username).startsWith("tt:") && (
+      (p.posts || []).some((x: any) => x.pending) ||
+      (recentRefresh && !(p.posts || []).some((x: any) => x.thumb))
+    ));
+  return { ...head, jobs: result.jobs || [], otherTiers: result.otherTiers || {}, ai: result.ai !== false, profiles, postsPending, locked };
 }
 
-/** 운영자, 아니면 브랜드 계정(회사 · 직원). 그 밖에는 막는다. */
-async function authorize(req: Request): Promise<{ ok: true; username: string; brand: boolean } | { ok: false; response: Response }> {
+/**
+ * 운영자, 아니면 브랜드 계정(회사 · 직원). 그 밖에는 막는다.
+ * locked: 브랜드 멤버십이 없으면 순위 · 콘텐츠 · 리스트업에서 누구인지(아이디 · 이름 · 사진 · 게시물)를 가린다. 수치는 보인다.
+ * 직원은 회사 멤버십을 따른다(username 이 회사 아이디). 조회가 실패하면 가린다.
+ */
+async function authorize(req: Request): Promise<{ ok: true; username: string; brand: boolean; locked: boolean } | { ok: false; response: Response }> {
   const operator = await requireOperator(req);
-  if (operator.ok) return { ok: true, username: operator.username, brand: false };
+  if (operator.ok) return { ok: true, username: operator.username, brand: false, locked: false };
   const user = await requireSignedInUser(req);
-  if (user.ok && user.teamRole && user.username) return { ok: true, username: user.username, brand: true };
+  if (user.ok && user.teamRole && user.username) {
+    const member = await hasMembershipPlan(user.username, user.teamRole === "owner" ? user.userId : null, BRAND_PLAN_TIERS).catch(() => false);
+    return { ok: true, username: user.username, brand: true, locked: !member };
+  }
   return { ok: false, response: operator.response };
 }
+
+/** 멤버십 없는 브랜드에게: 누구인지 알 수 있는 것(아이디 · 이름 · 소개 · 사진 · 게시물 주소 · 캡션)을 빼고 수치만. */
+const stripHandles = (v: unknown) => String(v || "").replace(/@[A-Za-z0-9._]+/g, "").trim();
+const maskProfile = (p: any) => ({
+  rank: p.rank,
+  prevRank: p.prevRank,
+  masked: true,
+  username: `${String(p.username || "").startsWith("tt:") ? "tt:" : ""}locked-${p.rank}`,
+  fullName: "",
+  biography: "",
+  businessCategory: "",
+  isVerified: false,
+  followers: p.followers,
+  avgLikes: p.avgLikes,
+  avgComments: p.avgComments,
+  avgViews: p.avgViews,
+  engagementRate: p.engagementRate,
+  viewRate: p.viewRate,
+  posts30d: p.posts30d,
+  reelViews: p.reelViews,
+  reelsCollected: p.reelsCollected,
+  hitRate: p.hitRate,
+  adCount: p.adCount,
+  adRetention: p.adRetention,
+  lastPostAt: p.lastPostAt,
+  tier: p.tier,
+  categories: p.categories,
+  topPost: p.topPost?.views ? { views: Number(p.topPost.views) } : {},
+  ai: p.ai ? { accountType: p.ai.accountType, contentStyle: p.ai.contentStyle, categories: p.ai.categories, jobs: p.ai.jobs, tags: p.ai.tags, summary: "" } : null,
+  reason: p.reason ? stripHandles(p.reason) : p.reason,
+  fit: p.fit,
+  posts: Array.isArray(p.posts)
+    ? p.posts.map((x: any, i: number) => ({ code: `locked-${p.rank}-${i}`, url: "", postedAt: x.postedAt, views: x.views, likes: x.likes, likesHidden: x.likesHidden, comments: x.comments, thumb: false, video: false, pending: false }))
+    : undefined,
+});
+const maskContent = (c: any) => ({
+  rank: c.rank,
+  masked: true,
+  code: `locked-${c.rank}`,
+  url: "",
+  caption: "",
+  postedAt: c.postedAt,
+  views: c.views,
+  likes: c.likes,
+  likesHidden: c.likesHidden,
+  comments: c.comments,
+  isAd: c.isAd,
+  thumb: false,
+  video: false,
+  username: "",
+  fullName: "",
+  followers: c.followers,
+  isVerified: false,
+});
 
 /** 브랜드에게는 점수 · 점수 내역을 보내지 않는다. */
 const forBrand = (p: any) => {
@@ -163,6 +247,7 @@ export default async (req: Request) => {
   const operator = await authorize(req);
   if (!operator.ok) return operator.response;
   const brand = operator.brand;
+  const locked = operator.locked;
   const db = getDatabase();
   const url = new URL(req.url);
 
@@ -183,7 +268,7 @@ export default async (req: Request) => {
         WHERE id = ${id} RETURNING *
       `) as any[];
       await wakeDiscoveryWorker();
-      return json({ listup: await shapeListup(db, updated[0], brand) });
+      return json({ listup: await shapeListup(db, updated[0], brand, locked) });
     }
     if (postBody && (brand || String(postBody.action || "") === "aiListup")) {
       const body = postBody;
@@ -209,7 +294,7 @@ export default async (req: Request) => {
         RETURNING *
       `) as any[];
       await wakeDiscoveryWorker();
-      return json({ listup: await shapeListup(db, rows[0], brand) }, 201);
+      return json({ listup: await shapeListup(db, rows[0], brand, locked) }, 201);
     }
     if (brand && req.method !== "GET") return json({ error: "지원하지 않는 요청이에요." }, 405);
 
@@ -219,7 +304,7 @@ export default async (req: Request) => {
       if (!rows[0]) return json({ error: "리스트업을 찾을 수 없어요." }, 404);
       // 화면이 열려 있는 동안 진행이 멈추지 않게 깨운다.
       if (!["done", "failed"].includes(String(rows[0].status))) await wakeDiscoveryWorker();
-      return json({ listup: await shapeListup(db, rows[0], brand) });
+      return json({ listup: await shapeListup(db, rows[0], brand, locked) });
     }
     // 콘텐츠 랭킹(한국 인스타 릴스): ?contents=1&category=beauty|fashion|living|daily&tier=nano|micro|macro
     if (req.method === "GET" && url.searchParams.get("contents")) {
@@ -228,7 +313,9 @@ export default async (req: Request) => {
       if (!CONTENT_CATEGORIES.some((c) => c.key === category) || !(CONTENT_TIERS as readonly string[]).includes(tier)) {
         return json({ categories: CONTENT_CATEGORIES, tiers: CONTENT_TIERS }, category || tier ? 400 : 200);
       }
-      return json(await contentRanking(db, category, tier));
+      const ranking = await contentRanking(db, category, tier);
+      if (locked) return json({ ...ranking, locked: true, contents: (ranking.contents || []).map(maskContent) });
+      return json(ranking);
     }
     if (req.method === "GET" && url.searchParams.get("listups")) {
       const rows = (await db.sql`SELECT * FROM discovery_listups WHERE owner = ${owner} ORDER BY created_at DESC LIMIT 10`) as any[];
@@ -242,6 +329,8 @@ export default async (req: Request) => {
       if (category && tier) {
         if (!TIER_KEYS.includes(tier)) return json({ error: "등급이 올바르지 않아요." }, 400);
         const q = clip(url.searchParams.get("q"), 30).replace(/[%_\\]/g, "");
+        // 멤버십 없는 브랜드: 아이디 · 이름 검색으로 누구인지 알아내지 못하게, 직업 · 특징으로만 찾는다.
+        const onlyTraits = locked && Boolean(q);
         const limit = TIER_LIMIT[tier] || 100;
         const view = !brand && url.searchParams.get("view") === "live" ? "live" : "week";
 
@@ -265,7 +354,7 @@ export default async (req: Request) => {
             `) as any[];
             const ql = q.toLowerCase();
             const hit = (r: any) =>
-              !ql || [r.username, r.full_name, r.biography, r.ai_summary, JSON.stringify(r.ai_jobs), JSON.stringify(r.ai_tags)].some((v) => String(v || "").toLowerCase().includes(ql));
+              !ql || (onlyTraits ? [JSON.stringify(r.ai_jobs), JSON.stringify(r.ai_tags)] : [r.username, r.full_name, r.biography, r.ai_summary, JSON.stringify(r.ai_jobs), JSON.stringify(r.ai_tags)]).some((v) => String(v || "").toLowerCase().includes(ql));
             const list = snap.filter(hit);
             return json({
               view: "week",
@@ -280,21 +369,26 @@ export default async (req: Request) => {
                   breakdown: typeof r.breakdown === "string" ? JSON.parse(r.breakdown) : r.breakdown,
                   prevRank: prev ? (r.prev_rank === null || r.prev_rank === undefined ? null : Number(r.prev_rank)) : undefined,
                 };
-                return brand ? forBrand(p) : p;
+                return brand ? (locked ? maskProfile(forBrand(p)) : forBrand(p)) : p;
               }),
+              locked,
             });
           }
         }
 
-        const { pool, ranked } = await rankTier(db, category, tier, q);
+        const { pool, ranked: all } = await rankTier(db, category, tier, onlyTraits ? "" : q);
+        const ranked = onlyTraits
+          ? all.filter((x: any) => [JSON.stringify(x.row.ai_jobs), JSON.stringify(x.row.ai_tags)].some((v) => String(v || "").toLowerCase().includes(q.toLowerCase())))
+          : all;
         return json({
           view: "live",
           pool,
           limit,
           profiles: ranked.map((x, i) => {
             const p = { ...shapeProfile(x.row, i + 1), score: x.score, breakdown: x.breakdown, growthWeekly: x.growthWeekly };
-            return brand ? forBrand(p) : p;
+            return brand ? (locked ? maskProfile(forBrand(p)) : forBrand(p)) : p;
           }),
+          locked,
         });
       }
 
@@ -318,6 +412,7 @@ export default async (req: Request) => {
         // 브랜드: 순위 화면에 필요한 것만(검색어 · 해시태그 · 수집 기록 · 설정은 빼고).
         return json({
           configured: true,
+          locked,
           ai: "",
           tiers: TIERS.map((t) => ({ ...t, limit: TIER_LIMIT[t.key] || 100 })),
           limits: [],
