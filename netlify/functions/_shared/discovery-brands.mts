@@ -385,13 +385,23 @@ async function ingestTagged(db: any, brand: string, datasetId: string): Promise<
         caption = EXCLUDED.caption, is_ad = EXCLUDED.is_ad, is_event = EXCLUDED.is_event, collected_at = NOW()
     `;
     // 반응 좋은 게시물 몇 편은 썸네일 · 영상 사본을 보관한다(콘텐츠 랭킹과 같은 보관함 · 같은 주소 /api/discovery-thumb).
-    const top = [...posts].sort((a, z) => z.views + z.likes * 20 + z.comments * 100 - (a.views + a.likes * 20 + a.comments * 100)).slice(0, TOP_POSTS + 3);
+    // TOP 5 후보는 광고 표시가 있는 게시물(한국어 캡션 우선)에서 고른다 — 랭킹 · TOP5 가 광고만 보므로.
+    const hangul = (t: string) => {
+      const ko = (t.match(/[가-힣]/g) || []).length;
+      const all = (t.match(/[가-힣a-zA-Z]/g) || []).length;
+      return all ? ko / all : 0;
+    };
+    const reaction = (p: any) => p.views + p.likes * 20 + p.comments * 100;
+    const top = posts
+      .filter((p) => p.is_ad)
+      .sort((a, z) => Number(hangul(z.caption) >= 0.3) - Number(hangul(a.caption) >= 0.3) || reaction(z) - reaction(a))
+      .slice(0, TOP_POSTS + 5);
     const rows: ContentRow[] = top.map((p) => ({
       code: p.code, username: p.owner, url: p.url, caption: p.caption, thumb_url: p.thumb_url, video_url: p.video_url,
       posted_at: p.posted_at, views: p.views, likes: p.likes, comments: p.comments, is_ad: p.is_ad,
     }));
-    await saveContents(db, rows);
-    await db.sql`UPDATE discovery_contents SET listup_wanted = true WHERE code = ANY(${rows.map((r) => r.code)}) AND (NOT thumb_cached OR NOT video_cached)`;
+    if (rows.length) await saveContents(db, rows);
+    if (rows.length) await db.sql`UPDATE discovery_contents SET listup_wanted = true WHERE code = ANY(${rows.map((r) => r.code)}) AND (NOT thumb_cached OR NOT video_cached)`;
   }
   return { n: posts.length, more };
 }
@@ -615,4 +625,19 @@ export async function resumeBrandPipeline(db: any) {
       AND (SELECT MIN(posted_at) FROM discovery_brand_posts p WHERE p.brand_username = b.username) > NOW() - INTERVAL '30 days'
   `;
   await writeSetting(db, { ...s, startedAt: s?.startedAt || new Date().toISOString(), profileRun: s?.profileRun || null });
+}
+
+/** 이미 받은 태그 수집 결과(Apify 데이터셋, 며칠 보관)를 다시 읽어 저장 · TOP5 썸네일 보관을 다시 한다(새 수집 비용 없음). */
+export async function reingestBrands(db: any) {
+  const rows = (await db.sql`SELECT username, tagged_dataset_id FROM discovery_brands WHERE tagged_status = 'done' AND tagged_dataset_id <> ''`) as any[];
+  let done = 0;
+  for (const r of rows) {
+    try {
+      await ingestTagged(db, String(r.username), String(r.tagged_dataset_id));
+      done += 1;
+    } catch {
+      // 데이터셋이 지워졌으면 건너뛴다.
+    }
+  }
+  return done;
 }
