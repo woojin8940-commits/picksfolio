@@ -38,7 +38,7 @@ const SETTING = "brand_pipeline";
 const MENTION = /@([a-z0-9._]{2,30})/gi;
 const SEED_MENTIONS = 500;
 
-const TAGGED_FIELDS = ["shortCode", "url", "ownerUsername", "timestamp", "likesCount", "commentsCount", "videoViewCount", "videoPlayCount", "playCount", "type", "displayUrl", "videoUrl", "caption", "isSponsored", "paidPartnership"];
+const TAGGED_FIELDS = ["shortCode", "url", "ownerUsername", "timestamp", "likesCount", "commentsCount", "videoViewCount", "videoPlayCount", "playCount", "type", "displayUrl", "videoUrl", "caption", "isSponsored", "paidPartnership", "mentions", "taggedUsers", "coauthorProducers"];
 const num = (v: unknown) => {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
@@ -271,6 +271,16 @@ function postsFromTagged(brand: string, items: any[]) {
     const code = String(it?.shortCode || "").trim();
     const owner = clean(it?.ownerUsername);
     if (!code || !owner || owner === brand) continue;
+    // 브랜드가 실제로 태그된 게시물만: 사진 속 태그 · 공동 작성자 · 캡션 @멘션 중 하나에 브랜드 계정이 있어야 한다.
+    const names = (v: unknown) => (Array.isArray(v) ? v : []).map((u: any) => clean(typeof u === "string" ? u : u?.username));
+    // (사진 속 태그 목록이 결과에 아예 없으면 '태그됨' 탭에서 온 게시물이므로 태그된 것으로 본다.)
+    const tagged =
+      !Array.isArray(it?.taggedUsers) ||
+      names(it?.taggedUsers).includes(brand) ||
+      names(it?.coauthorProducers).includes(brand) ||
+      names(it?.mentions).includes(brand) ||
+      new RegExp(`@${brand.replace(/[.]/g, "\\.")}(?![a-z0-9._])`, "i").test(String(it?.caption || ""));
+    if (!tagged) continue;
     const views = Math.max(num(it?.videoPlayCount), num(it?.videoViewCount), num(it?.playCount));
     const likes = num(it?.likesCount);
     const comments = num(it?.commentsCount);
