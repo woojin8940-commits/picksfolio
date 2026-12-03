@@ -552,7 +552,7 @@ export default async (req: Request) => {
     }
     // 이어서 찾기(눈덩이): 광고한 인플루언서 → 그 인플루언서의 다른 협업 브랜드(중소형 포함) → 태그 게시물. 인플루언서 DB 도 함께 채운다.
     if (action === "brandsSnowball") {
-      const res = await startBrandSnowball(db, Number(body.waves) || 2);
+      const res = await startBrandSnowball(db, Number(body.waves) || 1, { creators: Number(body.creators) || undefined, maxPicked: Number(body.maxPicked) || undefined, newInfluencers: body.newInfluencers == null ? undefined : Number(body.newInfluencers) });
       await wakeDiscoveryWorker();
       return json({ ...res, status: await brandPipelineStatus(db) });
     }
