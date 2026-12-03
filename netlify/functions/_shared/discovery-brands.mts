@@ -195,10 +195,14 @@ function parseObjects(text: string): any[] {
 
 async function saveAiError(db: any, where: string, text: string) {
   const msg = `${where}: ${lastBrandError || ""} ${text.slice(0, 160)}`.slice(0, 300);
-  await db.sql`
-    INSERT INTO discovery_settings (key, value) VALUES ('brand_ai_error', ${JSON.stringify({ at: new Date().toISOString(), msg })}::jsonb)
-    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
-  `.catch(() => null);
+  try {
+    await db.sql`
+      INSERT INTO discovery_settings (key, value) VALUES ('brand_ai_error', ${JSON.stringify({ at: new Date().toISOString(), msg })}::jsonb)
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+    `;
+  } catch {
+    // 기록 실패는 무시.
+  }
 }
 
 
@@ -588,7 +592,12 @@ export async function brandPipelineStatus(db: any) {
     FROM discovery_brands
   `) as any[];
   const posts = (await db.sql`SELECT COUNT(*)::int AS n FROM discovery_brand_posts`) as any[];
-  const aiErr = ((await db.sql`SELECT value FROM discovery_settings WHERE key = 'brand_ai_error'`.catch(() => [])) as any[])[0]?.value || null;
+  let aiErr: any = null;
+  try {
+    aiErr = ((await db.sql`SELECT value FROM discovery_settings WHERE key = 'brand_ai_error'`) as any[])[0]?.value || null;
+  } catch {
+    aiErr = null;
+  }
   const waiting = ((await db.sql`
     SELECT COUNT(*) FILTER (WHERE profiled_at IS NOT NULL AND ai_checked_at IS NULL AND ai_tries < 3)::int AS ai_waiting,
       COUNT(*) FILTER (WHERE profiled_at IS NOT NULL AND ai_checked_at IS NULL AND ai_tries >= 3)::int AS ai_gaveup
