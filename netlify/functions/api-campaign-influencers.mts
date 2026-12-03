@@ -98,6 +98,20 @@ export default async (req: Request, context?: Context) => {
       for (const r of missing) await ensureStageLinks(db, String(r.id), campaignId, owned.auth.username);
       if (missing.length) linkRows = await readLinks();
       mark("rows_links");
+      // 게시물 조회수: 공개 프로필 조회가 조회수를 주지 않으면, 픽스폴리오가 모아 둔 릴스(같은 게시물 코드)의 조회수로 채운다.
+      const mediaOf = (v: any): any[] => {
+        if (typeof v === "string") { try { v = JSON.parse(v); } catch { v = []; } }
+        return Array.isArray(v) ? v.slice(0, 3) : [];
+      };
+      const codeOf = (link: unknown) => (String(link || "").match(/instagram\.com\/(?:[^/]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i) || [])[1] || "";
+      const wantCodes = [...new Set(rows.flatMap((r) => mediaOf(r.ig_recent_media).filter((m) => m?.views == null).map((m) => codeOf(m?.permalink)).filter(Boolean)))];
+      const viewsByCode = new Map<string, number>();
+      if (wantCodes.length) {
+        try {
+          const found = (await db.sql`SELECT code, views FROM discovery_contents WHERE code = ANY(${wantCodes}) AND views > 0`) as any[];
+          for (const f of found) viewsByCode.set(String(f.code), Number(f.views));
+        } catch { /* 표가 없거나 실패해도 목록은 보여 준다 */ }
+      }
       const linksOf = new Map<string, Record<string, string>>();
       for (const l of linkRows) {
         const m = linksOf.get(String(l.collab_id)) || {};
@@ -119,11 +133,10 @@ export default async (req: Request, context?: Context) => {
             /** ok · not_professional(개인 · 없는 계정) · unavailable · ''(아직 안 봄) */
             lookupStatus: String(r.ig_lookup_status || ""),
             /** 등록 시점의 최근 게시물(최대 3개). */
-            recentMedia: (() => {
-              let v: any = r.ig_recent_media;
-              if (typeof v === "string") { try { v = JSON.parse(v); } catch { v = []; } }
-              return Array.isArray(v) ? v.slice(0, 3) : [];
-            })(),
+            recentMedia: mediaOf(r.ig_recent_media).map((m) => {
+              const views = m?.views ?? viewsByCode.get(codeOf(m?.permalink)) ?? null;
+              return { ...m, views };
+            }),
             fee: Math.max(0, Number(r.fee || 0)),
             currentStage: String(r.current_stage_key || ""),
             uploaded: !!String(r.upload_url || "").trim(),

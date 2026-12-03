@@ -47,8 +47,12 @@ export type DiscoveredMedia = {
 };
 
 const PROFILE_FIELDS = "username,name,profile_picture_url,followers_count,follows_count,media_count";
-// 썸네일만 쓴다(조회수 · 좋아요는 받지 않는다).
 const MEDIA_FIELDS = "id,media_type,media_url,thumbnail_url,permalink,timestamp";
+/**
+ * 게시물 반응(썸네일 아래 조회수 · 좋아요 · 댓글). 공개 프로필 조회가 필드를 거절하면(100) 하나씩 덜어 낸다:
+ * 조회수 포함 → 좋아요 · 댓글만 → 썸네일만 → 프로필만.
+ */
+const MEDIA_FIELD_SETS = [`${MEDIA_FIELDS},like_count,comments_count,view_count`, `${MEDIA_FIELDS},like_count,comments_count`, MEDIA_FIELDS];
 
 const cachedIgUserId = new Map<string, { id: string; at: number }>();
 
@@ -93,13 +97,17 @@ async function discoverWith(account: string, clean: string): Promise<DiscoveredP
     return { ok: false, reason: "unavailable", detail: "no_ig_account" };
   }
   // 최근 게시물 3개도 함께 받는다. 게시물 칸 때문에 거절되면(필드 미지원 등) 프로필만 다시 받는다.
-  let res = await graphGet(
-    igUserId,
-    stored.token,
-    { fields: `business_discovery.username(${clean}){${PROFILE_FIELDS},media.limit(3){${MEDIA_FIELDS}}}` },
-    stored.proof,
-  );
-  if (!res.ok && res.errorCode === 100) {
+  let res: Awaited<ReturnType<typeof graphGet>> | null = null;
+  for (const fields of MEDIA_FIELD_SETS) {
+    res = await graphGet(
+      igUserId,
+      stored.token,
+      { fields: `business_discovery.username(${clean}){${PROFILE_FIELDS},media.limit(3){${fields}}}` },
+      stored.proof,
+    );
+    if (res.ok || res.errorCode !== 100) break;
+  }
+  if (res && !res.ok && res.errorCode === 100) {
     res = await graphGet(
       igUserId,
       stored.token,
@@ -107,7 +115,7 @@ async function discoverWith(account: string, clean: string): Promise<DiscoveredP
       stored.proof,
     );
   }
-  if (!res.ok) {
+  if (!res || !res.ok) {
     // 110/2207013: 계정이 없거나 비즈니스 · 크리에이터 계정이 아님.
     if (res.errorCode === 110 || res.errorSubcode === 2207013) return { ok: false, reason: "not_professional" };
     console.warn("[ig-discovery] 조회 실패:", res.errorCode || res.status, res.errorSubcode || "");
@@ -214,8 +222,8 @@ export async function refreshStaleCollabProfiles(db: any, campaignId: string, li
       AND instagram_handle <> ''
       AND (
         COALESCE(ig_lookup_status, '') = '' OR ig_lookup_status LIKE 'unavailable%'
-        -- 최근 게시물을 받기 전(2026-11-29)에 등록된 줄은 한 번만 다시 받는다.
-        OR (ig_lookup_status = 'ok' AND ig_checked_at < '2026-11-29T13:00:00Z')
+        -- 게시물 반응(좋아요 · 댓글 · 조회수)을 받기 전(2026-12-03)에 받은 줄도 한 번만 다시 받는다.
+        OR (ig_lookup_status = 'ok' AND ig_checked_at < '2026-12-03T11:00:00Z')
       )
       AND (ig_checked_at IS NULL OR ig_checked_at < ${cutoff})
     ORDER BY ig_checked_at ASC NULLS FIRST

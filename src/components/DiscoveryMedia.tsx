@@ -50,25 +50,27 @@ export const LockedThumb: React.FC<{ seed?: number }> = ({ seed = 0 }) => {
   );
 };
 
-export const ReelStats: React.FC<{ views: number; likes?: number | null; likesHidden?: boolean; comments: number; size?: 'sm' | 'md' }> = ({ views, likes, likesHidden, comments, size = 'md' }) => {
+export const ReelStats: React.FC<{ views?: number | null; likes?: number | null; likesHidden?: boolean; comments?: number | null; size?: 'sm' | 'md' }> = ({ views, likes, likesHidden, comments, size = 'md' }) => {
+  const hasViews = typeof views === 'number' && views > 0;
+  const hidden = likesHidden || likes === null || likes === undefined;
   const icon = size === 'sm' ? 'h-3 w-3' : 'h-4 w-4';
   return (
     <span className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent text-white ${size === 'sm' ? 'px-1.5 pb-1.5 pt-6 text-[11px]' : 'flex items-center gap-2.5 px-2.5 pb-2.5 pt-10 text-[13px]'} font-semibold`}>
       {size === 'sm' ? (
         <>
-          <span className="flex items-center gap-0.5"><Eye className={icon} />{fmt(views)}</span>
-          <span className="mt-0.5 flex items-center gap-1.5 text-[10px] font-medium text-white/90">
-            <span className="inline-flex items-center gap-0.5"><Heart className={icon} />{likesHidden ? '비공개' : fmt(Number(likes || 0))}</span>
-            <span className="inline-flex items-center gap-0.5"><MessageCircle className={icon} />{fmt(comments)}</span>
+          {hasViews && <span className="flex items-center gap-0.5"><Eye className={icon} />{fmt(views as number)}</span>}
+          <span className={`flex items-center gap-1.5 ${hasViews ? 'mt-0.5 text-[10px] font-medium text-white/90' : ''}`}>
+            <span className="inline-flex items-center gap-0.5"><Heart className={icon} />{hidden ? '비공개' : fmt(Number(likes || 0))}</span>
+            <span className="inline-flex items-center gap-0.5"><MessageCircle className={icon} />{fmt(Number(comments || 0))}</span>
           </span>
         </>
       ) : (
         <>
-          <span className="inline-flex items-center gap-1"><Eye className={icon} />{fmt(views)}</span>
-          <span className="inline-flex items-center gap-1" title={likesHidden ? '작성자가 좋아요 수를 숨겼어요' : undefined}>
-            <Heart className={icon} />{likesHidden ? <span className="text-[11px] font-medium text-white/80">비공개</span> : fmt(Number(likes || 0))}
+          {hasViews && <span className="inline-flex items-center gap-1"><Eye className={icon} />{fmt(views as number)}</span>}
+          <span className="inline-flex items-center gap-1" title={hidden ? '작성자가 좋아요 수를 숨겼어요' : undefined}>
+            <Heart className={icon} />{hidden ? <span className="text-[11px] font-medium text-white/80">비공개</span> : fmt(Number(likes || 0))}
           </span>
-          <span className="inline-flex items-center gap-1"><MessageCircle className={icon} />{fmt(comments)}</span>
+          <span className="inline-flex items-center gap-1"><MessageCircle className={icon} />{fmt(Number(comments || 0))}</span>
         </>
       )}
     </span>
