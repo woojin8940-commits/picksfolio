@@ -79,6 +79,16 @@ export async function advanceMega(db: any): Promise<boolean> {
     await writeSetting(db, s);
     return true;
   }
+  // 팔로잉 타고 찾기(진행 중이면 먼저).
+  if (s.follow && !s.follow.done) {
+    const busy = await advanceFollow(db, s).catch((e) => {
+      s.error = String((e as Error)?.message || "").slice(0, 160);
+      s.follow.done = true;
+      return false;
+    });
+    await writeSetting(db, s);
+    if (busy && !(Array.isArray(s.queue) && s.queue.length)) return true;
+  }
   // 후보를 1,000명씩 기존 수집 단계(프로필 → AI → 릴스)로.
   if (Array.isArray(s.queue) && s.queue.length) {
     const part = s.queue.slice(0, CHUNK);
@@ -94,6 +104,7 @@ export async function advanceMega(db: any): Promise<boolean> {
     await writeSetting(db, s);
     return true;
   }
+  if (s.follow && !s.follow.done) return true;
   s.finishedAt = new Date().toISOString();
   await writeSetting(db, s);
   return false;
@@ -107,10 +118,130 @@ export async function megaStatus(db: any) {
     SELECT COUNT(*)::int AS n FROM discovery_profiles
     WHERE tier = 'mega' AND eligible AND NOT excluded AND COALESCE(NULLIF(ai_market, ''), market) = 'kr'
   `) as any[];
-  return { ...s, queue: Array.isArray(s?.queue) ? s.queue.length : 0, runs: stages, megaKr: Number(mega[0]?.n || 0) };
+  const f = s?.follow;
+  const follow = f ? { round: f.round, maxRounds: f.maxRounds, seedsLeft: (f.seeds || []).length, live: (f.live || []).length, crawled: (f.crawled || []).length, found: (f.found || []).length, queued: f.queued || 0, done: Boolean(f.done), history: f.history || [] } : null;
+  return { ...s, follow, queue: Array.isArray(s?.queue) ? s.queue.length : 0, runs: stages, megaKr: Number(mega[0]?.n || 0) };
 }
 
 export async function megaActive(db: any) {
   const s = await readSetting(db).catch(() => ({}));
   return s?.startedAt && !s?.finishedAt ? 1 : 0;
+}
+
+
+/* ───────────── 팔로잉 타고 찾기 ───────────── */
+
+/**
+ * 메가 · 매크로 계정이 팔로우하는 계정을 받아(큰 계정끼리 서로 팔로우한다) 처음 보는 공개 계정을 후보로,
+ * 인증 배지 계정을 먼저 기존 수집 단계(프로필 → AI 판별 → 최근 릴스)에 넣는다. 거기서 새로 나온 메가 계정으로 한 번 더(타고 타고).
+ * 팔로잉 목록은 공개 프로필 기준 수집(로그인 없음)이라 계정마다 앞쪽 perSeed 명까지.
+ */
+export const FOLLOWING_ACTOR = "datamagnet~instagram-following";
+const FOLLOW_LIVE = 6;
+const FOLLOW_CANDIDATES = 4000;
+
+async function followSeeds(db: any, crawled: Set<string>, minFollowers: number, limit: number) {
+  const rows = (await db.sql`
+    SELECT username FROM discovery_profiles
+    WHERE platform = 'instagram' AND followers >= ${minFollowers} AND NOT excluded
+      AND COALESCE(NULLIF(ai_market, ''), market) = 'kr'
+    ORDER BY followers DESC LIMIT ${limit * 3}
+  `) as any[];
+  return rows.map((r) => String(r.username)).filter((u) => !crawled.has(u)).slice(0, limit);
+}
+
+export async function startMegaFollowing(db: any, opts: { seeds?: number; perSeed?: number; rounds?: number } = {}) {
+  const s: any = await readSetting(db).catch(() => ({}));
+  const seedsN = Math.min(400, Math.max(10, Number(opts.seeds) || 150));
+  const perSeed = Math.min(1000, Math.max(50, Number(opts.perSeed) || 300));
+  const seeds = await followSeeds(db, new Set(), 300000, seedsN);
+  await writeSetting(db, {
+    ...s,
+    startedAt: new Date().toISOString(),
+    finishedAt: "",
+    error: "",
+    seedRun: null,
+    follow: { round: 1, maxRounds: Math.min(3, Math.max(1, Number(opts.rounds) || 2)), seedsN, perSeed, seeds, live: [], crawled: [], found: [], queued: 0, done: false, history: [] },
+  });
+  return { seeds: seeds.length, perSeed };
+}
+
+/** 할 일이 남았으면 true. */
+async function advanceFollow(db: any, s: any): Promise<boolean> {
+  const f = s.follow;
+  // 끝난 수집 받기.
+  const still: any[] = [];
+  const found = new Set<string>(f.found || []);
+  const verified = new Set<string>(f.verified || []);
+  for (const run of f.live || []) {
+    const r = await getRun(run.id);
+    if (!RUN_FINISHED.has(r.status)) {
+      still.push(run);
+      continue;
+    }
+    const items = await datasetItems(r.datasetId || run.datasetId, f.perSeed + 50, ["username", "is_private", "is_verified", "isPrivate", "isVerified"]);
+    for (const it of items) {
+      const u = clean(it?.username);
+      if (!u || it?.is_private || it?.isPrivate) continue;
+      found.add(u);
+      if (it?.is_verified || it?.isVerified) verified.add(u);
+    }
+  }
+  f.live = still;
+  f.found = [...found];
+  f.verified = [...verified];
+  // 새 수집 시작(동시에 FOLLOW_LIVE 개).
+  while (f.live.length < FOLLOW_LIVE && f.seeds.length) {
+    const u = f.seeds.shift();
+    try {
+      const run = await startActor(FOLLOWING_ACTOR, { username_or_id_or_url: u, amount: f.perSeed });
+      f.live.push({ id: run.id, datasetId: run.datasetId, u });
+      f.crawled = [...(f.crawled || []), u];
+    } catch (e) {
+      s.error = `following: ${String((e as Error)?.message || "").slice(0, 120)}`;
+      f.seeds = [];
+      break;
+    }
+  }
+  if (f.live.length || f.seeds.length) return true;
+  // 이번 회차 끝: 처음 보는 계정을 후보로(인증 배지 먼저).
+  if (!f.roundQueued) {
+    const all = [...found];
+    const known = new Set<string>();
+    for (let i = 0; i < all.length; i += 5000) {
+      const part = all.slice(i, i + 5000);
+      for (const r of (await db.sql`SELECT username FROM discovery_profiles WHERE username = ANY(${part})`) as any[]) known.add(String(r.username));
+      for (const r of (await db.sql`SELECT username FROM discovery_brands WHERE is_brand AND username = ANY(${part})`) as any[]) known.add(String(r.username));
+    }
+    const fresh = all.filter((u) => !known.has(u) && !(f.queuedSet || []).includes(u));
+    fresh.sort((a, b) => Number(verified.has(b)) - Number(verified.has(a)));
+    const take = fresh.slice(0, FOLLOW_CANDIDATES);
+    s.queue = [...(Array.isArray(s.queue) ? s.queue : []), ...take];
+    f.queued = Number(f.queued || 0) + take.length;
+    f.queuedSet = [...(f.queuedSet || []), ...take];
+    f.roundQueued = true;
+    f.roundRuns = [];
+    f.history = [...(f.history || []), { round: f.round, seeds: (f.crawled || []).length, found: found.size, verified: verified.size, queued: take.length, at: new Date().toISOString() }];
+    return true;
+  }
+  // 넣은 후보 수집(프로필 → AI → 릴스)이 끝나면 새로 나온 메가 계정으로 다음 회차.
+  if (Array.isArray(s.queue) && s.queue.length) return true;
+  const runIds: number[] = Array.isArray(s.runs) ? s.runs : [];
+  if (runIds.length) {
+    const open = (await db.sql`SELECT COUNT(*)::int AS n FROM discovery_runs WHERE id = ANY(${runIds}) AND stage NOT IN ('done', 'failed')`) as any[];
+    if (Number(open[0]?.n || 0)) return true;
+  }
+  if (f.round >= f.maxRounds) {
+    f.done = true;
+    return false;
+  }
+  const next = await followSeeds(db, new Set(f.crawled || []), 500000, f.seedsN);
+  if (!next.length) {
+    f.done = true;
+    return false;
+  }
+  f.round += 1;
+  f.seeds = next;
+  f.roundQueued = false;
+  return true;
 }

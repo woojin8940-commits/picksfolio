@@ -5,7 +5,7 @@ import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } from "./_shared/discovery-listup.mts";
 import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, listupPosts, markWanted, prepareListupPosts, startContentsRun } from "./_shared/discovery-contents.mts";
 import { hasMembershipPlan } from "./_shared/membership-access.mts";
-import { megaStatus, startMegaDiscovery } from "./_shared/discovery-mega.mts";
+import { megaStatus, startMegaDiscovery, startMegaFollowing } from "./_shared/discovery-mega.mts";
 import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, addBrands, expandBrandSources, retryBrandDiscovery, startBrandDiscovery, startBrandSnowball, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
 import { BRAND_PLAN_TIERS } from "./_shared/membership-billing.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
@@ -566,6 +566,12 @@ export default async (req: Request) => {
       const res = await startMegaDiscovery(db);
       await wakeDiscoveryWorker();
       return json(res);
+    }
+    // 메가 · 매크로 계정의 팔로잉을 타고 메가 인플루언서 찾기.
+    if (action === "megaFollowing") {
+      const res = await startMegaFollowing(db, { seeds: Number(body.seeds) || undefined, perSeed: Number(body.perSeed) || undefined, rounds: Number(body.rounds) || undefined });
+      await wakeDiscoveryWorker();
+      return json({ ...res, status: await megaStatus(db) });
     }
     if (action === "megaStatus") return json({ status: await megaStatus(db) });
     if (action === "brandsExpand") {
