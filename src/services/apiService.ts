@@ -3108,9 +3108,9 @@ export const apiService = {
   },
 
   /** 콘텐츠 랭킹(한국 인스타 릴스) — 분야 · 규모별 50편. */
-  async getContentRanking(category: string, tier: string, token?: string): Promise<any> {
+  async getContentRanking(category: string, tier: string, token?: string, sort: 'score' | 'views' | 'comments' = 'score'): Promise<any> {
     try {
-      const res = await fetch(`/api/influencer-discovery?contents=1&category=${encodeURIComponent(category)}&tier=${encodeURIComponent(tier)}`, {
+      const res = await fetch(`/api/influencer-discovery?contents=1&category=${encodeURIComponent(category)}&tier=${encodeURIComponent(tier)}&sort=${sort}`, {
         credentials: 'same-origin',
         headers: await collabHeaders(token),
       });

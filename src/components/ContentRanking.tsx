@@ -53,6 +53,7 @@ const ago = (v: string) => {
 const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ token, onUpgrade }) => {
   const [category, setCategory] = useState('beauty');
   const [tier, setTier] = useState('micro');
+  const [sort, setSort] = useState<'score' | 'views' | 'comments'>('score');
   const [items, setItems] = useState<Content[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -60,13 +61,13 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await apiService.getContentRanking(category, tier, token);
+    const res = await apiService.getContentRanking(category, tier, token, sort);
     setLoading(false);
     if (res.error) return setError(res.error);
     setError('');
     setItems(res.contents || []);
     setLocked(Boolean(res.locked));
-  }, [category, tier, token]);
+  }, [category, tier, token, sort]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -100,6 +101,19 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
               className={`rounded-lg px-3.5 py-1.5 text-sm transition ${tier === t.key ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
             >
               {t.label} <span className="text-xs text-slate-400">{t.range}</span>
+            </button>
+          ))}
+        </div>
+        <div className="inline-flex rounded-xl bg-slate-100 p-1" role="group" aria-label="정렬">
+          {([['score', '종합'], ['views', '조회수순'], ['comments', '댓글순']] as const).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setSort(k)}
+              aria-pressed={sort === k}
+              className={`rounded-lg px-3.5 py-1.5 text-sm transition ${sort === k ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+            >
+              {label}
             </button>
           ))}
         </div>

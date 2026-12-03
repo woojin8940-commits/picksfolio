@@ -317,7 +317,8 @@ export default async (req: Request) => {
       if (!CONTENT_CATEGORIES.some((c) => c.key === category) || !(CONTENT_TIERS as readonly string[]).includes(tier)) {
         return json({ categories: CONTENT_CATEGORIES, tiers: CONTENT_TIERS }, category || tier ? 400 : 200);
       }
-      const ranking = await contentRanking(db, category, tier);
+      const sortParam = clip(url.searchParams.get("sort"), 10);
+      const ranking = await contentRanking(db, category, tier, { sort: sortParam === "views" || sortParam === "comments" ? sortParam : "score" });
       if (locked) return json({ ...ranking, locked: true, contents: (ranking.contents || []).map(maskContent) });
       return json(ranking);
     }
