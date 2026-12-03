@@ -45,6 +45,8 @@ const MAX_RUNNING = 8;
 const TOP_POSTS = 5;
 /** 랭킹 · TOP5 · 수집 기간: 최근 50일 광고. */
 export const WINDOW_DAYS = 50;
+/** 브랜드가 아닌 유통 채널 등: 수집 · 랭킹에서 뺀다. */
+const NOT_BRANDS = JSON.stringify(["oliveyoung_official"]);
 const SETTING = "brand_pipeline";
 const MENTION = /@([a-z0-9._]{2,30})/gi;
 const SEED_MENTIONS = 500;
@@ -342,6 +344,7 @@ async function pickBrands(db: any, perCategory: number) {
       tagged_status = CASE WHEN tagged_status = 'done' THEN 'done' ELSE 'queued' END,
       collab_status = CASE WHEN collab_status = 'done' THEN 'done' ELSE 'queued' END, updated_at = NOW()
     WHERE mentions >= ${FORCE_MENTIONS} AND NOT picked AND is_brand AND is_korean IS NOT FALSE AND followers > 0
+      AND username NOT IN (SELECT jsonb_array_elements_text(${NOT_BRANDS}::jsonb))
     RETURNING username
   `) as any[];
   let picked = forced.length;
@@ -355,6 +358,7 @@ async function pickBrands(db: any, perCategory: number) {
       WHERE username IN (
         SELECT username FROM discovery_brands
         WHERE is_brand AND is_korean AND category_key = ${c.key} AND NOT picked AND followers >= 1000
+          AND username NOT IN (SELECT jsonb_array_elements_text(${NOT_BRANDS}::jsonb))
         ORDER BY mentions DESC, followers DESC
         LIMIT ${perCategory - have}
       )
@@ -1135,6 +1139,7 @@ export async function brandRanking(db: any, category: string, sort: BrandSort = 
         OR length(regexp_replace(p.caption, '[^가-힣]', '', 'g'))::float / NULLIF(length(regexp_replace(p.caption, '[^가-힣a-zA-Z]', '', 'g')), 0) >= 0.3
       )
     WHERE b.picked AND b.is_korean IS NOT FALSE
+      AND b.username NOT IN (SELECT jsonb_array_elements_text(${NOT_BRANDS}::jsonb))
     GROUP BY b.username, b.brand_name, b.full_name, b.followers
   `) as any[];
   const views = rows.map((r) => Number(r.views));
