@@ -533,7 +533,9 @@ export default async (req: Request) => {
     // 브랜드 현황 수집: 분야마다 perCategory 곳(후보 → 프로필 → AI 판별 → 태그 게시물). 진행은 백그라운드.
     if (action === "brandsRun") {
       const perCategory = Math.min(100, Math.max(5, Number(body.perCategory) || 30));
-      const started = await startBrandPipeline(db, perCategory);
+      const seeds: Record<string, string[]> = {};
+      for (const c of BRAND_CATEGORIES) seeds[c.key] = (Array.isArray(body.seeds?.[c.key]) ? body.seeds[c.key] : []).map((u: unknown) => clip(u, 40)).slice(0, 80);
+      const started = await startBrandPipeline(db, perCategory, seeds);
       await wakeDiscoveryWorker();
       return json({ ...started, status: await brandPipelineStatus(db) });
     }

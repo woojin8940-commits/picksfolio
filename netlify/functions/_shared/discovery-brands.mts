@@ -36,6 +36,7 @@ const MAX_RUNNING = 8;
 const TOP_POSTS = 5;
 const SETTING = "brand_pipeline";
 const MENTION = /@([a-z0-9._]{2,30})/gi;
+const SEED_MENTIONS = 500;
 
 const TAGGED_FIELDS = ["shortCode", "url", "ownerUsername", "timestamp", "likesCount", "commentsCount", "videoViewCount", "videoPlayCount", "playCount", "type", "displayUrl", "videoUrl", "caption", "isSponsored", "paidPartnership"];
 const num = (v: unknown) => {
@@ -61,7 +62,7 @@ async function writeSetting(db: any, value: any) {
 /**
  * 브랜드 랭킹 수집 시작: 후보를 뽑아 프로필 수집을 건다. 분야마다 perCategory 곳을 고른 뒤 태그 게시물을 받는다(백그라운드).
  */
-export async function startBrandPipeline(db: any, perCategory = 30) {
+export async function startBrandPipeline(db: any, perCategory = 30, seeds: Record<string, string[]> = {}) {
   const rows = (await db.sql`
     SELECT c.username, c.caption, c.is_ad, p.ai_categories
     FROM discovery_contents c
@@ -91,6 +92,11 @@ export async function startBrandPipeline(db: any, perCategory = 30) {
     }
   }
   const candidates: { username: string; category: string; mentions: number }[] = [];
+  // 운영자가 넣은 대형 브랜드(웹 검색으로 고른 계정): 언급 점수를 크게 줘서 먼저 고른다(SEED_MENTIONS 이상 = 직접 넣은 브랜드).
+  for (const b of BRAND_CATEGORIES) {
+    const list = (Array.isArray(seeds[b.key]) ? seeds[b.key] : []).map(clean).filter((u) => /^[a-z0-9._]{2,30}$/.test(u));
+    list.forEach((u, i) => candidates.push({ username: u, category: b.key, mentions: SEED_MENTIONS + (list.length - i) }));
+  }
   for (const b of BRAND_CATEGORIES) {
     const byCat = score.get(b.key) || new Map();
     const list = [...byCat.entries()]
@@ -108,7 +114,10 @@ export async function startBrandPipeline(db: any, perCategory = 30) {
   await db.sql`
     INSERT INTO discovery_brands (username, mention_category, mentions)
     SELECT username, category, mentions FROM jsonb_to_recordset(${JSON.stringify(list)}::jsonb) AS x(username TEXT, category TEXT, mentions INT)
-    ON CONFLICT (username) DO UPDATE SET mention_category = EXCLUDED.mention_category, mentions = EXCLUDED.mentions, updated_at = NOW()
+    ON CONFLICT (username) DO UPDATE SET
+      mention_category = CASE WHEN EXCLUDED.mentions >= discovery_brands.mentions OR discovery_brands.mentions < ${SEED_MENTIONS} THEN EXCLUDED.mention_category ELSE discovery_brands.mention_category END,
+      mentions = CASE WHEN discovery_brands.mentions >= ${SEED_MENTIONS} THEN GREATEST(discovery_brands.mentions, EXCLUDED.mentions) ELSE EXCLUDED.mentions END,
+      updated_at = NOW()
   `;
   const need = ((await db.sql`
     SELECT username FROM discovery_brands
@@ -143,6 +152,12 @@ async function ingestProfiles(db: any, datasetId: string) {
         profile_pic_url = x.profile_pic_url, followers = x.followers, profiled_at = NOW(), ai_checked_at = NULL, ai_tries = 0, updated_at = NOW()
       FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS x(username TEXT, full_name TEXT, biography TEXT, business_category TEXT, profile_pic_url TEXT, followers INT)
       WHERE b.username = x.username
+    `;
+    // 직접 넣은 브랜드는 AI 판별 없이 브랜드로 · 넣은 분야로(계정이 실제로 있을 때만).
+    await db.sql`
+      UPDATE discovery_brands SET is_brand = true, category_key = mention_category,
+        brand_name = CASE WHEN brand_name = '' THEN full_name ELSE brand_name END, ai_checked_at = NOW()
+      WHERE mentions >= ${SEED_MENTIONS} AND profiled_at IS NOT NULL AND followers > 0 AND ai_checked_at IS NULL
     `;
   }
   return rows.length;
