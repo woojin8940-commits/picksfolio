@@ -7,7 +7,7 @@ import { useLanguage } from '../contexts/LanguageContext';
  *
  * 공통점: 브랜드 색을 크게 쓴 첫 화면, 실제 제품 화면처럼 보이는 미리보기, 기능은 줄 단위로 또렷하게.
  * 픽스폴리오는 파랑 · 남색으로, 첫 화면에 랭킹 · 콘텐츠 · 캠페인 화면을 겹쳐 보여 준다.
- * 미리보기의 아이디는 가린 예시(실제 인플루언서 아님), 썸네일은 멤버십 전처럼 흐리게 — 실제 랭킹 데이터는 노출하지 않는다.
+ * 미리보기의 아이디는 가린 예시(실제 인플루언서 아님), 썸네일 · 프로필은 실제 랭킹 콘텐츠를 굵게 모자이크한 이미지 — 실제 랭킹 데이터는 노출하지 않는다.
  */
 
 interface Props {
@@ -23,24 +23,10 @@ const MUTED = '#5B6680';
 const LINE = '#E5E9F1';
 const PANEL = '#F4F6FA';
 
-/** 흐린 썸네일(멤버십 전 화면처럼). */
-const Blur: React.FC<{ seed: number; className?: string }> = ({ seed, className = '' }) => {
-  const sets = [
-    ['#F5C9B8', '#E9A99A', '#FBE6DA'],
-    ['#C9D5F0', '#9FB3E3', '#E7ECF8'],
-    ['#D9CBEA', '#B9A4D8', '#F0E9F7'],
-    ['#C8E2DC', '#94C6BA', '#E6F2EF'],
-    ['#F1DDB5', '#E2C07F', '#FAF1DF'],
-    ['#E7C5D3', '#D29AB2', '#F6E6ED'],
-  ];
-  const [a, b, c] = sets[seed % sets.length];
-  return (
-    <span
-      className={`block ${className}`}
-      style={{ background: `radial-gradient(60% 50% at 35% 35%, ${c} 0%, transparent 70%), radial-gradient(70% 60% at 70% 75%, ${b} 0%, transparent 70%), ${a}` }}
-    />
-  );
-};
+/** 실제 픽스폴리오 랭킹 콘텐츠 · 프로필을 굵게 모자이크한 이미지(public/home). 누구인지 알아볼 수 없게 칸을 크게. */
+const Pic: React.FC<{ src: string; className?: string }> = ({ src, className = '' }) => (
+  <img src={src} alt="" loading="lazy" decoding="async" className={`block object-cover [image-rendering:pixelated] ${className}`} style={{ background: '#E5E7EB' }} />
+);
 
 const fmt = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}만` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}천` : String(n));
 
@@ -80,7 +66,7 @@ const HeroProduct: React.FC<{ en: boolean }> = ({ en }) => {
                 <span className="mt-1 text-[9px] font-semibold" style={{ color: r.move === 'NEW' ? '#059669' : r.move.startsWith('▲') ? '#E11D48' : r.move.startsWith('▼') ? BLUE : '#A0A9BB' }}>{r.move}</span>
               </span>
               <span className="flex min-w-0 items-center gap-2.5">
-                <Blur seed={i} className="h-8 w-8 shrink-0 rounded-full" />
+                <Pic src={`/home/avatar-${(i + 5) % 10}.jpg`} className="h-8 w-8 shrink-0 rounded-full" />
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{r.h}</span>
                   <span className="mt-0.5 inline-block rounded px-1.5 py-px text-[10px] font-semibold" style={{ background: '#EEF2FF', color: BLUE }}>{r.tag}</span>
@@ -123,7 +109,7 @@ const ContentStrip: React.FC<{ en: boolean }> = ({ en }) => {
         {items.map((x, i) => (
           <div key={x.h} className={i >= 4 ? 'hidden sm:block' : ''}>
             <span className="relative block aspect-[9/16] overflow-hidden rounded-xl">
-              <Blur seed={i + 2} className="absolute inset-0" />
+              <Pic src={`/home/reel-${i}.jpg`} className="absolute inset-0 h-full w-full" />
               <span className="absolute left-2 top-2 flex h-6 min-w-[24px] items-center justify-center rounded-md px-1 text-[11px] font-bold" style={i < 3 ? { background: BLUE, color: '#fff' } : { background: 'rgba(255,255,255,.95)', color: INK }}>{i + 1}</span>
               <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/70 via-black/30 to-transparent px-2.5 pb-2.5 pt-10 text-[12px] font-semibold text-white">
                 <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{fmt(x.v)}</span>
@@ -132,7 +118,7 @@ const ContentStrip: React.FC<{ en: boolean }> = ({ en }) => {
               </span>
             </span>
             <span className="mt-2.5 flex items-center gap-2">
-              <Blur seed={i} className="h-7 w-7 shrink-0 rounded-full" />
+              <Pic src={`/home/avatar-${i}.jpg`} className="h-7 w-7 shrink-0 rounded-full" />
               <span className="min-w-0">
                 <span className="block truncate text-[12.5px] font-semibold">{x.h}</span>
                 <span className="block truncate text-[11px]" style={{ color: MUTED }}>{en ? `${fmt(x.f)} followers · ${x.d}d ago` : `팔로워 ${fmt(x.f)} · ${x.d}일 전`}</span>
@@ -171,7 +157,7 @@ const CampaignPreview: React.FC<{ en: boolean }> = ({ en }) => {
       <ul>
         {rows.map((r, i) => (
           <li key={r.h} className="flex items-center gap-3 border-t px-4 py-2.5 text-[12.5px]" style={{ borderColor: LINE }}>
-            <Blur seed={i} className="h-7 w-7 shrink-0 rounded-full" />
+            <Pic src={`/home/avatar-${(i + 6) % 10}.jpg`} className="h-7 w-7 shrink-0 rounded-full" />
             <span className="min-w-0 flex-1 truncate font-semibold">{r.h}</span>
             {r.due && <span className="hidden text-[11px] sm:inline" style={{ color: r.tone === 'wait' ? '#C2410C' : MUTED }}>{r.due}</span>}
             <span className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold" style={pill(r.tone)}>{r.s}</span>
