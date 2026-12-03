@@ -161,6 +161,8 @@ export async function contentRanking(db: any, category: string, tier: string, op
       -- 화면에는 썸네일 사본이 있는 릴스만(빈 썸네일이 보이지 않게).
       AND (${requireThumb} = false OR c.thumb_cached)
       AND (${requireChecked} = false OR (c.content_checked_at IS NOT NULL AND c.content_categories @> ${JSON.stringify([category])}::jsonb))
+      -- 보관 대상 고르기: 이미 다른 분야로 확인된 릴스는 빼서, 그 자리를 다음 후보가 채우게 한다.
+      AND (${requireChecked} = true OR c.content_checked_at IS NULL OR c.content_categories @> ${JSON.stringify([category])}::jsonb)
       AND p.eligible AND NOT p.excluded AND p.platform = 'instagram'
       AND p.tier = ${tier}
       AND p.ai_classified_at IS NOT NULL
@@ -220,7 +222,9 @@ export async function contentRanking(db: any, category: string, tier: string, op
  * 콘텐츠 수집: 한국 순위 대상(나노~매크로) 인스타 계정의 최근 릴스를 받는다. 최근 6일 안에 받은 사람은 건너뛴다.
  * 수집 실행 하나를 '릴스' 단계로 바로 만든다(끝나면 릴스 단계가 조회수 갱신 · 콘텐츠 저장 · 썸네일 보관을 한다).
  */
-export async function startContentsRun(db: any, createdBy: string, limit = 3000, perUser = 8) {
+export async function startContentsRun(db: any, createdBy: string, limit = 3000, perUser = 8, opts: { category?: string; force?: boolean } = {}) {
+  const category = opts.category && CONTENT_CATEGORIES.some((c) => c.key === opts.category) && opts.category !== "daily" ? opts.category : "";
+  const force = Boolean(opts.force);
   const targets = (await db.sql`
     UPDATE discovery_profiles SET reels_requested_at = NOW()
     WHERE username IN (
@@ -230,7 +234,9 @@ export async function startContentsRun(db: any, createdBy: string, limit = 3000,
         AND p.ai_classified_at IS NOT NULL
         AND COALESCE(NULLIF(p.ai_market, ''), p.market) = 'kr'
         AND p.last_post_at > NOW() - INTERVAL '30 days'
-        AND NOT EXISTS (SELECT 1 FROM discovery_contents c WHERE c.username = p.username AND c.collected_at > NOW() - INTERVAL '6 days')
+        AND (${category} = '' OR p.ai_categories @> ${JSON.stringify([category || "x"])}::jsonb)
+        -- force: 최근에 받은 사람도 다시(썸네일 · 영상 주소를 새로 받아 보관하려고).
+        AND (${force} OR NOT EXISTS (SELECT 1 FROM discovery_contents c WHERE c.username = p.username AND c.collected_at > NOW() - INTERVAL '6 days'))
       ORDER BY p.score DESC NULLS LAST
       LIMIT ${limit}
     )
