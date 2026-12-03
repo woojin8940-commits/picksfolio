@@ -533,6 +533,8 @@ export async function brandRanking(db: any, category: string, sort: BrandSort = 
     FROM discovery_brands b
     JOIN discovery_brand_posts p ON p.brand_username = b.username
       AND p.posted_at > NOW() - INTERVAL '30 days'
+      -- 광고 표시가 있는 것만(유료 파트너십 · #광고 #협찬 등). 태그만 있고 광고가 아닌 일반 후기는 뺀다.
+      AND p.is_ad
       AND p.owner_username NOT IN (SELECT username FROM discovery_brands WHERE is_brand)
       -- 국내 콘텐츠만: 한국 계정으로 확인된 사람이거나, 캡션이 한국어(한글 비중 30% 이상)면 외국인이어도 포함. 해외 콘텐츠는 뺀다.
       AND (
@@ -568,7 +570,7 @@ export async function brandTopPosts(db: any, brand: string) {
       COALESCE(c.thumb_cached, false) AS thumb, COALESCE(c.video_cached, false) AS video
     FROM discovery_brand_posts p
     LEFT JOIN discovery_contents c ON c.code = p.code
-    WHERE p.brand_username = ${brand} AND p.posted_at > NOW() - INTERVAL '30 days'
+    WHERE p.brand_username = ${brand} AND p.posted_at > NOW() - INTERVAL '30 days' AND p.is_ad
       AND p.owner_username NOT IN (SELECT username FROM discovery_brands WHERE is_brand)
       AND (
         EXISTS (SELECT 1 FROM discovery_profiles dp WHERE dp.username = p.owner_username AND COALESCE(NULLIF(dp.ai_market, ''), dp.market) = 'kr')

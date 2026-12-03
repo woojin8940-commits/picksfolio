@@ -84,7 +84,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight text-slate-900">브랜드 랭킹</h2>
-        <p className="mt-1 text-sm text-slate-500">최근 30일 동안 인플루언서 광고 반응이 좋았던 브랜드 순위예요. 브랜드가 태그된 인플루언서 콘텐츠의 조회수 · 좋아요 · 댓글을 합쳤어요.</p>
+        <p className="mt-1 text-sm text-slate-500">최근 30일 동안 인플루언서 광고 반응이 좋았던 브랜드 순위예요. 브랜드가 태그된 인플루언서 광고 콘텐츠(광고 · 협찬 표시가 있는 것)의 조회수 · 좋아요 · 댓글을 합쳤어요.</p>
       </div>
 
       {locked && <LockBanner onUpgrade={onUpgrade} what="브랜드와 협업 콘텐츠" />}
