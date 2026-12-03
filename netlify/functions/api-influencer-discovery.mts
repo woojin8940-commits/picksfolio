@@ -2,7 +2,7 @@ import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { requireSignedInUser } from "./_shared/user-auth.mts";
-import { cleanPostUrl, etaSeconds } from "./_shared/discovery-listup.mts";
+import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } from "./_shared/discovery-listup.mts";
 import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, markWanted, startContentsRun } from "./_shared/discovery-contents.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
@@ -119,6 +119,8 @@ const listupHead = (r: any) => {
     postUrl: String(r.post_url || ""),
     want: Number(r.want || 0),
     found: Array.isArray(result.picks) ? result.picks.length : 0,
+    // 모자라게 끝났고 아직 새로 수집할 수 있으면 '더 찾아보기' 버튼.
+    canMore: String(r.status) === "done" && Array.isArray(result.picks) && result.picks.length < Number(r.want || 0) && Number(r.rounds || 0) < MAX_ROUNDS,
     note: String(r.note || ""),
     etaSeconds: ["done", "failed"].includes(String(r.status)) ? 0 : eta,
     createdAt: r.created_at,
@@ -168,6 +170,21 @@ export default async (req: Request) => {
     // AI 리스트업: 브랜드와 운영자(확인용) 모두. 브랜드는 이것 말고는 POST 를 못 한다.
     const owner = brand ? operator.username : `operator:${operator.username}`;
     const postBody = req.method === "POST" ? ((await req.clone().json().catch(() => ({}))) as any) : null;
+    // 더 찾아보기: 모자라게 끝난 리스트업을 새로 수집해서 다시 고른다(브랜드가 누를 때만).
+    if (postBody && String(postBody.action || "") === "listupMore") {
+      const id = Number(postBody.id);
+      const rows = (await db.sql`SELECT * FROM discovery_listups WHERE id = ${id} AND owner = ${owner}`) as any[];
+      const l = rows[0];
+      if (!l) return json({ error: "리스트업을 찾을 수 없어요." }, 404);
+      if (!listupHead(l).canMore) return json({ error: "더 찾아볼 수 없는 리스트업이에요." }, 400);
+      const updated = (await db.sql`
+        UPDATE discovery_listups SET status = 'searching', collect_requested = true, note = '',
+          eta_at = NOW() + INTERVAL '20 minutes', finished_at = NULL, updated_at = NOW()
+        WHERE id = ${id} RETURNING *
+      `) as any[];
+      await wakeDiscoveryWorker();
+      return json({ listup: await shapeListup(db, updated[0], brand) });
+    }
     if (postBody && (brand || String(postBody.action || "") === "aiListup")) {
       const body = postBody;
       if (String(body.action || "") !== "aiListup") return json({ error: "지원하지 않는 요청이에요." }, 403);
@@ -366,6 +383,14 @@ export default async (req: Request) => {
       `) as any[];
       return json({ done, error: mod.lastCheckError, pending: await pendingContentChecks(db), ...counts[0] });
     }
+
+    if (action === "demandCollect") {
+      // 브랜드들이 찾았지만 모자랐던 조건을 분야별로 모아 수집(정기 수집 때).
+      const started = await collectDemands(db, operator.username, Math.min(Math.max(Number(body.maxRuns) || 3, 1), 10));
+      if (started.length) await wakeDiscoveryWorker();
+      return json({ started });
+    }
+    if (action === "demandSummary") return json({ demands: await demandSummary(db) });
 
     if (action === "contentsRefresh") {
       // 콘텐츠 랭킹 보관 대상 다시 고르기(썸네일 · 영상 · 분야 확인은 백그라운드 작업이 이어서).

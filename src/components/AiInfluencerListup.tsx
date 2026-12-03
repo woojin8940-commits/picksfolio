@@ -23,6 +23,7 @@ type Listup = {
   found: number;
   note: string;
   etaSeconds: number;
+  canMore?: boolean;
   createdAt: string;
   jobs?: string[];
   otherTiers?: Record<string, number>;
@@ -175,6 +176,15 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
     void loadRecent();
   };
 
+  const findMore = async () => {
+    if (!current) return;
+    setBusy(true);
+    const res = await apiService.influencerDiscoveryAction({ action: 'listupMore', id: current.id }, token);
+    setBusy(false);
+    if (res.error) return setError(res.error);
+    setCurrent(res.listup);
+  };
+
   const chip = (on: boolean) =>
     `rounded-full px-4 py-1.5 text-sm font-semibold transition ${on ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`;
   const stepIndex = current ? STEPS.findIndex((s) => s.key === (current.status === 'queued' ? 'reading' : current.status)) : -1;
@@ -187,7 +197,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
           <Sparkles className="h-6 w-6 text-violet-500" /> AI 인플루언서 리스트업
         </h2>
         <p className="mt-1 text-sm text-slate-500">
-          원하는 인플루언서를 적거나 참고할 게시물 링크를 넣으세요. 조건에 정확히 맞는 인플루언서만 골라 반응 좋은 순서로 보여 드려요. 가진 데이터로 모자라면 새로 찾아서 채워요.
+          원하는 인플루언서를 적거나 참고할 게시물 링크를 넣으세요. 조건에 정확히 맞는 인플루언서만 골라 반응 좋은 순서로 보여 드려요. 결과는 바로 나오고, 모자라면 "더 찾아보기"로 새로 찾아 채울 수 있어요.
         </p>
       </div>
 
@@ -312,11 +322,24 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
                 <p className="mt-3 text-xs text-slate-500">
                   {current.status === 'collecting'
                     ? '인스타그램 · 틱톡에서 새 인플루언서를 모으고 AI가 확인하는 중이에요. 보통 15~25분 걸려요. 이 화면을 닫아도 계속 진행되고, 아래 최근 요청에서 다시 열 수 있어요.'
-                    : '가진 데이터에서 요청에 맞는 인플루언서를 고르는 중이에요. 모자라면 새로 찾아서 채워요(15~25분 더 걸려요).'}
+                    : '저장된 데이터에서 요청에 맞는 인플루언서를 고르는 중이에요. 보통 1분 안에 끝나요.'}
                 </p>
               </>
             )}
             {current.note && <p className="mt-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700">{current.note}</p>}
+            {current.status === 'done' && current.canMore && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-violet-100 bg-violet-50/60 px-4 py-3">
+                <p className="flex-1 text-sm text-violet-900">조건에 맞는 인플루언서를 새로 수집해서 더 찾아볼까요? 15~25분 걸려요. 창을 닫아도 계속 진행돼요.</p>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void findMore()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-60"
+                >
+                  <Sparkles className="h-4 w-4" /> 더 찾아보기
+                </button>
+              </div>
+            )}
             {(current.jobs || []).length > 0 && (
               <p className="mt-3 rounded-xl bg-violet-50 px-4 py-3 text-sm text-violet-800">
                 직업이 <b>{(current.jobs || []).join(' · ')}</b>(으)로 확인된 인플루언서만 골랐어요.

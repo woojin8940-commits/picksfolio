@@ -173,8 +173,26 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
     void loadList();
   };
 
+  // 브랜드들이 리스트업에서 찾았지만 모자랐던 조건(정기 수집 때 함께 모은다).
+  const [demands, setDemands] = useState<{ category: string; pending: number }[]>([]);
+  const loadDemands = useCallback(async () => {
+    if (mode !== 'operator') return;
+    const res = await apiService.influencerDiscoveryAction({ action: 'demandSummary' }, token);
+    if (!res.error) setDemands(res.demands || []);
+  }, [mode, token]);
+  const collectDemandsNow = async () => {
+    setBusy(true);
+    const res = await apiService.influencerDiscoveryAction({ action: 'demandCollect' }, token);
+    setBusy(false);
+    if (res.error) return setError(res.error);
+    notify(res.started?.length ? `쌓인 조건으로 수집 ${res.started.length}건을 시작했어요.` : '모을 조건이 없어요.');
+    void loadDemands();
+    void load();
+  };
+
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { void loadList(); }, [loadList]);
+  useEffect(() => { void loadDemands(); }, [loadDemands]);
 
   const active = useMemo(() => (data?.runs || []).some(isActive), [data]);
 
@@ -474,6 +492,18 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
                   </button>
                 </div>
               )}
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+                <span className="font-bold text-slate-900">브랜드가 찾은 조건</span>
+                <span className="text-slate-600">
+                  {demands.length
+                    ? demands.map((d) => `${data?.categories.find((c) => c.key === d.category)?.label || d.category} ${d.pending}건`).join(' · ')
+                    : '쌓인 조건이 없어요'}
+                </span>
+                <button type="button" disabled={busy || !demands.length} onClick={() => void collectDemandsNow()} className="ml-auto rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-50">
+                  쌓인 조건으로 수집
+                </button>
+              </div>
 
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => setEditing({ key: '', label: '', keywords: '', hashtags: '' })} className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-500 ring-1 ring-slate-300 hover:bg-white">

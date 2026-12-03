@@ -20,7 +20,7 @@ import { categoryMeta, startDiscoveryRun } from "./influencer-discovery-runs.mts
 
 const BATCH = 100;
 const MAX_EVAL = 600;
-const MAX_ROUNDS = 2;
+export const MAX_ROUNDS = 2;
 /** 브랜드 한 곳이 하루에 새로 수집을 돌릴 수 있는 횟수(업체 비용). */
 export const DAILY_COLLECT_LIMIT = 5;
 
@@ -221,8 +221,9 @@ export async function searchListup(db: any, opts: { category: string; tiers: str
   const batches: any[][] = [];
   for (let i = 0; i < candidates.length; i += BATCH) batches.push(candidates.slice(i, i + BATCH).map((x) => x.row));
   // 3묶음씩 동시에.
-  for (let i = 0; i < batches.length; i += 3) {
-    const res = await Promise.allSettled(batches.slice(i, i + 3).map((b) => judge(request, b, jobs)));
+  // 6묶음씩 동시에(후보 600명이면 한 번에 끝난다).
+  for (let i = 0; i < batches.length; i += 6) {
+    const res = await Promise.allSettled(batches.slice(i, i + 6).map((b) => judge(request, b, jobs)));
     for (const r of res) {
       if (r.status === "fulfilled") verdicts.push(...r.value);
       else {
@@ -288,7 +289,7 @@ export function cleanPostUrl(v: unknown): string {
 export function etaSeconds(status: string, hasPost: boolean) {
   if (status === "queued") return (hasPost ? 90 : 0) + 90;
   if (status === "reading") return 150;
-  if (status === "searching" || status === "finalizing") return 90;
+  if (status === "searching" || status === "finalizing") return 60;
   if (status === "collecting") return 25 * 60;
   return 0;
 }
@@ -342,11 +343,18 @@ async function advanceOne(db: any, l: any) {
     });
     const want = Number(l.want) || 20;
     const rounds = Number(l.rounds || 0);
-    if (res.picks.length >= want || rounds >= MAX_ROUNDS || !apifyConfigured()) {
-      const short = res.picks.length < want;
+    const short = res.picks.length < want;
+    // 기본은 저장된 데이터로 바로 끝낸다. 새로 수집은 브랜드가 '더 찾아보기'를 눌렀을 때만(collect_requested).
+    if (!short || !l.collect_requested || rounds >= MAX_ROUNDS || !apifyConfigured()) {
+      // 모자란 조건은 정기 수집 때 함께 모으도록 남긴다(같은 리스트업은 한 번만).
+      if (short && !rounds) await recordDemand(db, l, ref, res.picks.length, want).catch((e) => console.error("[discovery-listup] demand", String((e as Error)?.message || "").slice(0, 80)));
       return set("done", {
         result: res,
-        note: short ? `요청하신 ${want}명 중 ${res.picks.length}명을 찾았어요. 조건에 정확히 맞는 인플루언서가 더 없어서 맞지 않는 사람으로 채우지 않았어요.` : "",
+        note: !short
+          ? ""
+          : rounds
+            ? `요청하신 ${want}명 중 ${res.picks.length}명을 찾았어요. 새로 찾아봤지만 조건에 정확히 맞는 인플루언서가 더 없어서 맞지 않는 사람으로 채우지 않았어요.`
+            : `요청하신 ${want}명 중 ${res.picks.length}명을 찾았어요. '더 찾아보기'를 누르면 새로 수집해서 더 찾아 드려요(15~25분). 이 조건은 다음 정기 수집 때도 함께 모아 둘게요.`,
       });
     }
     // 모자라면 새로 수집. 브랜드마다 하루 횟수 제한.
@@ -369,6 +377,8 @@ async function advanceOne(db: any, l: any) {
       createdBy: `listup:${id}`,
       kind: "manual",
     });
+    // 한 번 누르면 한 번만 수집한다(다시 모자라면 브랜드가 또 누를 수 있다).
+    await db.sql`UPDATE discovery_listups SET collect_requested = false WHERE id = ${id}`;
     return set("collecting", { result: res, runIds: [...arr(l.run_ids), Number(run.id)], rounds: rounds + 1, note: `지금 데이터에서 ${res.picks.length}명을 찾았어요. 나머지를 새로 찾는 중이에요(${[...keywords, ...hashtags.map((h) => `#${h}`)].slice(0, 6).join(" · ")}).` });
   }
 
@@ -419,4 +429,61 @@ export async function advanceListups(db: any) {
 export async function activeListups(db: any) {
   const rows = (await db.sql`SELECT COUNT(*)::int AS n FROM discovery_listups WHERE status IN ('queued', 'reading', 'searching', 'collecting', 'finalizing')`) as any[];
   return Number(rows[0]?.n || 0);
+}
+
+
+/** 모자란 조건을 남긴다: AI 가 만든 검색어 · 해시태그(+ 참고 게시물 해시태그). 정기 수집 때 collectDemands 가 쓴다. */
+async function recordDemand(db: any, l: any, ref: Reference, found: number, want: number) {
+  const exists = (await db.sql`SELECT 1 FROM discovery_demands WHERE listup_id = ${Number(l.id)} LIMIT 1`) as any[];
+  if (exists.length) return;
+  const meta = await categoryMeta(db, String(l.category_key));
+  const terms = await searchTerms(requestText(String(l.brief || ""), ref), meta.market, meta.platform).catch(() => ({ keywords: [] as string[], hashtags: [] as string[] }));
+  const hashtags = [...new Set([...terms.hashtags, ...(ref.hashtags || []).slice(0, 4)])].slice(0, 10);
+  const keywords = terms.keywords.length ? terms.keywords : tokens(String(l.brief || "")).slice(0, 3);
+  if (!hashtags.length && !keywords.length) return;
+  await db.sql`
+    INSERT INTO discovery_demands (owner, listup_id, category_key, brief, keywords, hashtags, found, want)
+    VALUES (${String(l.owner)}, ${Number(l.id)}, ${String(l.category_key)}, ${String(l.brief || "").slice(0, 300)},
+      ${JSON.stringify(keywords)}::jsonb, ${JSON.stringify(hashtags)}::jsonb, ${found}, ${want})
+  `;
+}
+
+/** 쌓인 조건 요약(운영자 화면용). */
+export async function demandSummary(db: any) {
+  const rows = (await db.sql`
+    SELECT category_key, COUNT(*)::int AS n, MAX(created_at) AS last
+    FROM discovery_demands WHERE status = 'pending' GROUP BY category_key ORDER BY n DESC
+  `) as any[];
+  return rows.map((r) => ({ category: String(r.category_key), pending: Number(r.n), last: r.last }));
+}
+
+/**
+ * 정기 수집: 쌓인 조건을 분야(카테고리)별로 모아 자주 나온 검색어 · 해시태그부터 수집 실행 하나씩.
+ * 한 실행에 검색어 5개 · 해시태그 10개까지. 쓴 조건은 collected 로.
+ */
+export async function collectDemands(db: any, createdBy: string, maxRuns = 3) {
+  const pending = (await db.sql`SELECT * FROM discovery_demands WHERE status = 'pending' ORDER BY created_at`) as any[];
+  const byCat = new Map<string, any[]>();
+  for (const d of pending) {
+    const k = String(d.category_key);
+    if (!byCat.has(k)) byCat.set(k, []);
+    byCat.get(k)!.push(d);
+  }
+  const started: { category: string; runId: number; keywords: string[]; hashtags: string[]; demands: number }[] = [];
+  const cats = [...byCat.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, maxRuns);
+  for (const [category, list] of cats) {
+    const count = (xs: string[]) => {
+      const m = new Map<string, number>();
+      for (const x of xs) m.set(x, (m.get(x) || 0) + 1);
+      return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([x]) => x);
+    };
+    const keywords = count(list.flatMap((d) => arr(d.keywords))).slice(0, 5);
+    const hashtags = count(list.flatMap((d) => arr(d.hashtags))).slice(0, 10);
+    if (!keywords.length && !hashtags.length) continue;
+    const run = await startDiscoveryRun(db, { categoryKey: category, hashtags, keywords, resultsLimit: 50, maxProfiles: 600, createdBy, kind: "manual" });
+    const ids = list.map((d) => Number(d.id));
+    await db.sql`UPDATE discovery_demands SET status = 'collected', run_id = ${Number(run.id)}, collected_at = NOW() WHERE id = ANY(${ids})`;
+    started.push({ category, runId: Number(run.id), keywords, hashtags, demands: ids.length });
+  }
+  return started;
 }
