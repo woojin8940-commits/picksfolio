@@ -145,7 +145,7 @@ export async function cacheWantedMedia(db: any, budgetMs = 60_000) {
 }
 
 /** 콘텐츠 랭킹 한 목록(분야 · 규모). */
-export async function contentRanking(db: any, category: string, tier: string, opts: { requireThumb?: boolean; limit?: number } = {}) {
+export async function contentRanking(db: any, category: string, tier: string, opts: { requireThumb?: boolean; limit?: number; sort?: "score" | "views" | "comments" } = {}) {
   const daily = category === "daily";
   const requireThumb = opts.requireThumb !== false;
   // 화면용(requireThumb)은 릴스 자체의 분야를 AI 가 확인한 것만. 보관 대상 고르기는 올린 사람 분야로 넉넉히.
@@ -186,7 +186,16 @@ export async function contentRanking(db: any, category: string, tier: string, op
       avg_comments: Number(r.comments),
       recent_captions: String(r.caption || ""),
     })),
-  ).sort((a, b) => b.score - a.score);
+  );
+  // 정렬: 종합(점수) · 조회수순 · 댓글순. 댓글순은 댓글 이벤트(좋아요보다 댓글이 훨씬 많은 릴스)가 위를 덮지 않게 좋아요의 30%까지만 센다.
+  const cmt = (r: any) => {
+    const c = Number(r.comments || 0);
+    const l = Number(r.likes || 0);
+    return l > 0 ? Math.min(c, l * 0.3) : c;
+  };
+  if (opts.sort === "views") scored.sort((a, b) => Number(b.row.views || 0) - Number(a.row.views || 0));
+  else if (opts.sort === "comments") scored.sort((a, b) => cmt(b.row) - cmt(a.row));
+  else scored.sort((a, b) => b.score - a.score);
   const per = new Map<string, number>();
   const top: any[] = [];
   for (const x of scored) {
