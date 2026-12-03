@@ -5,7 +5,8 @@ import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } from "./_shared/discovery-listup.mts";
 import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, listupPosts, markWanted, prepareListupPosts, startContentsRun } from "./_shared/discovery-contents.mts";
 import { hasMembershipPlan } from "./_shared/membership-access.mts";
-import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, addBrands, expandBrandSources, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
+import { megaStatus, startMegaDiscovery } from "./_shared/discovery-mega.mts";
+import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, addBrands, expandBrandSources, startBrandDiscovery, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
 import { BRAND_PLAN_TIERS } from "./_shared/membership-billing.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
@@ -542,6 +543,20 @@ export default async (req: Request) => {
     }
     if (action === "brandsStatus") return json({ status: await brandPipelineStatus(db) });
     // 수집 경로 더하기: 브랜디드 콘텐츠 라이브러리(유료 파트너십) · 브랜드 해시태그 · 게시물 상세 · 캡션 멘션.
+    // 1단계(넓게 훑기: 광고 해시태그 · 인플루언서 유료 파트너십) → 브랜드 다시 고르기 → 2단계(선정 브랜드 깊게).
+    if (action === "brandsDiscover") {
+      const perCategory = Math.min(100, Math.max(5, Number(body.perCategory) || 30));
+      const res = await startBrandDiscovery(db, perCategory);
+      await wakeDiscoveryWorker();
+      return json({ ...res, status: await brandPipelineStatus(db) });
+    }
+    // 메가 인플루언서 찾기.
+    if (action === "megaRun") {
+      const res = await startMegaDiscovery(db);
+      await wakeDiscoveryWorker();
+      return json(res);
+    }
+    if (action === "megaStatus") return json({ status: await megaStatus(db) });
     if (action === "brandsExpand") {
       await expandBrandSources(db);
       await wakeDiscoveryWorker();
