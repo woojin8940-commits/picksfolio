@@ -41,6 +41,8 @@ const CANDIDATES_PER_CATEGORY = 90;
 const TAGGED_PER_BRAND = 400;
 /** 150편을 다 받았는데도 가장 오래된 게 최근 30일 안이면(더 있다는 뜻) 한 번 더 크게 받는다. */
 const TAGGED_MORE = 1500;
+/** 상위 20위 브랜드 깊게 보기: 1,500편도 다 찼으면(최근 50일 광고가 더 있으면) 3,000편까지. */
+const TAGGED_DEEP = 3000;
 const MAX_RUNNING = 8;
 const TOP_POSTS = 5;
 /** 랭킹 · TOP5 · 수집 기간: 최근 50일 광고. */
@@ -658,7 +660,7 @@ export async function advanceBrands(db: any): Promise<boolean> {
     }
   }
   const queued = (await db.sql`
-    SELECT username, tagged_status FROM discovery_brands WHERE tagged_status IN ('queued', 'queued_more')
+    SELECT username, tagged_status, tagged_posts FROM discovery_brands WHERE tagged_status IN ('queued', 'queued_more')
     ORDER BY (tagged_status = 'queued') DESC, mentions DESC LIMIT ${Math.max(0, MAX_RUNNING - live)}
   `) as any[];
   for (const b of queued) {
@@ -667,7 +669,7 @@ export async function advanceBrands(db: any): Promise<boolean> {
     const claimed = (await db.sql`UPDATE discovery_brands SET tagged_status = 'starting' WHERE username = ${String(b.username)} AND tagged_status = ${String(b.tagged_status)} RETURNING username`) as any[];
     if (!claimed.length) continue;
     try {
-      const run = await startActor(TAGGED_ACTOR, { username: [String(b.username)], resultsLimit: more ? TAGGED_MORE : TAGGED_PER_BRAND });
+      const run = await startActor(TAGGED_ACTOR, { username: [String(b.username)], resultsLimit: more ? (Number(b.tagged_posts || 0) >= TAGGED_MORE - 100 ? TAGGED_DEEP : TAGGED_MORE) : TAGGED_PER_BRAND });
       await db.sql`UPDATE discovery_brands SET tagged_status = ${more ? "running_more" : "running"}, tagged_run_id = ${run.id}, tagged_dataset_id = ${run.datasetId}, updated_at = NOW() WHERE username = ${String(b.username)}`;
       live += 1;
     } catch (e) {
@@ -712,6 +714,13 @@ export async function advanceBrands(db: any): Promise<boolean> {
   if (!left && setting.snowball && (await advanceWave(db, setting).catch((e) => { setting.error = String((e as Error)?.message || "").slice(0, 160); setting.snowball.done = true; return false; }))) {
     await writeSetting(db, setting);
     return true;
+  }
+  // 마지막으로 분야별 상위 20위(+여유 5) 브랜드를 깊게: 태그 게시물이 한도에 걸려 잘린 브랜드는 더 받는다(한 번).
+  if (!left && !setting.deepenedAt) {
+    setting.deepenedAt = new Date().toISOString();
+    setting.deepened = await deepenTopBrands(db).catch(() => 0);
+    await writeSetting(db, setting);
+    if (setting.deepened) return true;
   }
   if (!left && !busy) {
     setting.finishedAt = new Date().toISOString();
@@ -1265,17 +1274,17 @@ function displayName(raw: string, username: string) {
 
 export type BrandSort = "score" | "views" | "comments" | "likes";
 
-export async function brandRanking(db: any, category: string, sort: BrandSort = "score") {
+export async function brandRanking(db: any, category: string, sort: BrandSort = "score", limit = 20) {
   const rows = (await db.sql`
     SELECT b.username, b.brand_name, b.full_name, b.followers,
       COALESCE(SUM(p.views), 0)::bigint AS views,
       COALESCE(SUM(p.likes), 0)::bigint AS likes,
       COALESCE(SUM(CASE WHEN p.is_event THEN LEAST(p.comments, (p.likes * 0.3)::bigint) ELSE p.comments END), 0)::bigint AS comments,
-      COUNT(p.code)::int AS posts
+      COUNT(p.code)::int AS posts,
+      COUNT(DISTINCT p.owner_username)::int AS creators
     FROM discovery_brands b
     JOIN discovery_brand_posts p ON p.brand_username = b.username
       AND p.posted_at > NOW() - make_interval(days => ${WINDOW_DAYS})
-      -- 콘텐츠 분야로 집계(AI 가 캡션으로 본 분야, 아직 안 봤으면 브랜드 분야).
       -- 브랜드 분야로만 집계: 브랜드 자체 분야가 이 분야이고, 광고 콘텐츠도 같은 분야(또는 아직 모름)인 것만.
       AND (p.content_category IS NULL OR p.content_category = b.category_key)
       -- 광고 표시가 있는 것만(유료 파트너십 · #광고 #협찬 등). 태그만 있고 광고가 아닌 일반 후기는 뺀다.
@@ -1289,6 +1298,8 @@ export async function brandRanking(db: any, category: string, sort: BrandSort = 
     WHERE b.picked AND b.is_korean IS NOT FALSE AND b.category_key = ${category} AND b.review_status = 'ok'
       AND b.username NOT IN (SELECT jsonb_array_elements_text(${NOT_BRANDS}::jsonb))
     GROUP BY b.username, b.brand_name, b.full_name, b.followers
+    -- 광고 한두 편이 터진 브랜드가 아니라 꾸준히 광고하는 브랜드만: 광고 5편 · 인플루언서 3명 이상.
+    HAVING COUNT(p.code) >= 5 AND COUNT(DISTINCT p.owner_username) >= 3
   `) as any[];
   const views = rows.map((r) => Number(r.views));
   const likes = rows.map((r) => Number(r.likes));
@@ -1302,12 +1313,13 @@ export async function brandRanking(db: any, category: string, sort: BrandSort = 
     likes: likes[i],
     comments: comments[i],
     posts: Number(r.posts || 0),
+    creators: Number(r.creators || 0),
     score: Math.round((nc[i] * 55 + nv[i] * 30 + nl[i] * 15) * 10) / 10,
   }));
   const key = sort === "views" ? "views" : sort === "comments" ? "comments" : sort === "likes" ? "likes" : "score";
   list.sort((a, z) => (z as any)[key] - (a as any)[key]);
-  // 분야마다 30위까지만 보여 준다.
-  return list.slice(0, 30).map((x, i) => ({ ...x, rank: i + 1 }));
+  // 분야마다 20위까지만 보여 준다.
+  return list.slice(0, limit).map((x, i) => ({ ...x, rank: i + 1 }));
 }
 
 /** 브랜드 하나: 최근 100일 광고 게시물(그 분야) 중 반응 좋은 5편(썸네일 보관된 것 우선). */
@@ -1608,4 +1620,22 @@ async function ingestWave(db: any, setting: any) {
     h.posts = rows.length;
     h.profiling = need.length;
   }
+}
+
+
+/** 분야별 상위 25곳 중 태그 게시물이 한도에 걸린(더 있을 수 있는) 브랜드를 더 크게 다시 받게 표시. 표시한 수. */
+async function deepenTopBrands(db: any) {
+  const top: string[] = [];
+  for (const c of BRAND_CATEGORIES) {
+    const list = await brandRanking(db, c.key, "views", 25);
+    top.push(...list.map((x) => x.username));
+  }
+  if (!top.length) return 0;
+  const rows = (await db.sql`
+    UPDATE discovery_brands SET tagged_status = 'queued_more', updated_at = NOW()
+    WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(top)}::jsonb))
+      AND tagged_status = 'done' AND (tagged_posts >= ${TAGGED_PER_BRAND - 20} AND tagged_posts < ${TAGGED_MORE - 100} OR tagged_posts >= ${TAGGED_MORE - 100} AND tagged_posts < ${TAGGED_DEEP - 100})
+    RETURNING username
+  `) as any[];
+  return rows.length;
 }
