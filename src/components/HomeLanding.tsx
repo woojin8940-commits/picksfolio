@@ -44,7 +44,7 @@ const Blur: React.FC<{ seed: number; className?: string }> = ({ seed, className 
 
 const fmt = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}만` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}천` : String(n));
 
-/** 첫 화면 오른쪽: 인플루언서 랭킹 창 + 겹쳐 놓은 콘텐츠 랭킹 카드. */
+/** 첫 화면 오른쪽: 인플루언서 랭킹 창. */
 const HeroProduct: React.FC<{ en: boolean }> = ({ en }) => {
   const rows = [
     { h: 'ha***_log', tag: en ? 'Skincare' : '스킨케어', f: 84200, v: 126000, c: 412, move: '▲2' },
@@ -54,8 +54,8 @@ const HeroProduct: React.FC<{ en: boolean }> = ({ en }) => {
     { h: 'da***ing', tag: en ? 'Haircare' : '헤어', f: 55100, v: 64000, c: 254, move: '-' },
   ];
   return (
-    <div className="flex items-start gap-4">
-      <div className="min-w-0 flex-1 overflow-hidden rounded-2xl bg-white text-left shadow-[0_30px_70px_-20px_rgba(8,20,60,0.55)]" style={{ color: INK }}>
+    <div>
+      <div className="overflow-hidden rounded-2xl border bg-white text-left shadow-[0_24px_60px_-28px_rgba(15,27,51,0.28)]" style={{ color: INK, borderColor: LINE }}>
         <div className="flex items-center justify-between border-b px-5 py-3.5" style={{ borderColor: LINE }}>
           <span className="text-[15px] font-bold">{en ? 'Influencer ranking' : '인플루언서 랭킹'}</span>
           <span className="text-[11px]" style={{ color: MUTED }}>{en ? 'Korea · Beauty · Micro' : '한국 · 뷰티 · 마이크로'}</span>
@@ -94,24 +94,52 @@ const HeroProduct: React.FC<{ en: boolean }> = ({ en }) => {
         </ul>
       </div>
 
-      {/* 옆에 세운 콘텐츠 랭킹 카드(조금 아래로) */}
-      <div className="mt-14 hidden w-[132px] shrink-0 rounded-2xl bg-white p-2.5 shadow-[0_24px_50px_-16px_rgba(8,20,60,0.5)] sm:block" style={{ color: INK }}>
-        <span className="block px-0.5 pb-2 text-[12px] font-bold">{en ? 'Content ranking' : '콘텐츠 랭킹'}</span>
-        <div className="grid gap-2">
-          {[{ v: 482000, l: 21000, c: 930 }, { v: 365000, l: 15800, c: 611 }].map((x, i) => (
-            <span key={i} className="relative block aspect-[9/16] overflow-hidden rounded-lg">
-              <Blur seed={i + 3} className="absolute inset-0" />
-              <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold text-white" style={{ background: BLUE }}>{i + 1}</span>
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1.5 pb-1.5 pt-6 text-[10px] font-semibold text-white">
-                <span className="flex items-center gap-0.5"><Eye className="h-3 w-3" />{fmt(x.v)}</span>
-                <span className="mt-0.5 flex gap-1.5 text-white/90">
-                  <span className="inline-flex items-center gap-0.5"><Heart className="h-3 w-3" />{fmt(x.l)}</span>
-                  <span className="inline-flex items-center gap-0.5"><MessageCircle className="h-3 w-3" />{x.c}</span>
-                </span>
+    </div>
+  );
+};
+
+/** 첫 화면 아래: 콘텐츠 랭킹(크게, 여러 편). */
+const ContentStrip: React.FC<{ en: boolean }> = ({ en }) => {
+  const items = [
+    { v: 482000, l: 21000, c: 930, h: 'ha***_log', f: 84200, d: 3 },
+    { v: 365000, l: 15800, c: 611, h: 'je***.mood', f: 52400, d: 5 },
+    { v: 298000, l: 12400, c: 540, h: 'so***room', f: 92300, d: 2 },
+    { v: 251000, l: null, c: 486, h: 'mi***.daily', f: 61500, d: 8 },
+    { v: 214000, l: 9800, c: 402, h: 'yu***_beauty', f: 47800, d: 4 },
+    { v: 187000, l: 8600, c: 377, h: 'da***ing', f: 55100, d: 6 },
+  ];
+  return (
+    <div className="rounded-2xl border bg-white p-5 shadow-[0_24px_60px_-32px_rgba(15,27,51,0.25)] md:p-6" style={{ borderColor: LINE, color: INK }}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <span className="text-[16px] font-bold">{en ? 'Content ranking' : '콘텐츠 랭킹'}</span>
+        <span className="flex flex-wrap gap-1.5">
+          {(en ? ['Beauty', 'Fashion', 'Home', 'Daily'] : ['뷰티', '패션', '홈·리빙', '일상']).map((c, i) => (
+            <span key={c} className="rounded-full px-3 py-1 text-[12px]" style={i === 0 ? { background: INK, color: '#fff', fontWeight: 600 } : { border: `1px solid ${LINE}`, color: MUTED }}>{c}</span>
+          ))}
+        </span>
+        <span className="ml-auto text-[12px]" style={{ color: MUTED }}>{en ? 'Reels from the last 30 days' : '최근 30일 릴스'}</span>
+      </div>
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {items.map((x, i) => (
+          <div key={x.h} className={i >= 4 ? 'hidden sm:block' : ''}>
+            <span className="relative block aspect-[9/16] overflow-hidden rounded-xl">
+              <Blur seed={i + 2} className="absolute inset-0" />
+              <span className="absolute left-2 top-2 flex h-6 min-w-[24px] items-center justify-center rounded-md px-1 text-[11px] font-bold" style={i < 3 ? { background: BLUE, color: '#fff' } : { background: 'rgba(255,255,255,.95)', color: INK }}>{i + 1}</span>
+              <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/70 via-black/30 to-transparent px-2.5 pb-2.5 pt-10 text-[12px] font-semibold text-white">
+                <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{fmt(x.v)}</span>
+                <span className="inline-flex items-center gap-1"><Heart className="h-3.5 w-3.5" />{x.l === null ? (en ? 'Hidden' : '비공개') : fmt(x.l)}</span>
+                <span className="inline-flex items-center gap-1"><MessageCircle className="h-3.5 w-3.5" />{x.c}</span>
               </span>
             </span>
-          ))}
-        </div>
+            <span className="mt-2.5 flex items-center gap-2">
+              <Blur seed={i} className="h-7 w-7 shrink-0 rounded-full" />
+              <span className="min-w-0">
+                <span className="block truncate text-[12.5px] font-semibold">{x.h}</span>
+                <span className="block truncate text-[11px]" style={{ color: MUTED }}>{en ? `${fmt(x.f)} followers · ${x.d}d ago` : `팔로워 ${fmt(x.f)} · ${x.d}일 전`}</span>
+              </span>
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -210,38 +238,44 @@ const HomeLanding: React.FC<Props> = ({ onBrandSignup, onBrandLogin, onCreatorSi
 
   return (
     <div className="bg-white" style={{ color: INK }}>
-      {/* 첫 화면: 픽스폴리오 파랑 */}
-      <section className="relative overflow-hidden pt-14 md:pt-[4.5rem]" style={{ background: `linear-gradient(180deg, ${BLUE} 0%, #1E4FD8 55%, #1A3FB8 100%)` }}>
-        <div className="mx-auto grid max-w-[1200px] items-center gap-14 px-5 pb-24 pt-16 md:px-8 md:pb-32 md:pt-24 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
-          <div className="text-white">
-            <h1 className="text-[2.4rem] font-bold leading-[1.18] tracking-[-0.04em] sm:text-[3.1rem] lg:text-[3.6rem]">
-              {en ? <>Find the creators<br />that perform,<br />run it in one place</> : <>반응 좋은 인플루언서를<br />찾고, 캠페인까지<br />한 곳에서</>}
-            </h1>
-            <p className="mt-6 max-w-[30rem] text-[17px] leading-[1.75] text-white/80">
-              {tx(
-                '인플루언서 랭킹과 콘텐츠 랭킹으로 고르고, 진행 현황과 성과는 픽스폴리오에서 바로 확인하세요.',
-                'Pick from influencer and content rankings, then track progress and results in Picksfolio.',
-              )}
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={onBrandSignup}
-                className="rounded-xl bg-white px-7 py-4 text-[16px] font-bold transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                style={{ color: BLUE }}
-              >
-                {tx('브랜드로 시작하기', 'Start as a brand')}
-              </button>
-              <button
-                type="button"
-                onClick={onBrandLogin}
-                className="rounded-xl px-7 py-4 text-[16px] font-semibold text-white ring-1 ring-inset ring-white/40 transition-colors hover:bg-white/10"
-              >
-                {tx('브랜드 로그인', 'Brand log in')}
-              </button>
+      {/* 첫 화면: 흰 바탕, 파랑은 버튼 · 순위 같은 포인트에만 */}
+      <section className="pt-14 md:pt-[4.5rem]" style={{ background: 'linear-gradient(180deg, #F7F9FC 0%, #FFFFFF 70%)' }}>
+        <div className="mx-auto max-w-[1200px] px-5 pb-20 pt-14 md:px-8 md:pb-28 md:pt-20">
+          <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
+            <div>
+              <h1 className="text-[2.4rem] font-bold leading-[1.18] tracking-[-0.04em] sm:text-[3.1rem] lg:text-[3.5rem]">
+                {en ? <>Find the creators<br />that perform,<br />run it in one place</> : <>반응 좋은 인플루언서를<br />찾고, 캠페인까지<br />한 곳에서</>}
+              </h1>
+              <p className="mt-6 max-w-[30rem] text-[17px] leading-[1.75]" style={{ color: MUTED }}>
+                {tx(
+                  '인플루언서 랭킹과 콘텐츠 랭킹으로 고르고, 진행 현황과 성과는 픽스폴리오에서 바로 확인하세요.',
+                  'Pick from influencer and content rankings, then track progress and results in Picksfolio.',
+                )}
+              </p>
+              <div className="mt-9 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={onBrandSignup}
+                  className="rounded-xl px-7 py-4 text-[16px] font-bold text-white transition-colors hover:bg-[#1D4ED8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  style={{ background: BLUE, outlineColor: BLUE }}
+                >
+                  {tx('브랜드로 시작하기', 'Start as a brand')}
+                </button>
+                <button
+                  type="button"
+                  onClick={onBrandLogin}
+                  className="rounded-xl border bg-white px-7 py-4 text-[16px] font-semibold transition-colors hover:bg-slate-50"
+                  style={{ borderColor: '#D5DBE6', color: INK }}
+                >
+                  {tx('브랜드 로그인', 'Brand log in')}
+                </button>
+              </div>
             </div>
+            <HeroProduct en={en} />
           </div>
-          <HeroProduct en={en} />
+          <div className="mt-8 md:mt-10">
+            <ContentStrip en={en} />
+          </div>
         </div>
       </section>
 
