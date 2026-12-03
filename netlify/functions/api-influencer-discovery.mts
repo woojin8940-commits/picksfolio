@@ -8,7 +8,7 @@ import { hasMembershipPlan } from "./_shared/membership-access.mts";
 import { BRAND_PLAN_TIERS } from "./_shared/membership-billing.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
-import { publishWeekly, rankTier, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
+import { publishWeekly, rankTier, rankTierBy, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
 import { repairReelViews, retryDiscoveryRun, startDiscoveryRun, startFillRun } from "./_shared/influencer-discovery-runs.mts";
 import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
@@ -333,6 +333,29 @@ export default async (req: Request) => {
         const onlyTraits = locked && Boolean(q);
         const limit = TIER_LIMIT[tier] || 100;
         const view = !brand && url.searchParams.get("view") === "live" ? "live" : "week";
+
+        // 조회수 순 · 댓글 순: 종합 순위와 같은 대상을 그 지표 하나로 줄 세운다(지금 데이터 기준).
+        const sort = url.searchParams.get("sort");
+        if (sort === "views" || sort === "comments") {
+          const { pool, ranked: all } = await rankTierBy(db, category, tier, sort, onlyTraits ? "" : q);
+          const ql = q.toLowerCase();
+          const ranked = onlyTraits
+            ? all.filter((x: any) => [JSON.stringify(x.row.ai_jobs), JSON.stringify(x.row.ai_tags)].some((v) => String(v || "").toLowerCase().includes(ql)))
+            : all;
+          return json({
+            view: "live",
+            sort,
+            pool,
+            limit,
+            profiles: ranked.map((x: any, i: number) => {
+              const base = shapeProfile(x.row, i + 1);
+              // 댓글 순이면 줄 세운 값(평소 댓글, 이벤트 댓글 보정)을 그대로 보여 준다.
+              const p = sort === "comments" ? { ...base, avgComments: Math.round(x.value) } : base;
+              return brand ? (locked ? maskProfile(forBrand(p)) : forBrand(p)) : p;
+            }),
+            locked,
+          });
+        }
 
         // 이번 주 확정 순위(월 09:00). 없거나 실시간 보기면 지금 데이터로 계산한다.
         if (view === "week") {
