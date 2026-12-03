@@ -998,8 +998,16 @@ async function ingestDiscovery(db: any, setting: any) {
       });
     }
   }
-  for (let i = 0; i < posts.length; i += 2000) {
-    const part = posts.slice(i, i + 2000);
+  // 같은 게시물이 여러 해시태그 · 경로에서 겹쳐 나오면 한 줄만(한 번에 넣는 묶음 안에 같은 키가 두 번 있으면 DB 가 거부한다).
+  const uniq = new Map<string, any>();
+  for (const p of posts) {
+    const key = `${p.brand}|${p.code}`;
+    const prev = uniq.get(key);
+    if (!prev || (prev.details && !p.details)) uniq.set(key, p);
+  }
+  const rowsToSave = [...uniq.values()];
+  for (let i = 0; i < rowsToSave.length; i += 2000) {
+    const part = rowsToSave.slice(i, i + 2000);
     await db.sql`
       INSERT INTO discovery_brand_posts (brand_username, code, owner_username, url, caption, posted_at, views, likes, comments, is_video, is_ad, is_event, source, details_needed, collected_at)
       SELECT brand, code, owner, url, caption, posted_at, views, likes, comments, is_video, true, is_event, source, details, NOW()
@@ -1034,7 +1042,7 @@ async function ingestDiscovery(db: any, setting: any) {
     setting.profileRun = { id: run.id, datasetId: run.datasetId, count: need.length };
   }
   d.ingestedAt = new Date().toISOString();
-  d.posts = posts.length;
+  d.posts = rowsToSave.length;
   d.candidates = counts.length;
   d.profiling = need.length;
   await writeSetting(db, setting);
@@ -1221,4 +1229,15 @@ export async function addBrands(db: any, category: string, usernames: string[]) 
   const run = await startActor(PROFILE_ACTOR, { usernames: list });
   await writeSetting(db, { ...s, startedAt: new Date().toISOString(), profileRun: { id: run.id, datasetId: run.datasetId, count: list.length } });
   return { added: list.length };
+}
+
+/** 1단계 받기를 다시(수집은 그대로, 받아 둔 결과를 다시 읽는다). */
+export async function retryBrandDiscovery(db: any) {
+  const s: any = await readSetting(db).catch(() => ({}));
+  if (!s?.discover) return false;
+  s.discover.ingestedAt = "";
+  s.startedAt = new Date().toISOString();
+  s.error = "";
+  await writeSetting(db, s);
+  return true;
 }
