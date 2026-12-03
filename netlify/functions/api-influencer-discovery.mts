@@ -5,7 +5,7 @@ import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } from "./_shared/discovery-listup.mts";
 import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, listupPosts, markWanted, prepareListupPosts, startContentsRun } from "./_shared/discovery-contents.mts";
 import { hasMembershipPlan } from "./_shared/membership-access.mts";
-import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
+import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
 import { BRAND_PLAN_TIERS } from "./_shared/membership-billing.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
@@ -540,6 +540,11 @@ export default async (req: Request) => {
       return json({ ...started, status: await brandPipelineStatus(db) });
     }
     if (action === "brandsStatus") return json({ status: await brandPipelineStatus(db) });
+    if (action === "brandsReingest") {
+      const done = await reingestBrands(db);
+      await wakeDiscoveryWorker();
+      return json({ done, status: await brandPipelineStatus(db) });
+    }
     if (action === "brandsResume") {
       await resumeBrandPipeline(db);
       await wakeDiscoveryWorker();
