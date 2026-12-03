@@ -7,7 +7,7 @@ import { useLanguage } from '../contexts/LanguageContext';
  *
  * 공통점: 브랜드 색을 크게 쓴 첫 화면, 실제 제품 화면처럼 보이는 미리보기, 기능은 줄 단위로 또렷하게.
  * 픽스폴리오는 파랑 · 남색으로, 첫 화면에 랭킹 · 콘텐츠 · 캠페인 화면을 겹쳐 보여 준다.
- * 미리보기의 아이디는 가린 예시(실제 인플루언서 아님), 썸네일은 실제 캠페인을 모자이크한 느낌 — 실제 랭킹 데이터는 노출하지 않는다.
+ * 미리보기의 아이디는 가린 예시(실제 인플루언서 아님), 썸네일은 멤버십 전처럼 흐리게 — 실제 랭킹 데이터는 노출하지 않는다.
  */
 
 interface Props {
@@ -23,96 +23,24 @@ const MUTED = '#5B6680';
 const LINE = '#E5E9F1';
 const PANEL = '#F4F6FA';
 
-/**
- * 모자이크 썸네일: 실제 캠페인 릴스를 모자이크한 것처럼(사람 · 제품 · 배경의 차분한 색 덩어리).
- * 사진이 아니라 칸마다 색을 정해 그린다 — 실제 인플루언서 콘텐츠는 쓰지 않는다.
- */
-type Scene = 'face' | 'hold' | 'outfit' | 'flatlay';
-const SCENES: Scene[] = ['hold', 'face', 'outfit', 'flatlay', 'hold', 'face'];
-const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const rgb = (c: number[]) => `rgb(${c[0]},${c[1]},${c[2]})`;
-const noise = (x: number, y: number, s: number) => {
-  const v = Math.sin(x * 12.9898 + y * 78.233 + s * 37.719) * 43758.5453;
-  return v - Math.floor(v);
-};
-function sceneColor(scene: Scene, x: number, y: number, seed: number): number[] {
-  // x, y: 0..1
-  const wall = mix(hex(['#D9D2C7', '#CFC9C0', '#D6D0CA', '#C9C3B8'][seed % 4]), hex('#EEE9E2'), y * 0.5);
-  const skin = hex(['#E3BFA4', '#DDB497', '#E8C6AE'][seed % 3]);
-  const hair = hex(['#3A2E28', '#4A3A30', '#2E2622'][seed % 3]);
-  const cloth = hex(['#F1EEE9', '#9AA3AE', '#2F3540', '#B8A894'][seed % 4]);
-  const product = hex(['#F7F5F2', '#E9DCCB', '#C9D3DA', '#F2E6E1'][seed % 4]);
-  const ellipse = (cx: number, cy: number, rx: number, ry: number) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
-  if (scene === 'flatlay') {
-    const table = mix(hex('#CDB79C'), hex('#B99F82'), noise(Math.floor(x * 3), Math.floor(y * 6), seed) * 0.4);
-    if (x > 0.22 && x < 0.48 && y > 0.18 && y < 0.62) return product;
-    if (x > 0.55 && x < 0.8 && y > 0.32 && y < 0.55) return hex('#E4D6C6');
-    if (ellipse(0.62, 0.75, 0.16, 0.09)) return hex('#F4F1EC');
-    if (x > 0.15 && x < 0.85 && y > 0.8 && y < 0.9) return hex('#8C7A66');
-    return table;
-  }
-  if (scene === 'outfit') {
-    if (ellipse(0.5, 0.17, 0.11, 0.07)) return hair;
-    if (ellipse(0.5, 0.23, 0.09, 0.06)) return skin;
-    if (x > 0.34 && x < 0.66 && y > 0.29 && y < 0.6) return cloth;
-    if (((x > 0.38 && x < 0.48) || (x > 0.52 && x < 0.62)) && y >= 0.6 && y < 0.9) return hex('#3B4250');
-    if (y > 0.9) return hex('#A79C8F');
-    return wall;
-  }
-  if (scene === 'face') {
-    if (ellipse(0.5, 0.36, 0.34, 0.27) && y < 0.42) return hair;
-    if (ellipse(0.5, 0.46, 0.25, 0.2)) return skin;
-    if (x > 0.3 && x < 0.7 && y > 0.62 && y < 0.7) return skin;
-    if (y >= 0.7) return cloth;
-    if (ellipse(0.5, 0.42, 0.36, 0.33)) return hair;
-    return wall;
-  }
-  // hold: 사람이 제품을 들고 있는 장면
-  if (ellipse(0.42, 0.24, 0.24, 0.17) && y < 0.27) return hair;
-  if (ellipse(0.42, 0.31, 0.17, 0.13)) return skin;
-  if (x > 0.62 && x < 0.78 && y > 0.36 && y < 0.62) return product;
-  if (ellipse(0.7, 0.64, 0.1, 0.05)) return skin;
-  if (x > 0.18 && x < 0.66 && y > 0.44) return cloth;
-  if (ellipse(0.42, 0.3, 0.26, 0.2)) return hair;
-  return wall;
-}
-const Mosaic: React.FC<{ seed: number; scene?: Scene; cols?: number; className?: string }> = ({ seed, scene, cols = 10, className = '' }) => {
-  const sc = scene || SCENES[seed % SCENES.length];
-  const rows = Math.round(cols * 16 / 9);
-  const cells: React.ReactNode[] = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      // 칸 안을 여러 점에서 보고 평균(실제 사진을 모자이크한 것처럼 경계가 섞이게) + 빛 · 그림자.
-      let acc = [0, 0, 0];
-      const k = 4;
-      for (let sy = 0; sy < k; sy++) {
-        for (let sx = 0; sx < k; sx++) {
-          const px = sceneColor(sc, (c + (sx + 0.5) / k) / cols, (r + (sy + 0.5) / k) / rows, seed);
-          acc = acc.map((v, i) => v + px[i]);
-        }
-      }
-      const x = (c + 0.5) / cols;
-      const y = (r + 0.5) / rows;
-      const light = 1.06 - 0.16 * Math.hypot(x - 0.35, y - 0.3);
-      const base = acc.map((v) => (v / (k * k)) * light);
-      const n = (noise(c, r, seed) - 0.5) * 22;
-      cells.push(<rect key={`${r}-${c}`} x={c} y={r} width={1.02} height={1.02} fill={rgb(base.map((v) => Math.max(0, Math.min(255, Math.round(v + n)))))} />);
-    }
-  }
+/** 흐린 썸네일(멤버십 전 화면처럼). */
+const Blur: React.FC<{ seed: number; className?: string }> = ({ seed, className = '' }) => {
+  const sets = [
+    ['#F5C9B8', '#E9A99A', '#FBE6DA'],
+    ['#C9D5F0', '#9FB3E3', '#E7ECF8'],
+    ['#D9CBEA', '#B9A4D8', '#F0E9F7'],
+    ['#C8E2DC', '#94C6BA', '#E6F2EF'],
+    ['#F1DDB5', '#E2C07F', '#FAF1DF'],
+    ['#E7C5D3', '#D29AB2', '#F6E6ED'],
+  ];
+  const [a, b, c] = sets[seed % sets.length];
   return (
-    <svg className={`block ${className}`} viewBox={`0 0 ${cols} ${rows}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
-      {cells}
-    </svg>
+    <span
+      className={`block ${className}`}
+      style={{ background: `radial-gradient(60% 50% at 35% 35%, ${c} 0%, transparent 70%), radial-gradient(70% 60% at 70% 75%, ${b} 0%, transparent 70%), ${a}` }}
+    />
   );
 };
-
-/** 프로필 사진 자리: 얼굴을 모자이크한 작은 칸. */
-const MosaicAvatar: React.FC<{ seed: number; className?: string }> = ({ seed, className = '' }) => (
-  <span className={`block overflow-hidden rounded-full ${className}`}>
-    <Mosaic seed={seed} scene="face" cols={6} className="h-full w-full" />
-  </span>
-);
 
 const fmt = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}만` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}천` : String(n));
 
@@ -152,7 +80,7 @@ const HeroProduct: React.FC<{ en: boolean }> = ({ en }) => {
                 <span className="mt-1 text-[9px] font-semibold" style={{ color: r.move === 'NEW' ? '#059669' : r.move.startsWith('▲') ? '#E11D48' : r.move.startsWith('▼') ? BLUE : '#A0A9BB' }}>{r.move}</span>
               </span>
               <span className="flex min-w-0 items-center gap-2.5">
-                <MosaicAvatar seed={i} className="h-8 w-8 shrink-0" />
+                <Blur seed={i} className="h-8 w-8 shrink-0 rounded-full" />
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{r.h}</span>
                   <span className="mt-0.5 inline-block rounded px-1.5 py-px text-[10px] font-semibold" style={{ background: '#EEF2FF', color: BLUE }}>{r.tag}</span>
@@ -195,7 +123,7 @@ const ContentStrip: React.FC<{ en: boolean }> = ({ en }) => {
         {items.map((x, i) => (
           <div key={x.h} className={i >= 4 ? 'hidden sm:block' : ''}>
             <span className="relative block aspect-[9/16] overflow-hidden rounded-xl">
-              <Mosaic seed={i} cols={14} className="absolute inset-0 h-full w-full" />
+              <Blur seed={i + 2} className="absolute inset-0" />
               <span className="absolute left-2 top-2 flex h-6 min-w-[24px] items-center justify-center rounded-md px-1 text-[11px] font-bold" style={i < 3 ? { background: BLUE, color: '#fff' } : { background: 'rgba(255,255,255,.95)', color: INK }}>{i + 1}</span>
               <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/70 via-black/30 to-transparent px-2.5 pb-2.5 pt-10 text-[12px] font-semibold text-white">
                 <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{fmt(x.v)}</span>
@@ -204,7 +132,7 @@ const ContentStrip: React.FC<{ en: boolean }> = ({ en }) => {
               </span>
             </span>
             <span className="mt-2.5 flex items-center gap-2">
-              <MosaicAvatar seed={i} className="h-7 w-7 shrink-0" />
+              <Blur seed={i} className="h-7 w-7 shrink-0 rounded-full" />
               <span className="min-w-0">
                 <span className="block truncate text-[12.5px] font-semibold">{x.h}</span>
                 <span className="block truncate text-[11px]" style={{ color: MUTED }}>{en ? `${fmt(x.f)} followers · ${x.d}d ago` : `팔로워 ${fmt(x.f)} · ${x.d}일 전`}</span>
@@ -243,7 +171,7 @@ const CampaignPreview: React.FC<{ en: boolean }> = ({ en }) => {
       <ul>
         {rows.map((r, i) => (
           <li key={r.h} className="flex items-center gap-3 border-t px-4 py-2.5 text-[12.5px]" style={{ borderColor: LINE }}>
-            <MosaicAvatar seed={i} className="h-7 w-7 shrink-0" />
+            <Blur seed={i} className="h-7 w-7 shrink-0 rounded-full" />
             <span className="min-w-0 flex-1 truncate font-semibold">{r.h}</span>
             {r.due && <span className="hidden text-[11px] sm:inline" style={{ color: r.tone === 'wait' ? '#C2410C' : MUTED }}>{r.due}</span>}
             <span className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold" style={pill(r.tone)}>{r.s}</span>
