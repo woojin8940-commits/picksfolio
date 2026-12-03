@@ -531,6 +531,19 @@ const logNorm = (xs: number[]) => {
   return logs.map((v) => (max > 0 ? v / max : 0));
 };
 
+/** 화면 이름 다듬기: "VT코스메틱 한국 공식 인스타그램" → "VT코스메틱", "토리든 (KR)" → "토리든", 이모지 제거. */
+function displayName(raw: string, username: string) {
+  const name = raw
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
+    .replace(/(한국\s*)?공식\s*(인스타그램|인스타|계정)?/g, "")
+    .replace(/\b(official|officials|korea official|kr official)\b/gi, "")
+    .replace(/\(\s*(kr|korea|한국)\s*\)/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^[\s|·\-]+|[\s|·\-]+$/g, "")
+    .trim();
+  return name || username;
+}
+
 export type BrandSort = "score" | "views" | "comments" | "likes";
 
 export async function brandRanking(db: any, category: string, sort: BrandSort = "score") {
@@ -560,7 +573,7 @@ export async function brandRanking(db: any, category: string, sort: BrandSort = 
   const [nv, nl, nc] = [logNorm(views), logNorm(likes), logNorm(comments)];
   const list = rows.map((r, i) => ({
     username: String(r.username),
-    name: String(r.brand_name || r.full_name || r.username),
+    name: displayName(String(r.brand_name || r.full_name || ""), String(r.username)),
     followers: Number(r.followers || 0),
     views: views[i],
     likes: likes[i],
