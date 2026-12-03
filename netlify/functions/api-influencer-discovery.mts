@@ -5,7 +5,7 @@ import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } from "./_shared/discovery-listup.mts";
 import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, listupPosts, markWanted, prepareListupPosts, startContentsRun } from "./_shared/discovery-contents.mts";
 import { hasMembershipPlan } from "./_shared/membership-access.mts";
-import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, addBrands, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
+import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, addBrands, expandBrandSources, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
 import { BRAND_PLAN_TIERS } from "./_shared/membership-billing.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
@@ -541,6 +541,12 @@ export default async (req: Request) => {
       return json({ ...started, status: await brandPipelineStatus(db) });
     }
     if (action === "brandsStatus") return json({ status: await brandPipelineStatus(db) });
+    // 수집 경로 더하기: 브랜디드 콘텐츠 라이브러리(유료 파트너십) · 브랜드 해시태그 · 게시물 상세 · 캡션 멘션.
+    if (action === "brandsExpand") {
+      await expandBrandSources(db);
+      await wakeDiscoveryWorker();
+      return json({ status: await brandPipelineStatus(db) });
+    }
     if (action === "brandsAdd") {
       const res = await addBrands(db, clip(body.category, 20), Array.isArray(body.usernames) ? body.usernames.map((u: unknown) => clip(u, 40)) : []);
       await wakeDiscoveryWorker();

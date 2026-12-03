@@ -1,5 +1,7 @@
 import { saveContents } from "./discovery-contents.mts";
 import {
+  HASHTAG_ACTOR,
+  IG_SCRAPER,
   PROFILE_ACTOR,
   RUN_FINISHED,
   datasetItems,
@@ -25,6 +27,11 @@ import {
  */
 
 export const TAGGED_ACTOR = "apify~instagram-tagged-scraper";
+/** Meta 브랜디드 콘텐츠 라이브러리(유료 파트너십 광고) — 브랜드별 협업 게시물 목록(수치 없음). */
+export const COLLAB_ACTOR = "apify~brand-collaboration-scraper";
+const COLLAB_PER_BRAND = 200;
+const DETAIL_BATCH = 300;
+const HASHTAG_PER_TAG = 50;
 export const BRAND_CATEGORIES = [
   { key: "beauty", label: "뷰티" },
   { key: "fashion", label: "패션" },
@@ -503,6 +510,18 @@ export async function advanceBrands(db: any): Promise<boolean> {
     }
   }
   const left = Number(((await db.sql`SELECT COUNT(*)::int AS n FROM discovery_brands WHERE tagged_status IN ('queued', 'queued_more', 'starting', 'running', 'running_more')`) as any[])[0]?.n || 0);
+  // 경로 더하기(브랜디드 콘텐츠 라이브러리 · 해시태그 · 게시물 상세) — 운영자가 켰을 때.
+  if (setting.expand) {
+    const [c, hsh, d] = await Promise.all([
+      advanceCollabs(db, setting).catch((e) => { setting.error = String((e as Error)?.message || "").slice(0, 160); return false; }),
+      advanceHashtags(db, setting).catch((e) => { setting.error = String((e as Error)?.message || "").slice(0, 160); setting.hashtagDone = new Date().toISOString(); return false; }),
+      advanceDetails(db, setting).catch((e) => { setting.error = String((e as Error)?.message || "").slice(0, 160); return false; }),
+    ]);
+    if (c || hsh || d) {
+      await writeSetting(db, setting);
+      return true;
+    }
+  }
   // 태그 수집이 다 끝나면: 인플루언서 릴스에서 찾은 광고 더하기(한 번) → 광고 콘텐츠 분야 판별.
   if (!left) {
     if (!setting.mentionsMergedAt) {
@@ -544,13 +563,19 @@ export async function brandPipelineStatus(db: any) {
       COUNT(*) FILTER (WHERE tagged_status = 'done')::int AS tagged_done,
       COUNT(*) FILTER (WHERE tagged_status IN ('queued', 'queued_more', 'starting', 'running', 'running_more'))::int AS tagged_left,
       COUNT(*) FILTER (WHERE tagged_status IN ('queued_more', 'running_more'))::int AS tagged_more,
-      COUNT(*) FILTER (WHERE tagged_status = 'failed')::int AS tagged_failed
+      COUNT(*) FILTER (WHERE tagged_status = 'failed')::int AS tagged_failed,
+      COUNT(*) FILTER (WHERE collab_status = 'done')::int AS collab_done,
+      COUNT(*) FILTER (WHERE collab_status IN ('queued', 'starting', 'running'))::int AS collab_left,
+      COALESCE(SUM(collab_posts), 0)::int AS collab_posts
     FROM discovery_brands
   `) as any[];
   const posts = (await db.sql`SELECT COUNT(*)::int AS n FROM discovery_brand_posts`) as any[];
   const ads = (await db.sql`
     SELECT COUNT(*) FILTER (WHERE is_ad)::int AS ads,
       COUNT(*) FILTER (WHERE is_ad AND source = 'mention')::int AS mention_ads,
+      COUNT(*) FILTER (WHERE is_ad AND source = 'hashtag')::int AS hashtag_ads,
+      COUNT(*) FILTER (WHERE source = 'collab')::int AS collab_ads,
+      COUNT(*) FILTER (WHERE details_needed)::int AS details_left,
       COUNT(*) FILTER (WHERE is_ad AND content_category IS NOT NULL)::int AS categorized
     FROM discovery_brand_posts WHERE posted_at > NOW() - make_interval(days => ${WINDOW_DAYS})
   `) as any[];
@@ -650,6 +675,206 @@ export async function mergeMentionPosts(db: any) {
     RETURNING code
   `) as any[];
   return rows.length;
+}
+
+
+/* ───────────── 수집 경로 더하기: 브랜디드 콘텐츠 라이브러리 · 게시물 상세 · 브랜드 해시태그 ───────────── */
+
+const codeFromLink = (link: unknown) => (String(link || "").match(/instagram\.com\/(?:[^/]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i) || [])[1] || "";
+
+/** 브랜드 하나의 유료 파트너십 게시물 목록을 받아 '상세 필요'로 넣는다(스토리 제외 — 24시간 뒤 사라져 수치를 받을 수 없다). */
+async function ingestCollabs(db: any, brand: string, datasetId: string) {
+  const items = await datasetItems(datasetId, COLLAB_PER_BRAND + 50);
+  const rows: any[] = [];
+  const seen = new Set<string>();
+  for (const it of items) {
+    const code = codeFromLink(it?.link);
+    const owner = clean(String(it?.creator?.name || ""));
+    if (!code || !owner || owner === brand || seen.has(code)) continue;
+    seen.add(code);
+    const partners = (Array.isArray(it?.brandPartners) ? it.brandPartners : []).map((b: any) => clean(b?.name));
+    if (partners.length && !partners.includes(brand)) continue;
+    rows.push({ code, owner, url: String(it?.link || "").slice(0, 300), posted_at: it?.dateCreated ? new Date(it.dateCreated).toISOString() : null });
+  }
+  if (rows.length) {
+    await db.sql`
+      INSERT INTO discovery_brand_posts (brand_username, code, owner_username, url, posted_at, is_ad, source, details_needed, collected_at)
+      SELECT ${brand}, code, owner, url, posted_at, true, 'collab', true, NOW()
+      FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS x(code TEXT, owner TEXT, url TEXT, posted_at TIMESTAMPTZ)
+      ON CONFLICT (brand_username, code) DO UPDATE SET is_ad = true
+    `;
+  }
+  return rows.length;
+}
+
+/** 상세가 필요한 게시물(수치 없음)을 300편씩 받는다. 한 번에 수집 하나. */
+async function advanceDetails(db: any, setting: any): Promise<boolean> {
+  if (setting.detailRun?.id) {
+    const r = await getRun(setting.detailRun.id);
+    if (!RUN_FINISHED.has(r.status)) return true;
+    const items = await datasetItems(r.datasetId || setting.detailRun.datasetId, DETAIL_BATCH + 50, TAGGED_FIELDS);
+    const rows = items
+      .map((it) => ({
+        code: String(it?.shortCode || ""),
+        caption: safeText(stripContacts(it?.caption), 600),
+        views: Math.max(num(it?.videoPlayCount), num(it?.videoViewCount), num(it?.playCount)),
+        likes: num(it?.likesCount),
+        comments: num(it?.commentsCount),
+        is_video: String(it?.type || "").toLowerCase() === "video",
+        is_event: isEventPost(it),
+        posted_at: it?.timestamp ? new Date(it.timestamp).toISOString() : null,
+        thumb_url: safeText(it?.displayUrl, 800),
+        video_url: safeText(it?.videoUrl, 800),
+        owner: clean(it?.ownerUsername),
+      }))
+      .filter((x) => x.code);
+    if (rows.length) {
+      await db.sql`
+        UPDATE discovery_brand_posts p SET caption = x.caption, views = x.views, likes = x.likes, comments = x.comments,
+          is_video = x.is_video, is_event = x.is_event, posted_at = COALESCE(x.posted_at, p.posted_at), details_needed = false, content_category = NULL, category_tries = 0
+        FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS x(code TEXT, caption TEXT, views BIGINT, likes BIGINT, comments BIGINT, is_video BOOLEAN, is_event BOOLEAN, posted_at TIMESTAMPTZ)
+        WHERE p.code = x.code AND p.details_needed
+      `;
+      // 반응 좋은 것 몇 편은 썸네일 · 영상 보관(TOP5 용).
+      const top = [...rows].sort((a, z) => z.views + z.likes * 20 + z.comments * 100 - (a.views + a.likes * 20 + a.comments * 100)).slice(0, 60);
+      const contents: ContentRow[] = top.map((p) => ({ code: p.code, username: p.owner, url: `https://www.instagram.com/p/${p.code}/`, caption: p.caption, thumb_url: p.thumb_url, video_url: p.video_url, posted_at: p.posted_at, views: p.views, likes: p.likes, comments: p.comments, is_ad: true }));
+      if (contents.length) {
+        await saveContents(db, contents);
+        await db.sql`UPDATE discovery_contents SET listup_wanted = true WHERE code = ANY(${contents.map((c) => c.code)}) AND (NOT thumb_cached OR NOT video_cached)`;
+      }
+    }
+    // 받지 못한 것(삭제 · 비공개)은 3번까지 다시, 그 뒤엔 포기.
+    const asked: string[] = setting.detailRun.codes || [];
+    await db.sql`UPDATE discovery_brand_posts SET details_tries = details_tries + 1 WHERE code = ANY(${asked}) AND details_needed`;
+    await db.sql`UPDATE discovery_brand_posts SET details_needed = false WHERE code = ANY(${asked}) AND details_needed AND details_tries >= 3`;
+    setting.detailRun = null;
+    setting.detailsDone = Number(setting.detailsDone || 0) + rows.length;
+    await writeSetting(db, setting);
+  }
+  const pending = (await db.sql`
+    SELECT DISTINCT code, url FROM discovery_brand_posts
+    WHERE details_needed AND details_tries < 3 AND (posted_at IS NULL OR posted_at > NOW() - make_interval(days => ${WINDOW_DAYS}))
+    LIMIT ${DETAIL_BATCH}
+  `) as any[];
+  if (!pending.length) return false;
+  const run = await startActor(IG_SCRAPER, { directUrls: pending.map((p) => String(p.url)), resultsType: "posts", resultsLimit: 1 });
+  setting.detailRun = { id: run.id, datasetId: run.datasetId, codes: pending.map((p) => String(p.code)) };
+  await writeSetting(db, setting);
+  return true;
+}
+
+/** 브랜드 이름 해시태그(#토리든 · #torriden) 게시물 중 @브랜드 · 태그 + 광고 표시가 있는 것. 한 번에 수집 하나. */
+async function advanceHashtags(db: any, setting: any): Promise<boolean> {
+  if (setting.hashtagDone) return false;
+  const brands = (await db.sql`SELECT username, brand_name, full_name FROM discovery_brands WHERE picked AND is_korean IS NOT FALSE`) as any[];
+  if (setting.hashtagRun?.id) {
+    const r = await getRun(setting.hashtagRun.id);
+    if (!RUN_FINISHED.has(r.status)) return true;
+    const items = await datasetItems(r.datasetId || setting.hashtagRun.datasetId, 30000, TAGGED_FIELDS);
+    const names = brands.map((b) => String(b.username));
+    const rows: any[] = [];
+    for (const it of items) {
+      if (!isAdPost(it)) continue;
+      const owner = clean(it?.ownerUsername);
+      const code = String(it?.shortCode || "");
+      if (!code || !owner) continue;
+      const tagged = new Set([
+        ...(Array.isArray(it?.taggedUsers) ? it.taggedUsers : []).map((u: any) => clean(typeof u === "string" ? u : u?.username)),
+        ...(Array.isArray(it?.coauthorProducers) ? it.coauthorProducers : []).map((u: any) => clean(typeof u === "string" ? u : u?.username)),
+        ...(Array.isArray(it?.mentions) ? it.mentions : []).map((u: any) => clean(u)),
+        ...[...String(it?.caption || "").matchAll(MENTION)].map((m) => clean(m[1])),
+      ]);
+      for (const b of names) {
+        if (b === owner || !tagged.has(b)) continue;
+        rows.push({
+          brand: b, code, owner, url: String(it?.url || `https://www.instagram.com/p/${code}/`).slice(0, 300), caption: safeText(stripContacts(it?.caption), 600),
+          posted_at: it?.timestamp ? new Date(it.timestamp).toISOString() : null,
+          views: Math.max(num(it?.videoPlayCount), num(it?.videoViewCount), num(it?.playCount)), likes: num(it?.likesCount), comments: num(it?.commentsCount),
+          is_video: String(it?.type || "").toLowerCase() === "video", is_event: isEventPost(it),
+        });
+      }
+    }
+    if (rows.length) {
+      await db.sql`
+        INSERT INTO discovery_brand_posts (brand_username, code, owner_username, url, caption, posted_at, views, likes, comments, is_video, is_ad, is_event, source, collected_at)
+        SELECT brand, code, owner, url, caption, posted_at, views, likes, comments, is_video, true, is_event, 'hashtag', NOW()
+        FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS x(brand TEXT, code TEXT, owner TEXT, url TEXT, caption TEXT, posted_at TIMESTAMPTZ, views BIGINT, likes BIGINT, comments BIGINT, is_video BOOLEAN, is_event BOOLEAN)
+        ON CONFLICT (brand_username, code) DO NOTHING
+      `;
+    }
+    setting.hashtagRun = null;
+    setting.hashtagDone = new Date().toISOString();
+    setting.hashtagPosts = rows.length;
+    await writeSetting(db, setting);
+    return false;
+  }
+  // 해시태그: 브랜드 이름(띄어쓰기 없이, 한글 · 영문 각각).
+  const tags = new Set<string>();
+  for (const b of brands) {
+    const name = displayName(String(b.brand_name || b.full_name || ""), String(b.username));
+    for (const part of name.split(/[|/(),]/)) {
+      const t = part.replace(/[^\p{L}\p{N}_]/gu, "").toLowerCase();
+      if (t.length >= 2 && t.length <= 30) tags.add(t);
+    }
+  }
+  if (!tags.size) {
+    setting.hashtagDone = new Date().toISOString();
+    await writeSetting(db, setting);
+    return false;
+  }
+  const run = await startActor(HASHTAG_ACTOR, { hashtags: [...tags].slice(0, 250), resultsType: "posts", resultsLimit: HASHTAG_PER_TAG });
+  setting.hashtagRun = { id: run.id, datasetId: run.datasetId, tags: tags.size };
+  await writeSetting(db, setting);
+  return true;
+}
+
+/** 브랜드별 브랜디드 콘텐츠(유료 파트너십) 수집 진행: 끝난 것 받기 → 새로 시작(동시에 MAX_RUNNING). 남았으면 true. */
+async function advanceCollabs(db: any, setting: any): Promise<boolean> {
+  const running = (await db.sql`SELECT username, collab_run_id, collab_dataset_id FROM discovery_brands WHERE collab_status = 'running'`) as any[];
+  let live = 0;
+  for (const b of running) {
+    try {
+      const r = await getRun(String(b.collab_run_id));
+      if (!RUN_FINISHED.has(r.status)) {
+        live += 1;
+        continue;
+      }
+      const got = (await db.sql`UPDATE discovery_brands SET collab_status = 'ingesting' WHERE username = ${String(b.username)} AND collab_status = 'running' RETURNING username`) as any[];
+      if (!got.length) continue;
+      const n = await ingestCollabs(db, String(b.username), r.datasetId || String(b.collab_dataset_id));
+      await db.sql`UPDATE discovery_brands SET collab_status = 'done', collab_posts = ${n} WHERE username = ${String(b.username)}`;
+    } catch (e) {
+      setting.error = String((e as Error)?.message || "").slice(0, 160);
+      await db.sql`UPDATE discovery_brands SET collab_status = 'failed' WHERE username = ${String(b.username)}`;
+    }
+  }
+  const since = new Date(Date.now() - WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const queued = (await db.sql`
+    SELECT username FROM discovery_brands WHERE collab_status = 'queued' ORDER BY mentions DESC LIMIT ${Math.max(0, MAX_RUNNING - live)}
+  `) as any[];
+  for (const b of queued) {
+    const claimed = (await db.sql`UPDATE discovery_brands SET collab_status = 'starting' WHERE username = ${String(b.username)} AND collab_status = 'queued' RETURNING username`) as any[];
+    if (!claimed.length) continue;
+    try {
+      const run = await startActor(COLLAB_ACTOR, { startUrls: [`https://www.instagram.com/${String(b.username)}/`], resultsLimit: COLLAB_PER_BRAND, onlyPostsNewerThan: since });
+      await db.sql`UPDATE discovery_brands SET collab_status = 'running', collab_run_id = ${run.id}, collab_dataset_id = ${run.datasetId} WHERE username = ${String(b.username)}`;
+      live += 1;
+    } catch (e) {
+      await db.sql`UPDATE discovery_brands SET collab_status = 'queued' WHERE username = ${String(b.username)} AND collab_status = 'starting'`;
+      setting.error = String((e as Error)?.message || "").slice(0, 160);
+      await writeSetting(db, setting);
+      break;
+    }
+  }
+  const left = Number(((await db.sql`SELECT COUNT(*)::int AS n FROM discovery_brands WHERE collab_status IN ('queued', 'starting', 'running')`) as any[])[0]?.n || 0);
+  return left > 0;
+}
+
+/** 수집 경로를 모두 더해 다시 진행: 브랜디드 콘텐츠 · 해시태그 · 상세 · 캡션 멘션 · 분야 판별. */
+export async function expandBrandSources(db: any) {
+  await db.sql`UPDATE discovery_brands SET collab_status = 'queued' WHERE picked AND is_korean IS NOT FALSE AND collab_status IN ('', 'failed')`;
+  const s: any = await readSetting(db).catch(() => ({}));
+  await writeSetting(db, { ...s, startedAt: new Date().toISOString(), expand: true, hashtagDone: "", hashtagRun: s?.hashtagRun || null, mentionsMergedAt: "" });
 }
 
 /* ───────────── 6. 랭킹 ───────────── */
