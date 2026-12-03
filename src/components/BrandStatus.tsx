@@ -5,7 +5,7 @@ import { compact } from './admin/AdminInfluencerDiscovery';
 import { LockBanner, LockedAvatar, LockedName, ReelPreview, ReelStats } from './DiscoveryMedia';
 
 /**
- * 브랜드 랭킹 — 분야별 인플루언서 광고 브랜드 랭킹(한국 인스타, 최근 30일).
+ * 브랜드 랭킹 — 분야별 인플루언서 광고 브랜드 랭킹(한국 인스타, 최근 100일, 콘텐츠 분야 기준).
  *
  * 브랜드가 태그된 인플루언서 게시물의 조회수 · 좋아요 · 댓글 합계로 순위를 매긴다(종합: 댓글 55 · 조회수 30 · 좋아요 15).
  * 브랜드를 누르면 그 브랜드 협업 콘텐츠 중 반응이 가장 좋았던 5편.
@@ -33,15 +33,15 @@ const ago = (v: string) => {
   return d <= 0 ? '오늘' : `${d}일 전`;
 };
 
-const TopPosts: React.FC<{ username: string }> = ({ username }) => {
+const TopPosts: React.FC<{ username: string; category: string }> = ({ username, category }) => {
   const [posts, setPosts] = useState<Post[] | null>(null);
   useEffect(() => {
     let live = true;
-    void apiService.getBrandTopPosts(username).then((res) => { if (live) setPosts(res.posts || []); });
+    void apiService.getBrandTopPosts(username, undefined, category).then((res) => { if (live) setPosts(res.posts || []); });
     return () => { live = false; };
-  }, [username]);
+  }, [username, category]);
   if (!posts) return <p className="py-8 text-center text-sm text-slate-400">불러오는 중…</p>;
-  if (!posts.length) return <p className="py-8 text-center text-sm text-slate-400">최근 30일 협업 콘텐츠가 없어요.</p>;
+  if (!posts.length) return <p className="py-8 text-center text-sm text-slate-400">최근 100일 광고 콘텐츠가 없어요.</p>;
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {posts.map((p, i) => (
@@ -84,7 +84,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight text-slate-900">브랜드 랭킹</h2>
-        <p className="mt-1 text-sm text-slate-500">최근 30일 동안 인플루언서 광고 반응이 좋았던 브랜드 순위예요. 브랜드가 태그된 인플루언서 광고 콘텐츠(광고 · 협찬 표시가 있는 것)의 조회수 · 좋아요 · 댓글을 합쳤어요.</p>
+        <p className="mt-1 text-sm text-slate-500">최근 100일 동안 인플루언서 광고 반응이 좋았던 브랜드 순위예요. 브랜드가 태그된 인플루언서 광고 콘텐츠(광고 · 협찬 표시가 있는 것)의 조회수 · 좋아요 · 댓글을 합쳤어요. 콘텐츠 분야 기준이라 종합몰 광고도 분야별로 나뉘어요.</p>
       </div>
 
       {locked && <LockBanner onUpgrade={onUpgrade} what="브랜드와 협업 콘텐츠" />}
@@ -172,7 +172,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
               {isOpen && (
                 <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-5 md:px-5">
                   <p className="mb-3 text-sm font-semibold text-slate-900">반응 좋은 협업 콘텐츠 TOP 5</p>
-                  <TopPosts username={b.username} />
+                  <TopPosts username={b.username} category={category} />
                 </div>
               )}
             </div>
