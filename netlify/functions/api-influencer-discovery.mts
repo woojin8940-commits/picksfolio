@@ -5,6 +5,7 @@ import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } from "./_shared/discovery-listup.mts";
 import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, listupPosts, markWanted, prepareListupPosts, startContentsRun } from "./_shared/discovery-contents.mts";
 import { hasMembershipPlan } from "./_shared/membership-access.mts";
+import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
 import { BRAND_PLAN_TIERS } from "./_shared/membership-billing.mts";
 import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
@@ -317,6 +318,26 @@ export default async (req: Request) => {
       if (locked) return json({ ...ranking, locked: true, contents: (ranking.contents || []).map(maskContent) });
       return json(ranking);
     }
+    // 브랜드 현황(인플루언서 광고 브랜드 랭킹): ?brands=1&category=beauty|fashion|living&sort=score|views|comments|likes
+    if (req.method === "GET" && url.searchParams.get("brands")) {
+      const category = clip(url.searchParams.get("category"), 20);
+      if (!BRAND_CATEGORIES.some((c) => c.key === category)) return json({ categories: BRAND_CATEGORIES }, category ? 400 : 200);
+      const sortRaw = String(url.searchParams.get("sort") || "score");
+      const sort = (["score", "views", "comments", "likes"].includes(sortRaw) ? sortRaw : "score") as BrandSort;
+      const list = await brandRanking(db, category, sort);
+      const brands = list.map((b) => {
+        const { score: _s, ...rest } = b;
+        const shaped = brand ? rest : b;
+        return locked ? { ...shaped, username: `locked-${b.rank}`, name: "", followers: 0, masked: true } : shaped;
+      });
+      return json({ categories: BRAND_CATEGORIES, category, sort, brands, locked });
+    }
+    // 브랜드 하나의 반응 좋은 협업 콘텐츠 5편: ?brand=<username>
+    if (req.method === "GET" && url.searchParams.get("brand")) {
+      if (locked) return json({ posts: [], locked: true });
+      const username = clip(url.searchParams.get("brand"), 60).toLowerCase();
+      return json({ posts: await brandTopPosts(db, username) });
+    }
     if (req.method === "GET" && url.searchParams.get("listups")) {
       const rows = (await db.sql`SELECT * FROM discovery_listups WHERE owner = ${owner} ORDER BY created_at DESC LIMIT 10`) as any[];
       return json({ listups: rows.map((r) => listupHead(r)) });
@@ -509,6 +530,14 @@ export default async (req: Request) => {
       return json({ started });
     }
     if (action === "demandSummary") return json({ demands: await demandSummary(db) });
+    // 브랜드 현황 수집: 분야마다 perCategory 곳(후보 → 프로필 → AI 판별 → 태그 게시물). 진행은 백그라운드.
+    if (action === "brandsRun") {
+      const perCategory = Math.min(100, Math.max(5, Number(body.perCategory) || 30));
+      const started = await startBrandPipeline(db, perCategory);
+      await wakeDiscoveryWorker();
+      return json({ ...started, status: await brandPipelineStatus(db) });
+    }
+    if (action === "brandsStatus") return json({ status: await brandPipelineStatus(db) });
 
     if (action === "contentsRefresh") {
       // 콘텐츠 랭킹 보관 대상 다시 고르기(썸네일 · 영상 · 분야 확인은 백그라운드 작업이 이어서).

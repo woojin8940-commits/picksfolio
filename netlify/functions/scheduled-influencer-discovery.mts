@@ -3,6 +3,7 @@ import type { Config } from "@netlify/functions";
 import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
 import { activeListups } from "./_shared/discovery-listup.mts";
 import { pendingContentChecks, pendingMedia } from "./_shared/discovery-contents.mts";
+import { brandPipelineActive } from "./_shared/discovery-brands.mts";
 import { startDiscoveryRun } from "./_shared/influencer-discovery-runs.mts";
 import { publishWeekly } from "./_shared/discovery-weekly.mts";
 import { apifyConfigured } from "./_shared/influencer-discovery.mts";
@@ -80,7 +81,7 @@ export default async () => {
     `) as any[];
     let listups = 0;
     try {
-      listups = (await activeListups(getDatabase())) + (await pendingMedia(getDatabase())) + (await pendingContentChecks(getDatabase()));
+      listups = (await activeListups(getDatabase())) + (await pendingMedia(getDatabase())) + (await pendingContentChecks(getDatabase())) + (await brandPipelineActive(getDatabase()).catch(() => 0));
     } catch {
       listups = 0;
     }
