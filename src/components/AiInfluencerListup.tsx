@@ -366,7 +366,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
                   onClick={() => void findMore()}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-60"
                 >
-                  <Sparkles className="h-4 w-4" /> 더 찾아보기{credits?.costs ? ` (${credits.costs.moreRound} 크레딧)` : ''}
+                  <Sparkles className="h-4 w-4" /> 더 찾아보기{credits?.costs && current ? ` (최대 ${Math.max(0, (current.want || 0) - (current.found || 0)) * credits.costs.perInfluencer} 크레딧)` : ''}
                 </button>
               </div>
             )}
