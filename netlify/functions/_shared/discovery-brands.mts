@@ -1664,3 +1664,8 @@ export async function stopBrandPipeline(db: any) {
   await writeSetting(db, s);
   return { aborted: runs.length };
 }
+
+/** 운영자 점검용 설정 읽기. */
+export async function readBrandSetting(db: any) {
+  return readSetting(db).catch(() => ({}));
+}

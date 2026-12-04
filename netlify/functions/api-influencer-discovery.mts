@@ -576,6 +576,18 @@ export default async (req: Request) => {
       await wakeDiscoveryWorker();
       return json({ ...res, status: await megaStatus(db) });
     }
+    // 수집 실행 상태 확인(운영자 점검용): 이어서 찾기 협업 수집 실행의 상태 · 결과 수.
+    if (action === "brandsRunCheck") {
+      const { readBrandSetting } = await import("./_shared/discovery-brands.mts");
+      const { getRun } = await import("./_shared/influencer-discovery.mts");
+      const s: any = await readBrandSetting(db);
+      const runs = [];
+      for (const r of s?.snowball?.runs || []) {
+        const x = await getRun(String(r.id)).catch((e) => ({ status: `error: ${String((e as Error)?.message || "").slice(0, 80)}` }) as any);
+        runs.push({ status: x.status, n: r.n });
+      }
+      return json({ runs });
+    }
     if (action === "megaStop") return json({ ...(await stopMega(db)), status: await megaStatus(db) });
     if (action === "brandsStop") return json({ ...(await stopBrandPipeline(db)), status: await brandPipelineStatus(db) });
     if (action === "megaStatus") return json({ status: await megaStatus(db) });
