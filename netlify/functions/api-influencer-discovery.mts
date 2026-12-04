@@ -1,6 +1,7 @@
 import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
+import { CREDIT_COSTS, MONTHLY_CREDITS, ensureCredits, listupReserve, refundCredits, spendCredits } from "./_shared/brand-credits.mts";
 import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } from "./_shared/discovery-listup.mts";
 import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, listupPosts, markWanted, prepareListupPosts, startContentsRun } from "./_shared/discovery-contents.mts";
@@ -266,6 +267,13 @@ export default async (req: Request) => {
       const l = rows[0];
       if (!l) return json({ error: "리스트업을 찾을 수 없어요." }, 404);
       if (!listupHead(l).canMore) return json({ error: "더 찾아볼 수 없는 리스트업이에요." }, 400);
+      if (brand) {
+        await ensureCredits(db, owner, !locked);
+        if (!(await spendCredits(db, owner, CREDIT_COSTS.moreRound, "listup_more", `listup:${id}`))) {
+          return json({ error: `크레딧이 모자라요. '더 찾아보기'는 ${CREDIT_COSTS.moreRound} 크레딧이 필요해요.`, code: "CREDITS" }, 402);
+        }
+        await db.sql`UPDATE discovery_listups SET credits_charged = credits_charged + ${CREDIT_COSTS.moreRound}, more_rounds_paid = more_rounds_paid + 1 WHERE id = ${id}`;
+      }
       const updated = (await db.sql`
         UPDATE discovery_listups SET status = 'searching', collect_requested = true, note = '',
           eta_at = NOW() + INTERVAL '20 minutes', finished_at = NULL, updated_at = NOW()
@@ -292,16 +300,36 @@ export default async (req: Request) => {
         SELECT COUNT(*)::int AS n FROM discovery_listups WHERE owner = ${owner} AND status NOT IN ('done', 'failed')
       `) as any[];
       if (Number(running[0]?.n || 0) >= 3) return json({ error: "진행 중인 리스트업이 3건이에요. 끝난 뒤 다시 요청해 주세요." }, 429);
-      const rows = (await db.sql`
-        INSERT INTO discovery_listups (owner, category_key, tiers, brief, post_url, want, status, eta_at)
-        VALUES (${owner}, ${category}, ${JSON.stringify(tiers)}::jsonb, ${brief}, ${postUrl}, ${want}, 'queued', NOW() + ${`${etaSeconds("queued", Boolean(postUrl))} seconds`}::interval)
-        RETURNING *
-      `) as any[];
+      // 크레딧: 요청 인원만큼 먼저 잡아 두고, 끝나면 실제 찾은 인원으로 정산(남는 만큼 돌려준다).
+      const reserve = brand ? listupReserve(want, Boolean(postUrl)) : 0;
+      if (brand) {
+        const c = await ensureCredits(db, owner, !locked);
+        if (!(await spendCredits(db, owner, reserve, "listup", "reserve"))) {
+          return json({ error: `크레딧이 모자라요. ${want}명 찾기는 최대 ${reserve} 크레딧이 필요하고 남은 크레딧은 ${c.balance}이에요.`, code: "CREDITS", balance: c.balance }, 402);
+        }
+      }
+      let rows: any[];
+      try {
+        rows = (await db.sql`
+          INSERT INTO discovery_listups (owner, category_key, tiers, brief, post_url, want, status, eta_at, credits_charged)
+          VALUES (${owner}, ${category}, ${JSON.stringify(tiers)}::jsonb, ${brief}, ${postUrl}, ${want}, 'queued', NOW() + ${`${etaSeconds("queued", Boolean(postUrl))} seconds`}::interval, ${reserve})
+          RETURNING *
+        `) as any[];
+      } catch (e) {
+        if (brand) await refundCredits(db, owner, reserve, "insert-failed");
+        throw e;
+      }
       await wakeDiscoveryWorker();
       return json({ listup: await shapeListup(db, rows[0], brand, locked) }, 201);
     }
     if (brand && req.method !== "GET") return json({ error: "지원하지 않는 요청이에요." }, 405);
 
+    // 크레딧 잔액 · 단가: ?credits=1
+    if (req.method === "GET" && url.searchParams.get("credits")) {
+      if (!brand) return json({ balance: null, operator: true, costs: CREDIT_COSTS, monthly: MONTHLY_CREDITS });
+      const c = await ensureCredits(db, owner, !locked);
+      return json({ ...c, costs: CREDIT_COSTS, monthly: MONTHLY_CREDITS });
+    }
     if (req.method === "GET" && url.searchParams.get("listup")) {
       const id = Number(url.searchParams.get("listup"));
       const rows = (await db.sql`SELECT * FROM discovery_listups WHERE id = ${id} AND owner = ${owner}`) as any[];

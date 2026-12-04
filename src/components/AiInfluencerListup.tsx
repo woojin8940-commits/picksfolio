@@ -101,6 +101,14 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
   const [error, setError] = useState('');
   const [current, setCurrent] = useState<Listup | null>(null);
   const [recent, setRecent] = useState<Listup[]>([]);
+  const [credits, setCredits] = useState<{ balance: number | null; periodEnd?: string | null; costs?: { perInfluencer: number; postRead: number; moreRound: number } } | null>(null);
+  const loadCredits = useCallback(async () => {
+    const res = await apiService.getBrandCredits(token);
+    if (!res.error) setCredits(res);
+  }, [token]);
+  useEffect(() => { void loadCredits(); }, [loadCredits]);
+  const doneStatus = current?.status;
+  useEffect(() => { if (doneStatus === 'done' || doneStatus === 'failed') void loadCredits(); }, [doneStatus, loadCredits]);
 
   const loadRecent = useCallback(async () => {
     const res = await apiService.getAiListup(undefined, token);
@@ -185,6 +193,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
     setBusy(true);
     const res = await apiService.aiInfluencerListup({ category: category.key, tiers: tiered ? tiers : [], brief: brief.trim(), postUrl: postUrl.trim(), count }, token);
     setBusy(false);
+    void loadCredits();
     if (res.error) return setError(res.error);
     setCurrent(res.listup);
     try { localStorage.setItem(LAST_KEY, String(res.listup.id)); } catch { /* 저장 못 해도 괜찮다 */ }
@@ -196,6 +205,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
     setBusy(true);
     const res = await apiService.influencerDiscoveryAction({ action: 'listupMore', id: current.id }, token);
     setBusy(false);
+    void loadCredits();
     if (res.error) return setError(res.error);
     setCurrent(res.listup);
   };
@@ -297,6 +307,11 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
             ))}
           </div>
           <span className="text-xs text-slate-400">글에 "10명"처럼 적으면 그 인원으로 찾아요</span>
+          {credits && credits.balance !== null && credits.costs && (
+            <span className="text-xs text-slate-500">
+              남은 크레딧 <b className="text-slate-900">{credits.balance.toLocaleString()}</b> · {count}명 찾기 최대 {count * credits.costs.perInfluencer + (postUrl.trim() ? credits.costs.postRead : 0)} (찾은 인원만큼만 차감)
+            </span>
+          )}
           <button
             type="submit"
             disabled={busy}
@@ -351,7 +366,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
                   onClick={() => void findMore()}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-60"
                 >
-                  <Sparkles className="h-4 w-4" /> 더 찾아보기
+                  <Sparkles className="h-4 w-4" /> 더 찾아보기{credits?.costs ? ` (${credits.costs.moreRound} 크레딧)` : ''}
                 </button>
               </div>
             )}

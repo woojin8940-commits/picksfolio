@@ -313,6 +313,11 @@ async function advanceOne(db: any, l: any) {
         locked_until = NULL, updated_at = NOW()
       WHERE id = ${id}
     `;
+    // 끝나면 실제 찾은 인원으로 크레딧 정산(남는 만큼 돌려준다).
+    if (status === "done" || status === "failed") {
+      const { settleListup } = await import("./brand-credits.mts");
+      await settleListup(db, id).catch((e) => console.error("[discovery-listup] credits", String((e as Error)?.message || "").slice(0, 80)));
+    }
   };
 
   if (l.status === "queued") {
@@ -416,6 +421,7 @@ export async function advanceListups(db: any) {
         const age = Date.now() - Date.parse(String(l.created_at));
         if (age > 2 * 3_600_000 || /Apify 월 사용 한도/.test(msg)) {
           await db.sql`UPDATE discovery_listups SET status = 'failed', note = ${/Apify/.test(msg) ? "지금은 새로 수집할 수 없어요. 잠시 뒤 다시 시도해 주세요." : "처리 중 오류가 났어요."}, locked_until = NULL, finished_at = NOW() WHERE id = ${Number(l.id)}`;
+          await import("./brand-credits.mts").then((m) => m.settleListup(db, Number(l.id))).catch(() => {});
         } else {
           // 잠시 뒤 다시(1분). 화면에는 다시 시도 중이라고 알린다.
           await db.sql`UPDATE discovery_listups SET locked_until = NOW() + INTERVAL '1 minute', note = ${"AI 연결이 잠시 원활하지 않아 다시 시도하고 있어요."} WHERE id = ${Number(l.id)}`;
