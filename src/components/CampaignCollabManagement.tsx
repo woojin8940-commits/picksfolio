@@ -205,54 +205,15 @@ const categoryLabel = (val: string) =>
 // mirroring how the backend matches business_username.
 const normalizeUser = (u: string) => (u || '').replace(/^biz\//, '').toLowerCase();
 
-type ApplicantCache = {
-  applicants: Applicant[];
-  managerUsername: string;
-  selectionBy: 'brand' | 'manager';
-  savedAt: number;
-};
-
-const applicantCacheKey = (businessUsername: string, campaignId: string) =>
-  `picks_campaign_applicants_${normalizeUser(businessUsername)}_${campaignId}`;
-
-const readApplicantCache = (businessUsername: string, campaignId: string): ApplicantCache | null => {
-  try {
-    const raw = localStorage.getItem(applicantCacheKey(businessUsername, campaignId));
-    const parsed = raw ? JSON.parse(raw) : null;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.applicants)) return null;
-    return {
-      applicants: parsed.applicants.filter((item: unknown) => item && typeof item === 'object'),
-      managerUsername: typeof parsed.managerUsername === 'string' ? parsed.managerUsername : '',
-      selectionBy: parsed.selectionBy === 'brand' ? 'brand' : 'manager',
-      savedAt: Number(parsed.savedAt || 0),
-    } as ApplicantCache;
-  } catch {
-    return null;
-  }
-};
-
-const writeApplicantCache = (businessUsername: string, campaignId: string, data: ApplicantCache): void => {
-  try { localStorage.setItem(applicantCacheKey(businessUsername, campaignId), JSON.stringify(data)); } catch {}
-};
-
 const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ businessUsername, companyName, initialCampaignId }) => {
   useEffect(() => { prefetchNestedPanels(); }, []);
-  const cacheKey = `picks_biz_campaigns_${businessUsername.replace(/^biz\//, '').toLowerCase()}`;
 
   /* 필터 칩 줄은 한 줄로 둔다. 넘치는 만큼은 마우스로 끌어 넘긴다. */
   const statusRowRef = useDragScroll<HTMLDivElement>();
   const categoryRowRef = useDragScroll<HTMLDivElement>();
 
-  const cachedCampaigns = React.useMemo(() => {
-    try {
-      const raw = localStorage.getItem(cacheKey);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === 'object') : [];
-    } catch { return []; }
-  }, [cacheKey]);
-
-  const [campaigns, setCampaigns] = useState<Campaign[]>(cachedCampaigns);
-  const [loading, setLoading] = useState(cachedCampaigns.length === 0);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [loading, setLoading] = useState(true);
   const [campaignError, setCampaignError] = useState('');
   const [applicantError, setApplicantError] = useState('');
   const campaignRequest = React.useRef(0);
@@ -328,7 +289,9 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
   const notify = useCallback((message: string, type: 'success' | 'error' = 'success') => setToast({ message, type }), []);
   const selectedIdRef = React.useRef('');
   selectedIdRef.current = selectedCampaign?.id || '';
-  const collabsRef = React.useRef<any[]>([]);
+  const spendRequest = React.useRef(0);
+  const summaryRequest = React.useRef(0);
+  const detailRequest = React.useRef(0);
   /**
    * 캠페인별로 "인플루언서가 남긴, 내가 아직 안 본 진행 기록" 수.
    *
@@ -355,15 +318,12 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
     try {
       // 로그인 정보를 실어 보낸다. 담당자 연락처는 계정 주인으로 확인된 요청에만
       // 내려오고, 수정 화면이 이미 적어 둔 담당자를 되읽으려면 그 값이 필요하다.
-      const res = await fetch(`/api/campaigns?business=${businessUsername}`, {
-        headers: await authHeaders({}, { account: businessUsername }),
-      });
+      const res = await apiService.getBrandCampaigns(businessUsername);
       const data = await res.json();
       if (!res.ok || !Array.isArray(data.campaigns)) throw new Error('Campaign request failed');
       if (request !== campaignRequest.current) return;
       const fresh = data.campaigns || [];
       setCampaigns(fresh);
-      try { localStorage.setItem(cacheKey, JSON.stringify(fresh)); } catch {}
     } catch {
       if (request !== campaignRequest.current) return;
       setCampaignError('캠페인을 불러오지 못했습니다. 다시 시도해 주세요.');
@@ -371,15 +331,8 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
     } finally {
       if (request === campaignRequest.current) setLoading(false);
     }
-  }, [businessUsername, cacheKey]);
+  }, [businessUsername]);
 
-  /**
-   * 캠페인별 실제 집행액을 한 번에 만든다. 협업 목록 API 는 브랜드의 협업을 캠페인
-   * 구분 없이 모두 내려 주므로, 캠페인마다 부르지 않고 한 번 읽어 나눠 담는다.
-   *
-   * 집계 대상은 진행 중 · 완료된 협업이다. 제안만 보내 둔 건(pending)과 거절 · 취소된
-   * 건은 나갈 돈이 아니다.
-   */
   const collabSpendMap = (rows: Array<{ campaignId: string; fee: number; status: string }>) => {
     const map: Record<string, { total: number; count: number }> = {};
     rows.forEach(c => {
@@ -393,42 +346,30 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
   };
 
   const fetchActualSpend = useCallback(async () => {
-    try {
-      const res = await apiService.getCollabs('brand');
-      if (res.error) return;
-      collabsRef.current = res.collabs || [];
-      setActualSpend(collabSpendMap((res.collabs || []) as any[]));
-      if (selectedIdRef.current) {
-        setCollabSummary(collabsRef.current.filter(c => c.campaignId === selectedIdRef.current));
-      }
-    } catch {
-      // 실집행 합계는 곁들이는 숫자다. 못 읽으면 계획 금액만 보이면 된다.
+    const request = ++spendRequest.current;
+    const res = await apiService.getCollabs('brand', { summary: true });
+    if (!res.error && request === spendRequest.current) {
+      setActualSpend(current => ({ ...collabSpendMap(res.collabs), ...current }));
     }
-    // collabSpendMap 은 상태를 읽지 않는 순수 함수다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    setCampaigns(cachedCampaigns);
-    setLoading(cachedCampaigns.length === 0);
-    setSelectedCampaign(null);
-    fetchCampaigns();
-    fetchActualSpend();
-    return () => { ++campaignRequest.current; ++applicantRequest.current; };
+    try {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('picks_biz_campaigns_') || key.startsWith('picks_campaign_applicants_')) localStorage.removeItem(key);
+      }
+    } catch {}
+    void fetchCampaigns();
+    void fetchActualSpend();
+    return () => {
+      ++campaignRequest.current;
+      ++applicantRequest.current;
+      ++spendRequest.current;
+      ++summaryRequest.current;
+      ++detailRequest.current;
+    };
   }, [fetchCampaigns, fetchActualSpend]);
 
-  /**
-   * 열어 놓은 캠페인의 값을 목록이 새로 읽어 온 값으로 맞춘다.
-   *
-   * 목록(campaigns)은 저장된 사본에서 먼저 그려지고 곧 서버 값으로 바뀌는데, 열려
-   * 있는 캠페인(selectedCampaign)은 누른 순간의 사본을 그대로 들고 있었다. 그래서
-   * 운영자가 승인을 마친 뒤에도 상세 화면 맨 위에는 '관리자 승인 대기 중'이 남아
-   * 있었다 — 목록의 상태 표시는 이미 '모집 중'인데 같은 화면의 위아래가 서로 다른
-   * 말을 했다.
-   *
-   * 값이 같을 때 새 객체를 넣지 않도록 문자열로 비교한다. 그러지 않으면 이 효과가
-   * 자기 자신을 다시 부른다.
-   */
   useEffect(() => {
     setSelectedCampaign(prev => {
       if (!prev) return prev;
@@ -479,15 +420,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
   const fetchApplicants = async (campaignId: string) => {
     const request = ++applicantRequest.current;
     setApplicantError('');
-    const cached = readApplicantCache(businessUsername, campaignId);
-    if (cached) {
-      setApplicants(cached.applicants || []);
-      setCampaignManager(cached.managerUsername || '');
-      setSelectionBy(cached.selectionBy === 'brand' ? 'brand' : 'manager');
-      setApplicantsLoading(false);
-    } else {
-      setApplicantsLoading(true);
-    }
+    setApplicantsLoading(true);
     try {
       // 지원자 연락처가 담긴 목록이라 서버가 캠페인 소유자(또는 담당자)인지 확인한다.
       const data = await apiService.getCampaignApplicants(campaignId);
@@ -498,12 +431,6 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
       setApplicants(nextApplicants);
       setCampaignManager(data.managerUsername || '');
       setSelectionBy(nextSelectionBy);
-      writeApplicantCache(businessUsername, campaignId, {
-        applicants: nextApplicants,
-        managerUsername: data.managerUsername || '',
-        selectionBy: nextSelectionBy,
-        savedAt: Date.now(),
-      });
     } catch {
       if (selectedIdRef.current !== campaignId || request !== applicantRequest.current) return;
       setApplicantError('지원자를 불러오지 못했습니다. 다시 시도해 주세요.');
@@ -514,64 +441,49 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
   };
 
   const handleSelectCampaign = (campaign: Campaign) => {
-    // 진행사항 탭이 바로 뜨도록 협업 목록을 미리 받아 둔다(같은 요청은 apiService 가 25초 묶어 둔다).
-    void apiService.getCollabs('brand');
     selectedIdRef.current = campaign.id;
+    const request = ++detailRequest.current;
+    ++applicantRequest.current;
     setSelectedCampaign(campaign);
-    // 누른 값은 저장된 사본일 수 있다. 상세를 열면서 목록을 다시 읽어, 그사이 바뀐
-    // 승인 상태가 상세 화면에 반영되게 한다(위의 동기화 효과가 받아 넣는다).
-    fetchCampaigns();
     setDetailTab('influencer');
     setShowBrief(false);
-    setCollabSummary(collabsRef.current.filter(c => c.campaignId === campaign.id));
-    // 지원자 보기 방식은 캠페인마다 새로 시작한다. 앞 캠페인에서 "보류"만 보던
-    // 상태가 그대로 넘어오면 지원자가 있는 캠페인이 빈 목록으로 열린다.
+    setCollabSummary([]);
     setApplicantView('');
     setApplicantSort('recent');
+    setApplicants([]);
+    setApplicantError('');
+    setApplicantsLoading(false);
     if (normalizeUser(campaign.business_username) === normalizeUser(businessUsername)) {
-      const cached = readApplicantCache(businessUsername, campaign.id);
-      setApplicants(cached?.applicants || []);
-      setCampaignManager(cached?.managerUsername || String((campaign as any).manager_username || ''));
-      setSelectionBy(cached?.selectionBy || (rewardModeOf(campaign.reward_mode).openApply ? 'brand' : 'manager'));
+      setCampaignManager(String((campaign as any).manager_username || ''));
+      setSelectionBy(rewardModeOf(campaign.reward_mode).openApply ? 'brand' : 'manager');
       if (rewardModeOf(campaign.reward_mode).openApply) void fetchApplicants(campaign.id);
-      else setApplicantsLoading(false);
-      fetchCollabSummary(campaign.id);
-    } else {
-      setApplicants([]);
+      void fetchCollabSummary(campaign.id);
+      void apiService.getBrandCampaigns(businessUsername, campaign.id).then(async res => {
+        if (selectedIdRef.current !== campaign.id || request !== detailRequest.current) return;
+        if (res.status === 403 || res.status === 404) {
+          setSelectedCampaign(null);
+          void fetchCampaigns();
+          return;
+        }
+        if (!res.ok) return;
+        const { campaign: fresh } = await res.json();
+        if (selectedIdRef.current !== campaign.id || request !== detailRequest.current) return;
+        if (fresh?.id === campaign.id) setCampaigns(current => current.map(row => row.id === campaign.id ? fresh : row));
+      }).catch(() => {});
     }
   };
-
 
   /**
    * 확정된 협업 건수. 하단 요약 바에 "몇 명이 진행 중인지"를 보여 주기 위한 값이다.
    * 예정 인원(max_applicants)만 보여 주면 실제로 몇 명이 촬영 중인지 알 수 없다.
    */
   const fetchCollabSummary = async (campaignId: string, refresh = false) => {
-    try {
-      const res = await apiService.getCollabs('brand', { refresh });
-      if (res.error || selectedIdRef.current !== campaignId) return;
-      collabsRef.current = res.collabs || [];
-      const rows = (res.collabs || []) as Array<{
-        id: string; campaignId: string; uploadUrl: string; confirmedAt: string | null; fee: number; status: string;
-      }>;
-      setCollabSummary(
-        rows
-          .filter(c => c.campaignId === campaignId)
-          .map(c => ({
-            id: c.id,
-            uploadUrl: c.uploadUrl || '',
-            confirmedAt: c.confirmedAt,
-            // 실제 집행 예산을 세는 값. 조건표가 확정되기 전에는 0원으로 온다.
-            fee: Number(c.fee || 0),
-            status: String(c.status || ''),
-          })),
-      );
-      // 같은 응답으로 목록 카드가 읽는 맵도 맞춰 둔다 — 상세에서 사람을 확정하고
-      // 목록으로 돌아갔을 때 카드 금액이 한 박자 늦게 따라오지 않게 한다.
-      setActualSpend(collabSpendMap(rows));
-    } catch {
-      console.error('Failed to fetch collab summary');
-    }
+    const request = ++summaryRequest.current;
+    const res = await apiService.getCollabs('brand', { campaignId, summary: true, refresh });
+    if (res.error || selectedIdRef.current !== campaignId || request !== summaryRequest.current) return;
+    setCollabSummary(res.collabs);
+    const spend = collabSpendMap(res.collabs);
+    setActualSpend(current => ({ ...current, [campaignId]: spend[campaignId] || { total: 0, count: 0 } }));
   };
 
   /**
@@ -675,18 +587,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
         notify(res.error, 'error');
         return;
       }
-      setApplicants(prev => {
-        const next = prev.map(a => (a.id === applicantId ? { ...a, brand_preference: preference } : a));
-        if (selectedCampaign) {
-          writeApplicantCache(businessUsername, selectedCampaign.id, {
-            applicants: next,
-            managerUsername: campaignManager,
-            selectionBy,
-            savedAt: Date.now(),
-          });
-        }
-        return next;
-      });
+      setApplicants(prev => prev.map(a => (a.id === applicantId ? { ...a, brand_preference: preference } : a)));
       notify(
         preference === 'shortlist'
           ? '추천으로 표시했습니다. 담당자가 확인 후 선정을 진행합니다.'
@@ -871,9 +772,6 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
 
   // --- Campaign Detail View ---
   if (selectedCampaign) {
-    // 목록에 내 캠페인만 담기므로 여기서는 늘 true 다. 그래도 지우지 않는 이유는
-    // localStorage 캐시다 — 계정을 바꿔 로그인했을 때 이전 캐시가 한 번 그려질 수 있고,
-    // 그 화면에서 지원자 연락처가 보이면 안 된다.
     const isOwner = normalizeUser(selectedCampaign.business_username) === normalizeUser(businessUsername);
     // 진행 방식이 없던 시절 캠페인은 모두 광고비를 지급했다 — rewardModeOf 가 'paid'
     // 로 되돌려 준다.
@@ -1317,6 +1215,8 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
           {TABS.map(t => (
             <button
               key={t.key}
+              onPointerEnter={t.key === 'progress' && isOwner ? () => void apiService.getCollabs('brand', { campaignId: selectedCampaign.id }) : undefined}
+              onFocus={t.key === 'progress' && isOwner ? () => void apiService.getCollabs('brand', { campaignId: selectedCampaign.id }) : undefined}
               onClick={() => setDetailTab(t.key)}
               className={`px-4 py-3 text-sm font-black whitespace-nowrap border-b-2 transition-colors ${
                 activeTab === t.key

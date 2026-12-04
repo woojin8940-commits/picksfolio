@@ -174,35 +174,39 @@ export async function contentRanking(db: any, category: string, tier: string, op
             THEN (p.ai_tags::text ~* ${DAILY} OR COALESCE(p.ai_summary, '') ~* ${DAILY})
             ELSE p.ai_categories @> ${JSON.stringify([category])}::jsonb END)
   `) as any[];
-  // 인플루언서 점수 식을 릴스 한 편에 그대로 쓴다(조회수 · 좋아요 · 댓글 = 그 릴스의 값).
-  const scored = scoreRows(
-    rows.map((r) => ({
-      ...r,
-      avg_views: Number(r.views),
-      // 좋아요 0 = 작성자가 좋아요 수를 숨긴 릴스(수집해도 숫자가 안 온다). 0점으로 깎지 않고, 좋아요를 빼고 댓글 · 조회수로만 매긴다.
-      med_likes: Number(r.likes) > 0 ? Number(r.likes) : null,
-      med_comments: Number(r.comments),
-      avg_likes: Number(r.likes) > 0 ? Number(r.likes) : null,
-      avg_comments: Number(r.comments),
-      recent_captions: String(r.caption || ""),
-    })),
-  );
   // 정렬: 종합(점수) · 조회수순 · 댓글순. 댓글순은 댓글 이벤트(좋아요보다 댓글이 훨씬 많은 릴스)가 위를 덮지 않게 좋아요의 30%까지만 센다.
   const cmt = (r: any) => {
     const c = Number(r.comments || 0);
     const l = Number(r.likes || 0);
     return l > 0 ? Math.min(c, l * 0.3) : c;
   };
-  if (opts.sort === "views") scored.sort((a, b) => Number(b.row.views || 0) - Number(a.row.views || 0));
-  else if (opts.sort === "comments") scored.sort((a, b) => cmt(b.row) - cmt(a.row));
-  else scored.sort((a, b) => b.score - a.score);
+  let ranked: any[];
+  if (opts.sort === "views") {
+    ranked = rows.slice().sort((a, b) => Number(b.views || 0) - Number(a.views || 0));
+  } else if (opts.sort === "comments") {
+    ranked = rows.slice().sort((a, b) => cmt(b) - cmt(a));
+  } else {
+    // 인플루언서 점수 식을 릴스 한 편에 그대로 쓴다(조회수 · 좋아요 · 댓글 = 그 릴스의 값).
+    ranked = scoreRows(
+      rows.map((r) => ({
+        ...r,
+        avg_views: Number(r.views),
+        // 좋아요 0 = 작성자가 좋아요 수를 숨긴 릴스(수집해도 숫자가 안 온다). 0점으로 깎지 않고, 좋아요를 빼고 댓글 · 조회수로만 매긴다.
+        med_likes: Number(r.likes) > 0 ? Number(r.likes) : null,
+        med_comments: Number(r.comments),
+        avg_likes: Number(r.likes) > 0 ? Number(r.likes) : null,
+        avg_comments: Number(r.comments),
+        recent_captions: String(r.caption || ""),
+      })),
+    ).sort((a, b) => b.score - a.score).map(x => x.row);
+  }
   const per = new Map<string, number>();
   const top: any[] = [];
-  for (const x of scored) {
-    const n = per.get(x.row.username) || 0;
+  for (const row of ranked) {
+    const n = per.get(row.username) || 0;
     if (n >= PER_CREATOR) continue;
-    per.set(x.row.username, n + 1);
-    top.push(x.row);
+    per.set(row.username, n + 1);
+    top.push(row);
     if (top.length >= limit) break;
   }
   return {

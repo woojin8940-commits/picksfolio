@@ -71,9 +71,14 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
   const [error, setError] = useState('');
   const [open, setOpen] = useState('');
 
+  const loadRequest = React.useRef<AbortController | null>(null);
   const load = useCallback(async () => {
+    loadRequest.current?.abort();
+    const controller = new AbortController();
+    loadRequest.current = controller;
     setLoading(true);
-    const res = await apiService.getBrandRanking(category, sort);
+    const res = await apiService.getBrandRanking(category, sort, undefined, controller.signal);
+    if (controller.signal.aborted) return;
     setLoading(false);
     if (res.error) return setError(res.error);
     setError('');
@@ -82,7 +87,10 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
     setHiddenCount(Number(res.hiddenCount || 0));
   }, [category, sort]);
 
-  useEffect(() => { setOpen(''); void load(); }, [load]);
+  useEffect(() => {
+    setOpen(''); void load();
+    return () => loadRequest.current?.abort();
+  }, [load]);
 
   return (
     <div className="space-y-6">

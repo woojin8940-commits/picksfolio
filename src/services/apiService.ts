@@ -98,7 +98,8 @@ function tokenExpiresAt(token: string): number {
   }
 }
 
-let businessRefreshInFlight: Promise<string> | null = null;
+const businessRefreshes = new Map<string, Promise<string>>();
+let lastBusinessRefresh: { previous: string; current: string; refresh: string } | null = null;
 
 /**
  * 비즈니스 액세스 토큰을 갱신한다.
@@ -149,10 +150,12 @@ export async function refreshOperatorToken(): Promise<string> {
 }
 
 async function refreshBusinessToken(refreshToken: string): Promise<string> {
-  if (businessRefreshInFlight) return businessRefreshInFlight;
-  businessRefreshInFlight = (async () => {
+  const current = businessRefreshes.get(refreshToken);
+  if (current) return current;
+  const previous = readLocal(BIZ_TOKEN_KEY);
+  const pending = (async () => {
     try {
-      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+      const res = await fetchWithTimeout(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -164,10 +167,11 @@ async function refreshBusinessToken(refreshToken: string): Promise<string> {
       if (!res.ok) return '';
       const data = await res.json().catch(() => null);
       const nextAccess = String(data?.access_token || '');
-      if (!nextAccess) return '';
+      if (!nextAccess || readLocal(BIZ_REFRESH_KEY) !== refreshToken) return '';
       try {
         localStorage.setItem(BIZ_TOKEN_KEY, nextAccess);
         if (data?.refresh_token) localStorage.setItem(BIZ_REFRESH_KEY, String(data.refresh_token));
+        lastBusinessRefresh = { previous, current: nextAccess, refresh: refreshToken };
       } catch {
         // 저장하지 못해도 이번 요청은 새 토큰으로 보낼 수 있다.
       }
@@ -175,10 +179,11 @@ async function refreshBusinessToken(refreshToken: string): Promise<string> {
     } catch {
       return '';
     } finally {
-      businessRefreshInFlight = null;
+      businessRefreshes.delete(refreshToken);
     }
   })();
-  return businessRefreshInFlight;
+  businessRefreshes.set(refreshToken, pending);
+  return pending;
 }
 
 /** 저장된 비즈니스 토큰. 만료가 가까우면 갱신한 값을 돌려준다. */
@@ -470,13 +475,30 @@ async function authedGet(
   url: string,
   build: () => Promise<Record<string, string>>,
   /** 화면을 벗어나면 취소할 수 있게 — 주기적으로 부르는 조회가 쓴다. */
-  opts: { signal?: AbortSignal } = {},
+  opts: { signal?: AbortSignal; business?: boolean; headers?: Record<string, string> } = {},
 ): Promise<Response> {
+  const business = opts.business ?? isBusinessRequest({});
+  const headers = opts.headers ?? await build();
+  const access = business ? readLocal(BIZ_TOKEN_KEY) : '';
+  const refresh = business ? readLocal(BIZ_REFRESH_KEY) : '';
   const res = await fetchWithTimeout(
     url,
-    { credentials: 'same-origin', headers: await build(), signal: opts.signal },
+    { credentials: 'same-origin', headers, signal: opts.signal },
   );
-  if (res.status !== 401) return res;
+  if (res.status !== 401 || opts.signal?.aborted) return res;
+
+  if (business) {
+    if (!refresh || (headers.Authorization && headers.Authorization !== `Bearer ${access}`)) return res;
+    const current = readLocal(BIZ_TOKEN_KEY);
+    const refreshed = current !== access && lastBusinessRefresh?.previous === access &&
+      lastBusinessRefresh.current === current && lastBusinessRefresh.refresh === refresh
+      ? current
+      : readLocal(BIZ_REFRESH_KEY) === refresh ? await refreshBusinessToken(refresh) : '';
+    if (!refreshed || readLocal(BIZ_TOKEN_KEY) !== refreshed || opts.signal?.aborted) return res;
+    return await fetchWithTimeout(url, {
+      credentials: 'same-origin', headers: { ...headers, Authorization: `Bearer ${refreshed}` }, signal: opts.signal,
+    });
+  }
 
   const refreshed = await refreshSupabaseSession();
   if (!refreshed) return res;
@@ -2432,21 +2454,29 @@ export const apiService = {
   // ───────────────────── 담당자 중개 협업 (collab workflow) ─────────────────────
   async getCollabs(
     role: 'brand' | 'influencer' | 'manager',
-    opts: { token?: string; mine?: boolean; status?: string; refresh?: boolean } = {},
+    opts: { token?: string; mine?: boolean; status?: string; campaignId?: string; summary?: boolean; refresh?: boolean } = {},
   ): Promise<{ collabs: any[]; role?: string; error?: string }> {
-    const account = JSON.stringify(await collabHeaders(opts.token));
-    const key = `collabs:${account}:${role}:${opts.mine ? 'mine' : 'all'}:${opts.status || 'any'}`;
+    const headers = await collabHeaders(opts.token);
+    const account = JSON.stringify(headers);
+    const scope = `collabs:${account}:${role}:${opts.mine ? 'mine' : 'all'}:${opts.status || 'any'}`;
+    const key = `${scope}:${opts.campaignId || ''}:${opts.summary ? 'summary' : 'full'}`;
+    if (role === 'brand' && opts.campaignId && opts.summary && opts.refresh) {
+      requestMemory.delete(`${scope}:${opts.campaignId}:full`);
+      requestMemory.delete(`${scope}::summary`);
+    }
     const loader = async () => {
       try {
         const params = new URLSearchParams({ role });
         if (opts.mine) params.set('mine', '1');
         if (opts.status) params.set('status', opts.status);
+        if (opts.campaignId) params.set('campaignId', opts.campaignId);
+        if (opts.summary) params.set('summary', '1');
         const res = opts.token
           ? await fetch(`/api/collab-workflow?${params.toString()}`, {
               credentials: 'same-origin',
-              headers: await collabHeaders(opts.token),
+              headers,
             })
-          : await authedGet(`/api/collab-workflow?${params.toString()}`, () => collabHeaders());
+          : await authedGet(`/api/collab-workflow?${params.toString()}`, () => collabHeaders(), { headers });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) return { collabs: [], error: json?.error || '협업 목록을 불러오지 못했습니다.' };
         return json;
@@ -2576,6 +2606,19 @@ export const apiService = {
   },
 
   /** 지원자 목록. 브랜드(본인 캠페인)와 담당자 모두 같은 경로를 쓴다. */
+  async getBrandCampaigns(account: string, campaignId?: string): Promise<Response> {
+    const params = new URLSearchParams({ business: account });
+    if (campaignId) params.set('id', campaignId);
+    return authedGet(`/api/campaigns?${params}`, () => authHeaders({}, { account }), {
+      business: isBusinessRequest({ account }),
+    });
+  },
+
+  async getBrandCampaignInfluencers(account: string, campaignId: string): Promise<Response> {
+    const path = `/api/campaign-influencers?campaignId=${encodeURIComponent(campaignId)}`;
+    return authedGet(path, () => authHeaders({}, { account }), { business: isBusinessRequest({ account }) });
+  },
+
   async getCampaignApplicants(
     campaignId: string,
     token?: string,
@@ -2586,18 +2629,18 @@ export const apiService = {
   ): Promise<any> {
     const headers = await collabHeaders(token);
     return readMemory(`campaignApplicants:${JSON.stringify(headers)}:${campaignId}:${viewer || ''}`, token ? 0 : 10_000, async () => {
-    try {
-      const res = await fetch(
-        `/api/campaign-applicants?campaign_id=${encodeURIComponent(campaignId)}${viewer ? `&viewer=${viewer}` : ''}`,
-        { credentials: 'same-origin', headers },
-      );
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) return { applicants: [], error: json?.error || '지원자를 불러오지 못했습니다.' };
-      return json;
-    } catch (e) {
-      console.error('[API] Failed to get campaign applicants:', e);
-      return { applicants: [], error: '네트워크 오류' };
-    }
+      try {
+        const path = `/api/campaign-applicants?campaign_id=${encodeURIComponent(campaignId)}${viewer ? `&viewer=${viewer}` : ''}`;
+        const res = token
+          ? await fetchWithTimeout(path, { credentials: 'same-origin', headers })
+          : await authedGet(path, () => collabHeaders(), { headers });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) return { applicants: [], error: json?.error || '지원자를 불러오지 못했습니다.' };
+        return json;
+      } catch (e) {
+        console.error('[API] Failed to get campaign applicants:', e);
+        return { applicants: [], error: '네트워크 오류' };
+      }
     });
   },
 
@@ -3078,6 +3121,13 @@ export const apiService = {
     }
   },
 
+  async getDiscoveryCategories(signal?: AbortSignal): Promise<{ categories?: { key: string; market: string; platform: string }[] }> {
+    const res = await fetch('/api/influencer-discovery?categories=1', {
+      credentials: 'same-origin', headers: await collabHeaders(), signal,
+    });
+    return res.ok ? await res.json() : {};
+  },
+
   /** AI 인플루언서 리스트업 시작(브랜드) — 요청 글 · 참고 게시물 링크. 백그라운드에서 진행된다. */
   async aiInfluencerListup(body: { category: string; tiers: string[]; brief: string; postUrl?: string; count: number }, token?: string): Promise<any> {
     try {
@@ -3120,10 +3170,11 @@ export const apiService = {
   },
 
   /** 콘텐츠 랭킹(한국 인스타 릴스) — 분야 · 규모별 50편. */
-  async getContentRanking(category: string, tier: string, token?: string, sort: 'score' | 'views' | 'comments' = 'score'): Promise<any> {
+  async getContentRanking(category: string, tier: string, token?: string, sort: 'score' | 'views' | 'comments' = 'score', signal?: AbortSignal): Promise<any> {
     try {
       const res = await fetch(`/api/influencer-discovery?contents=1&category=${encodeURIComponent(category)}&tier=${encodeURIComponent(tier)}&sort=${sort}`, {
         credentials: 'same-origin',
+        signal,
         headers: await collabHeaders(token),
       });
       const json = await res.json().catch(() => ({}));
@@ -3135,10 +3186,11 @@ export const apiService = {
   },
 
   /** 브랜드 랭킹 — 분야별 인플루언서 광고 브랜드 랭킹(최근 50일). */
-  async getBrandRanking(category: string, sort = 'score', token?: string): Promise<any> {
+  async getBrandRanking(category: string, sort = 'score', token?: string, signal?: AbortSignal): Promise<any> {
     try {
       const res = await fetch(`/api/influencer-discovery?brands=1&category=${encodeURIComponent(category)}&sort=${encodeURIComponent(sort)}`, {
         credentials: 'same-origin',
+        signal,
         headers: await collabHeaders(token),
       });
       const json = await res.json().catch(() => ({}));
@@ -3165,10 +3217,11 @@ export const apiService = {
   },
 
   /** 인플루언서 발굴 — 카테고리 · 등급 TOP 100. */
-  async getInfluencerDiscoveryTop(category: string, tier: string, token?: string, q = '', view: 'week' | 'live' = 'week', sort: 'score' | 'views' | 'comments' = 'score'): Promise<any> {
+  async getInfluencerDiscoveryTop(category: string, tier: string, token?: string, q = '', view: 'week' | 'live' = 'week', sort: 'score' | 'views' | 'comments' = 'score', options: { signal?: AbortSignal; preview?: boolean } = {}): Promise<any> {
     try {
-      const res = await fetch(`/api/influencer-discovery?category=${encodeURIComponent(category)}&tier=${encodeURIComponent(tier)}&view=${view}${q ? `&q=${encodeURIComponent(q)}` : ''}${sort !== 'score' ? `&sort=${sort}` : ''}`, {
+      const res = await fetch(`/api/influencer-discovery?category=${encodeURIComponent(category)}&tier=${encodeURIComponent(tier)}&view=${view}${q ? `&q=${encodeURIComponent(q)}` : ''}${sort !== 'score' ? `&sort=${sort}` : ''}${options.preview ? '&preview=1' : ''}`, {
         credentials: 'same-origin',
+        signal: options.signal,
         headers: await collabHeaders(token),
       });
       const json = await res.json().catch(() => ({}));
@@ -3495,6 +3548,7 @@ export const apiService = {
         const res = await authedGet(
           `/api/campaign-metrics?campaignId=${encodeURIComponent(campaignId)}`,
           () => collabHeaders(opts.token),
+          { business: !opts.token && isBusinessRequest({}), headers },
         );
         const json = await res.json().catch(() => ({}));
         if (!res.ok) return { error: json?.error || '캠페인 성과를 불러오지 못했습니다.' };
@@ -3546,6 +3600,7 @@ export const apiService = {
       const res = await authedGet(
         `/api/campaign-brand-settlement?campaignId=${encodeURIComponent(campaignId)}`,
         () => collabHeaders(opts.token),
+        { business: !opts.token && isBusinessRequest({}) },
       );
       const json = await res.json().catch(() => ({}));
       if (!res.ok) return { error: json?.error || '브랜드 정산 상태를 불러오지 못했습니다.' };

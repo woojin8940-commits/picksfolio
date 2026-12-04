@@ -407,6 +407,11 @@ export default async (req: Request) => {
       return json({ listups: rows.map((r) => listupHead(r)) });
     }
 
+    if (req.method === "GET" && url.searchParams.get("categories") === "1") {
+      const categories = await db.sql`SELECT key, market, platform FROM discovery_categories WHERE visible ORDER BY sort, created_at`;
+      return json({ categories });
+    }
+
     if (req.method === "GET") {
       const category = clip(url.searchParams.get("category"), 40);
       const tier = clip(url.searchParams.get("tier"), 10);
@@ -418,7 +423,9 @@ export default async (req: Request) => {
         const onlyTraits = locked && Boolean(q);
         const limit = TIER_LIMIT[tier] || 100;
         // 멤버십 없는 브랜드: 위쪽 일부만(맛보기). 나머지는 몇 명인지만 알려 준다.
-        const teaser = <T,>(arr: T[]) => (brand && locked ? arr.slice(0, TEASER_ROWS) : arr);
+        const preview = url.searchParams.get("preview") === "1";
+        const visibleCount = (n: number) => brand && locked ? Math.min(n, TEASER_ROWS) : n;
+        const teaser = <T,>(arr: T[]) => arr.slice(0, preview ? Math.min(5, visibleCount(arr.length)) : visibleCount(arr.length));
         const hiddenCount = (n: number) => (brand && locked ? Math.max(0, n - TEASER_ROWS) : 0);
         const view = !brand && url.searchParams.get("view") === "live" ? "live" : "week";
 
@@ -435,6 +442,7 @@ export default async (req: Request) => {
             sort,
             pool,
             limit,
+            ...(preview ? { total: visibleCount(ranked.length) } : {}),
             hiddenCount: hiddenCount(ranked.length),
             profiles: teaser(ranked).map((x: any, i: number) => {
               const base = shapeProfile(x.row, i + 1);
@@ -474,6 +482,7 @@ export default async (req: Request) => {
               hasPrev: Boolean(prev),
               pool: Number(snap[0]?.pool || 0),
               limit,
+              ...(preview ? { total: visibleCount(list.length) } : {}),
               hiddenCount: hiddenCount(list.length),
               profiles: teaser(list).map((r) => {
                 const p = {
@@ -497,6 +506,7 @@ export default async (req: Request) => {
           view: "live",
           pool,
           limit,
+          ...(preview ? { total: visibleCount(ranked.length) } : {}),
           hiddenCount: hiddenCount(ranked.length),
           profiles: teaser(ranked).map((x, i) => {
             const p = { ...shapeProfile(x.row, i + 1), score: x.score, breakdown: x.breakdown, growthWeekly: x.growthWeekly };

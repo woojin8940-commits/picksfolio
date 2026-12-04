@@ -411,7 +411,7 @@ export default async (req: Request) => {
         const result = await db.sql`
           SELECT c.*, COALESCE(ac.cnt, 0)::int as application_count
           FROM campaigns c
-          LEFT JOIN (SELECT campaign_id, COUNT(*) as cnt FROM campaign_applications GROUP BY campaign_id) ac ON ac.campaign_id = c.id
+          LEFT JOIN LATERAL (SELECT COUNT(*) as cnt FROM campaign_applications WHERE campaign_id = c.id) ac ON TRUE
           WHERE c.id = ${id}
         `;
         if (result.length === 0) {
@@ -482,15 +482,24 @@ export default async (req: Request) => {
       // (조건 조합이 늘어날 때마다 분기를 추가하다 보면 category+type 처럼 빠지는
       //  조합이 생긴다.)
       const result = await db.sql`
-        SELECT c.*, COALESCE(ac.cnt, 0)::int as application_count
-        FROM campaigns c
-        LEFT JOIN (SELECT campaign_id, COUNT(*) as cnt FROM campaign_applications GROUP BY campaign_id) ac ON ac.campaign_id = c.id
-        WHERE c.deleted_at IS NULL
-          AND (${business} = '' OR c.business_username = ${business})
-          AND (${status} = '' OR c.status = ${status})
-          AND (${type} = '' OR c.type = ${type})
-          AND (${category} = '' OR c.category = ${category})
-          AND (${pattern} = '' OR c.title ILIKE ${pattern} OR c.brand_name ILIKE ${pattern} OR c.description ILIKE ${pattern})
+        WITH matching_campaigns AS (
+          SELECT c.* FROM campaigns c
+          WHERE c.deleted_at IS NULL
+            AND (${business} = '' OR c.business_username = ${business})
+            AND (${status} = '' OR c.status = ${status})
+            AND (${type} = '' OR c.type = ${type})
+            AND (${category} = '' OR c.category = ${category})
+            AND (${pattern} = '' OR c.title ILIKE ${pattern} OR c.brand_name ILIKE ${pattern} OR c.description ILIKE ${pattern})
+        ),
+        application_counts AS (
+          SELECT a.campaign_id, COUNT(*) AS cnt
+          FROM campaign_applications a
+          JOIN matching_campaigns c ON c.id = a.campaign_id
+          GROUP BY a.campaign_id
+        )
+        SELECT c.*, COALESCE(ac.cnt, 0)::int AS application_count
+        FROM matching_campaigns c
+        LEFT JOIN application_counts ac ON ac.campaign_id = c.id
         ORDER BY c.created_at DESC
       `;
 

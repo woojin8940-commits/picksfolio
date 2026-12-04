@@ -685,6 +685,47 @@ function shapeFeedbacks(rows: any[], role: CollabRole) {
     }));
 }
 
+function collabListFees(termRows: any[], listupFeeRows: any[]) {
+  const termMap = new Map(termRows.map((r) => [r.collab_id, r]));
+  /**
+   * 조건표가 비어 있을 때의 보수 = 인플루언서가 수락한 리스트업 제안의 금액.
+   *
+   * 담당자가 제안을 보내고 인플루언서가 수락하면 그 금액은 이미 합의된 조건이다.
+   * 그런데 담당자가 조건표를 다시 확정하지 않으면 목록의 보수가 0원으로 남아,
+   * 인플루언서 협업 현황과 정산 칸이 무보수 협업처럼 그려졌다.
+   */
+  const listupFeeMap = new Map(
+    (listupFeeRows || []).map((r) => {
+      const offer = (r.offer && typeof r.offer === "object" ? r.offer : {}) as any;
+      const fee = Math.trunc(Number(offer.fee || 0));
+      return [r.collab_id, Number.isFinite(fee) && fee > 0 ? fee : 0];
+    }),
+  );
+  const feeOf = (collabId: string) =>
+    Math.trunc(Number(termMap.get(collabId)?.fee || 0)) || Number(listupFeeMap.get(collabId) || 0);
+  /**
+   * 브랜드 행의 금액은 보수가 아니라 브랜드가 보낼 광고비다(상세의 billing 과 같은 규칙,
+   * _shared/brand-billing.mts). 보수를 그대로 실으면 브랜드 화면의 "총 진행 예산"이
+   * 인플루언서 보수의 합이 되고, 응답만 열어 봐도 마진이 드러났다.
+   */
+  const listupQuoteMap = new Map(
+    (listupFeeRows || []).map((r) => {
+      const won = (raw: unknown) => {
+        const v = Math.trunc(Number(raw || 0));
+        return Number.isFinite(v) && v > 0 ? v : 0;
+      };
+      return [r.collab_id, won(r.quoted_fee) + won(r.quoted_second_use_fee)];
+    }),
+  );
+  const brandFeeOf = (collabId: string) =>
+    resolveBrandAmount({
+      quotedTotal: Number(listupQuoteMap.get(collabId) || 0),
+      listed: listupQuoteMap.has(collabId),
+      payoutFee: feeOf(collabId),
+    }).amount;
+  return { termMap, listupFeeMap, feeOf, brandFeeOf };
+}
+
 export default async (req: Request, context: Context) => {
   const db = getDatabase();
   const collabId = context.params?.collabId || "";
@@ -720,6 +761,8 @@ export default async (req: Request, context: Context) => {
   if (req.method === "GET" && !collabId) {
     const role = (url.searchParams.get("role") || "").toLowerCase();
     const requested = norm(url.searchParams.get("username"));
+    const campaignId = role === "brand" ? url.searchParams.get("campaignId") || "" : "";
+    const summary = role === "brand" && url.searchParams.get("summary") === "1";
 
     try {
       let rows: any[] = [];
@@ -754,8 +797,10 @@ export default async (req: Request, context: Context) => {
         rows = (await db.sql`
           SELECT cc.*, COALESCE(c.owner_member, '') AS campaign_owner_member FROM campaign_collabs cc
           LEFT JOIN campaigns c ON c.id = cc.campaign_id
-          WHERE LOWER(REPLACE(COALESCE(cc.business_username, ''), 'biz/', '')) = ${target}
-             OR LOWER(REPLACE(COALESCE(c.business_username, ''), 'biz/', '')) = ${target}
+          WHERE (LOWER(REPLACE(COALESCE(cc.business_username, ''), 'biz/', '')) = ${target}
+             OR LOWER(REPLACE(COALESCE(c.business_username, ''), 'biz/', '')) = ${target})
+            AND (${campaignId === ""} OR cc.campaign_id = ${campaignId})
+            AND (${!summary} OR COALESCE(cc.campaign_id, '') <> '')
           ORDER BY cc.created_at DESC
         `) as any[];
         // 회사 계정은 각자 맡은 캠페인의 협업만 본다(관리자 = 관리자 담당, 직원 = 자기 담당).
@@ -812,6 +857,38 @@ export default async (req: Request, context: Context) => {
 
       if (rows.length === 0) return Response.json({ collabs: [], hiddenCampaignIds });
 
+      const readTerms = () => db.sql`
+        SELECT collab_id, fee, locked_at, upload_due, deliverable_spec
+        FROM collab_terms WHERE collab_id = ANY(${ids})
+    `;
+      const readListupFees = () => db.sql`
+        SELECT cc.id AS collab_id, l.offer, l.quoted_fee, l.quoted_second_use_fee
+        FROM campaign_collabs cc
+        JOIN LATERAL (
+            SELECT l.offer, l.quoted_fee, l.quoted_second_use_fee
+            FROM campaign_listups l
+            WHERE l.campaign_id = cc.campaign_id
+              AND (l.collab_id = cc.id OR LOWER(l.influencer_username) = LOWER(cc.creator_username))
+            ORDER BY (l.collab_id = cc.id) DESC NULLS LAST
+            LIMIT 1
+        ) l ON TRUE
+        WHERE cc.id = ANY(${ids})
+    `;
+      if (summary) {
+        const [terms, listupFees] = await Promise.all([readTerms(), readListupFees()]);
+        const { brandFeeOf } = collabListFees(terms, listupFees);
+        return Response.json({
+          collabs: rows.map(row => ({
+            id: row.id,
+            campaignId: row.campaign_id,
+            uploadUrl: row.upload_url || "",
+            confirmedAt: row.confirmed_at,
+            fee: brandFeeOf(row.id),
+            status: row.status,
+          })),
+        });
+      }
+
       const creatorNames = [...new Set(rows.map((r) => norm(r.creator_username)).filter(Boolean))];
       const campaignIds = [...new Set(rows.map((r) => r.campaign_id).filter(Boolean))];
       // 안 읽은 기록 수도 아래 조회들과 함께 보낸다(DB 왕복 한 번을 줄인다).
@@ -847,10 +924,7 @@ export default async (req: Request, context: Context) => {
           GROUP BY collab_id
         `,
         db.sql`SELECT * FROM collab_shipping WHERE collab_id = ANY(${ids})`,
-        db.sql`
-          SELECT collab_id, fee, locked_at, upload_due, deliverable_spec
-          FROM collab_terms WHERE collab_id = ANY(${ids})
-        `,
+        readTerms(),
         role === "brand" ? Promise.resolve([]) : db.sql`
           SELECT collab_id, submitted_at, reviewed_at, payout_date, paid_at
           FROM collab_settlement_info WHERE collab_id = ANY(${ids})
@@ -879,19 +953,7 @@ export default async (req: Request, context: Context) => {
         // 찾는다(상세 · 정산 탭과 같은 규칙). 지원 수락으로 협업이 생긴 뒤 담당자가 같은
         // 사람을 명단에 따로 올리면 collab_id 가 비어 있어, 협업 아이디로만 찾으면 그
         // 협업의 광고비가 0원으로 합산됐다(공동구매).
-        db.sql`
-          SELECT cc.id AS collab_id, l.offer, l.quoted_fee, l.quoted_second_use_fee
-          FROM campaign_collabs cc
-          JOIN LATERAL (
-            SELECT l.offer, l.quoted_fee, l.quoted_second_use_fee
-            FROM campaign_listups l
-            WHERE l.campaign_id = cc.campaign_id
-              AND (l.collab_id = cc.id OR LOWER(l.influencer_username) = LOWER(cc.creator_username))
-            ORDER BY (l.collab_id = cc.id) DESC NULLS LAST
-            LIMIT 1
-          ) l ON TRUE
-          WHERE cc.id = ANY(${ids})
-        `,
+        readListupFees(),
       ]);
       /**
        * 협업마다 "상대가 남긴, 내가 안 본 기록"의 수. 카드 위에 붙는 빨간 표시가
@@ -942,43 +1004,7 @@ export default async (req: Request, context: Context) => {
        * 확정된 사람들에게 나갈 돈이 얼마인가"다. 조건이 아직 잠기지 않은(담당자가
        * 정리 중인) 협업은 0원으로 들어오므로, 화면은 잠긴 건수를 함께 센다.
        */
-      const termMap = new Map(termRows.map((r) => [r.collab_id, r]));
-      /**
-       * 조건표가 비어 있을 때의 보수 = 인플루언서가 수락한 리스트업 제안의 금액.
-       *
-       * 담당자가 제안을 보내고 인플루언서가 수락하면 그 금액은 이미 합의된 조건이다.
-       * 그런데 담당자가 조건표를 다시 확정하지 않으면 목록의 보수가 0원으로 남아,
-       * 인플루언서 협업 현황과 정산 칸이 무보수 협업처럼 그려졌다.
-       */
-      const listupFeeMap = new Map(
-        (listupFeeRows || []).map((r) => {
-          const offer = (r.offer && typeof r.offer === "object" ? r.offer : {}) as any;
-          const fee = Math.trunc(Number(offer.fee || 0));
-          return [r.collab_id, Number.isFinite(fee) && fee > 0 ? fee : 0];
-        }),
-      );
-      const feeOf = (collabId: string) =>
-        Math.trunc(Number(termMap.get(collabId)?.fee || 0)) || Number(listupFeeMap.get(collabId) || 0);
-      /**
-       * 브랜드 행의 금액은 보수가 아니라 브랜드가 보낼 광고비다(상세의 billing 과 같은 규칙,
-       * _shared/brand-billing.mts). 보수를 그대로 실으면 브랜드 화면의 "총 진행 예산"이
-       * 인플루언서 보수의 합이 되고, 응답만 열어 봐도 마진이 드러났다.
-       */
-      const listupQuoteMap = new Map(
-        (listupFeeRows || []).map((r) => {
-          const won = (raw: unknown) => {
-            const v = Math.trunc(Number(raw || 0));
-            return Number.isFinite(v) && v > 0 ? v : 0;
-          };
-          return [r.collab_id, won(r.quoted_fee) + won(r.quoted_second_use_fee)];
-        }),
-      );
-      const brandFeeOf = (collabId: string) =>
-        resolveBrandAmount({
-          quotedTotal: Number(listupQuoteMap.get(collabId) || 0),
-          listed: listupQuoteMap.has(collabId),
-          payoutFee: feeOf(collabId),
-        }).amount;
+      const { termMap, listupFeeMap, feeOf, brandFeeOf } = collabListFees(termRows, listupFeeRows);
 
       /**
        * 정산 단계의 사실만. 목록 카드도 "지금 누가 무엇을 해야 하는가"를 이 값으로
