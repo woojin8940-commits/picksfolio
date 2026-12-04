@@ -12,8 +12,8 @@ import { apiService } from '../../services/apiService';
 const TIERS: { key: 'nano' | 'micro' | 'macro' | 'mega'; label: string; en: string; range: string }[] = [
   { key: 'nano', label: '나노', en: 'NANO', range: '팔로워 1천~1만' },
   { key: 'micro', label: '마이크로', en: 'MICRO', range: '팔로워 1만~10만' },
-  { key: 'macro', label: '매크로', en: 'MACRO', range: '팔로워 10만~100만' },
-  { key: 'mega', label: '메가', en: 'MEGA', range: '팔로워 100만 이상' },
+  { key: 'macro', label: '매크로', en: 'MACRO', range: '팔로워 10만~50만' },
+  { key: 'mega', label: '메가', en: 'MEGA', range: '팔로워 50만 이상' },
 ];
 
 /** 만 원 단위 숫자를 읽기 쉬운 금액으로. 12000 → "1억 2,000만 원" */

@@ -65,7 +65,9 @@ const BrandQuotaBanner: React.FC<{ quota?: BrandQuota | null; viewer: 'manager' 
       ? '이 브랜드는 정기결제가 실패한 상태예요. 결제가 다시 될 때까지 리스트업과 진행 확정이 막힙니다.'
       : '멤버십 정기결제가 실패했어요. 결제 수단을 확인해 주세요. 그동안 새 리스트업과 진행 확정이 멈춥니다.';
   } else {
-    text = `${TIER_NAME[quota.tier]} · 이번 달 남은 인플루언서 ${quota.remaining.selected}/${quota.total.selected}명`;
+    text = quota.total.selected >= 100000
+      ? `${TIER_NAME[quota.tier]} · 캠페인 인플루언서 무제한`
+      : `${TIER_NAME[quota.tier]} · 이번 달 남은 인플루언서 ${quota.remaining.selected}/${quota.total.selected}명`;
   }
   return (
     <div className={`rounded-xl border px-3.5 py-2.5 text-[12.5px] font-bold flex items-center justify-between gap-2 flex-wrap ${tone}`}>
