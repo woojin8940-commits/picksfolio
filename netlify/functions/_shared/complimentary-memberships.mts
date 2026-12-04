@@ -45,7 +45,7 @@ export function getComplimentaryMembership(username: string | null | undefined):
 
 export interface MembershipOverlayInput {
   membership_active?: boolean
-  membership_plan?: 'standard' | 'standard_ai' | 'commerce' | 'pro' | 'brand_dm' | 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | 'live' | null
+  membership_plan?: 'standard' | 'standard_ai' | 'commerce' | 'pro' | 'brand_dm' | 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | 'brand_start' | 'brand_business' | 'live' | null
   membership_started_at?: string | null
   [key: string]: any
 }

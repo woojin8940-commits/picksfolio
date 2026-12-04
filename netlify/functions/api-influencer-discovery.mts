@@ -332,7 +332,7 @@ export default async (req: Request) => {
     if (req.method === "GET" && url.searchParams.get("credits")) {
       if (!brand) return json({ balance: null, operator: true, costs: CREDIT_COSTS, monthly: MONTHLY_CREDITS });
       const c = await ensureCredits(db, owner, !locked);
-      return json({ ...c, costs: CREDIT_COSTS, monthly: MONTHLY_CREDITS });
+      return json({ ...c, costs: CREDIT_COSTS });
     }
     if (req.method === "GET" && url.searchParams.get("listup")) {
       const id = Number(url.searchParams.get("listup"));

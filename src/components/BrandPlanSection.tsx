@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import EnterpriseInquiryModal from './EnterpriseInquiryModal';
 import { brandPlanService, type BrandPlanOverview } from '../services/brandPlanService';
+import { apiService } from '../services/apiService';
 import {
+  BRAND_LIST_PRICE,
+  BRAND_MONTHLY_CREDITS,
   BRAND_PLAN_INCLUDED_SEATS,
   BRAND_PLAN_LIMITS,
   BRAND_PLAN_PRICE,
@@ -64,7 +67,7 @@ const Meter: React.FC<{ label: string; used: number; total: number; unit: string
 };
 
 /**
- * 브랜드 멤버십 — 스타터 · 스탠다드 · 프로 · 엔터프라이즈 카드와, 이용 중이면 이번 달 사용량 · 등급 변경 ·
+ * 브랜드 멤버십 — 스타트 · 브랜드 · 엔터프라이즈 카드와, 이용 중이면 이번 달 사용량 · 등급 변경 ·
  * 추가 구매. 가격 · 한도는 서버(/api/brand-plan)가 기준이고 화면 상수는 구독 전 안내용이다.
  */
 const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
@@ -75,11 +78,14 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [credits, setCredits] = useState<{ balance: number | null; monthly?: number } | null>(null);
   const closeInquiry = useCallback(() => setInquiryOpen(false), []);
 
   const load = useCallback(async () => {
     const res = await brandPlanService.overview();
     if (res.success) setData(res);
+    const c = await apiService.getBrandCredits().catch(() => null);
+    if (c && !c.error) setCredits(c);
   }, []);
 
   useEffect(() => {
@@ -138,6 +144,8 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
   const card = (tier: BrandPlanTier, highlight: boolean) => {
     const limits = BRAND_PLAN_LIMITS[tier];
     const price = BRAND_PLAN_PRICE[tier];
+    const listPrice = BRAND_LIST_PRICE[tier];
+    const monthlyCredits = BRAND_MONTHLY_CREDITS[tier];
     const insights = brandHasInsights(tier);
     const isCurrent = current === tier;
     return (
@@ -154,14 +162,16 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
         ) : null}
         <p className="text-lg font-black text-slate-900">{TIER_NAME[tier]}</p>
         <div className="flex items-end gap-1 mt-2">
-          <span className="text-3xl font-black text-slate-900">{price.toLocaleString()}</span>
+          <span className="text-3xl font-black text-slate-900">{(listPrice ?? price).toLocaleString()}</span>
           <span className="text-slate-500 text-sm mb-1">원 / 월</span>
         </div>
-        <p className="text-[12.5px] text-slate-400 font-bold">부가세 포함</p>
+        <p className="text-[12.5px] text-slate-400 font-bold">{listPrice ? `VAT 별도 · 결제 ${won(price)}` : '부가세 포함'}</p>
         <ul className="mt-4 space-y-2 text-sm text-slate-600 flex-1">
+          <li className="flex justify-between"><span>사용 인원</span><strong className="text-slate-900">{`${BRAND_PLAN_INCLUDED_SEATS[tier] + 1}명`}<span className="text-[11.5px] font-bold text-slate-400">{` (대표 + 팀원 ${BRAND_PLAN_INCLUDED_SEATS[tier]})`}</span></strong></li>
+          {monthlyCredits ? <li className="flex justify-between"><span>AI 리스트업</span><strong className="text-slate-900">{`월 ${monthlyCredits.toLocaleString()} 크레딧`}</strong></li> : null}
           <li className="flex justify-between"><span>캠페인</span><strong className="text-slate-900">무제한</strong></li>
-          <li className="flex justify-between"><span>월 인플루언서</span><strong className="text-slate-900">{limitText(limits.selected, '명')}</strong></li>
-          <li className="flex justify-between"><span>팀원 초대</span><strong className="text-slate-900">{`${BRAND_PLAN_INCLUDED_SEATS[tier]}명`}<span className="text-[11.5px] font-bold text-slate-400">{' + 대표 계정'}</span></strong></li>
+          <li className="flex justify-between"><span>캠페인 인플루언서</span><strong className="text-slate-900">{limitText(limits.selected, '명')}</strong></li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>인플루언서 · 콘텐츠 · 브랜드 랭킹</li>
           <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>단계별 입력 링크 · 진행 관리</li>
           <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>픽스폴리오 리스트업 요청</li>
           <li className={`flex items-start gap-2 ${insights ? '' : 'text-slate-300 line-through'}`}><span className={insights ? 'text-green-500 font-bold' : 'font-bold'}>{insights ? '✓' : '–'}</span>성과 집계</li>
@@ -225,10 +235,17 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
             </p>
           </div>
           <div className="grid gap-5">
-            <Meter label="인플루언서" used={quota.used.selected} total={quota.limits.selected + quota.addons.selected} unit="명" />
+            {quota.limits.selected < UNLIMITED && (
+              <Meter label="인플루언서" used={quota.used.selected} total={quota.limits.selected + quota.addons.selected} unit="명" />
+            )}
+            {credits && credits.balance !== null && (credits.monthly || 0) > 0 && (
+              <Meter label="AI 리스트업 크레딧" used={Math.max(0, (credits.monthly || 0) - credits.balance)} total={credits.monthly || 0} unit="" />
+            )}
           </div>
           <p className="text-[12.5px] text-slate-400 font-medium mt-3 leading-relaxed">
-            캠페인은 제한 없이 등록할 수 있고, 인플루언서는 캠페인에 넣을 때(직접 추가 · 픽스폴리오 리스트업 선정) 1명씩 차감돼요. 남은 인원은 다음 달로 넘어가지 않아요. 더 필요하면 등급을 올려 주세요.
+            {quota.limits.selected < UNLIMITED
+              ? '캠페인은 제한 없이 등록할 수 있고, 인플루언서는 캠페인에 넣을 때(직접 추가 · 픽스폴리오 리스트업 선정) 1명씩 차감돼요. 남은 인원은 다음 달로 넘어가지 않아요. 더 필요하면 등급을 올려 주세요.'
+              : 'AI 리스트업은 찾은 인플루언서 1명당 15 크레딧이 차감돼요. 크레딧은 결제일마다 새로 채워지고 남은 크레딧은 넘어가지 않아요.'}
           </p>
           {quota.pastDue && (
             <p className="text-xs font-bold text-red-600 mt-2">정기결제가 실패했어요. 결제 수단을 확인해 주세요. 결제가 다시 될 때까지 캠페인 등록과 인플루언서 추가가 멈춥니다.</p>
@@ -257,18 +274,18 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
           {`지금 이용 중인 ${TIER_NAME[current]} 멤버십은 판매가 끝난 등급이에요. 그대로 이용하셔도 되고, 아래 새 등급으로 바꿀 수도 있어요.`}
         </p>
       )}
-      <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {card('brand_starter', false)}
-        {card('brand_standard', true)}
-        {card('brand_pro', false)}
+      <div className="grid md:grid-cols-3 gap-4">
+        {card('brand_start', false)}
+        {card('brand_business', true)}
         <div className="rounded-2xl border-2 border-slate-200 bg-white p-6 shadow-sm flex flex-col">
           <p className="text-lg font-black text-slate-900">엔터프라이즈</p>
           <p className="text-3xl font-black text-slate-900 mt-2">별도 문의</p>
           <ul className="mt-4 space-y-2 text-sm text-slate-600 flex-1">
             <li className="flex justify-between"><span>캠페인</span><strong className="text-slate-900">무제한</strong></li>
-            <li className="flex justify-between"><span>월 인플루언서</span><strong className="text-slate-900">협의</strong></li>
-            <li className="flex justify-between"><span>팀원</span><strong className="text-slate-900">협의</strong></li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>프로의 모든 기능</li>
+            <li className="flex justify-between"><span>사용 인원</span><strong className="text-slate-900">협의</strong></li>
+            <li className="flex justify-between"><span>AI 리스트업</span><strong className="text-slate-900">협의</strong></li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>브랜드의 모든 기능</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>해외 · 틱톡 · 경쟁 브랜드 맞춤 수집</li>
             <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>맞춤 구성 · 전담 지원</li>
           </ul>
           <button

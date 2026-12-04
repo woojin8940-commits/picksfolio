@@ -1,6 +1,6 @@
 /**
  * 브랜드 크레딧: 작업량만큼 차감한다.
- *   - 멤버십 브랜드: 결제 주기(한 달)마다 MONTHLY_CREDITS 지급. 남은 크레딧은 이월하지 않는다.
+ *   - 멤버십 브랜드: 결제 주기(결제일 ~ 다음 결제일)마다 등급 크레딧 지급(스타트 1,000 · 브랜드 2,500). 이월 없음.
  *   - 멤버십이 없는 브랜드: 처음 한 번 TRIAL_CREDITS(결과는 가려진 채로 체험).
  *   - 운영자는 차감하지 않는다.
  * 차감 기준(CREDIT_COSTS): 추천 인플루언서 1명 15(10명 = 150) · 참고 게시물 분석 20. '더 찾아보기'도 새로 찾은 인원만큼만(1명 15).
@@ -17,37 +17,53 @@ export const CREDIT_COSTS = {
   moreRound: 0,
 } as const;
 
-const nextMonth = (from: Date) => {
-  const d = new Date(from);
-  d.setMonth(d.getMonth() + 1);
-  return d;
-};
+/** 등급별 월 크레딧. 브랜드(5명) 2,500, 그 밖의 브랜드 등급 1,000. */
+export const creditsForTier = (tier: string | null | undefined) => (!tier ? 0 : tier === "brand_business" ? 2500 : MONTHLY_CREDITS);
 
-/** 지급 시점이 지났으면 새로 채운다. 지금 잔액을 돌려준다. */
-export async function ensureCredits(db: any, owner: string, member: boolean): Promise<{ balance: number; periodEnd: string | null; member: boolean }> {
+/**
+ * 결제 주기(멤버십 결제일 ~ 다음 결제일)마다 등급 크레딧을 새로 채운다(이월 없음).
+ * 주기 중에 등급을 올리면 차이만큼 더 준다. 멤버십이 없으면 처음 한 번 체험 크레딧.
+ */
+export async function ensureCredits(db: any, owner: string, _member?: boolean): Promise<{ balance: number; periodEnd: string | null; member: boolean; monthly: number }> {
+  const { brandQuotaStatus } = await import("./brand-quota.mts");
+  const q = await brandQuotaStatus(owner).catch(() => null);
+  const member = Boolean(q?.tier);
+  const monthly = creditsForTier(q?.tier);
   const rows = (await db.sql`SELECT * FROM brand_credits WHERE owner = ${owner}`) as any[];
   const row = rows[0];
-  const now = new Date();
-  if (member && (!row || !row.period_end || new Date(row.period_end) <= now)) {
-    const end = nextMonth(now).toISOString();
-    const up = (await db.sql`
-      INSERT INTO brand_credits (owner, balance, period_end, updated_at) VALUES (${owner}, ${MONTHLY_CREDITS}, ${end}, NOW())
-      ON CONFLICT (owner) DO UPDATE SET balance = ${MONTHLY_CREDITS}, period_end = ${end}, updated_at = NOW()
-      RETURNING balance, period_end
-    `) as any[];
-    await db.sql`INSERT INTO brand_credit_ledger (owner, delta, reason, balance_after) VALUES (${owner}, ${MONTHLY_CREDITS}, 'grant', ${MONTHLY_CREDITS})`;
-    return { balance: Number(up[0].balance), periodEnd: up[0].period_end, member };
+  if (member && q) {
+    const end = q.cycle.end;
+    const sameCycle = row?.period_end && Math.abs(new Date(row.period_end).getTime() - new Date(end).getTime()) < 60_000;
+    if (!sameCycle) {
+      const up = (await db.sql`
+        INSERT INTO brand_credits (owner, balance, period_end, cycle_credits, updated_at) VALUES (${owner}, ${monthly}, ${end}, ${monthly}, NOW())
+        ON CONFLICT (owner) DO UPDATE SET balance = ${monthly}, period_end = ${end}, cycle_credits = ${monthly}, updated_at = NOW()
+        RETURNING balance, period_end
+      `) as any[];
+      await db.sql`INSERT INTO brand_credit_ledger (owner, delta, reason, ref, balance_after) VALUES (${owner}, ${monthly}, 'grant', ${String(q.tier)}, ${monthly})`;
+      return { balance: Number(up[0].balance), periodEnd: up[0].period_end, member, monthly };
+    }
+    const given = Number(row.cycle_credits || 0);
+    if (monthly > given) {
+      const add = monthly - given;
+      const up = (await db.sql`
+        UPDATE brand_credits SET balance = balance + ${add}, cycle_credits = ${monthly}, updated_at = NOW() WHERE owner = ${owner} RETURNING balance, period_end
+      `) as any[];
+      await db.sql`INSERT INTO brand_credit_ledger (owner, delta, reason, ref, balance_after) VALUES (${owner}, ${add}, 'grant', ${`upgrade:${q.tier}`}, ${Number(up[0].balance)})`;
+      return { balance: Number(up[0].balance), periodEnd: up[0].period_end, member, monthly };
+    }
+    return { balance: Number(row.balance || 0), periodEnd: row.period_end, member, monthly };
   }
-  if (!member && (!row || !row.trial_given)) {
+  if (!row || !row.trial_given) {
     const up = (await db.sql`
       INSERT INTO brand_credits (owner, balance, trial_given, updated_at) VALUES (${owner}, ${TRIAL_CREDITS}, true, NOW())
       ON CONFLICT (owner) DO UPDATE SET balance = brand_credits.balance + ${TRIAL_CREDITS}, trial_given = true, updated_at = NOW()
       RETURNING balance, period_end
     `) as any[];
     await db.sql`INSERT INTO brand_credit_ledger (owner, delta, reason, balance_after) VALUES (${owner}, ${TRIAL_CREDITS}, 'trial', ${Number(up[0].balance)})`;
-    return { balance: Number(up[0].balance), periodEnd: null, member };
+    return { balance: Number(up[0].balance), periodEnd: null, member, monthly };
   }
-  return { balance: Number(row?.balance || 0), periodEnd: row?.period_end || null, member };
+  return { balance: Number(row?.balance || 0), periodEnd: row?.period_end || null, member, monthly };
 }
 
 /** 잔액이 충분하면 차감하고 true. 모자라면 false(아무것도 안 바꾼다). */

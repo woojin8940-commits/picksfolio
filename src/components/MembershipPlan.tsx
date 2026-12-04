@@ -16,9 +16,6 @@ import {
 } from '../utils/portonePayments';
 import { isNativeApp } from '../utils/appEnv';
 import {
-  BRAND_STARTER_PRICE,
-  BRAND_STANDARD_PRICE,
-  BRAND_PRO_PRICE,
   PROMO_CODE_LENGTH,
   TIER_LABEL,
   TIER_PRICE,
@@ -85,7 +82,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
     monthlyPriceKrw: number;
   } | null>(null);
   // 결제 대상 플랜 — 멤버십 티어.
-  const [selectedTier, setSelectedTier] = useState<MembershipTier>('brand_starter');
+  const [selectedTier, setSelectedTier] = useState<MembershipTier>('brand_start');
 
   const loadVerification = useCallback(async () => {
     const cached = apiService.getCachedSellerVerification(normalizedUserName);
@@ -580,7 +577,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
           {isBrand
             ? language === 'en'
               ? 'Run campaigns end to end — stage links, shipping, feedback and uploads — and request influencer list-ups from PICKSFOLIO. Campaigns are unlimited — pick Starter, Standard or Pro by how many influencers you run each month; performance tracking and Meta boosting start from Standard.'
-              : '캠페인 진행 관리(단계별 링크 · 배송 · 피드백 · 업로드)와 픽스폴리오 리스트업 요청을 이용할 수 있어요. 한 달에 진행할 인플루언서 수에 맞춰 스타터 · 스탠다드 · 프로 중에 고르세요. 캠페인은 제한 없이 등록할 수 있어요. 성과 집계와 Meta 부스팅은 스탠다드부터 포함돼요.'
+              : '랭킹 · AI 리스트업 · 캠페인 진행 관리(단계별 링크) · 성과 집계 · Meta 부스팅까지 모든 기능을 쓸 수 있어요. 함께 쓸 인원에 맞춰 스타트(2명) · 브랜드(5명) 중에 고르세요. 캠페인과 캠페인 인플루언서 수에는 제한이 없어요.'
             : language === 'en'
               ? 'Every feature is free — no membership needed. DM automation unlocks for free once your creator application is approved (existing members: register for brand matching).'
               : '멤버십 없이 모든 기능을 무료로 이용할 수 있어요. 자동 디엠은 크리에이터 승인을 받으면 무료로 열립니다(기존 회원은 브랜드 매칭받기 등록).'}
@@ -742,17 +739,16 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
           <ul className="list-disc pl-5 space-y-2 text-sm text-slate-500 marker:text-slate-400">
             {!isBrand && <li>멤버십으로 잠겨 있던 기능(영상 업로드 · 캠페인 AI · 인사이트)은 모두 무료로 열렸습니다.</li>}
             {!isBrand && <li>새로 가입한 인플루언서의 자동 디엠은 <strong>크리에이터 지원서</strong>를 내고 승인을 받으면 결제 없이 이용할 수 있습니다. 기존 회원은 <strong>브랜드 매칭받기</strong>를 등록하면 바로 이용할 수 있습니다. 담당자가 리스트업한 캠페인 제안을 계속 거절하면 담당자 판단으로 이용이 중단될 수 있고, 유가시딩 캠페인 제안을 수락하면 다시 열립니다.</li>}
-            <li>{`브랜드 멤버십은 스타터(월 ${BRAND_STARTER_PRICE.toLocaleString()}원) · 스탠다드(월 ${BRAND_STANDARD_PRICE.toLocaleString()}원) · 프로(월 ${BRAND_PRO_PRICE.toLocaleString()}원) 세 등급이고, 엔터프라이즈는 따로 문의해 주세요. 모든 금액은 부가세 포함이며, 가입일 기준 매월 자동결제되고 언제든 해지할 수 있습니다.`}</li>
-            <li>캠페인은 제한 없이 등록할 수 있고, 캠페인에 넣는 인플루언서 수만 등급별로 정해져 있습니다(스타터 월 15명 · 스탠다드 30명 · 프로 70명). 한도는 결제일마다 다시 채워지고, 남은 인원은 다음 달로 넘어가지 않습니다.</li>
-            <li>게시물 성과 집계와 Meta 부스팅은 스탠다드부터 이용할 수 있습니다.</li>
-            <li>등급을 올리면 남은 기간만큼 차액이 바로 결제되고 한도가 즉시 늘어납니다. 내리면 다음 결제일부터 적용됩니다.</li>
-            <li>등급마다 대표 계정과 별도로 팀원 좌석이 포함되어 있습니다(스타터 1석 · 스탠다드 3석 · 프로 5석). 좌석은 따로 추가 구매할 수 없고, 팀원이 더 필요하면 등급을 올려 주세요.</li>
+            <li>브랜드 멤버십은 스타트(월 189,000원 · 대표 + 팀원 1명) · 브랜드(월 367,000원 · 대표 + 팀원 4명) 두 등급이고, 엔터프라이즈는 따로 문의해 주세요. 표시 금액은 부가세 별도이며(결제 금액 207,900원 · 403,700원), 가입일 기준 매월 자동결제되고 언제든 해지할 수 있습니다.</li>
+            <li>모든 기능(랭킹 · AI 리스트업 · 캠페인 진행 관리 · 성과 집계 · Meta 부스팅)을 쓸 수 있고, 캠페인과 캠페인 인플루언서 수에는 제한이 없습니다.</li>
+            <li>AI 리스트업은 크레딧으로 이용해요(스타트 월 1,000 · 브랜드 월 2,500). 찾은 인플루언서 1명당 15 크레딧이 차감되고, 결제일마다 새로 채워지며 남은 크레딧은 넘어가지 않습니다.</li>
+            <li>등급을 올리면 남은 기간만큼 차액이 바로 결제되고 크레딧이 바로 늘어납니다. 내리면 다음 결제일부터 적용됩니다.</li>
             <li>직원을 내보내면 그 좌석은 비어 추가 비용 없이 다른 직원을 초대할 수 있습니다.</li>
             <li>예전 자동 디엠 플랜(월 5,900원)은 판매를 종료했습니다. 구독 중이던 브랜드는 다음 결제일까지 그대로 이용하고, 그날 추가 결제 없이 종료됩니다.</li>
             <li><strong>해지하면 이미 결제한 이용 기간까지는 그대로 이용</strong>할 수 있고, 그 다음 달부터 자동결제가 중단됩니다. 종료일 전까지는 “해지 취소”로 구독을 계속할 수 있습니다.</li>
-            {isBrand && <li>예전 브랜드 멤버십(라이트 · 그로스)을 이용 중이라면 지금 조건 그대로 계속 이용할 수 있습니다. 새로 가입할 때는 스타터 · 스탠다드 · 프로 중에서 고르시면 됩니다.</li>}
+            {isBrand && <li>예전 브랜드 멤버십(라이트 · 그로스 · 스타터 · 스탠다드 · 프로)을 이용 중이라면 지금 조건 그대로 계속 이용할 수 있습니다. 새로 가입할 때는 스타트 · 브랜드 중에서 고르시면 됩니다.</li>}
             <li>{isBrand
-              ? '예전 멤버십(스탠다드 월 4,900원 · AI 협업 월 6,900원 · 프로 월 18,700원)은 판매를 종료했습니다. 지금의 브랜드 스탠다드 · 프로와는 다른 상품이며, 구독 중이었다면 다음 결제일에 추가 결제 없이 종료됩니다.'
+              ? '예전 멤버십(스탠다드 월 4,900원 · AI 협업 월 6,900원 · 프로 월 18,700원)은 판매를 종료했습니다. 지금의 브랜드 멤버십과는 다른 상품이며, 구독 중이었다면 다음 결제일에 추가 결제 없이 종료됩니다.'
               : '예전 멤버십(스탠다드 · AI 협업 · 프로)을 구독 중이었다면 다음 결제일에 추가 결제 없이 종료됩니다.'}</li>
             <li><strong>표시된 모든 금액은 부가세(VAT 10%)가 포함된 금액</strong>입니다. 결제 시 추가로 청구되는 금액은 없습니다.</li>
             <li>디엠 자동화는 인스타그램 댓글에 반응해 자동으로 DM을 보내고, 키워드별 응답 문구와 발송 이력을 관리할 수 있습니다. 인스타그램 프로페셔널(비즈니스 · 크리에이터) 계정 연동이 필요합니다.</li>
