@@ -7,7 +7,8 @@
  * 리스트업은 시작할 때 최대치를 먼저 잡아 두고, 끝나면 실제로 찾은 인원으로 정산해 남는 만큼 돌려준다.
  */
 export const MONTHLY_CREDITS = 1000;
-export const TRIAL_CREDITS = 50;
+/** 체험: 10명 리스트업 한 번(150). */
+export const TRIAL_CREDITS = 150;
 export const CREDIT_COSTS = {
   /** AI 리스트업 추천 인플루언서 1명(AI 판별 · 최근 게시물 3개 포함). */
   perInfluencer: 15,

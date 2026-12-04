@@ -5,7 +5,7 @@ import { compact } from './admin/AdminInfluencerDiscovery';
 import { LockBanner, LockedAvatar, LockedName, ReelPreview, ReelStats } from './DiscoveryMedia';
 
 /**
- * 브랜드 랭킹 — 분야별 인플루언서 광고 브랜드 랭킹(한국 인스타, 최근 50일, 콘텐츠 분야 기준).
+ * 브랜드 랭킹 — 분야별 인플루언서 광고 브랜드 랭킹(한국 인스타, 최근 50일, 브랜드 분야 기준, 분야별 20위).
  *
  * 브랜드가 태그된 인플루언서 게시물의 조회수 · 좋아요 · 댓글 합계로 순위를 매긴다(종합: 댓글 55 · 조회수 30 · 좋아요 15).
  * 브랜드를 누르면 그 브랜드 협업 콘텐츠 중 반응이 가장 좋았던 5편.
@@ -84,7 +84,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight text-slate-900">브랜드 랭킹</h2>
-        <p className="mt-1 text-sm text-slate-500">최근 50일 동안 인플루언서 광고 반응이 좋았던 브랜드 순위예요. 브랜드가 태그된 인플루언서 광고 콘텐츠(광고 · 협찬 표시가 있는 것)의 조회수 · 좋아요 · 댓글을 합쳤어요. 콘텐츠 분야 기준이라 종합몰 광고도 분야별로 나뉘어요.</p>
+        <p className="mt-1 text-sm text-slate-500">최근 50일 동안 인플루언서 광고 반응이 좋았던 국내 브랜드 순위예요. 브랜드가 태그된 인플루언서 광고 콘텐츠(광고 · 협찬 표시가 있는 것)의 조회수 · 좋아요 · 댓글을 합쳤어요. 꾸준히 광고한 브랜드(광고 5편 · 인플루언서 3명 이상)만 분야마다 20위까지 보여 드려요.</p>
       </div>
 
       {locked && <LockBanner onUpgrade={onUpgrade} what="브랜드와 협업 콘텐츠" />}

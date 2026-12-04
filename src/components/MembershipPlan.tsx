@@ -689,7 +689,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
         </section>
       )}
 
-      {/* 플랜 — 지금 판매하는 플랜은 브랜드 전용 멤버십(스타터 · 스탠다드 · 프로, 엔터프라이즈는 문의)이다.
+      {/* 플랜 — 지금 판매하는 플랜은 브랜드 전용 멤버십(스타트 · 브랜드, 엔터프라이즈는 문의)이다.
           자동 디엠 플랜 · 예전 플랜(스탠다드 · AI 협업 · 프로)은 새로 구독할 수 없고, 구독 중이던
           사람은 다음 결제일까지 그대로 쓴다. */}
       <section className="mb-12">

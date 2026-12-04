@@ -127,14 +127,14 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
     const amount = prorated(diff);
     const seats = plan?.scheduledSeats ?? plan?.extraSeats ?? 0;
     if (!window.confirm(
-      `${TIER_NAME[tier]}로 올립니다.\n\n지금 결제: 약 ${won(amount)} (다음 결제일까지 남은 기간만큼 차액)\n다음 달부터: 월 ${won(BRAND_PLAN_PRICE[tier] + seats * BRAND_SEAT_PRICE)}\n\n결제가 끝나면 이번 달 한도가 바로 ${TIER_NAME[tier]} 기준으로 늘어나요. 진행할까요?`,
+      `${TIER_NAME[tier]}로 올립니다.\n\n지금 결제: 약 ${won(amount)} (다음 결제일까지 남은 기간만큼 차액)\n다음 달부터: 월 ${won(BRAND_PLAN_PRICE[tier] + seats * BRAND_SEAT_PRICE)}\n\n결제가 끝나면 팀원 좌석과 AI 리스트업 크레딧이 바로 ${TIER_NAME[tier]} 기준으로 늘어나요. 진행할까요?`,
     )) return;
-    run(() => brandPlanService.upgrade(tier), () => `${TIER_NAME[tier]}로 올렸어요. 이번 달 한도가 바로 늘어났습니다.`);
+    run(() => brandPlanService.upgrade(tier), () => `${TIER_NAME[tier]}로 올렸어요. 팀원 좌석과 크레딧이 바로 늘어났습니다.`);
   };
 
   const scheduleDown = (tier: BrandPlanTier) => {
     if (!current) return;
-    if (!window.confirm(`다음 결제일부터 ${TIER_NAME[tier]}로 내립니다. 그때까지는 ${TIER_NAME[current]} 한도를 그대로 쓸 수 있어요. 포함된 팀원 좌석이 ${BRAND_PLAN_INCLUDED_SEATS[tier]}석으로 바뀝니다. 진행할까요?`)) return;
+    if (!window.confirm(`다음 결제일부터 ${TIER_NAME[tier]}로 내립니다. 그때까지는 ${TIER_NAME[current]} 조건을 그대로 쓸 수 있어요. 포함된 팀원 좌석이 ${BRAND_PLAN_INCLUDED_SEATS[tier]}석으로 바뀝니다. 진행할까요?`)) return;
     run(() => brandPlanService.schedule(tier), () => `다음 결제일부터 ${TIER_NAME[tier]}로 바뀌어요.`);
   };
 

@@ -282,7 +282,7 @@ const AudienceSummary: React.FC<{ audience?: CreatorAudience }> = ({ audience })
 const REASON_LABEL: Record<string, string> = {
   not_uploaded: '업로드 전',
   not_linked: '파트너십 코드 확인 필요',
-  plan_locked: '스탠다드부터 집계',
+  plan_locked: '스타트부터 집계',
   out_of_window: '집계 전',
   cancelled: '취소된 협업',
 };
@@ -806,9 +806,9 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
       {metricsLocked && (
         <div className="mt-5 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-violet-50 p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
           <div className="flex-1">
-            <p className="text-sm font-black text-slate-900">📊 성과 집계는 스탠다드 멤버십부터 이용할 수 있어요</p>
+            <p className="text-sm font-black text-slate-900">📊 성과 집계는 새 멤버십(스타트 · 브랜드)에서 이용할 수 있어요</p>
             <p className="text-[12.5px] font-bold text-slate-500 mt-0.5 break-keep">
-              지금 이용 중인 스타터에서는 캠페인과 게시물 목록만 보여요. 스탠다드로 올리면 조회수 · 도달 · 반응 · CPV와 Meta 부스팅을 바로 쓸 수 있어요.
+              지금 이용 중인 예전 스타터에서는 캠페인과 게시물 목록만 보여요. 스타트나 브랜드로 바꾸면 조회수 · 도달 · 반응 · CPV와 Meta 부스팅을 바로 쓸 수 있어요.
             </p>
           </div>
         </div>
