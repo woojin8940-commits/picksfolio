@@ -71,8 +71,9 @@ export type ApifyRun = { id: string; status: string; datasetId: string };
 
 const shapeRun = (d: any): ApifyRun => ({ id: String(d?.id || ""), status: String(d?.status || ""), datasetId: String(d?.defaultDatasetId || "") });
 
-export async function startActor(actor: string, input: Record<string, unknown>): Promise<ApifyRun> {
-  const body = await apify(`/acts/${actor}/runs`, { method: "POST", body: JSON.stringify(input) });
+export async function startActor(actor: string, input: Record<string, unknown>, opts: { timeoutSecs?: number } = {}): Promise<ApifyRun> {
+  const q = opts.timeoutSecs ? `?timeout=${Math.round(opts.timeoutSecs)}` : "";
+  const body = await apify(`/acts/${actor}/runs${q}`, { method: "POST", body: JSON.stringify(input) });
   return shapeRun(body?.data);
 }
 

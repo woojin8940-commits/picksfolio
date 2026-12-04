@@ -1453,7 +1453,9 @@ const SNOWBALL_CREATORS = 2000;
 const SNOWBALL_NEW_INFLUENCERS = 2000;
 const SNOWBALL_MIN_ADS = 5;
 const SNOWBALL_MAX_PICKED = 450;
-const SNOWBALL_CHUNK = 1000;
+/** 협업 수집 한 번에 넣는 인플루언서 수: 1,000명씩은 Apify 실행 시간 안에 못 끝나(시간 초과 · 결과 0건) 150명씩. */
+const SNOWBALL_CHUNK = 150;
+const SNOWBALL_FILL_CHUNK = 1000;
 
 export async function startBrandSnowball(db: any, maxWaves = 1, opts: { creators?: number; maxPicked?: number; newInfluencers?: number } = {}) {
   const s: any = await readSetting(db).catch(() => ({}));
@@ -1471,6 +1473,7 @@ export async function startBrandSnowball(db: any, maxWaves = 1, opts: { creators
     finishedAt: "",
     expand: true,
     error: "",
+    deepenedAt: "",
     snowball: {
       maxWaves: Math.min(4, Math.max(1, maxWaves)), wave: 0,
       creators: Math.min(SNOWBALL_CREATORS, Math.max(100, Number(opts.creators) || 1000)),
@@ -1537,9 +1540,9 @@ async function advanceWave(db: any, setting: any): Promise<boolean> {
   let fill = 0;
   try {
     const { startFillRun } = await import("./influencer-discovery-runs.mts");
-    for (let i = 0; i < fresh.length; i += SNOWBALL_CHUNK) {
-      const run = await startFillRun(db, "beauty", fresh.slice(i, i + SNOWBALL_CHUNK), "brand_snowball");
-      if (run) fill += Math.min(SNOWBALL_CHUNK, fresh.length - i);
+    for (let i = 0; i < fresh.length; i += SNOWBALL_FILL_CHUNK) {
+      const run = await startFillRun(db, "beauty", fresh.slice(i, i + SNOWBALL_FILL_CHUNK), "brand_snowball");
+      if (run) fill += Math.min(SNOWBALL_FILL_CHUNK, fresh.length - i);
     }
   } catch (e) {
     setting.error = `influencer fill: ${String((e as Error)?.message || "").slice(0, 120)}`;
@@ -1548,7 +1551,7 @@ async function advanceWave(db: any, setting: any): Promise<boolean> {
   const runs: any[] = [];
   for (let i = 0; i < pick.length; i += SNOWBALL_CHUNK) {
     const part = pick.slice(i, i + SNOWBALL_CHUNK);
-    const run = await startActor(COLLAB_ACTOR, { startUrls: part.map((u) => `https://www.instagram.com/${u}/`), resultsLimit: CREATOR_COLLAB_LIMIT, onlyPostsNewerThan: since });
+    const run = await startActor(COLLAB_ACTOR, { startUrls: part.map((u) => `https://www.instagram.com/${u}/`), resultsLimit: CREATOR_COLLAB_LIMIT, onlyPostsNewerThan: since }, { timeoutSecs: 3 * 3600 });
     runs.push({ id: run.id, datasetId: run.datasetId, n: part.length });
   }
   sb.wave += 1;
@@ -1568,6 +1571,7 @@ async function ingestWave(db: any, setting: any) {
   const uniq = new Map<string, any>();
   for (const run of sb.runs || []) {
     const items = await datasetItems(run.datasetId, Number(run.n || SNOWBALL_CHUNK) * CREATOR_COLLAB_LIMIT + 500);
+    run.items = items.length;
     for (const it of items) {
       const code = codeFromLink(it?.link);
       const owner = clean(String(it?.creator?.name || ""));
@@ -1620,6 +1624,7 @@ async function ingestWave(db: any, setting: any) {
   if (h) {
     h.posts = rows.length;
     h.profiling = need.length;
+    h.items = (sb.runs || []).reduce((a: number, r: any) => a + Number(r.items || 0), 0);
   }
 }
 
