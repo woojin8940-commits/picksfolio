@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, RefreshCw } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { compact } from './admin/AdminInfluencerDiscovery';
-import { LockedAvatar, RankingPaywall, LockedName, ReelPreview, ReelStats } from './DiscoveryMedia';
+import { LockBanner, LockedAvatar, TeaserMore, LockedName, ReelPreview, ReelStats } from './DiscoveryMedia';
 
 /**
  * 브랜드 랭킹 — 분야별 인플루언서 광고 브랜드 랭킹(한국 인스타, 최근 50일, 브랜드 분야 기준, 분야별 20위).
@@ -23,7 +23,9 @@ const SORTS = [
   { key: 'likes', label: '좋아요순' },
 ];
 
-type Brand = { rank: number; username: string; name: string; followers: number; views: number; likes: number; comments: number; masked?: boolean };
+type Brand = {
+  avatarMosaic?: string;
+  rough?: boolean; rank: number; username: string; name: string; followers: number; views: number; likes: number; comments: number; masked?: boolean };
 type Post = { code: string; url: string; views: number; likes: number | null; likesHidden: boolean; comments: number; isAd: boolean; thumb: boolean; video: boolean; postedAt: string };
 
 const ago = (v: string) => {
@@ -64,6 +66,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
   const [sort, setSort] = useState('score');
   const [brands, setBrands] = useState<Brand[]>([]);
   const [locked, setLocked] = useState(false);
+  const [hiddenCount, setHiddenCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [open, setOpen] = useState('');
@@ -76,6 +79,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
     setError('');
     setBrands(res.brands || []);
     setLocked(Boolean(res.locked));
+    setHiddenCount(Number(res.hiddenCount || 0));
   }, [category, sort]);
 
   useEffect(() => { setOpen(''); void load(); }, [load]);
@@ -87,8 +91,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
         <p className="mt-1 text-sm text-slate-500">최근 50일 동안 인플루언서 광고 반응이 좋았던 국내 브랜드 순위예요. 브랜드가 태그된 인플루언서 광고 콘텐츠(광고 · 협찬 표시가 있는 것)의 조회수 · 좋아요 · 댓글을 합쳤어요. 꾸준히 광고한 브랜드(광고 5편 · 인플루언서 3명 이상)만 분야마다 20위까지 보여 드려요.</p>
       </div>
 
-      {locked && <RankingPaywall onUpgrade={onUpgrade} what="브랜드 랭킹" />}
-      {!locked && (<>
+      {locked && <LockBanner onUpgrade={onUpgrade} what="브랜드와 협업 콘텐츠" />}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex flex-wrap gap-2">
@@ -151,7 +154,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
                 <span className="flex min-w-0 items-center gap-3">
                   {b.masked ? (
                     <>
-                      <LockedAvatar size={40} />
+                      <LockedAvatar size={40} mosaic={b.avatarMosaic} />
                       <LockedName />
                     </>
                   ) : (
@@ -164,10 +167,10 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
                     </>
                   )}
                 </span>
-                <span className="text-right text-sm font-semibold tabular-nums text-slate-900 md:hidden">{compact(b.views)}</span>
-                <span className="hidden text-right text-sm font-semibold tabular-nums text-slate-900 md:block">{compact(b.views)}</span>
-                <span className="hidden text-right text-sm tabular-nums text-slate-700 md:block">{compact(b.likes)}</span>
-                <span className="hidden text-right text-sm tabular-nums text-slate-700 md:block">{compact(b.comments)}</span>
+                <span className="text-right text-sm font-semibold tabular-nums text-slate-900 md:hidden">{compact(b.views)}{b.rough ? '+' : ''}</span>
+                <span className="hidden text-right text-sm font-semibold tabular-nums text-slate-900 md:block">{compact(b.views)}{b.rough ? '+' : ''}</span>
+                <span className="hidden text-right text-sm tabular-nums text-slate-700 md:block">{compact(b.likes)}{b.rough ? '+' : ''}</span>
+                <span className="hidden text-right text-sm tabular-nums text-slate-700 md:block">{compact(b.comments)}{b.rough ? '+' : ''}</span>
                 <span className="hidden justify-end md:flex">{!b.masked && <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />}</span>
               </button>
               {isOpen && (
@@ -180,7 +183,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
           );
         })}
       </div>
-      </>)}
+      {locked && <TeaserMore hidden={hiddenCount} unit="곳" onUpgrade={onUpgrade} />}
     </div>
   );
 };

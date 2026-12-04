@@ -1,6 +1,7 @@
 import { getDatabase } from "@picks/netlify-database";
 import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
+import { mosaicToken } from "./_shared/discovery-mosaic.mts";
 import { CREDIT_COSTS, MONTHLY_CREDITS, ensureCredits, listupReserve, refundCredits, spendCredits } from "./_shared/brand-credits.mts";
 import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } from "./_shared/discovery-listup.mts";
@@ -188,57 +189,75 @@ async function authorize(req: Request): Promise<{ ok: true; username: string; br
   return { ok: false, response: operator.response };
 }
 
-/** 멤버십 없는 브랜드에게: 누구인지 알 수 있는 것(아이디 · 이름 · 소개 · 사진 · 게시물 주소 · 캡션)을 빼고 수치만. */
+/**
+ * 멤버십 없는 브랜드에게(맛보기): 누구인지 알 수 있는 것(아이디 · 이름 · 소개 · 게시물 주소 · 캡션)은 빼고,
+ * 사진 · 썸네일은 모자이크 토큰으로, 수치는 앞자리만 남겨 대략으로(예: 342,000 → 300,000, 화면은 "30만+").
+ * 정확한 수치로 계정을 찾아내지 못하게 하면서 "궁금해서 보고 싶게" 만든다.
+ */
+const TEASER_ROWS = 10;
+const TEASER_CONTENTS = 12;
+const rough = (v: unknown) => {
+  const n = Math.floor(Number(v) || 0);
+  if (n < 10) return n;
+  const p = Math.pow(10, Math.floor(Math.log10(n)));
+  return Math.floor(n / p) * p;
+};
+const roughRate = (v: unknown) => (typeof v === "number" ? Math.floor(v * 10) / 10 : v);
 const stripHandles = (v: unknown) => String(v || "").replace(/@[A-Za-z0-9._]+/g, "").trim();
 const maskProfile = (p: any) => ({
   rank: p.rank,
   prevRank: p.prevRank,
   masked: true,
+  rough: true,
   username: `${String(p.username || "").startsWith("tt:") ? "tt:" : ""}locked-${p.rank}`,
+  avatarMosaic: mosaicToken("u", String(p.username || "")),
   fullName: "",
   biography: "",
   businessCategory: "",
   isVerified: false,
-  followers: p.followers,
-  avgLikes: p.avgLikes,
-  avgComments: p.avgComments,
-  avgViews: p.avgViews,
-  engagementRate: p.engagementRate,
-  viewRate: p.viewRate,
+  followers: rough(p.followers),
+  avgLikes: rough(p.avgLikes),
+  avgComments: rough(p.avgComments),
+  avgViews: rough(p.avgViews),
+  engagementRate: roughRate(p.engagementRate),
+  viewRate: roughRate(p.viewRate),
   posts30d: p.posts30d,
-  reelViews: p.reelViews,
+  reelViews: rough(p.reelViews),
   reelsCollected: p.reelsCollected,
   hitRate: p.hitRate,
   adCount: p.adCount,
   adRetention: p.adRetention,
-  lastPostAt: p.lastPostAt,
+  lastPostAt: null,
   tier: p.tier,
   categories: p.categories,
-  topPost: p.topPost?.views ? { views: Number(p.topPost.views) } : {},
-  ai: p.ai ? { accountType: p.ai.accountType, contentStyle: p.ai.contentStyle, categories: p.ai.categories, jobs: p.ai.jobs, tags: p.ai.tags, summary: "" } : null,
+  topPost: p.topPost?.views ? { views: rough(p.topPost.views) } : {},
+  ai: p.ai ? { accountType: p.ai.accountType, contentStyle: "", categories: p.ai.categories, jobs: p.ai.jobs, tags: [], summary: "" } : null,
   reason: p.reason ? stripHandles(p.reason) : p.reason,
   fit: p.fit,
   posts: Array.isArray(p.posts)
-    ? p.posts.map((x: any, i: number) => ({ code: `locked-${p.rank}-${i}`, url: "", postedAt: x.postedAt, views: x.views, likes: x.likes, likesHidden: x.likesHidden, comments: x.comments, thumb: false, video: false, pending: false }))
+    ? p.posts.map((x: any, i: number) => ({ code: `locked-${p.rank}-${i}`, mosaic: x.code ? mosaicToken("c", String(x.code)) : "", url: "", postedAt: null, views: rough(x.views), likes: x.likesHidden ? x.likes : rough(x.likes), likesHidden: x.likesHidden, comments: rough(x.comments), thumb: false, video: false, pending: false }))
     : undefined,
 });
 const maskContent = (c: any) => ({
   rank: c.rank,
   masked: true,
+  rough: true,
   code: `locked-${c.rank}`,
+  mosaic: mosaicToken("c", String(c.code || "")),
+  avatarMosaic: mosaicToken("u", String(c.username || "")),
   url: "",
   caption: "",
-  postedAt: c.postedAt,
-  views: c.views,
-  likes: c.likes,
+  postedAt: null,
+  views: rough(c.views),
+  likes: c.likesHidden ? c.likes : rough(c.likes),
   likesHidden: c.likesHidden,
-  comments: c.comments,
+  comments: rough(c.comments),
   isAd: c.isAd,
   thumb: false,
   video: false,
   username: "",
   fullName: "",
-  followers: c.followers,
+  followers: rough(c.followers),
   isVerified: false,
 });
 
@@ -350,10 +369,12 @@ export default async (req: Request) => {
         return json({ categories: CONTENT_CATEGORIES, tiers: CONTENT_TIERS }, category || tier ? 400 : 200);
       }
       const sortParam = clip(url.searchParams.get("sort"), 10);
-      // 랭킹은 브랜드 멤버십 회원만(결제 전에는 아무것도 보내지 않는다).
-      if (brand && locked) return json({ locked: true, pool: 0, contents: [] });
       const ranking = await contentRanking(db, category, tier, { sort: sortParam === "views" || sortParam === "comments" ? sortParam : "score" });
-      if (locked) return json({ ...ranking, locked: true, contents: (ranking.contents || []).map(maskContent) });
+      // 멤버십 없으면 앞쪽 일부만 모자이크 · 대략 수치로(맛보기).
+      if (locked) {
+        const all = ranking.contents || [];
+        return json({ ...ranking, locked: true, hiddenCount: Math.max(0, all.length - TEASER_CONTENTS), contents: all.slice(0, TEASER_CONTENTS).map(maskContent) });
+      }
       return json(ranking);
     }
     // 브랜드 현황(인플루언서 광고 브랜드 랭킹): ?brands=1&category=beauty|fashion|living&sort=score|views|comments|likes
@@ -362,13 +383,16 @@ export default async (req: Request) => {
       if (!BRAND_CATEGORIES.some((c) => c.key === category)) return json({ categories: BRAND_CATEGORIES }, category ? 400 : 200);
       const sortRaw = String(url.searchParams.get("sort") || "score");
       const sort = (["score", "views", "comments", "likes"].includes(sortRaw) ? sortRaw : "score") as BrandSort;
-      if (brand && locked) return json({ categories: BRAND_CATEGORIES, category, sort, brands: [], locked: true });
       const list = await brandRanking(db, category, sort);
       const brands = list.map((b) => {
         const { score: _s, ...rest } = b;
         const shaped = brand ? rest : b;
-        return locked ? { ...shaped, username: `locked-${b.rank}`, name: "", followers: 0, masked: true } : shaped;
+        return locked
+          ? { ...shaped, username: `locked-${b.rank}`, name: "", followers: 0, masked: true, rough: true, avatarMosaic: mosaicToken("u", String(b.username)),
+              views: rough(b.views), likes: rough(b.likes), comments: rough(b.comments), posts: rough(b.posts), creators: rough((b as any).creators) }
+          : shaped;
       });
+      if (locked) return json({ categories: BRAND_CATEGORIES, category, sort, brands: brands.slice(0, TEASER_ROWS), hiddenCount: Math.max(0, brands.length - TEASER_ROWS), locked });
       return json({ categories: BRAND_CATEGORIES, category, sort, brands, locked });
     }
     // 브랜드 하나의 반응 좋은 협업 콘텐츠 5편: ?brand=<username>
@@ -389,11 +413,13 @@ export default async (req: Request) => {
 
       if (category && tier) {
         if (!TIER_KEYS.includes(tier)) return json({ error: "등급이 올바르지 않아요." }, 400);
-        if (brand && locked) return json({ view: "week", pool: 0, limit: TIER_LIMIT[tier] || 100, profiles: [], locked: true });
         const q = clip(url.searchParams.get("q"), 30).replace(/[%_\\]/g, "");
         // 멤버십 없는 브랜드: 아이디 · 이름 검색으로 누구인지 알아내지 못하게, 직업 · 특징으로만 찾는다.
         const onlyTraits = locked && Boolean(q);
         const limit = TIER_LIMIT[tier] || 100;
+        // 멤버십 없는 브랜드: 위쪽 일부만(맛보기). 나머지는 몇 명인지만 알려 준다.
+        const teaser = <T,>(arr: T[]) => (brand && locked ? arr.slice(0, TEASER_ROWS) : arr);
+        const hiddenCount = (n: number) => (brand && locked ? Math.max(0, n - TEASER_ROWS) : 0);
         const view = !brand && url.searchParams.get("view") === "live" ? "live" : "week";
 
         // 조회수 순 · 댓글 순: 종합 순위와 같은 대상을 그 지표 하나로 줄 세운다(지금 데이터 기준).
@@ -409,7 +435,8 @@ export default async (req: Request) => {
             sort,
             pool,
             limit,
-            profiles: ranked.map((x: any, i: number) => {
+            hiddenCount: hiddenCount(ranked.length),
+            profiles: teaser(ranked).map((x: any, i: number) => {
               const base = shapeProfile(x.row, i + 1);
               // 댓글 순이면 줄 세운 값(평소 댓글, 이벤트 댓글 보정)을 그대로 보여 준다.
               const p = sort === "comments" ? { ...base, avgComments: Math.round(x.value) } : base;
@@ -447,7 +474,8 @@ export default async (req: Request) => {
               hasPrev: Boolean(prev),
               pool: Number(snap[0]?.pool || 0),
               limit,
-              profiles: list.map((r) => {
+              hiddenCount: hiddenCount(list.length),
+              profiles: teaser(list).map((r) => {
                 const p = {
                   ...shapeProfile(r, Number(r.rank)),
                   score: Number(r.snap_score),
@@ -469,7 +497,8 @@ export default async (req: Request) => {
           view: "live",
           pool,
           limit,
-          profiles: ranked.map((x, i) => {
+          hiddenCount: hiddenCount(ranked.length),
+          profiles: teaser(ranked).map((x, i) => {
             const p = { ...shapeProfile(x.row, i + 1), score: x.score, breakdown: x.breakdown, growthWeekly: x.growthWeekly };
             return brand ? (locked ? maskProfile(forBrand(p)) : forBrand(p)) : p;
           }),

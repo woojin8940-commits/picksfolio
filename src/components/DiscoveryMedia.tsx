@@ -10,7 +10,7 @@ import { Eye, Heart, Lock, MessageCircle } from 'lucide-react';
  *   LockBanner    멤버십 안내 줄
  */
 
-const fmt = (n: number) => {
+const fmtNum = (n: number) => {
   if (!n) return '0';
   if (n >= 10000) return `${(n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}만`;
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}천`;
@@ -39,9 +39,30 @@ export const ReelPreview: React.FC<{ code: string; video?: boolean }> = ({ code,
   );
 };
 
-/** 잠긴 썸네일 자리: 흐린 색면 + 자물쇠. */
-export const LockedThumb: React.FC<{ seed?: number }> = ({ seed = 0 }) => {
+/** 서버가 아주 작게 줄여 보낸 이미지를 픽셀 그대로 키워 모자이크로 보여 준다. 실패하면 대신 보여 줄 것(fallback). */
+const MosaicImg: React.FC<{ token: string; className: string; fallback: React.ReactNode }> = ({ token, className, fallback }) => {
+  const [bad, setBad] = useState(false);
+  if (bad) return <>{fallback}</>;
+  return <img src={`/api/discovery-mosaic?t=${encodeURIComponent(token)}`} alt="" loading="lazy" onError={() => setBad(true)} className={className} style={{ imageRendering: 'pixelated' }} />;
+};
+
+/** 잠긴 썸네일 자리: 모자이크(토큰이 있으면) 또는 흐린 색면 + 자물쇠. */
+export const LockedThumb: React.FC<{ seed?: number; mosaic?: string }> = ({ seed = 0, mosaic }) => {
   const hues = ['from-slate-300 via-slate-200 to-blue-100', 'from-blue-200 via-slate-200 to-slate-300', 'from-slate-200 via-indigo-100 to-slate-300'];
+  const plain = (
+    <span className={`absolute inset-0 flex items-center justify-center bg-gradient-to-br ${hues[seed % hues.length]}`}>
+      <span className="absolute inset-0 backdrop-blur-sm" />
+      <Lock className="relative h-5 w-5 text-white drop-shadow" />
+    </span>
+  );
+  if (mosaic) {
+    return (
+      <span className="absolute inset-0">
+        <MosaicImg token={mosaic} className="h-full w-full object-cover" fallback={plain} />
+        <Lock className="absolute right-2 top-2 h-4 w-4 text-white drop-shadow" />
+      </span>
+    );
+  }
   return (
     <span className={`absolute inset-0 flex items-center justify-center bg-gradient-to-br ${hues[seed % hues.length]}`}>
       <span className="absolute inset-0 backdrop-blur-sm" />
@@ -50,7 +71,9 @@ export const LockedThumb: React.FC<{ seed?: number }> = ({ seed = 0 }) => {
   );
 };
 
-export const ReelStats: React.FC<{ views?: number | null; likes?: number | null; likesHidden?: boolean; comments?: number | null; size?: 'sm' | 'md' }> = ({ views, likes, likesHidden, comments, size = 'md' }) => {
+export const ReelStats: React.FC<{ views?: number | null; likes?: number | null; likesHidden?: boolean; comments?: number | null; size?: 'sm' | 'md'; rough?: boolean }> = ({ views, likes, likesHidden, comments, size = 'md', rough }) => {
+  // 멤버십 전(맛보기)에는 대략 수치(앞자리만) + '+'.
+  const fmt = (n: number) => `${fmtNum(n)}${rough && n >= 10 ? '+' : ''}`;
   const hasViews = typeof views === 'number' && views > 0;
   const hidden = likesHidden || likes === null || likes === undefined;
   const icon = size === 'sm' ? 'h-3 w-3' : 'h-4 w-4';
@@ -77,13 +100,42 @@ export const ReelStats: React.FC<{ views?: number | null; likes?: number | null;
   );
 };
 
-export const LockedAvatar: React.FC<{ size?: number }> = ({ size = 56 }) => (
-  <span
-    className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-slate-200 to-slate-300 text-white"
-    style={{ width: size, height: size }}
-  >
-    <Lock style={{ width: size * 0.36, height: size * 0.36 }} />
-  </span>
+export const LockedAvatar: React.FC<{ size?: number; mosaic?: string }> = ({ size = 56, mosaic }) => {
+  const plain = (
+    <span
+      className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-slate-200 to-slate-300 text-white"
+      style={{ width: size, height: size }}
+    >
+      <Lock style={{ width: size * 0.36, height: size * 0.36 }} />
+    </span>
+  );
+  if (!mosaic) return plain;
+  return (
+    <span className="block shrink-0 overflow-hidden rounded-full bg-slate-200" style={{ width: size, height: size }}>
+      <MosaicImg token={mosaic} className="h-full w-full object-cover" fallback={plain} />
+    </span>
+  );
+};
+
+/** 멤버십 전 맛보기 끝: 나머지 몇 개가 더 있는지와 멤버십 버튼. */
+export const TeaserMore: React.FC<{ hidden: number; unit: string; onUpgrade?: () => void }> = ({ hidden, unit, onUpgrade }) => (
+  <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div aria-hidden className="space-y-3 px-5 py-5 blur-[3px]">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex items-center gap-3">
+          <span className="h-9 w-9 rounded-full bg-slate-200" />
+          <span className="h-3 w-40 rounded bg-slate-200" />
+          <span className="ml-auto h-3 w-24 rounded bg-slate-100" />
+        </div>
+      ))}
+    </div>
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/60 px-4 text-center">
+      <p className="text-sm font-semibold text-slate-900">{hidden > 0 ? `멤버십으로 나머지 ${hidden}${unit}와 정확한 수치를 확인하세요` : '멤버십으로 누구인지와 정확한 수치를 확인하세요'}</p>
+      {onUpgrade && (
+        <button type="button" onClick={onUpgrade} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500">멤버십 보기</button>
+      )}
+    </div>
+  </div>
 );
 
 /** 가려진 이름 자리. */
@@ -100,7 +152,7 @@ export const LockBanner: React.FC<{ onUpgrade?: () => void; what?: string }> = (
       <Lock className="h-4 w-4" />
     </span>
     <p className="flex-1 text-sm text-slate-700">
-      순위와 반응 수치는 그대로 볼 수 있어요. <b className="font-semibold text-slate-900">멤버십을 시작하면 {what}가 누구인지</b> 바로 공개돼요.
+      지금은 상위 일부만 모자이크와 대략 수치로 보여 드려요. <b className="font-semibold text-slate-900">멤버십을 시작하면 {what}가 누구인지, 정확한 수치와 전체 순위</b>까지 바로 볼 수 있어요.
     </p>
     {onUpgrade && (
       <button type="button" onClick={onUpgrade} className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500">

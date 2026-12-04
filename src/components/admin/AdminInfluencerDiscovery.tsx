@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Flag, Globe2, Play, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 import { PlatformMark } from '../PlatformLogo';
-import { LockedAvatar, LockedName, RankingPaywall } from '../DiscoveryMedia';
+import { LockBanner, LockedAvatar, LockedName, TeaserMore } from '../DiscoveryMedia';
 
 /**
  * 인플루언서 발굴 — 카테고리별 등급 TOP 100 (운영자 콘솔).
@@ -149,6 +149,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
     if (keys.length && !keys.includes(tier)) setTier(keys.includes('micro') ? 'micro' : keys[0]);
   }, [category, data, tier]);
 
+  const [hiddenCount, setHiddenCount] = useState(0);
   const loadList = useCallback(async () => {
     if (!category) return;
     setListLoading(true);
@@ -156,6 +157,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
     setListLoading(false);
     if (res.error) return setError(res.error);
     setProfiles(res.profiles || []);
+    setHiddenCount(Number(res.hiddenCount || 0));
     setMeta({ view: res.view, weekStart: res.weekStart, pool: res.pool, hasPrev: res.hasPrev });
   }, [category, tier, token, q, view, sort]);
 
@@ -270,21 +272,11 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
   const sectionTotal = (sec: Section) => cats.filter((c) => sectionOf(c) === sec).length;
 
   if (!data && !error) return <div className="py-16 text-center text-sm text-slate-400">불러오는 중…</div>;
-  // 랭킹은 브랜드 멤버십 회원만.
-  if (!operator && data?.locked) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">인플루언서 랭킹</h2>
-        </div>
-        <RankingPaywall onUpgrade={onUpgrade} what="인플루언서 랭킹" />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">
       {toast && <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">{toast}</div>}
+      {data?.locked && <LockBanner onUpgrade={onUpgrade} what="인플루언서" />}
       {error && (
         <div className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           <span>{error}</span>
@@ -427,7 +419,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
                               : null
                       )}
                     </div>
-                    {p.masked ? <LockedAvatar /> : <Avatar username={p.username} />}
+                    {p.masked ? <LockedAvatar mosaic={p.avatarMosaic} /> : <Avatar username={p.username} />}
                     <div className="min-w-0 flex-1">
                       {p.masked ? (
                         <>
@@ -458,15 +450,15 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
                     </div>
                   </div>
                   <div className="grid shrink-0 grid-cols-5 gap-3 pl-11 md:w-[440px] md:pl-0">
-                    <Stat label="팔로워" value={compact(p.followers)} />
+                    <Stat label="팔로워" value={`${compact(p.followers)}${p.rough ? '+' : ''}`} />
                     <Stat
                       label="평균 조회수"
-                      value={p.avgViews ? compact(p.avgViews) : '-'}
-                      hint={p.reelsCollected ? `최근 ${(p.reelViews || []).length}개 조회수 중앙값 (${(p.reelViews || []).map((v: number) => compact(v)).join(' · ')})` : '최근 영상 조회수 중앙값'}
+                      value={p.avgViews ? `${compact(p.avgViews)}${p.rough ? '+' : ''}` : '-'}
+                      hint={p.masked ? undefined : p.reelsCollected ? `최근 ${(p.reelViews || []).length}개 조회수 중앙값 (${(p.reelViews || []).map((v: number) => compact(v)).join(' · ')})` : '최근 영상 조회수 중앙값'}
                     />
-                    <Stat label="평균 좋아요" value={compact(p.avgLikes)} />
-                    <Stat label="평균 댓글" value={compact(p.avgComments)} />
-                    <Stat label={tt ? '대표 영상' : '대표 릴스'} value={p.topPost?.views ? compact(p.topPost.views) : '-'} href={p.masked ? undefined : p.topPost?.url} />
+                    <Stat label="평균 좋아요" value={`${compact(p.avgLikes)}${p.rough ? '+' : ''}`} />
+                    <Stat label="평균 댓글" value={`${compact(p.avgComments)}${p.rough ? '+' : ''}`} />
+                    <Stat label={tt ? '대표 영상' : '대표 릴스'} value={p.topPost?.views ? `${compact(p.topPost.views)}${p.rough ? '+' : ''}` : '-'} href={p.masked ? undefined : p.topPost?.url} />
                   </div>
                   {operator && (
                     <div className="flex shrink-0 justify-end md:w-12">
@@ -486,6 +478,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
               );
             })}
           </div>
+          {data?.locked && <TeaserMore hidden={hiddenCount} unit="명" onUpgrade={onUpgrade} />}
           <p className="text-xs leading-relaxed text-slate-400">
             순위는 같은 목록 안에서 평소 반응이 몇 배 더 많은지로 매겨요: 댓글 55% · 조회수(최근 5개 중앙값) 30% · 좋아요 15%. 조회수에 비해 댓글이 지나치게 적은 계정은 조회수 점수를 줄여요. 최근 30일에 2개 이상 올린 계정만 들어와요.
             좋아요 · 댓글도 최근 게시물(고정 게시물 제외)의 중앙값이라 한 번만 크게 터진 계정은 위로 오지 않고, 이벤트 · 추첨 게시물 댓글은 보정해요.

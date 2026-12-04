@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { compact } from './admin/AdminInfluencerDiscovery';
-import { LockedAvatar, LockedName, LockedThumb, RankingPaywall, ReelPreview, ReelStats } from './DiscoveryMedia';
+import { LockBanner, LockedAvatar, LockedName, LockedThumb, ReelPreview, ReelStats, TeaserMore } from './DiscoveryMedia';
 
 /**
  * 콘텐츠 랭킹 — 한국 인스타 릴스, 최근 30일.
@@ -26,6 +26,9 @@ const TIERS = [
 
 type Content = {
   rank: number;
+  mosaic?: string;
+  avatarMosaic?: string;
+  rough?: boolean;
   code: string;
   url: string;
   caption: string;
@@ -58,6 +61,7 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [locked, setLocked] = useState(false);
+  const [hiddenCount, setHiddenCount] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -67,6 +71,7 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
     setError('');
     setItems(res.contents || []);
     setLocked(Boolean(res.locked));
+    setHiddenCount(Number(res.hiddenCount || 0));
   }, [category, tier, token, sort]);
 
   useEffect(() => { void load(); }, [load]);
@@ -122,7 +127,7 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
         </button>
       </div>
 
-      {locked && <RankingPaywall onUpgrade={onUpgrade} what="콘텐츠 랭킹" />}
+      {locked && <LockBanner onUpgrade={onUpgrade} what="콘텐츠와 올린 인플루언서" />}
       {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       {loading && items.length === 0 && <p className="py-16 text-center text-sm text-slate-400">불러오는 중…</p>}
       {!loading && !error && !locked && items.length === 0 && (
@@ -134,15 +139,15 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
           c.masked ? (
             <div key={c.code} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="relative block aspect-[9/16] overflow-hidden bg-slate-100">
-                <LockedThumb seed={c.rank} />
+                <LockedThumb seed={c.rank} mosaic={c.mosaic} />
                 <span className={`pointer-events-none absolute left-2 top-2 flex h-7 min-w-[28px] items-center justify-center rounded-md px-1.5 text-xs font-bold shadow-sm ${c.rank <= 3 ? 'bg-blue-600 text-white' : 'bg-white/95 text-slate-800'}`}>{c.rank}</span>
-                <ReelStats views={c.views} likes={c.likes} likesHidden={c.likesHidden} comments={c.comments} />
+                <ReelStats views={c.views} likes={c.likes} likesHidden={c.likesHidden} comments={c.comments} rough={c.rough} />
               </div>
               <div className="flex items-center gap-2 p-2.5">
-                <LockedAvatar size={32} />
+                <LockedAvatar size={32} mosaic={c.avatarMosaic} />
                 <span className="min-w-0">
                   <LockedName />
-                  <span className="block truncate text-[11px] text-slate-400">팔로워 {compact(c.followers)} · {ago(c.postedAt)}</span>
+                  <span className="block truncate text-[11px] text-slate-400">팔로워 {compact(c.followers)}+</span>
                 </span>
               </div>
             </div>
@@ -169,6 +174,7 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
           )
         ))}
       </div>
+      {locked && <TeaserMore hidden={hiddenCount} unit="편" onUpgrade={onUpgrade} />}
     </div>
   );
 };

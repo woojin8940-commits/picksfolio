@@ -17,6 +17,7 @@
     "@supabase/supabase-js": "^2.97.0",
     "express": "^5.2.1",
     "framer-motion": "^12.35.1",
+    "jpeg-js": "^0.4.4",
     "lucide-react": "^0.575.0",
     "motion": "^12.34.3",
     "react": "^19.2.4",

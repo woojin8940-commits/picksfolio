@@ -396,7 +396,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
                     <div key={p.username} className="group flex flex-col gap-4 border-b border-slate-100 px-4 py-4 last:border-b-0 lg:flex-row lg:items-center lg:gap-6 lg:px-5">
                       <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-50 text-xs font-bold text-violet-700">{p.rank}</span>
-                        {p.masked ? <LockedAvatar /> : <Avatar username={p.username} />}
+                        {p.masked ? <LockedAvatar mosaic={(p as any).avatarMosaic} /> : <Avatar username={p.username} />}
                         <div className="min-w-0 flex-1">
                           {p.masked ? (
                             <LockedName />
@@ -442,8 +442,8 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
                             }
                             const body = (
                               <>
-                                {x.thumb ? <ReelPreview code={x.code} video={x.video} /> : p.masked ? <LockedThumb seed={p.rank + i} /> : <span className={`absolute inset-0 bg-slate-100 ${x.pending || current.postsPending ? 'animate-pulse' : ''}`} />}
-                                <ReelStats size="sm" views={x.views} likes={x.likes} likesHidden={x.likesHidden} comments={x.comments} />
+                                {x.thumb ? <ReelPreview code={x.code} video={x.video} /> : p.masked ? <LockedThumb seed={p.rank + i} mosaic={(x as any).mosaic} /> : <span className={`absolute inset-0 bg-slate-100 ${x.pending || current.postsPending ? 'animate-pulse' : ''}`} />}
+                                <ReelStats size="sm" views={x.views} likes={x.likes} likesHidden={x.likesHidden} comments={x.comments} rough={p.masked} />
                               </>
                             );
                             return x.url ? (
