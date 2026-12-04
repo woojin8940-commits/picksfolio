@@ -109,3 +109,22 @@ export const LockBanner: React.FC<{ onUpgrade?: () => void; what?: string }> = (
     )}
   </div>
 );
+
+
+/** 랭킹은 브랜드 멤버십 회원만 — 결제 전에는 목록 대신 이 안내를 보여 준다. */
+export const RankingPaywall: React.FC<{ onUpgrade?: () => void; what: string }> = ({ onUpgrade, what }) => (
+  <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
+    <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
+      <Lock className="h-5 w-5" />
+    </span>
+    <p className="mt-4 text-lg font-semibold text-slate-900">{`${what}은 브랜드 멤버십 회원만 볼 수 있어요`}</p>
+    <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-500">
+      멤버십을 시작하면 인플루언서 · 콘텐츠 · 브랜드 랭킹과 AI 리스트업을 바로 쓸 수 있어요. 캠페인 등록 · 진행 · 이력 · 광고 현황은 멤버십 없이도 이용할 수 있어요.
+    </p>
+    {onUpgrade && (
+      <button type="button" onClick={onUpgrade} className="mt-5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-500">
+        멤버십 보기
+      </button>
+    )}
+  </div>
+);

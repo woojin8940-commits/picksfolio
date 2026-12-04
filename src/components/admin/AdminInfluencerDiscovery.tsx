@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Flag, Globe2, Play, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 import { PlatformMark } from '../PlatformLogo';
-import { LockBanner, LockedAvatar, LockedName } from '../DiscoveryMedia';
+import { LockedAvatar, LockedName, RankingPaywall } from '../DiscoveryMedia';
 
 /**
  * 인플루언서 발굴 — 카테고리별 등급 TOP 100 (운영자 콘솔).
@@ -270,11 +270,21 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
   const sectionTotal = (sec: Section) => cats.filter((c) => sectionOf(c) === sec).length;
 
   if (!data && !error) return <div className="py-16 text-center text-sm text-slate-400">불러오는 중…</div>;
+  // 랭킹은 브랜드 멤버십 회원만.
+  if (!operator && data?.locked) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">인플루언서 랭킹</h2>
+        </div>
+        <RankingPaywall onUpgrade={onUpgrade} what="인플루언서 랭킹" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       {toast && <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">{toast}</div>}
-      {data?.locked && <LockBanner onUpgrade={onUpgrade} what="인플루언서" />}
       {error && (
         <div className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           <span>{error}</span>

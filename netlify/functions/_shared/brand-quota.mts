@@ -138,6 +138,8 @@ async function check(company: string, kind: Kind, refId: string): Promise<Reserv
   // 캠페인 수는 제한하지 않는다(2026-11 개편). 멤버십 · 미납 확인만 하고 지나간다.
   const left = kind === "campaign" ? Number.POSITIVE_INFINITY : status.remaining.selected;
   if (!status.enforced) return { ok: true };
+  // 2026-12: 멤버십이 없어도 캠페인 진행은 막지 않는다(랭킹 · AI 리스트업만 멤버십).
+  if (!status.tier) return { ok: true };
   if (status.pastDue) {
     return {
       ok: false,
@@ -190,14 +192,8 @@ export async function checkCampaignRegistration(company: string): Promise<Reserv
   if (!clean) return { ok: true };
   const status = await brandQuotaStatus(clean);
   if (!status.enforced) return { ok: true };
-  if (!status.tier) {
-    return {
-      ok: false,
-      status: 402,
-      code: "BRAND_PLAN_REQUIRED",
-      error: "캠페인 등록은 멤버십 회원만 할 수 있어요. 멤버십을 구독한 뒤에 다시 등록해 주세요.",
-    };
-  }
+  // 2026-12: 캠페인 등록 · 진행 · 이력 · 광고 현황은 멤버십 없이도 쓴다(랭킹 · AI 리스트업만 멤버십).
+  if (!status.tier) return { ok: true };
   if (status.pastDue) {
     return {
       ok: false,
@@ -230,9 +226,7 @@ export const checkInfluencerQuota = async (company: string, refId: string): Prom
   if (!clean || !refId) return { ok: true };
   const status = await brandQuotaStatus(clean);
   if (!status.enforced) return { ok: true };
-  if (!status.tier) {
-    return { ok: false, status: 402, code: "BRAND_PLAN_REQUIRED", error: "멤버십을 구독한 뒤에 인플루언서를 추가할 수 있어요." };
-  }
+  if (!status.tier) return { ok: true };
   if (status.pastDue) {
     return { ok: false, status: 402, code: "BRAND_PAYMENT_PAST_DUE", error: "멤버십 정기결제가 실패한 상태예요. 결제 수단을 확인해 결제가 다시 되면 추가할 수 있습니다." };
   }
@@ -261,7 +255,8 @@ export async function brandInsightsAllowed(company: string): Promise<boolean> {
   if (!clean) return true;
   const status = await brandQuotaStatus(clean);
   if (!status.enforced) return true;
-  return brandHasInsights(status.tier);
+  // 멤버십 없이도 성과 집계 · 광고 현황을 쓴다. 예전 스타터(성과 집계 제외 등급)만 막는다.
+  return !status.tier || brandHasInsights(status.tier);
 }
 
 /**
@@ -357,9 +352,7 @@ export async function checkSelectedQuota(company: string, listupId: string, opts
     if (!clean) return { ok: true };
     const status = await brandQuotaStatus(clean);
     if (!status.enforced) return { ok: true };
-    if (!status.tier) {
-      return { ok: false, status: 402, code: "BRAND_PLAN_REQUIRED", error: "이 브랜드는 멤버십을 구독하지 않았어요. 브랜드가 멤버십을 구독한 뒤에 진행할 수 있습니다." };
-    }
+    if (!status.tier) return { ok: true };
     if (status.pastDue) {
       return { ok: false, status: 402, code: "BRAND_PAYMENT_PAST_DUE", error: "이 브랜드는 멤버십 정기결제가 실패한 상태예요. 결제 수단을 확인해 결제가 다시 되면 진행할 수 있습니다." };
     }

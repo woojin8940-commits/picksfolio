@@ -350,6 +350,8 @@ export default async (req: Request) => {
         return json({ categories: CONTENT_CATEGORIES, tiers: CONTENT_TIERS }, category || tier ? 400 : 200);
       }
       const sortParam = clip(url.searchParams.get("sort"), 10);
+      // 랭킹은 브랜드 멤버십 회원만(결제 전에는 아무것도 보내지 않는다).
+      if (brand && locked) return json({ locked: true, pool: 0, contents: [] });
       const ranking = await contentRanking(db, category, tier, { sort: sortParam === "views" || sortParam === "comments" ? sortParam : "score" });
       if (locked) return json({ ...ranking, locked: true, contents: (ranking.contents || []).map(maskContent) });
       return json(ranking);
@@ -360,6 +362,7 @@ export default async (req: Request) => {
       if (!BRAND_CATEGORIES.some((c) => c.key === category)) return json({ categories: BRAND_CATEGORIES }, category ? 400 : 200);
       const sortRaw = String(url.searchParams.get("sort") || "score");
       const sort = (["score", "views", "comments", "likes"].includes(sortRaw) ? sortRaw : "score") as BrandSort;
+      if (brand && locked) return json({ categories: BRAND_CATEGORIES, category, sort, brands: [], locked: true });
       const list = await brandRanking(db, category, sort);
       const brands = list.map((b) => {
         const { score: _s, ...rest } = b;
@@ -386,6 +389,7 @@ export default async (req: Request) => {
 
       if (category && tier) {
         if (!TIER_KEYS.includes(tier)) return json({ error: "등급이 올바르지 않아요." }, 400);
+        if (brand && locked) return json({ view: "week", pool: 0, limit: TIER_LIMIT[tier] || 100, profiles: [], locked: true });
         const q = clip(url.searchParams.get("q"), 30).replace(/[%_\\]/g, "");
         // 멤버십 없는 브랜드: 아이디 · 이름 검색으로 누구인지 알아내지 못하게, 직업 · 특징으로만 찾는다.
         const onlyTraits = locked && Boolean(q);
