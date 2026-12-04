@@ -1,0 +1,106 @@
+/**
+ * 브랜드 크레딧: 작업량만큼 차감한다.
+ *   - 멤버십 브랜드: 결제 주기(한 달)마다 MONTHLY_CREDITS 지급. 남은 크레딧은 이월하지 않는다.
+ *   - 멤버십이 없는 브랜드: 처음 한 번 TRIAL_CREDITS(결과는 가려진 채로 체험).
+ *   - 운영자는 차감하지 않는다.
+ * 차감 기준(CREDIT_COSTS): 추천 인플루언서 1명 15(10명 = 150) · 참고 게시물 분석 20 · '더 찾아보기'(새로 수집) 100.
+ * 리스트업은 시작할 때 최대치를 먼저 잡아 두고, 끝나면 실제로 찾은 인원으로 정산해 남는 만큼 돌려준다.
+ */
+export const MONTHLY_CREDITS = 1000;
+export const TRIAL_CREDITS = 50;
+export const CREDIT_COSTS = {
+  /** AI 리스트업 추천 인플루언서 1명(AI 판별 · 최근 게시물 3개 포함). */
+  perInfluencer: 15,
+  /** 참고 게시물 링크 분석 1회. */
+  postRead: 20,
+  /** '더 찾아보기' 1회(새로 수집해서 다시 고르기). */
+  moreRound: 100,
+} as const;
+
+const nextMonth = (from: Date) => {
+  const d = new Date(from);
+  d.setMonth(d.getMonth() + 1);
+  return d;
+};
+
+/** 지급 시점이 지났으면 새로 채운다. 지금 잔액을 돌려준다. */
+export async function ensureCredits(db: any, owner: string, member: boolean): Promise<{ balance: number; periodEnd: string | null; member: boolean }> {
+  const rows = (await db.sql`SELECT * FROM brand_credits WHERE owner = ${owner}`) as any[];
+  const row = rows[0];
+  const now = new Date();
+  if (member && (!row || !row.period_end || new Date(row.period_end) <= now)) {
+    const end = nextMonth(now).toISOString();
+    const up = (await db.sql`
+      INSERT INTO brand_credits (owner, balance, period_end, updated_at) VALUES (${owner}, ${MONTHLY_CREDITS}, ${end}, NOW())
+      ON CONFLICT (owner) DO UPDATE SET balance = ${MONTHLY_CREDITS}, period_end = ${end}, updated_at = NOW()
+      RETURNING balance, period_end
+    `) as any[];
+    await db.sql`INSERT INTO brand_credit_ledger (owner, delta, reason, balance_after) VALUES (${owner}, ${MONTHLY_CREDITS}, 'grant', ${MONTHLY_CREDITS})`;
+    return { balance: Number(up[0].balance), periodEnd: up[0].period_end, member };
+  }
+  if (!member && (!row || !row.trial_given)) {
+    const up = (await db.sql`
+      INSERT INTO brand_credits (owner, balance, trial_given, updated_at) VALUES (${owner}, ${TRIAL_CREDITS}, true, NOW())
+      ON CONFLICT (owner) DO UPDATE SET balance = brand_credits.balance + ${TRIAL_CREDITS}, trial_given = true, updated_at = NOW()
+      RETURNING balance, period_end
+    `) as any[];
+    await db.sql`INSERT INTO brand_credit_ledger (owner, delta, reason, balance_after) VALUES (${owner}, ${TRIAL_CREDITS}, 'trial', ${Number(up[0].balance)})`;
+    return { balance: Number(up[0].balance), periodEnd: null, member };
+  }
+  return { balance: Number(row?.balance || 0), periodEnd: row?.period_end || null, member };
+}
+
+/** 잔액이 충분하면 차감하고 true. 모자라면 false(아무것도 안 바꾼다). */
+export async function spendCredits(db: any, owner: string, amount: number, reason: string, ref: string): Promise<boolean> {
+  if (amount <= 0) return true;
+  const rows = (await db.sql`
+    UPDATE brand_credits SET balance = balance - ${amount}, updated_at = NOW()
+    WHERE owner = ${owner} AND balance >= ${amount}
+    RETURNING balance
+  `) as any[];
+  if (!rows[0]) return false;
+  await db.sql`INSERT INTO brand_credit_ledger (owner, delta, reason, ref, balance_after) VALUES (${owner}, ${-amount}, ${reason}, ${ref}, ${Number(rows[0].balance)})`;
+  return true;
+}
+
+/** 돌려주기(정산). */
+export async function refundCredits(db: any, owner: string, amount: number, ref: string) {
+  if (amount <= 0) return;
+  const rows = (await db.sql`
+    UPDATE brand_credits SET balance = balance + ${amount}, updated_at = NOW() WHERE owner = ${owner} RETURNING balance
+  `) as any[];
+  if (!rows[0]) return;
+  await db.sql`INSERT INTO brand_credit_ledger (owner, delta, reason, ref, balance_after) VALUES (${owner}, ${amount}, 'refund', ${ref}, ${Number(rows[0].balance)})`;
+}
+
+/** 리스트업 시작 때 잡아 둘 크레딧(최대치). */
+export const listupReserve = (want: number, hasPost: boolean) => want * CREDIT_COSTS.perInfluencer + (hasPost ? CREDIT_COSTS.postRead : 0);
+
+/**
+ * 리스트업이 끝났을 때(완료 · 실패) 실제 작업량으로 정산한다. 운영자 리스트업은 건너뛴다.
+ *   완료: 찾은 인원 × 1명 단가 + 게시물 분석 + 더 찾아보기 횟수 × 단가
+ *   실패: 0 (전부 돌려준다)
+ */
+export async function settleListup(db: any, listupId: number) {
+  const rows = (await db.sql`SELECT id, owner, status, post_url, result, credits_charged, more_rounds_paid FROM discovery_listups WHERE id = ${listupId}`) as any[];
+  const l = rows[0];
+  if (!l || String(l.owner).startsWith("operator:")) return;
+  const result = typeof l.result === "string" ? JSON.parse(l.result || "{}") : l.result || {};
+  const found = Array.isArray(result?.picks) ? result.picks.length : 0;
+  const target = String(l.status) === "failed"
+    ? 0
+    : found * CREDIT_COSTS.perInfluencer + (l.post_url ? CREDIT_COSTS.postRead : 0) + Number(l.more_rounds_paid || 0) * CREDIT_COSTS.moreRound;
+  const charged = Number(l.credits_charged || 0);
+  if (target === charged) return;
+  // 한 번만 정산되게: 차감액을 먼저 맞춘다(동시에 두 번 돌아도 한쪽만 바꾼다).
+  const fixed = (await db.sql`
+    UPDATE discovery_listups SET credits_charged = ${target} WHERE id = ${listupId} AND credits_charged = ${charged} RETURNING id
+  `) as any[];
+  if (!fixed[0]) return;
+  if (target < charged) await refundCredits(db, String(l.owner), charged - target, `listup:${listupId}`);
+  else {
+    const ok = await spendCredits(db, String(l.owner), target - charged, "listup", `listup:${listupId}`);
+    // 잔액이 모자라 추가 차감을 못 하면 잡아 둔 만큼으로 끝낸다(결과는 그대로).
+    if (!ok) await db.sql`UPDATE discovery_listups SET credits_charged = ${charged} WHERE id = ${listupId}`;
+  }
+}

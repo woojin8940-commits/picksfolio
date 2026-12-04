@@ -3095,6 +3095,18 @@ export const apiService = {
     }
   },
 
+  /** 브랜드 크레딧 잔액 · 단가(AI 리스트업 등 작업량만큼 차감). */
+  async getBrandCredits(token?: string): Promise<any> {
+    try {
+      const res = await fetch('/api/influencer-discovery?credits=1', { credentials: 'same-origin', headers: await collabHeaders(token) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: json?.error || '크레딧을 불러오지 못했어요.' };
+      return json;
+    } catch {
+      return { error: '네트워크 오류' };
+    }
+  },
+
   /** AI 리스트업 진행 상황 · 결과. id 없으면 최근 10건. */
   async getAiListup(id?: number, token?: string): Promise<any> {
     try {
