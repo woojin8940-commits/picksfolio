@@ -140,7 +140,7 @@ export const seatPlanSummary = (record: Rec | null | undefined): SeatPlanSummary
     extraSeats: paidExtraSeats(record),
     scheduledSeats: planActive && scheduled !== null && scheduled !== undefined ? seatCount(scheduled) : null,
     seatPriceKrw: BRAND_SEAT_PRICE_KRW,
-    baseMonthlyKrw: tier ? BRAND_PLAN_PRICE_KRW[tier] : BRAND_PLAN_PRICE_KRW.brand_starter,
+    baseMonthlyKrw: tier ? BRAND_PLAN_PRICE_KRW[tier] : BRAND_PLAN_PRICE_KRW.brand_start,
     nextMonthlyKrw: planActive && nextTier ? brandMonthlyKrw(nextTier, nextSeats) : 0,
     nextBillingDate: planActive ? record?.next_billing_date || null : null,
     cancelAtPeriodEnd: !!record?.membership_cancel_at_period_end,

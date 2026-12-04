@@ -175,7 +175,7 @@ export interface SellerVerification {
   membership_source?: string | null;
   /** 서버가 빌링키 대신 내려 주는 "결제 수단 등록됨" 여부. */
   billing_key_registered?: boolean;
-  membership_plan?: 'standard' | 'standard_ai' | 'commerce' | 'pro' | 'brand_dm' | 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | 'live' | null;
+  membership_plan?: 'standard' | 'standard_ai' | 'commerce' | 'pro' | 'brand_dm' | 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | 'brand_start' | 'brand_business' | 'live' | null;
   membership_started_at?: string | null;
   billing_key?: string | null;
   billing_key_issued_at?: string | null;
@@ -189,7 +189,7 @@ export interface SellerVerification {
   membership_extra_seats?: number | null;
   membership_extra_seats_scheduled?: number | null;
   // 브랜드 멤버십: 다음 결제일부터 쓸 등급(내리기 예약).
-  membership_plan_scheduled?: 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | null;
+  membership_plan_scheduled?: 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | 'brand_start' | 'brand_business' | null;
   last_billing_at?: string | null;
   next_billing_date?: string | null;
   billing_failures?: number;
@@ -223,7 +223,7 @@ export interface SellerVerification {
 export interface MembershipBillingHistoryEntry {
   at: string;
   // 'live_plan' 은 판매 종료된 라이브 커머스 멤버십의 과거 청구 기록에만 남는다.
-  tier: 'standard' | 'standard_ai' | 'commerce' | 'pro' | 'brand_dm' | 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | 'live_plan';
+  tier: 'standard' | 'standard_ai' | 'commerce' | 'pro' | 'brand_dm' | 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | 'brand_start' | 'brand_business' | 'live_plan';
   amountKrw: number;
   // 'promo' 는 출시 혜택 코드로 무료로 시작한 구독의 첫 기록이다(금액 0).
   kind: 'initial' | 'recurring' | 'promo' | 'seats' | 'upgrade' | 'addon';

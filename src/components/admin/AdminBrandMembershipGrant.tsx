@@ -9,7 +9,7 @@ import { collabHeaders } from '../../services/apiService';
 type View = {
   company: string;
   exists: boolean;
-  tier: 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | null;
+  tier: 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | 'brand_start' | 'brand_business' | null;
   paid: boolean;
   grantedByOperator: boolean;
   nextBillingDate: string | null;
@@ -22,7 +22,7 @@ type View = {
   } | null;
 };
 
-const TIER_NAME: Record<string, string> = { brand_campaign: '라이트', brand_growth: '그로스', brand_starter: '스타터', brand_standard: '스탠다드', brand_pro: '프로' };
+const TIER_NAME: Record<string, string> = { brand_campaign: '라이트', brand_growth: '그로스', brand_starter: '스타터', brand_standard: '스탠다드', brand_pro: '프로', brand_start: '스타트', brand_business: '브랜드' };
 
 const AdminBrandMembershipGrant: React.FC<{ token: string }> = ({ token }) => {
   const [company, setCompany] = useState('');
@@ -52,7 +52,7 @@ const AdminBrandMembershipGrant: React.FC<{ token: string }> = ({ token }) => {
     }
   };
 
-  const grant = async (tier: 'brand_starter' | 'brand_standard' | 'brand_pro' | null) => {
+  const grant = async (tier: 'brand_starter' | 'brand_standard' | 'brand_pro' | 'brand_start' | 'brand_business' | null) => {
     const name = company.trim().toLowerCase().replace(/^biz\//, '');
     const ok = tier
       ? window.confirm(`${name} 계정에 ${TIER_NAME[tier]} 멤버십을 결제 없이 ${months}개월 부여할까요?`)
@@ -99,12 +99,10 @@ const AdminBrandMembershipGrant: React.FC<{ token: string }> = ({ token }) => {
                 {[1, 3, 6, 12].map((m) => <option key={m} value={m}>{`${m}개월`}</option>)}
               </select>
             </label>
-            <button type="button" disabled={busy || data.paid} onClick={() => grant('brand_starter')}
-              className="h-9 px-3 rounded-lg border border-slate-200 text-xs font-black text-slate-700 disabled:opacity-40">스타터 부여</button>
-            <button type="button" disabled={busy || data.paid} onClick={() => grant('brand_standard')}
-              className="h-9 px-3 rounded-lg border border-blue-200 text-xs font-black text-blue-700 disabled:opacity-40">스탠다드 부여</button>
-            <button type="button" disabled={busy || data.paid} onClick={() => grant('brand_pro')}
-              className="h-9 px-3 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-40">프로 부여</button>
+            <button type="button" disabled={busy || data.paid} onClick={() => grant('brand_start')}
+              className="h-9 px-3 rounded-lg border border-blue-200 text-xs font-black text-blue-700 disabled:opacity-40">스타트 부여</button>
+            <button type="button" disabled={busy || data.paid} onClick={() => grant('brand_business')}
+              className="h-9 px-3 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-40">브랜드 부여</button>
             {data.grantedByOperator && data.tier && (
               <button type="button" disabled={busy} onClick={() => grant(null)}
                 className="h-9 px-3 rounded-lg border border-red-200 text-xs font-black text-red-600 disabled:opacity-40">부여 끄기</button>
