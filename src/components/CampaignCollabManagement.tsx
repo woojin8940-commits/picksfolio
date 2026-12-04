@@ -205,6 +205,53 @@ const categoryLabel = (val: string) =>
 // mirroring how the backend matches business_username.
 const normalizeUser = (u: string) => (u || '').replace(/^biz\//, '').toLowerCase();
 
+/*
+ * 화면을 다시 열 때 기다리지 않도록 마지막으로 받은 목록을 저장해 두고 먼저 그린다.
+ * 서버 값이 오면 바로 바꿔 끼운다.
+ *
+ * - 캠페인 목록은 localStorage 에 둔다(계정별 키).
+ * - 지원자 목록에는 연락처가 있어 sessionStorage 에만 둔다. 탭을 닫으면 지워진다.
+ */
+const campaignCacheKey = (businessUsername: string) => `picks_biz_campaigns_${normalizeUser(businessUsername)}`;
+
+const readCampaignCache = (businessUsername: string): Campaign[] => {
+  try {
+    const raw = localStorage.getItem(campaignCacheKey(businessUsername));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === 'object') : [];
+  } catch { return []; }
+};
+
+const writeCampaignCache = (businessUsername: string, rows: Campaign[]): void => {
+  try { localStorage.setItem(campaignCacheKey(businessUsername), JSON.stringify(rows)); } catch {}
+};
+
+type ApplicantCache = {
+  applicants: Applicant[];
+  managerUsername: string;
+  selectionBy: 'brand' | 'manager';
+};
+
+const applicantCacheKey = (businessUsername: string, campaignId: string) =>
+  `picks_campaign_applicants_${normalizeUser(businessUsername)}_${campaignId}`;
+
+const readApplicantCache = (businessUsername: string, campaignId: string): ApplicantCache | null => {
+  try {
+    const raw = sessionStorage.getItem(applicantCacheKey(businessUsername, campaignId));
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.applicants)) return null;
+    return {
+      applicants: parsed.applicants.filter((item: unknown) => item && typeof item === 'object'),
+      managerUsername: typeof parsed.managerUsername === 'string' ? parsed.managerUsername : '',
+      selectionBy: parsed.selectionBy === 'brand' ? 'brand' : 'manager',
+    };
+  } catch { return null; }
+};
+
+const writeApplicantCache = (businessUsername: string, campaignId: string, data: ApplicantCache): void => {
+  try { sessionStorage.setItem(applicantCacheKey(businessUsername, campaignId), JSON.stringify(data)); } catch {}
+};
+
 const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ businessUsername, companyName, initialCampaignId }) => {
   useEffect(() => { prefetchNestedPanels(); }, []);
 
@@ -212,8 +259,9 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
   const statusRowRef = useDragScroll<HTMLDivElement>();
   const categoryRowRef = useDragScroll<HTMLDivElement>();
 
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedCampaigns = React.useMemo(() => readCampaignCache(businessUsername), [businessUsername]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>(cachedCampaigns);
+  const [loading, setLoading] = useState(cachedCampaigns.length === 0);
   const [campaignError, setCampaignError] = useState('');
   const [applicantError, setApplicantError] = useState('');
   const campaignRequest = React.useRef(0);
@@ -324,6 +372,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
       if (request !== campaignRequest.current) return;
       const fresh = data.campaigns || [];
       setCampaigns(fresh);
+      writeCampaignCache(businessUsername, fresh);
     } catch {
       if (request !== campaignRequest.current) return;
       setCampaignError('캠페인을 불러오지 못했습니다. 다시 시도해 주세요.');
@@ -356,9 +405,12 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
   useEffect(() => {
     try {
       for (const key of Object.keys(localStorage)) {
-        if (key.startsWith('picks_biz_campaigns_') || key.startsWith('picks_campaign_applicants_')) localStorage.removeItem(key);
+        // 예전에 localStorage 에 남은 지원자 사본(연락처 포함)은 지운다.
+        if (key.startsWith('picks_campaign_applicants_')) localStorage.removeItem(key);
       }
     } catch {}
+    setCampaigns(cachedCampaigns);
+    setLoading(cachedCampaigns.length === 0);
     void fetchCampaigns();
     void fetchActualSpend();
     return () => {
@@ -368,7 +420,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
       ++summaryRequest.current;
       ++detailRequest.current;
     };
-  }, [fetchCampaigns, fetchActualSpend]);
+  }, [fetchCampaigns, fetchActualSpend, cachedCampaigns]);
 
   useEffect(() => {
     setSelectedCampaign(prev => {
@@ -420,7 +472,15 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
   const fetchApplicants = async (campaignId: string) => {
     const request = ++applicantRequest.current;
     setApplicantError('');
-    setApplicantsLoading(true);
+    const cached = readApplicantCache(businessUsername, campaignId);
+    if (cached) {
+      setApplicants(cached.applicants);
+      setCampaignManager(cached.managerUsername);
+      setSelectionBy(cached.selectionBy);
+      setApplicantsLoading(false);
+    } else {
+      setApplicantsLoading(true);
+    }
     try {
       // 지원자 연락처가 담긴 목록이라 서버가 캠페인 소유자(또는 담당자)인지 확인한다.
       const data = await apiService.getCampaignApplicants(campaignId);
@@ -431,6 +491,11 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
       setApplicants(nextApplicants);
       setCampaignManager(data.managerUsername || '');
       setSelectionBy(nextSelectionBy);
+      writeApplicantCache(businessUsername, campaignId, {
+        applicants: nextApplicants,
+        managerUsername: data.managerUsername || '',
+        selectionBy: nextSelectionBy,
+      });
     } catch {
       if (selectedIdRef.current !== campaignId || request !== applicantRequest.current) return;
       setApplicantError('지원자를 불러오지 못했습니다. 다시 시도해 주세요.');
@@ -587,7 +652,17 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
         notify(res.error, 'error');
         return;
       }
-      setApplicants(prev => prev.map(a => (a.id === applicantId ? { ...a, brand_preference: preference } : a)));
+      setApplicants(prev => {
+        const next = prev.map(a => (a.id === applicantId ? { ...a, brand_preference: preference } : a));
+        if (selectedCampaign) {
+          writeApplicantCache(businessUsername, selectedCampaign.id, {
+            applicants: next,
+            managerUsername: campaignManager,
+            selectionBy,
+          });
+        }
+        return next;
+      });
       notify(
         preference === 'shortlist'
           ? '추천으로 표시했습니다. 담당자가 확인 후 선정을 진행합니다.'
