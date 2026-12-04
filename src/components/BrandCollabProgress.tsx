@@ -619,7 +619,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
   const load = useCallback(async () => {
     const request = ++loadRequestRef.current;
     const [res, listup] = await Promise.all([
-      apiService.getCollabs(viewer),
+      apiService.getCollabs(viewer, { campaignId }),
       // 도구 모드에는 리스트업이 없다 — 기다릴 이유가 없는 요청을 빼서 보드가 빨리 뜨게 한다.
       campaignId && !CAMPAIGN_TOOL_MODE ? apiService.getCampaignListup(campaignId) : Promise.resolve(null),
     ]);

@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { newId } from "./collab-workflow.mts";
+import { withCampaignLock } from "./campaign-recruit.mts";
 
 /**
  * 단계별 입력 링크(도구 모드) — 가입 없이 진행 단계를 채우는 공유 링크.
@@ -106,38 +107,47 @@ export function linkRoleFor(stage: LinkStage, action: string, body: any): "influ
 }
 
 /** 이 협업에 필요한 단계 링크를 만든다(이미 있으면 그대로). 건너뛴 단계는 만들지 않는다. */
-export async function ensureStageLinks(db: any, collabId: string, campaignId: string, createdBy: string) {
-  const stages = (await db.sql`
-    SELECT stage_key, status FROM collab_stages WHERE collab_id = ${collabId}
-  `) as any[];
-  const present = new Set(
-    stages.filter((s) => s.status !== "skipped").map((s) => String(s.stage_key)),
-  );
-  const existing = (await db.sql`
-    SELECT stage FROM collab_stage_links WHERE collab_id = ${collabId} AND revoked_at IS NULL
-  `) as any[];
-  const have = new Set(existing.map((r) => String(r.stage)));
-  for (const stage of LINK_STAGES) {
-    if (!present.has(stage) || have.has(stage)) continue;
-    await db.sql`
+export async function ensureStageLinks(db: any, collabIds: string[], campaignId: string, createdBy: string) {
+  await withCampaignLock(db, campaignId, async (locked) => {
+    const missing = await locked.sql`
+      SELECT DISTINCT s.collab_id, s.stage_key
+      FROM collab_stages s
+      JOIN campaign_collabs cc ON cc.id = s.collab_id
+      WHERE s.collab_id = ANY(${collabIds}) AND cc.campaign_id = ${campaignId}
+        AND cc.self_managed = TRUE AND cc.status <> 'cancelled'
+        AND s.stage_key = ANY(${LINK_STAGES}) AND s.status IS DISTINCT FROM 'skipped'
+        AND NOT EXISTS (
+          SELECT 1 FROM collab_stage_links l
+          WHERE l.collab_id = s.collab_id AND l.stage = s.stage_key AND l.revoked_at IS NULL
+        )
+    ` as { collab_id: string; stage_key: LinkStage }[];
+    if (!missing.length) return;
+    const ids = missing.map(() => newId("csl"));
+    const tokens = missing.map(() => newLinkToken());
+    const collabs = missing.map(row => row.collab_id);
+    const stages = missing.map(row => row.stage_key);
+    await locked.sql`
       INSERT INTO collab_stage_links (id, token, collab_id, campaign_id, stage, created_by)
-      VALUES (${newId("csl")}, ${newLinkToken()}, ${collabId}, ${campaignId}, ${stage}, ${createdBy})
+      SELECT item.id, item.token, item.collab_id, ${campaignId}, item.stage, ${createdBy}
+      FROM unnest(${ids}::text[], ${tokens}::text[], ${collabs}::text[], ${stages}::text[]) AS item(id, token, collab_id, stage)
     `;
-  }
+  });
 }
 
 /** 링크를 다시 만든다. 예전 링크는 바로 막힌다. */
 export async function rotateStageLink(db: any, collabId: string, campaignId: string, stage: LinkStage, createdBy: string) {
-  await db.sql`
-    UPDATE collab_stage_links SET revoked_at = NOW()
-    WHERE collab_id = ${collabId} AND stage = ${stage} AND revoked_at IS NULL
-  `;
-  const token = newLinkToken();
-  await db.sql`
-    INSERT INTO collab_stage_links (id, token, collab_id, campaign_id, stage, created_by)
-    VALUES (${newId("csl")}, ${token}, ${collabId}, ${campaignId}, ${stage}, ${createdBy})
-  `;
-  return token;
+  return withCampaignLock(db, campaignId, async locked => {
+    await locked.sql`
+      UPDATE collab_stage_links SET revoked_at = NOW()
+      WHERE collab_id = ${collabId} AND stage = ${stage} AND revoked_at IS NULL
+    `;
+    const token = newLinkToken();
+    await locked.sql`
+      INSERT INTO collab_stage_links (id, token, collab_id, campaign_id, stage, created_by)
+      VALUES (${newId("csl")}, ${token}, ${collabId}, ${campaignId}, ${stage}, ${createdBy})
+    `;
+    return token;
+  });
 }
 
 /**

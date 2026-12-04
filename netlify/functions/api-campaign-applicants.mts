@@ -10,6 +10,7 @@ import { parseAmount } from "./_shared/collab-records.mts";
 import { createCollabForApplication, logCollabEvent, norm } from "./_shared/collab-workflow.mts";
 import { buildSnapshots, loadManagerContacts, mirrorCollabProposal, withoutRegisteredPrices } from "./_shared/campaign-listup.mts";
 import { isOpenApplyMode, normalizeRewardMode } from "./_shared/reward-mode.mts";
+import { ownsCampaign } from "./_shared/campaign-owner.mts";
 import { todayInSeoul, withCampaignLock } from "./_shared/campaign-recruit.mts";
 
 /**
@@ -46,7 +47,7 @@ export default async (req: Request) => {
       }
 
       const [owner, identities] = await Promise.all([db.sql`
-        SELECT business_username, manager_username, title, type, reward_mode
+        SELECT business_username, manager_username, title, type, reward_mode, owner_member
         FROM campaigns WHERE id = ${campaign_id}
       `, resolveIdentities(req)]);
       if (owner.length === 0) {
@@ -66,7 +67,7 @@ export default async (req: Request) => {
       let viewerRole: "manager" | "brand";
       if (manager && (wantsManagerView || !isOwner)) {
         viewerRole = "manager";
-      } else if (isOwner) {
+      } else if (isOwner && ownsCampaign(account, campaign.owner_member)) {
         viewerRole = "brand";
       } else {
         return accountError || forbiddenResponse();
@@ -177,7 +178,7 @@ export default async (req: Request) => {
                c.product_name, c.product_url, c.upload_channel, c.content_format,
                c.video_concept, c.guideline_url, c.guideline_note,
                c.second_use_fee, c.second_use_note, c.upload_from, c.upload_to,
-               c.reward_mode, c.package_tier, c.status AS campaign_status, c.deleted_at AS campaign_deleted_at
+               c.reward_mode, c.package_tier, c.owner_member, c.status AS campaign_status, c.deleted_at AS campaign_deleted_at
         FROM campaign_applications ca
         JOIN campaigns c ON c.id = ca.campaign_id
         WHERE ca.id = ${id}
@@ -196,6 +197,7 @@ export default async (req: Request) => {
         }
         const auth = await requireAccountOwner(req, String(appRow.business_username || ""));
         if (!auth.ok) return auth.response;
+        if (!ownsCampaign(auth, appRow.owner_member)) return forbiddenResponse();
 
         const note = String(body.brandPreferenceNote ?? body.note ?? "").slice(0, 2000);
         await db.sql`
@@ -246,6 +248,7 @@ export default async (req: Request) => {
         const signedIn = await requireSignedInUser(req);
         const isBrandOwner = signedIn.ok && signedIn.username === norm(appRow.business_username);
         if (!isBrandOwner) return manager.response;
+        if (!ownsCampaign(signedIn, appRow.owner_member)) return forbiddenResponse();
 
         // 브랜드가 못 하는 것은 거절이다. 지원자에게 "안 됐다"를 전하는 일까지 브랜드가
         // 하면 중간에서 맡는 의미가 없다 — 브랜드는 '보류' 표시만 남기고 담당자가 정리한다.

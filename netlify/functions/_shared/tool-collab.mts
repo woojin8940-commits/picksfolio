@@ -58,7 +58,7 @@ export async function addInfluencer(db: any, campaign: any, auth: any, input: an
     `;
     await db.sql`UPDATE collab_terms SET fee = ${fee}, updated_at = NOW() WHERE collab_id = ${existing[0].id}`;
     await prepareSelfManagedStages(db, String(existing[0].id), campaign);
-    await ensureStageLinks(db, String(existing[0].id), campaignId, auth.username);
+    await ensureStageLinks(db, [String(existing[0].id)], campaignId, auth.username);
     await recordInfluencerQuota(company, quotaRef);
     return { ok: true, input: raw, handle, collabId: String(existing[0].id) };
   }
@@ -115,7 +115,7 @@ export async function addInfluencer(db: any, campaign: any, auth: any, input: an
     WHERE id = ${collab.id}
   `;
   await prepareSelfManagedStages(db, collab.id, campaign);
-  await ensureStageLinks(db, collab.id, campaignId, auth.username);
+  await ensureStageLinks(db, [collab.id], campaignId, auth.username);
   await logCollabEvent(db, {
     collabId: collab.id,
     type: "influencer_added",

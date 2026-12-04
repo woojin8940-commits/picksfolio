@@ -10,7 +10,7 @@ import {
   instagramProfileUrl,
   isExternalCreator,
 } from "./_shared/instagram-handle.mts";
-import { ensureStageLinks, isLinkStage, rotateStageLink } from "./_shared/collab-link.mts";
+import { ensureStageLinks, isLinkStage, LINK_STAGES, rotateStageLink } from "./_shared/collab-link.mts";
 
 /**
  * 캠페인 인플루언서 — 브랜드 · 대행사가 인스타 프로필 링크로 직접 추가한다(도구 모드).
@@ -78,8 +78,18 @@ export default async (req: Request, context?: Context) => {
         ORDER BY cc.created_at ASC
       `);
       const readLinks = (): Promise<any[]> => Promise.resolve(db.sql`
-        SELECT collab_id, stage, token FROM collab_stage_links
-        WHERE campaign_id = ${campaignId} AND revoked_at IS NULL
+        WITH active_links AS (
+          SELECT collab_id, stage, token FROM collab_stage_links
+          WHERE campaign_id = ${campaignId} AND revoked_at IS NULL
+        )
+        SELECT collab_id, stage, token FROM active_links
+        UNION ALL
+        SELECT DISTINCT s.collab_id, s.stage_key AS stage, NULL AS token
+        FROM campaign_collabs cc
+        JOIN collab_stages s ON s.collab_id = cc.id
+        WHERE cc.campaign_id = ${campaignId} AND cc.self_managed = TRUE AND cc.status <> 'cancelled'
+          AND s.stage_key = ANY(${LINK_STAGES}) AND s.status IS DISTINCT FROM 'skipped'
+          AND NOT EXISTS (SELECT 1 FROM active_links l WHERE l.collab_id = s.collab_id AND l.stage = s.stage_key)
       `);
       const linksP = readLinks();
       rowsP.catch(() => {});
@@ -91,12 +101,12 @@ export default async (req: Request, context?: Context) => {
       // 인스타 공개 프로필은 등록 때 받은 값을 쓴다. 등록 때 못 받은 줄만 뒤에서 다시 시도한다.
       const refresh = refreshStaleCollabProfiles(db, campaignId).catch(() => {});
       if (context?.waitUntil) context.waitUntil(refresh);
-      // 링크가 아직 없는 협업(예전에 만든 것)만 채운 뒤 다시 읽는다.
       let linkRows = firstLinks;
-      const withLinks = new Set(linkRows.map((l) => String(l.collab_id)));
-      const missing = rows.filter((r) => r.self_managed === true && !withLinks.has(String(r.id)));
-      for (const r of missing) await ensureStageLinks(db, String(r.id), campaignId, owned.auth.username);
-      if (missing.length) linkRows = await readLinks();
+      const missing = [...new Set(firstLinks.filter(l => l.token === null).map(l => String(l.collab_id)))];
+      if (missing.length) {
+        await ensureStageLinks(db, missing, campaignId, owned.auth.username);
+        linkRows = await readLinks();
+      }
       mark("rows_links");
       // 게시물 조회수: 공개 프로필 조회가 조회수를 주지 않으면, 픽스폴리오가 모아 둔 릴스(같은 게시물 코드)의 조회수로 채운다.
       const mediaOf = (v: any): any[] => {
@@ -114,6 +124,7 @@ export default async (req: Request, context?: Context) => {
       }
       const linksOf = new Map<string, Record<string, string>>();
       for (const l of linkRows) {
+        if (!l.token) continue;
         const m = linksOf.get(String(l.collab_id)) || {};
         m[String(l.stage)] = String(l.token);
         linksOf.set(String(l.collab_id), m);

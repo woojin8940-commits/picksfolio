@@ -150,16 +150,24 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
   }, [category, data, tier]);
 
   const [hiddenCount, setHiddenCount] = useState(0);
+  const loadListRequest = React.useRef<AbortController | null>(null);
+  const listCriteria = React.useRef({ category, tier, token, q, view, sort });
+  listCriteria.current = { category, tier, token, q, view, sort };
   const loadList = useCallback(async () => {
-    if (!category) return;
+    const current = listCriteria.current;
+    if (!current.category) return;
+    loadListRequest.current?.abort();
+    const controller = new AbortController();
+    loadListRequest.current = controller;
     setListLoading(true);
-    const res = await apiService.getInfluencerDiscoveryTop(category, tier, token, q, view, sort);
+    const res = await apiService.getInfluencerDiscoveryTop(current.category, current.tier, current.token, current.q, current.view, current.sort, { signal: controller.signal });
+    if (controller.signal.aborted) return;
     setListLoading(false);
     if (res.error) return setError(res.error);
     setProfiles(res.profiles || []);
     setHiddenCount(Number(res.hiddenCount || 0));
     setMeta({ view: res.view, weekStart: res.weekStart, pool: res.pool, hasPrev: res.hasPrev });
-  }, [category, tier, token, q, view, sort]);
+  }, []);
 
   const saveWeekly = async (patch: { enabled?: boolean; resultsLimit?: number }) => {
     const res = await apiService.influencerDiscoveryAction({ action: 'weeklySettings', ...patch }, token);
@@ -195,7 +203,10 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
   };
 
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => { void loadList(); }, [loadList]);
+  useEffect(() => {
+    void loadList();
+    return () => loadListRequest.current?.abort();
+  }, [loadList, category, tier, token, q, view, sort]);
   useEffect(() => { void loadDemands(); }, [loadDemands]);
 
   const active = useMemo(() => (data?.runs || []).some(isActive), [data]);

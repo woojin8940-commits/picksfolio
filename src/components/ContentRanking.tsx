@@ -63,9 +63,14 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
   const [locked, setLocked] = useState(false);
   const [hiddenCount, setHiddenCount] = useState(0);
 
+  const loadRequest = React.useRef<AbortController | null>(null);
   const load = useCallback(async () => {
+    loadRequest.current?.abort();
+    const controller = new AbortController();
+    loadRequest.current = controller;
     setLoading(true);
-    const res = await apiService.getContentRanking(category, tier, token, sort);
+    const res = await apiService.getContentRanking(category, tier, token, sort, controller.signal);
+    if (controller.signal.aborted) return;
     setLoading(false);
     if (res.error) return setError(res.error);
     setError('');
@@ -74,7 +79,10 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
     setHiddenCount(Number(res.hiddenCount || 0));
   }, [category, tier, token, sort]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    return () => loadRequest.current?.abort();
+  }, [load]);
 
   return (
     <div className="space-y-6">

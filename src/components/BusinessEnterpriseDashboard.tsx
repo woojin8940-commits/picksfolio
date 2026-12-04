@@ -3,6 +3,7 @@ import { BarChart3, Building2, ChevronRight, Clapperboard, Gem, LayoutGrid, Link
 import ErrorBoundary from './ErrorBoundary';
 import { isNativeApp } from '../utils/appEnv';
 import { apiService, setActiveBusinessAccount } from '../services/apiService';
+import { getBusinessMember } from '../utils/businessTeam';
 import { useVisiblePolling } from '../hooks/useVisiblePolling';
 // 청크를 못 받은 화면이 "로딩 중" 에서 멈추지 않도록, 크리에이터 대시보드와 같은
 // 래퍼(재시도 → 실패 시 오류 경계)를 쓴다.
@@ -190,23 +191,32 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
 
   const [ttBeautyCats, setTtBeautyCats] = useState<{ key: string; market: string }[]>([]);
   const [ttRegion, setTtRegion] = useState('');
-  useVisiblePolling(async (signal) => {
-    const summary = await apiService.getInfluencerDiscovery().catch(() => ({}));
-    const cats = Array.isArray((summary as any)?.categories) ? (summary as any).categories : [];
-
-    const tt = cats.filter((c: any) => c.platform === 'tiktok' && String(c.key).endsWith('beauty')).map((c: any) => ({ key: String(c.key), market: String(c.market) }));
-    const want: [string, string, string][] = [['krBeauty', 'beauty', 'macro'], ['krFashion', 'fashion', 'macro'], ...tt.map((c: any) => [`tt:${c.key}`, c.key, 'all'] as [string, string, string])];
-    const res = await Promise.all(want.map(([, c, t]) => apiService.getInfluencerDiscoveryTop(c, t).catch(() => ({}))));
+  const showHomeBoards = currentSubView === 'dashboard';
+  const loadBoard = async (id: string, category: string, tier: string, signal: AbortSignal) => {
+    const result = await apiService.getInfluencerDiscoveryTop(category, tier, undefined, '', 'week', 'score', { signal, preview: true });
     if (signal.aborted) return;
-    const next: Record<string, Board> = {};
-    want.forEach(([id], i) => {
-      const list = Array.isArray((res[i] as any)?.profiles) ? (res[i] as any).profiles : [];
-      next[id] = { profiles: list.slice(0, 5), total: list.length };
-    });
-    setBoards(next);
-    setTtBeautyCats(tt);
-    setTtRegion((cur) => cur || tt.find((c: any) => c.market === 'en')?.key || tt[0]?.key || '');
-  }, 600000, currentSubView === 'dashboard', cleanUsername);
+    const profiles = Array.isArray(result.profiles) ? result.profiles : [];
+    setBoards(current => result.error && current[id] ? current : { ...current, [id]: { profiles, total: Number(result.total || profiles.length) } });
+  };
+
+  useVisiblePolling(signal => Promise.all([
+    loadBoard('krBeauty', 'beauty', 'macro', signal),
+    loadBoard('krFashion', 'fashion', 'macro', signal),
+  ]), 600000, showHomeBoards, cleanUsername);
+
+  useVisiblePolling(async (signal) => {
+    const { categories } = await apiService.getDiscoveryCategories(signal);
+    if (signal.aborted || !Array.isArray(categories)) return;
+    const regions = categories.filter(c => c.platform === 'tiktok' && c.key.endsWith('beauty'));
+    setTtBeautyCats(regions);
+    setTtRegion(current =>
+      regions.some(c => c.key === current) ? current : regions.find(c => c.market === 'en')?.key || regions[0]?.key || ''
+    );
+  }, 600000, showHomeBoards, cleanUsername);
+
+  useVisiblePolling(signal => loadBoard(`tt:${ttRegion}`, ttRegion, 'all', signal),
+    600000, showHomeBoards && !!ttRegion, `${cleanUsername}:${ttRegion}`);
+
   const startListup = (brief: string, postUrl = '') => {
     setListupSeed({ brief, postUrl, nonce: Date.now() });
     setHomeBrief('');
@@ -353,6 +363,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       subComponent = (
         <LazyRoute>
           <CampaignCollabManagement
+            key={`${cleanUsername}:${getBusinessMember()?.username || ""}`}
             businessUsername={businessUsername}
             companyName={companyName}
             initialCampaignId={collabCampaignId || undefined}

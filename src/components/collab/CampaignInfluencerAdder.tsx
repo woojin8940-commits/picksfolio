@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { authHeaders } from '../../services/apiService';
+import { apiService, authHeaders } from '../../services/apiService';
 import { ReelStats } from '../DiscoveryMedia';
 import { digitsOnly, formatCountKo, formatKoreanWon, formatNumberWithCommas } from '../../utils/formatters';
 
@@ -92,12 +92,9 @@ const stageText = (row: Row) => {
   return `${STAGE_LABEL[row.currentStage] || '진행'} 단계`;
 };
 
-/** 캠페인마다 마지막으로 받은 목록. 다시 열면 바로 그리고, 뒤에서 새로 받아 바꾼다. */
-const listCache = new Map<string, Row[]>();
-
 const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername, onNotify, onOpenProgress, onChanged }) => {
-  const [rows, setRows] = useState<Row[]>(() => listCache.get(campaignId) || []);
-  const [loading, setLoading] = useState(() => !listCache.has(campaignId));
+  const [rows, setRows] = useState<Row[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   /** 입력 줄. 여러 명을 한 번에 넣는다. error 는 서버가 거절한 줄의 사유. */
   const [entries, setEntries] = useState<Entry[]>([blankEntry()]);
@@ -112,27 +109,40 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
     [businessUsername],
   );
 
+  const pendingLoad = React.useRef(0);
+  const active = React.useRef(true);
+  const refreshTimers = React.useRef<number[]>([]);
   const load = useCallback(async (silent = false) => {
-    if (!silent && !listCache.has(campaignId)) setLoading(true);
+    if (!active.current) return;
+    const request = ++pendingLoad.current;
+    if (!silent) setLoading(true);
     try {
-      const res = await fetch(`/api/campaign-influencers?campaignId=${encodeURIComponent(campaignId)}`, {
-        headers: await headers(),
-        cache: 'no-store',
-      });
+      const res = await apiService.getBrandCampaignInfluencers(businessUsername, campaignId);
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error || '');
-      const next = Array.isArray(json.influencers) ? json.influencers : [];
-      listCache.set(campaignId, next);
-      setRows(next);
+      if (request !== pendingLoad.current) return;
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) setRows([]);
+        throw new Error(json?.error || '');
+      }
+      setRows(Array.isArray(json.influencers) ? json.influencers : []);
       setError('');
     } catch (e) {
-      setError((e as Error)?.message || '인플루언서 목록을 불러오지 못했어요.');
+      if (request === pendingLoad.current) setError((e as Error)?.message || '인플루언서 목록을 불러오지 못했어요.');
     } finally {
-      setLoading(false);
+      if (request === pendingLoad.current) setLoading(false);
     }
-  }, [campaignId, headers]);
+  }, [businessUsername, campaignId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    active.current = true;
+    void load();
+    return () => {
+      active.current = false;
+      ++pendingLoad.current;
+      refreshTimers.current.forEach(timer => window.clearTimeout(timer));
+      refreshTimers.current = [];
+    };
+  }, [load]);
 
   const patchEntry = (key: string, patch: Partial<Entry>) =>
     setEntries((prev) => prev.map((e) => (e.key === key ? { ...e, ...patch, error: '' } : e)));
@@ -194,11 +204,12 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
         onNotify('추가하지 못했어요. 줄마다 사유를 확인해 주세요.', 'error');
       }
       await load(true);
+      if (!active.current) return;
       if (added > 0) onChanged?.();
       // 프로필 사진 · 팔로워는 뒤에서 받아 온다. 잠시 뒤 한두 번 다시 읽어 채운다.
       if (added > 0) {
-        window.setTimeout(() => void load(true), 4000);
-        window.setTimeout(() => void load(true), 12000);
+        refreshTimers.current.forEach(timer => window.clearTimeout(timer));
+        refreshTimers.current = [4000, 12000].map(delay => window.setTimeout(() => void load(true), delay));
       }
     } catch {
       onNotify('추가하지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
@@ -224,6 +235,8 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
         return;
       }
       onNotify(`@${row.handle} 님을 삭제했어요.`);
+      ++pendingLoad.current;
+      setLoading(false);
       setRows((prev) => prev.filter((r) => r.collabId !== row.collabId));
       onChanged?.();
     } catch {
@@ -256,6 +269,8 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
         onNotify(json?.error || '링크를 새로 만들지 못했어요.', 'error');
         return;
       }
+      ++pendingLoad.current;
+      setLoading(false);
       setRows((prev) => prev.map((r) => (r.collabId === row.collabId ? { ...r, links: { ...(r.links || {}), [stage.key]: json.token } } : r)));
       onNotify(`${stage.label} 링크를 새로 만들었어요. 예전 링크는 이제 열리지 않아요.`);
     } catch {

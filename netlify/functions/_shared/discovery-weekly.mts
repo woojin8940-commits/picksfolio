@@ -42,13 +42,7 @@ export async function loadTierRows(db: any, category: string, tier: string, q = 
   const meta = await categoryMeta(db, category);
   const like = `%${q}%`;
   return (await db.sql`
-    SELECT p.*,
-      (SELECT s.followers FROM discovery_profile_snapshots s
-        WHERE s.username = p.username AND s.collected_at < NOW() - INTERVAL '6 days'
-        ORDER BY s.collected_at DESC LIMIT 1) AS past_followers,
-      (SELECT EXTRACT(EPOCH FROM (NOW() - s.collected_at)) / 86400 FROM discovery_profile_snapshots s
-        WHERE s.username = p.username AND s.collected_at < NOW() - INTERVAL '6 days'
-        ORDER BY s.collected_at DESC LIMIT 1) AS past_days
+    SELECT p.*
     FROM discovery_profiles p
     WHERE eligible AND NOT excluded
       -- 'all' 은 틱톡용: 나노 · 마이크로 · 매크로를 한 목록으로.
