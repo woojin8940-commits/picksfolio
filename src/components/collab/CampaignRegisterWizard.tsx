@@ -225,7 +225,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   /**
-   * 캠페인 등록은 멤버십 회원만 한다. 새로 등록할 때만 확인한다(수정은 막지 않는다).
+   * 캠페인 등록은 누구나 한다(2026-12). 멤버십 정기결제가 실패한 상태만 막는다. 새로 등록할 때만 확인한다.
    * 확인하지 못했으면(네트워크 등) 막지 않고 서버 판단에 맡긴다 — 서버가 한 번 더 본다.
    */
   const [membershipGate, setMembershipGate] = useState<null | 'no_plan' | 'past_due'>(null);
@@ -236,8 +236,8 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       if (!alive || !res.success) return;
       const q = res.quota;
       if (q && !q.enforced) return;
-      if (!res.plan.planActive || !q?.tier) setMembershipGate('no_plan');
-      else if (q.pastDue) setMembershipGate('past_due');
+      // 2026-12: 멤버십 없이도 캠페인을 등록한다. 결제가 실패한 구독자만 막는다.
+      if (q?.tier && q.pastDue) setMembershipGate('past_due');
     });
     return () => { alive = false; };
   }, [editing]);

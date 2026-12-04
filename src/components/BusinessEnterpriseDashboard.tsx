@@ -187,11 +187,14 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   /** 홈 랭킹 미리보기: 한국 뷰티 · 패션 매크로, 틱톡 뷰티(지역 선택) 각각 5위까지. */
   type Board = { profiles: any[]; total: number };
   const [boards, setBoards] = useState<Record<string, Board>>({});
+  /** 랭킹은 브랜드 멤버십 회원만. */
+  const [rankLocked, setRankLocked] = useState(false);
   const [ttBeautyCats, setTtBeautyCats] = useState<{ key: string; market: string }[]>([]);
   const [ttRegion, setTtRegion] = useState('');
   useVisiblePolling(async (signal) => {
     const summary = await apiService.getInfluencerDiscovery().catch(() => ({}));
     const cats = Array.isArray((summary as any)?.categories) ? (summary as any).categories : [];
+    setRankLocked(Boolean((summary as any)?.locked));
     const tt = cats.filter((c: any) => c.platform === 'tiktok' && String(c.key).endsWith('beauty')).map((c: any) => ({ key: String(c.key), market: String(c.market) }));
     const want: [string, string, string][] = [['krBeauty', 'beauty', 'macro'], ['krFashion', 'fashion', 'macro'], ...tt.map((c: any) => [`tt:${c.key}`, c.key, 'all'] as [string, string, string])];
     const res = await Promise.all(want.map(([, c, t]) => apiService.getInfluencerDiscoveryTop(c, t).catch(() => ({}))));
@@ -424,7 +427,12 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
         </div>
         {tabs}
       </div>
-      {!board ? (
+      {rankLocked ? (
+        <div className="px-4 py-10 text-center">
+          <p className="text-sm font-medium text-slate-700">멤버십 회원만 볼 수 있어요</p>
+          <button type="button" onClick={() => setCurrentSubView('membership')} className="mt-3 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-500">멤버십 보기</button>
+        </div>
+      ) : !board ? (
         <p className="px-4 py-12 text-center text-sm text-slate-400">불러오는 중…</p>
       ) : board.profiles.length === 0 ? (
         <p className="px-4 py-12 text-center text-sm text-slate-400">아직 랭킹이 준비되지 않았어요.</p>

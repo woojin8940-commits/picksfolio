@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, RefreshCw } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { compact } from './admin/AdminInfluencerDiscovery';
-import { LockBanner, LockedAvatar, LockedName, ReelPreview, ReelStats } from './DiscoveryMedia';
+import { LockedAvatar, RankingPaywall, LockedName, ReelPreview, ReelStats } from './DiscoveryMedia';
 
 /**
  * 브랜드 랭킹 — 분야별 인플루언서 광고 브랜드 랭킹(한국 인스타, 최근 50일, 브랜드 분야 기준, 분야별 20위).
@@ -87,7 +87,8 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
         <p className="mt-1 text-sm text-slate-500">최근 50일 동안 인플루언서 광고 반응이 좋았던 국내 브랜드 순위예요. 브랜드가 태그된 인플루언서 광고 콘텐츠(광고 · 협찬 표시가 있는 것)의 조회수 · 좋아요 · 댓글을 합쳤어요. 꾸준히 광고한 브랜드(광고 5편 · 인플루언서 3명 이상)만 분야마다 20위까지 보여 드려요.</p>
       </div>
 
-      {locked && <LockBanner onUpgrade={onUpgrade} what="브랜드와 협업 콘텐츠" />}
+      {locked && <RankingPaywall onUpgrade={onUpgrade} what="브랜드 랭킹" />}
+      {!locked && (<>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex flex-wrap gap-2">
@@ -179,6 +180,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
           );
         })}
       </div>
+      </>)}
     </div>
   );
 };

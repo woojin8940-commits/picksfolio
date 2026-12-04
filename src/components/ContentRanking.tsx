@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { compact } from './admin/AdminInfluencerDiscovery';
-import { LockBanner, LockedAvatar, LockedName, LockedThumb, ReelPreview, ReelStats } from './DiscoveryMedia';
+import { LockedAvatar, LockedName, LockedThumb, RankingPaywall, ReelPreview, ReelStats } from './DiscoveryMedia';
 
 /**
  * 콘텐츠 랭킹 — 한국 인스타 릴스, 최근 30일.
@@ -122,10 +122,10 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
         </button>
       </div>
 
-      {locked && <LockBanner onUpgrade={onUpgrade} what="콘텐츠와 올린 인플루언서" />}
+      {locked && <RankingPaywall onUpgrade={onUpgrade} what="콘텐츠 랭킹" />}
       {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       {loading && items.length === 0 && <p className="py-16 text-center text-sm text-slate-400">불러오는 중…</p>}
-      {!loading && !error && items.length === 0 && (
+      {!loading && !error && !locked && items.length === 0 && (
         <p className="rounded-2xl border border-slate-200 bg-white px-4 py-16 text-center text-sm text-slate-400">아직 랭킹이 준비되지 않았어요. 릴스를 모으는 중이에요.</p>
       )}
 
