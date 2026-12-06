@@ -274,10 +274,9 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
           {`지금 이용 중인 ${TIER_NAME[current]} 멤버십은 판매가 끝난 등급이에요. 그대로 이용하셔도 되고, 아래 새 등급으로 바꿀 수도 있어요.`}
         </p>
       )}
-      <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {card('brand_entry', false)}
-        {card('brand_standard_v2', true)}
-        {card('brand_pro_v2', false)}
+      <div className="grid md:grid-cols-3 gap-4">
+        {card('brand_start', false)}
+        {card('brand_business', true)}
         <div className="rounded-2xl border-2 border-slate-200 bg-white p-6 shadow-sm flex flex-col">
           <p className="text-lg font-black text-slate-900">엔터프라이즈</p>
           <p className="text-3xl font-black text-slate-900 mt-2">별도 문의</p>
@@ -285,7 +284,7 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
             <li className="flex justify-between"><span>캠페인</span><strong className="text-slate-900">무제한</strong></li>
             <li className="flex justify-between"><span>사용 인원</span><strong className="text-slate-900">협의</strong></li>
             <li className="flex justify-between"><span>AI 리스트업</span><strong className="text-slate-900">협의</strong></li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>프로의 모든 기능</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>브랜드의 모든 기능</li>
             <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>해외 · 틱톡 · 경쟁 브랜드 맞춤 수집</li>
             <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>맞춤 구성 · 전담 지원</li>
           </ul>

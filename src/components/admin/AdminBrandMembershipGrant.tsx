@@ -99,12 +99,10 @@ const AdminBrandMembershipGrant: React.FC<{ token: string }> = ({ token }) => {
                 {[1, 3, 6, 12].map((m) => <option key={m} value={m}>{`${m}개월`}</option>)}
               </select>
             </label>
-            <button type="button" disabled={busy || data.paid} onClick={() => grant('brand_entry')}
-              className="h-9 px-3 rounded-lg border border-slate-200 text-xs font-black text-slate-700 disabled:opacity-40">입문 부여</button>
-            <button type="button" disabled={busy || data.paid} onClick={() => grant('brand_standard_v2')}
-              className="h-9 px-3 rounded-lg border border-blue-200 text-xs font-black text-blue-700 disabled:opacity-40">스탠다드 부여</button>
-            <button type="button" disabled={busy || data.paid} onClick={() => grant('brand_pro_v2')}
-              className="h-9 px-3 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-40">프로 부여</button>
+            <button type="button" disabled={busy || data.paid} onClick={() => grant('brand_start')}
+              className="h-9 px-3 rounded-lg border border-blue-200 text-xs font-black text-blue-700 disabled:opacity-40">스타트 부여</button>
+            <button type="button" disabled={busy || data.paid} onClick={() => grant('brand_business')}
+              className="h-9 px-3 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-40">브랜드 부여</button>
             {data.grantedByOperator && data.tier && (
               <button type="button" disabled={busy} onClick={() => grant(null)}
                 className="h-9 px-3 rounded-lg border border-red-200 text-xs font-black text-red-600 disabled:opacity-40">부여 끄기</button>

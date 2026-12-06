@@ -127,7 +127,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
       <header className="mb-8">
         <h2 className="text-xl md:text-3xl font-black text-slate-900">팀원 관리</h2>
         <p className="text-slate-500 mt-2 text-sm md:text-base leading-relaxed max-w-3xl">
-빈 좌석마다 초대 링크를 보내 팀원 계정을 추가하세요. 팀원은 링크로 자기 아이디와 비밀번호를 만들어 회사 워크스페이스에 들어옵니다. 팀원 좌석은 멤버십 등급에 포함된 만큼 쓸 수 있어요(대표 계정과 별도로 입문 0석 · 스탠다드 2석 · 프로 4석).
+빈 좌석마다 초대 링크를 보내 팀원 계정을 추가하세요. 팀원은 링크로 자기 아이디와 비밀번호를 만들어 회사 워크스페이스에 들어옵니다. 팀원 좌석은 멤버십 등급에 포함된 만큼 쓸 수 있어요(대표 계정과 별도로 스타트 1석 · 브랜드 4석).
         </p>
       </header>
 
@@ -142,7 +142,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
         <section className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 md:p-8 shadow-sm">
           <h3 className="text-lg font-black text-slate-900 mb-2">멤버십을 구독하면 직원 계정을 추가할 수 있어요</h3>
           <p className="text-sm text-slate-500 leading-relaxed mb-5">
-            멤버십에는 대표 계정 1개와 팀원 좌석이 들어 있어요(입문 0석 · 스탠다드 2석 · 프로 4석). 팀원이 더 필요하면 등급을 올려 주세요.
+            멤버십에는 대표 계정 1개와 팀원 좌석이 들어 있어요(스타트 1석 · 브랜드 4석). 팀원이 더 필요하면 등급을 올려 주세요.
           </p>
           {isOwner && onOpenMembership && !native && (
             <button

@@ -29,8 +29,8 @@ export type BrandPlanTier = 'brand_campaign' | 'brand_growth' | 'brand_starter' 
 export const isBrandPlanTier = (t: unknown): t is BrandPlanTier =>
   t === 'brand_campaign' || t === 'brand_growth' || t === 'brand_starter' || t === 'brand_standard' || t === 'brand_pro' || t === 'brand_start' || t === 'brand_business' ||
   t === 'brand_entry' || t === 'brand_standard_v2' || t === 'brand_pro_v2';
-/** 2026-12 3차 개편: 지금 판매하는 등급(입문 · 스탠다드 · 프로). 엔터프라이즈는 문의. */
-export const NEW_SALE_TIERS: readonly BrandPlanTier[] = ['brand_entry', 'brand_standard_v2', 'brand_pro_v2'];
+/** 지금 판매하는 등급(스타트 · 브랜드). 엔터프라이즈는 문의. 입문 · 스탠다드 · 프로(3차)는 예전 구독 갱신용. */
+export const NEW_SALE_TIERS: readonly BrandPlanTier[] = ['brand_start', 'brand_business'];
 
 /**
  * 출시 혜택 코드 자릿수(숫자). 서버의 netlify/functions/_shared/membership-promo.mts

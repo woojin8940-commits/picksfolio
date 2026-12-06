@@ -44,7 +44,7 @@
 //   · 'brand_entry'       = 입문(월 49,000원)     — 대표 1명 · AI 리스트업 월 300 크레딧
 //   · 'brand_standard_v2' = 스탠다드(월 98,000원) — 대표 + 팀원 2명 · 월 1,000 크레딧
 //   · 'brand_pro_v2'      = 프로(월 198,000원)    — 대표 + 팀원 4명 · 월 2,500 크레딧
-// 기능 제한 없음, 등급 차이는 크레딧과 사용 인원뿐. 스타트 · 브랜드는 새로 판매하지 않고 예전 구독자는 그대로 갱신된다.
+// 기능 제한 없음, 등급 차이는 크레딧과 사용 인원뿐. → 같은 날 판매 종료, 스타트 · 브랜드 판매 재개.
 // (1차 개편의 brand_standard · brand_pro 와 키가 다르다 — 예전 구독자의 금액이 바뀌지 않게 새 키를 쓴다.)
 export type MembershipTier =
   | 'standard' | 'standard_ai' | 'commerce' | 'pro' | 'brand_dm'
@@ -58,7 +58,8 @@ export type BrandPlanTier = 'brand_campaign' | 'brand_growth' | 'brand_starter' 
 export const BRAND_PLAN_TIERS: readonly BrandPlanTier[] = ['brand_campaign', 'brand_growth', 'brand_starter', 'brand_standard', 'brand_pro', 'brand_start', 'brand_business', 'brand_entry', 'brand_standard_v2', 'brand_pro_v2']
 
 /** 지금 새로 구독할 수 있는 등급. */
-export const NEW_SALE_TIERS: readonly BrandPlanTier[] = ['brand_entry', 'brand_standard_v2', 'brand_pro_v2']
+// 2026-12-06: 입문 · 스탠다드 · 프로(3차)는 판매를 접고 다시 스타트 · 브랜드를 판다. 3차 등급 구독자는 그대로 갱신된다.
+export const NEW_SALE_TIERS: readonly BrandPlanTier[] = ['brand_start', 'brand_business']
 export const isNewSaleTier = (tier: unknown): tier is BrandPlanTier => NEW_SALE_TIERS.includes(tier as BrandPlanTier)
 
 /** 정기결제를 이어 가는 티어(예전 라이트 · 그로스 구독자 포함). */
