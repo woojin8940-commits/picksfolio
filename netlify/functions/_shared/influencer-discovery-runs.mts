@@ -463,7 +463,7 @@ async function advanceOne(db: any, run: any) {
   if (run.stage === "reels" && String(run.reel_run_id) === HIKER) {
     const pending = arrOf(stats.reelPending);
     if (pending.length && apifyConfigured() && !(await hikerAvailable(db, Math.min(pending.length, HIKER_BATCH)))) {
-      const run2 = await startActor(REEL_ACTOR, { username: pending, resultsLimit: RECENT_REELS, skipPinnedPosts: true });
+      const run2 = await startActor(REEL_ACTOR, { username: pending, resultsLimit: Math.max(RECENT_REELS, Number(stats.perUser) || 0), skipPinnedPosts: true });
       const { reelPending: _rp, ...rest } = stats;
       await db.sql`
         UPDATE discovery_runs SET reel_run_id = ${run2.id}, reel_dataset_id = ${run2.datasetId},
@@ -481,7 +481,8 @@ async function advanceOne(db: any, run: any) {
       // 최근 릴스 5편만(인스타 순서 = 최신순, 고정 릴스 제외).
       const per = new Map<string, any[]>();
       for (const it of got.items.filter((x) => !x.isPinned)) (per.get(it.ownerUsername) || per.set(it.ownerUsername, []).get(it.ownerUsername)!).push(it);
-      const items = [...per.values()].flatMap((xs) => xs.sort((a, b) => Date.parse(b.timestamp || "") - Date.parse(a.timestamp || "")).slice(0, RECENT_REELS));
+      const keep = Math.max(RECENT_REELS, Number(stats.perUser) || 0);
+      const items = [...per.values()].flatMap((xs) => xs.sort((a, b) => Date.parse(b.timestamp || "") - Date.parse(a.timestamp || "")).slice(0, keep));
       if (items.length) await processReelItems(db, items, stats, 30_000);
       const doneSet = new Set(got.done);
       stats.reelPending = t.noFunds ? [] : pending.filter((u) => !doneSet.has(u));

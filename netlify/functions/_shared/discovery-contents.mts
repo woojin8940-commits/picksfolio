@@ -1,3 +1,4 @@
+import { hikerAvailable } from "./hiker-collect.mts";
 import { getStore } from "@netlify/blobs";
 import { allowedAvatarUrl } from "./discovery-avatars.mts";
 
@@ -258,6 +259,16 @@ export async function startContentsRun(db: any, createdBy: string, limit = 3000,
   `) as any[];
   const list = targets.map((t) => String(t.username));
   if (!list.length) return null;
+  // HikerAPI 를 쓸 수 있으면 최근 릴스를 HikerAPI 로(차례마다 나눠서, 하루 상한을 넘으면 남은 사람은 Apify 로).
+  if (await hikerAvailable(db, 100)) {
+    const rows = (await db.sql`
+      INSERT INTO discovery_runs (category_key, stage, reel_run_id, reel_dataset_id, created_by, kind, stats)
+      VALUES ('beauty', 'reels', 'hiker', '', ${createdBy}, 'contents',
+        ${JSON.stringify({ reelTargets: list.length, contents: true, provider: "hiker", hikerCalls: 0, perUser, reelPending: list })}::jsonb)
+      RETURNING *
+    `) as any[];
+    return { run: rows[0], targets: list.length };
+  }
   const run = await startActor(REEL_ACTOR, { username: list, resultsLimit: perUser, skipPinnedPosts: true });
   const rows = (await db.sql`
     INSERT INTO discovery_runs (category_key, stage, reel_run_id, reel_dataset_id, created_by, kind, stats)
