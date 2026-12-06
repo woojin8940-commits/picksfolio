@@ -780,7 +780,8 @@ async function finish(db: any, id: number, stats: any) {
     FROM discovery_profiles
     WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(usernames)}::jsonb))
   `) as any[];
-  const { usernames: _u, ...rest } = stats;
+  // 작업용 칸(남은 목록 · HikerAPI 사용자 번호)은 끝난 기록에 남기지 않는다.
+  const { usernames: _u, hikerPk: _pk, pending: _p, reelPending: _rp, eligibleSoFar: _e, ...rest } = stats;
   const done = { ...rest, eligible, byTier, classified, productOnly: Number(extra[0]?.product_only || 0), virtual: Number(extra[0]?.virtual_ai || 0) + Number(rest.virtualRule || 0), nonCreators: Math.max(0, usernames.length - eligible) };
   await db.sql`
     UPDATE discovery_runs SET stage = 'done', stats = ${JSON.stringify(done)}::jsonb, finished_at = NOW(), updated_at = NOW()
