@@ -310,13 +310,13 @@ export default async (req: Request) => {
       if (!l) return json({ error: "리스트업을 찾을 수 없어요." }, 404);
       if (!listupHead(l).canMore) return json({ error: "더 찾아볼 수 없는 리스트업이에요." }, 400);
       if (brand) {
-        // 모자란 인원만큼 먼저 잡아 두고, 끝나면 실제로 더 찾은 인원만큼만 차감(남는 만큼 돌려준다).
+        // 수집 기본 차감 + 모자란 인원만큼 먼저 잡아 두고, 끝나면 수집 1회분 + 실제로 더 찾은 인원만큼만 차감(남는 만큼 돌려준다).
         const res0 = typeof l.result === "string" ? JSON.parse(l.result || "{}") : l.result || {};
         const found0 = Array.isArray(res0?.picks) ? res0.picks.length : 0;
         const hold = Math.max(0, Number(l.want || 0) - found0) * CREDIT_COSTS.perInfluencer + CREDIT_COSTS.moreRound;
         const c = await ensureCredits(db, owner, !locked);
         if (!(await spendCredits(db, owner, hold, "listup_more", `listup:${id}`))) {
-          return json({ error: `크레딧이 모자라요. 더 찾아보기는 최대 ${hold} 크레딧(모자란 인원 × ${CREDIT_COSTS.perInfluencer})이 필요하고 남은 크레딧은 ${c.balance}이에요.`, code: "CREDITS", balance: c.balance }, 402);
+          return json({ error: `크레딧이 모자라요. 더 찾아보기는 최대 ${hold} 크레딧(수집 ${CREDIT_COSTS.moreRound} + 모자란 인원 × ${CREDIT_COSTS.perInfluencer})이 필요하고 남은 크레딧은 ${c.balance}이에요.`, code: "CREDITS", balance: c.balance }, 402);
         }
         await db.sql`UPDATE discovery_listups SET credits_charged = credits_charged + ${hold}, more_rounds_paid = more_rounds_paid + 1 WHERE id = ${id}`;
       }

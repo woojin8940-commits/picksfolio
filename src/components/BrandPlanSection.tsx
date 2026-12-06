@@ -245,7 +245,7 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
           <p className="text-[12.5px] text-slate-400 font-medium mt-3 leading-relaxed">
             {quota.limits.selected < UNLIMITED
               ? '캠페인은 제한 없이 등록할 수 있고, 인플루언서는 캠페인에 넣을 때(직접 추가 · 픽스폴리오 리스트업 선정) 1명씩 차감돼요. 남은 인원은 다음 달로 넘어가지 않아요. 더 필요하면 등급을 올려 주세요.'
-              : 'AI 리스트업은 찾은 인플루언서 1명당 15 크레딧이 차감돼요. 크레딧은 결제일마다 새로 채워지고 남은 크레딧은 넘어가지 않아요.'}
+              : 'AI 리스트업은 찾은 인플루언서 1명당 15 크레딧, \'더 찾아보기\'로 새로 수집하면 1회당 50 크레딧이 차감돼요. 크레딧은 결제일마다 새로 채워지고 남은 크레딧은 넘어가지 않아요.'}
           </p>
           {quota.pastDue && (
             <p className="text-xs font-bold text-red-600 mt-2">정기결제가 실패했어요. 결제 수단을 확인해 주세요. 결제가 다시 될 때까지 캠페인 등록과 인플루언서 추가가 멈춥니다.</p>
