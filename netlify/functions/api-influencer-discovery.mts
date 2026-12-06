@@ -14,7 +14,7 @@ import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, rankTierBy, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
-import { categoryMeta, repairReelViews, retryDiscoveryRun, startDiscoveryRun, startExpandRun, startFillRun } from "./_shared/influencer-discovery-runs.mts";
+import { categoryMeta, repairReelViews, retryDiscoveryRun, startDiscoveryRun, startClassifyRun, startExpandRun, startFillRun } from "./_shared/influencer-discovery-runs.mts";
 import { hikerUsedToday } from "./_shared/hiker-collect.mts";
 import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
 
@@ -755,6 +755,12 @@ export default async (req: Request) => {
 
     if (action === "publishNow") {
       return json(await publishWeekly(db));
+    }
+
+    if (action === "classifyPending") {
+      const run = await startClassifyRun(db, clip(body.category, 40) || "beauty", Math.min(Math.max(Number(body.hours) || 24, 1), 720), operator.username);
+      if (run) await wakeDiscoveryWorker();
+      return json({ run: run ? shapeRun(run) : null });
     }
 
     if (action === "hikerSettings") {
