@@ -51,6 +51,27 @@ export default async (req: Request) => {
     }
   };
 
+  if (action === "fields") {
+    // 필드 이름 확인용: 게시물 1개의 키 이름과 숫자 값만(글 · 주소는 돌려주지 않는다). 프로필 1회 + 게시물 2종 각 1회.
+    const t = newTally();
+    const prof = await hikerProfiles(t, [q.toLowerCase()], 30_000, 1);
+    const pk = prof.pks[q.toLowerCase()];
+    const shape = (m: any) => {
+      if (!m) return null;
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(m)) {
+        if (typeof v === "number" || typeof v === "boolean") out[k] = v;
+        else if (v && typeof v === "object") out[k] = Array.isArray(v) ? `[${v.length}]` : `{${Object.keys(v).slice(0, 12).join(",")}}`;
+        else out[k] = typeof v;
+      }
+      return out;
+    };
+    const g2 = pk ? await hikerGet("/g2/user/medias", { user_id: pk }).catch(() => null) : null;
+    const clips = pk ? await hikerGet("/v2/user/clips", { user_id: pk }).catch(() => null) : null;
+    const { rawMedias } = await import("./_shared/hiker-collect.mts");
+    return Response.json({ success: true, action, q, pk: !!pk, g2Top: g2 ? Object.keys(g2) : null, g2Media: shape(rawMedias(g2)[0]), clipsMedia: shape(rawMedias(clips)[0]) });
+  }
+
   if (action === "pipeline") {
     // 실제 수집에서 쓰는 변환 · 점수 계산을 그대로 돌려 본다. DB 에는 저장하지 않는다.
     const t = newTally();
