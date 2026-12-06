@@ -39,6 +39,16 @@ const n = (...vals: unknown[]) => {
   return undefined;
 };
 const s = (v: unknown) => (typeof v === "string" ? v : "");
+/**
+ * 키 읽기. 웹 GraphQL 응답(/g2/...)은 일부 키 앞에 접두어가 붙어 온다(예: "1ltaken_at").
+ * 정확한 키가 없으면 "<숫자><글자>키" 모양을 찾는다.
+ */
+const f = (o: any, name: string): any => {
+  if (!o || typeof o !== "object") return undefined;
+  if (o[name] !== undefined) return o[name];
+  for (const k of Object.keys(o)) if (k.length > name.length && k.endsWith(name) && /^\d+[a-z]?$/.test(k.slice(0, k.length - name.length))) return o[k];
+  return undefined;
+};
 
 const isMedia = (o: any) => o && typeof o === "object" && (typeof o.code === "string" || typeof o.shortcode === "string") && (o.user?.username || o.owner?.username);
 const isUser = (o: any) => o && typeof o === "object" && typeof o.username === "string" && (o.pk !== undefined || o.id !== undefined || o.pk_id !== undefined);
@@ -93,11 +103,12 @@ export function rawUser(json: unknown, username: string): any | null {
 export function mediaToItem(m: any) {
   const code = s(m.code) || s(m.shortcode);
   const owner = s(m.user?.username) || s(m.owner?.username);
-  const taken = n(m.taken_at, m.taken_at_timestamp, m.taken_at_ts);
+  const taken = n(f(m, "taken_at"), m.taken_at_timestamp, m.taken_at_ts, f(m.caption, "created_at"));
   const isReel = m.product_type === "clips" || m.media_type === 2 || m.is_video === true || m.__typename === "GraphVideo";
-  const caption = s(m.caption?.text) || s(m.caption_text) || s(m.caption) || s(m.edge_media_to_caption?.edges?.[0]?.node?.text);
-  const plays = n(m.play_count, m.ig_play_count, m.clips_metadata?.play_count, m.video_play_count);
-  const views = n(m.view_count, m.video_view_count);
+  const caption = s(f(m.caption, "text")) || s(m.caption_text) || s(m.caption) || s(m.edge_media_to_caption?.edges?.[0]?.node?.text);
+  // 인스타 조회수만(페이스북 교차 게시 조회수 제외) — Apify videoPlayCount 와 같은 기준.
+  const plays = n(f(m, "ig_play_count"), f(m, "play_count"), m.clips_metadata?.play_count, m.video_play_count);
+  const views = n(typeof m.view_count === "number" ? m.view_count : undefined, m.video_view_count);
   const tagged = [
     ...(Array.isArray(m.usertags?.in) ? m.usertags.in.map((t: any) => s(t?.user?.username)) : []),
     ...(Array.isArray(m.edge_media_to_tagged_user?.edges) ? m.edge_media_to_tagged_user.edges.map((e: any) => s(e?.node?.user?.username)) : []),
@@ -117,8 +128,8 @@ export function mediaToItem(m: any) {
     productType: isReel ? "clips" : "feed",
     videoPlayCount: plays,
     videoViewCount: views,
-    likesCount: n(m.like_count, m.edge_liked_by?.count, m.edge_media_preview_like?.count),
-    commentsCount: n(m.comment_count, m.edge_media_to_comment?.count),
+    likesCount: n(f(m, "like_count"), m.edge_liked_by?.count, m.edge_media_preview_like?.count),
+    commentsCount: n(f(m, "comment_count"), m.edge_media_to_comment?.count),
     displayUrl: display,
     videoUrl: video,
     caption,
