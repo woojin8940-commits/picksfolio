@@ -35,8 +35,8 @@
 // 라이트(brand_campaign) · 그로스(brand_growth)는 새로 판매하지 않는다. 예전 구독자는 그대로 갱신된다.
 //
 // 2026-12 2차 개편: 두 등급 + 엔터프라이즈(문의). 표시가는 VAT 별도, 결제는 VAT 10% 를 더한 금액.
-//   · 'brand_start'    = 스타트(월 189,000원 + VAT = 207,900원) — 대표 + 팀원 1명 · AI 리스트업 월 1,000 크레딧
-//   · 'brand_business' = 브랜드(월 367,000원 + VAT = 403,700원) — 대표 + 팀원 4명(5명) · 월 2,500 크레딧
+//   · 'brand_start'    = 스타트(월 189,000원, 12/6부터 부가세 포함) — 대표 + 팀원 1명 · AI 리스트업 월 1,000 크레딧
+//   · 'brand_business' = 브랜드(월 367,000원, 12/6부터 부가세 포함) — 대표 + 팀원 4명(5명) · 월 2,500 크레딧
 // 기능 제한 없음(성과 집계 · Meta 부스팅 포함), 캠페인 · 캠페인 인플루언서 무제한.
 // 스타터 · 스탠다드 · 프로는 새로 판매하지 않는다. 예전 구독자는 예전 금액으로 그대로 갱신된다.
 //
@@ -73,9 +73,9 @@ export const BRAND_GROWTH_BASE_KRW = 399000
 export const BRAND_STARTER_KRW = 49000
 export const BRAND_STANDARD_KRW = 89000
 export const BRAND_PRO_KRW = 179000
-/** 2026-12 2차: 결제 금액(VAT 포함). 표시가는 189,000 · 367,000(VAT 별도). */
-export const BRAND_START_KRW = 207900
-export const BRAND_BUSINESS_KRW = 403700
+/** 2026-12 2차: 결제 금액. 12/6부터 부가세 포함 189,000 · 367,000(그전에는 VAT 별도로 207,900 · 403,700). */
+export const BRAND_START_KRW = 189000
+export const BRAND_BUSINESS_KRW = 367000
 /** 2026-12 3차: 결제 금액(부가세 포함). */
 export const BRAND_ENTRY_KRW = 49000
 export const BRAND_STANDARD_V2_KRW = 98000

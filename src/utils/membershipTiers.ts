@@ -53,14 +53,14 @@ export const BRAND_STARTER_PRICE = 49000;
 export const BRAND_STANDARD_PRICE = 89000;
 export const BRAND_PRO_PRICE = 179000;
 /** 2026-12 2차: 결제 금액(VAT 포함). 서버 BRAND_START_KRW · BRAND_BUSINESS_KRW 와 같다. */
-export const BRAND_START_PRICE = 207900;
-export const BRAND_BUSINESS_PRICE = 403700;
+export const BRAND_START_PRICE = 189000;
+export const BRAND_BUSINESS_PRICE = 367000;
 /** 2026-12 3차: 결제 금액(부가세 포함). 서버 BRAND_ENTRY_KRW 등과 같다. */
 export const BRAND_ENTRY_PRICE = 49000;
 export const BRAND_STANDARD_V2_PRICE = 98000;
 export const BRAND_PRO_V2_PRICE = 198000;
 /** 표시가(VAT 별도). */
-export const BRAND_LIST_PRICE: Partial<Record<BrandPlanTier, number>> = { brand_start: 189000, brand_business: 367000 };
+export const BRAND_LIST_PRICE: Partial<Record<BrandPlanTier, number>> = {};
 /** 매달 주는 AI 리스트업 크레딧. 서버 brand-credits 와 같다. */
 export const BRAND_MONTHLY_CREDITS: Partial<Record<BrandPlanTier, number>> = { brand_start: 1000, brand_business: 2500, brand_entry: 300, brand_standard_v2: 1000, brand_pro_v2: 2500 };
 export const BRAND_PLAN_PRICE: Record<BrandPlanTier, number> = {
