@@ -11,8 +11,9 @@ import { categoryMeta, startDiscoveryRun } from "./influencer-discovery-runs.mts
  *   queued     → 참고 게시물 링크가 있으면 reading(업체로 게시물 캡션 · 해시태그를 받아 옴), 없으면 searching
  *   searching  → (처음) 요청에 맞춰 무조건 새로 수집: AI 가 만든 검색어 · 해시태그로 collecting(15~25분)
  *   collecting → 수집이 끝나면 finalizing
- *   finalizing → 이번 리스트업이 수집한 계정 안에서만 100명씩 AI 가 '요청에 정확히 맞는지' 판정.
- *                맞는 사람을 (정확도 → 순위 점수) 순으로. 모자라면 '더 찾아보기'로 한 번 더 수집(최대 MAX_ROUNDS 회)
+ *   finalizing → 그동안 모아 둔 데이터 + 이번에 새로 수집한 계정을 합쳐 100명씩 AI 가 '요청에 정확히 맞는지' 판정.
+ *                맞는 사람을 (정확도 → 순위 점수) 순으로: 새로 찾은 사람이든 모아 둔 사람이든 더 좋은 사람이 위로.
+ *                (새로 수집한 데이터는 쌓여서 인플루언서 · 콘텐츠 랭킹에도 쓰인다) 모자라면 '더 찾아보기'로 한 번 더 수집(최대 MAX_ROUNDS 회)
  *   하루 수집 횟수를 넘기면 그때만 가진 데이터에서 고른다.
  *   done
  *
@@ -192,7 +193,7 @@ async function siblingCategories(db: any, key: string) {
 }
 
 /** 가진 데이터에서 고르기. */
-export async function searchListup(db: any, opts: { category: string; tiers: string[]; brief: string; want: number; reference: Reference; only?: Set<string> }) {
+export async function searchListup(db: any, opts: { category: string; tiers: string[]; brief: string; want: number; reference: Reference; only?: Set<string>; fresh?: Set<string> }) {
   const tiers = opts.tiers.length ? opts.tiers : ALL_TIER_KEYS;
   const restTiers = opts.tiers.length ? TIERS.map((t) => t.key).filter((k) => !tiers.includes(k)) : [];
   // only: 이번 리스트업이 새로 수집한 계정만 후보로.
@@ -215,8 +216,8 @@ export async function searchListup(db: any, opts: { category: string; tiers: str
   const request = requestText(opts.brief, opts.reference);
   const words = tokens(`${opts.brief} ${opts.reference.caption || ""} ${(opts.reference.hashtags || []).join(" ")}`);
   const candidates = all
-    .map((x) => ({ ...x, match: matchCount(x.row, words) }))
-    .sort((a, b) => b.match - a.match || b.score - a.score)
+    .map((x) => ({ ...x, match: matchCount(x.row, words), isNew: opts.fresh?.has(handleOf(x.row.username)) ? 1 : 0 }))
+    .sort((a, b) => b.match - a.match || b.isNew - a.isNew || b.score - a.score)
     .slice(0, MAX_EVAL);
   const byHandle = new Map(candidates.map((x) => [handleOf(x.row.username), x]));
 
@@ -383,11 +384,12 @@ async function advanceOne(db: any, l: any) {
       }
     }
 
-    // 이번 리스트업이 수집한 계정 안에서만 고른다(수집을 못 했으면 가진 데이터에서).
-    let only: Set<string> | undefined;
+    // 모아 둔 데이터와 새로 수집한 계정을 합쳐서 고른다(수집한 계정은 이미 같은 표에 들어가 있다).
+    // 새로 찾은 사람은 순위 후보에 먼저 넣어(요청과 맞는 단어 수가 같으면) 판정 600명 안에 꼭 들게 한다.
+    let fresh: Set<string> | undefined;
     if (runIds.length) {
       const runs = (await db.sql`SELECT stats FROM discovery_runs WHERE id = ANY(${runIds})`) as any[];
-      only = new Set(runs.flatMap((r) => arr(obj(r.stats).found)).map(handleOf));
+      fresh = new Set(runs.flatMap((r) => arr(obj(r.stats).found)).map(handleOf));
     }
     const res = await searchListup(db, {
       category: String(l.category_key),
@@ -395,7 +397,7 @@ async function advanceOne(db: any, l: any) {
       brief: String(l.brief || ""),
       want,
       reference: ref,
-      only,
+      fresh,
     });
     const short = res.picks.length < want;
     if (short && l.collect_requested && rounds < MAX_ROUNDS && apifyConfigured()) {
