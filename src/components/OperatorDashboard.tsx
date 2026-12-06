@@ -26,6 +26,7 @@ import AdminInfluencerDiscovery from './admin/AdminInfluencerDiscovery';
 import ContentRanking from './ContentRanking';
 import AdminEnterpriseInquiries from './admin/AdminEnterpriseInquiries';
 import AdminBrandMembershipGrant from './admin/AdminBrandMembershipGrant';
+import AdminHikerProbe from './admin/AdminHikerProbe';
 import AdminAffiliateStoreApplications from './admin/AdminAffiliateStoreApplications';
 import AdminAffiliateStoreIssues from './admin/AdminAffiliateStoreIssues';
 import AdminAffiliatePayouts from './admin/AdminAffiliatePayouts';
@@ -77,6 +78,7 @@ type OperatorTab =
   | 'content-ranking'
   | 'enterprise'
   | 'brand-membership'
+  | 'hikerapi'
   | 'affiliate-store'
   | 'affiliate-issues'
   | 'affiliate-payouts'
@@ -439,6 +441,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
       tabs: [
         { key: 'users', label: '회원 관리' },
         { key: 'brand-membership', label: '브랜드 멤버십 부여' },
+        { key: 'hikerapi', label: 'HikerAPI 테스트' },
         { key: 'managers', label: '담당자 계정' },
         { key: 'dmqueue', label: 'DM 발송' },
         { key: 'settlement', label: '정산·매출' },
@@ -1020,6 +1023,20 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                   body="결제 없이 스타트 · 브랜드를 켜거나 끄고, 엔터프라이즈로 협의한 별도 한도를 넣습니다. 테스트 계정 · 엔터프라이즈 계약 · 보상에 씁니다."
                 />
                 <AdminBrandMembershipGrant token={adminToken} />
+              </div>
+            )
+            : <EmptyTabState message="아직 데이터가 없습니다." subMessage="관리자 인증이 완료되면 쓸 수 있어요." />
+        )}
+
+        {activeTab === 'hikerapi' && (
+          adminToken
+            ? (
+              <div className="space-y-4">
+                <TabIntro
+                  title="HikerAPI 테스트"
+                  body="해시태그 · 키워드 · 비슷한 계정 · 프로필을 HikerAPI 로 몇 번만 불러서, 무엇을 얼마나 주는지와 우리 DB에 없는 새 계정 수를 봅니다. 해시태그는 같은 해시태그의 최근 Apify 수집과도 비교해요. 누를 때마다 HikerAPI 가 1~2회 과금됩니다."
+                />
+                <AdminHikerProbe token={adminToken} />
               </div>
             )
             : <EmptyTabState message="아직 데이터가 없습니다." subMessage="관리자 인증이 완료되면 쓸 수 있어요." />
