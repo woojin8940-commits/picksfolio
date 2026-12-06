@@ -261,6 +261,29 @@ const maskContent = (c: any) => ({
   isVerified: false,
 });
 
+const rankingCatalog = (categories: any[], locked: boolean, countMap: Record<string, Record<string, number>> = {}) => ({
+  configured: true,
+  locked,
+  ai: "",
+  tiers: RANK_TIERS.map((t) => ({ ...t, limit: TIER_LIMIT[t.key] || 100 })),
+  limits: [],
+  runs: [],
+  categories: categories.map((c) => {
+    const counts = countMap[String(c.key)] || {};
+    const tiktok = String(c.platform || "instagram") === "tiktok" || String(c.market || "kr") !== "kr";
+    return {
+      key: String(c.key),
+      label: String(c.label),
+      hashtags: [],
+      keywords: [],
+      market: String(c.market || "kr"),
+      platform: String(c.platform || "instagram"),
+      tiers: tiktok ? [{ ...ALL_TIER, limit: TIER_LIMIT.all }] : undefined,
+      counts: tiktok ? { ...counts, all: ALL_TIER_KEYS.reduce((a, k) => a + Number(counts[k] || 0), 0) } : counts,
+    };
+  }),
+});
+
 /** 브랜드에게는 점수 · 점수 내역을 보내지 않는다. */
 const forBrand = (p: any) => {
   const { score: _s, breakdown: _b, growthWeekly: _g, ...rest } = p;
@@ -413,8 +436,16 @@ export default async (req: Request) => {
     }
 
     if (req.method === "GET") {
-      const category = clip(url.searchParams.get("category"), 40);
-      const tier = clip(url.searchParams.get("tier"), 10);
+      const starting = url.searchParams.get("rankStart") === "1";
+      const catalog = starting ? rankingCatalog(
+        await db.sql`SELECT key, label, market, platform FROM discovery_categories WHERE visible ORDER BY sort, created_at`,
+        locked,
+      ) : null;
+      const first = catalog?.categories[0];
+      const category = starting ? clip(first?.key, 40) : clip(url.searchParams.get("category"), 40);
+      const tier = starting ? first?.tiers?.[0]?.key || "micro" : clip(url.searchParams.get("tier"), 10);
+      const rankResponse = (result: unknown) => json(catalog ? { catalog, category, tier, ranking: result } : result);
+      if (starting && !category) return rankResponse(null);
 
       if (category && tier) {
         if (!TIER_KEYS.includes(tier)) return json({ error: "등급이 올바르지 않아요." }, 400);
@@ -437,7 +468,7 @@ export default async (req: Request) => {
           const ranked = onlyTraits
             ? all.filter((x: any) => [JSON.stringify(x.row.ai_jobs), JSON.stringify(x.row.ai_tags)].some((v) => String(v || "").toLowerCase().includes(ql)))
             : all;
-          return json({
+          return rankResponse({
             view: "live",
             sort,
             pool,
@@ -456,27 +487,39 @@ export default async (req: Request) => {
 
         // 이번 주 확정 순위(월 09:00). 없거나 실시간 보기면 지금 데이터로 계산한다.
         if (view === "week") {
-          const weeks = (await db.sql`
-            SELECT DISTINCT week_start FROM discovery_rank_snapshots
-            WHERE category_key = ${category} AND tier = ${tier} ORDER BY week_start DESC LIMIT 2
-          `) as any[];
-          if (weeks[0]) {
-            const cur = weeks[0].week_start;
-            const prev = weeks[1]?.week_start || null;
-            const snap = (await db.sql`
-              SELECT p.*, s.rank, s.score AS snap_score, s.breakdown, s.pool,
-                (SELECT ps.rank FROM discovery_rank_snapshots ps
-                  WHERE ps.week_start = ${prev} AND ps.category_key = ${category} AND ps.tier = ${tier} AND ps.username = s.username) AS prev_rank
+          const weeklyRows = await db.sql`
+            WITH weeks AS (
+              SELECT DISTINCT week_start FROM discovery_rank_snapshots
+              WHERE category_key = ${category} AND tier = ${tier} ORDER BY week_start DESC LIMIT 2
+            ),
+            bounds AS (
+              SELECT (array_agg(week_start ORDER BY week_start DESC))[1] AS current_week,
+                     (array_agg(week_start ORDER BY week_start DESC))[2] AS previous_week
+              FROM weeks
+            )
+            SELECT bounds.current_week, bounds.previous_week, ranked.*
+            FROM bounds
+            LEFT JOIN LATERAL (
+              SELECT p.*, s.rank, s.score AS snap_score, s.breakdown, s.pool, ps.rank AS prev_rank
               FROM discovery_rank_snapshots s
               JOIN discovery_profiles p ON p.username = s.username
-              WHERE s.week_start = ${cur} AND s.category_key = ${category} AND s.tier = ${tier} AND NOT p.excluded
-              ORDER BY s.rank
-            `) as any[];
+              LEFT JOIN discovery_rank_snapshots ps
+                ON ps.week_start = bounds.previous_week AND ps.category_key = s.category_key
+                AND ps.tier = s.tier AND ps.username = s.username
+              WHERE s.week_start = bounds.current_week AND s.category_key = ${category}
+                AND s.tier = ${tier} AND NOT p.excluded
+            ) ranked ON TRUE
+            WHERE bounds.current_week IS NOT NULL
+            ORDER BY ranked.rank
+          ` as any[];
+          if (weeklyRows.length) {
+            const { current_week: cur, previous_week: prev } = weeklyRows[0];
+            const snap = weeklyRows.filter(r => r.rank != null);
             const ql = q.toLowerCase();
             const hit = (r: any) =>
               !ql || (onlyTraits ? [JSON.stringify(r.ai_jobs), JSON.stringify(r.ai_tags)] : [r.username, r.full_name, r.biography, r.ai_summary, JSON.stringify(r.ai_jobs), JSON.stringify(r.ai_tags)]).some((v) => String(v || "").toLowerCase().includes(ql));
             const list = snap.filter(hit);
-            return json({
+            return rankResponse({
               view: "week",
               weekStart: cur,
               hasPrev: Boolean(prev),
@@ -502,7 +545,7 @@ export default async (req: Request) => {
         const ranked = onlyTraits
           ? all.filter((x: any) => [JSON.stringify(x.row.ai_jobs), JSON.stringify(x.row.ai_tags)].some((v) => String(v || "").toLowerCase().includes(q.toLowerCase())))
           : all;
-        return json({
+        return rankResponse({
           view: "live",
           pool,
           limit,
@@ -528,34 +571,13 @@ export default async (req: Request) => {
           WHERE p.eligible AND NOT p.excluded AND (${aiConfigured()} = false OR p.ai_classified_at IS NOT NULL)
           GROUP BY c.key, p.tier
         `,
-        db.sql`SELECT * FROM discovery_runs ORDER BY created_at DESC LIMIT 20`,
+        brand ? Promise.resolve([]) : db.sql`SELECT * FROM discovery_runs ORDER BY created_at DESC LIMIT 20`,
       ]);
       const countMap: Record<string, Record<string, number>> = {};
       for (const r of counts as any[]) (countMap[r.category] ||= {})[r.tier] = Number(r.n);
       if (brand) {
         // 브랜드: 순위 화면에 필요한 것만(검색어 · 해시태그 · 수집 기록 · 설정은 빼고).
-        return json({
-          configured: true,
-          locked,
-          ai: "",
-          tiers: RANK_TIERS.map((t) => ({ ...t, limit: TIER_LIMIT[t.key] || 100 })),
-          limits: [],
-          runs: [],
-          categories: (categories as any[]).map((c) => {
-            const counts = countMap[String(c.key)] || {};
-            const tiktok = String(c.platform || "instagram") === "tiktok" || String(c.market || "kr") !== "kr";
-            return {
-              key: String(c.key),
-              label: String(c.label),
-              hashtags: [],
-              keywords: [],
-              market: String(c.market || "kr"),
-              platform: String(c.platform || "instagram"),
-              tiers: tiktok ? [{ ...ALL_TIER, limit: TIER_LIMIT.all }] : undefined,
-              counts: tiktok ? { ...counts, all: ALL_TIER_KEYS.reduce((a, k) => a + Number(counts[k] || 0), 0) } : counts,
-            };
-          }),
-        });
+        return json(rankingCatalog(categories, locked, countMap));
       }
       return json({
         configured: apifyConfigured(),

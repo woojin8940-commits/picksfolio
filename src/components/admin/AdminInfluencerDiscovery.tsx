@@ -74,7 +74,7 @@ const tierRange = (t: Tier) => (t.max >= 100_000_000 ? `${compact(t.min)} 이상
 const isActive = (r: Run) => r.stage === 'hashtags' || r.stage === 'profiles' || r.stage === 'classify';
 
 /** 프로필 사진. 인스타 사진 주소는 다른 사이트에서 바로 못 쓰고 며칠 뒤 만료돼서, 서버가 받아 둔 사본을 쓴다. */
-export const Avatar: React.FC<{ username: string }> = ({ username }) => {
+export const Avatar: React.FC<{ username: string; eager?: boolean }> = ({ username, eager }) => {
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
@@ -87,7 +87,8 @@ export const Avatar: React.FC<{ username: string }> = ({ username }) => {
     <img
       src={`/api/discovery-avatar?u=${encodeURIComponent(username)}`}
       alt=""
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
       onError={() => setFailed(true)}
       className="h-14 w-14 shrink-0 rounded-full bg-slate-100 object-cover ring-2 ring-white shadow-sm"
     />
@@ -110,7 +111,7 @@ const rankStyle = (r: number) =>
 /**
  * mode: operator(기본) — 순위 + 운영 도구(수집 · 검색어 · 주간 갱신). brand — 순위만(브랜드 대시보드용).
  */
-const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'brand'; onUpgrade?: () => void }> = ({ token, mode = 'operator', onUpgrade }) => {
+const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'brand'; onUpgrade?: () => void; initialRanking?: Promise<any> }> = ({ token, mode = 'operator', onUpgrade, initialRanking }) => {
   const [toolsOpen, setToolsOpen] = useState(false);
   const [data, setData] = useState<{ configured: boolean; locked?: boolean; ai: string; weekly?: { enabled: boolean; resultsLimit: number }; tiers: Tier[]; limits: number[]; categories: Category[]; runs: Run[] } | null>(null);
   const [error, setError] = useState('');
@@ -142,17 +143,42 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
     setCategory((cur) => cur || res.categories?.[0]?.key || '');
   }, [token]);
 
-  // 틱톡 카테고리는 등급이 하나('all')뿐이다. 카테고리를 바꾸면 그 카테고리에 있는 등급으로 맞춘다.
+  const cat = data?.categories.find((c) => c.key === category) || null;
+  const tiers = cat?.tiers || data?.tiers || [];
+  const activeTier = !tiers.length || tiers.some(t => t.key === tier)
+    ? tier
+    : tiers.find(t => t.key === 'micro')?.key || tiers[0].key;
+
   useEffect(() => {
-    const c = data?.categories.find((x) => x.key === category);
-    const keys = (c?.tiers || data?.tiers || []).map((t) => t.key);
-    if (keys.length && !keys.includes(tier)) setTier(keys.includes('micro') ? 'micro' : keys[0]);
-  }, [category, data, tier]);
+    if (activeTier !== tier) setTier(activeTier);
+  }, [activeTier, tier]);
 
   const [hiddenCount, setHiddenCount] = useState(0);
   const loadListRequest = React.useRef<AbortController | null>(null);
-  const listCriteria = React.useRef({ category, tier, token, q, view, sort });
-  listCriteria.current = { category, tier, token, q, view, sort };
+  const fromStartup = React.useRef<{ category: string; tier: string } | null>(null);
+  const listCriteria = React.useRef({ category, tier: activeTier, token, q, view, sort });
+  listCriteria.current = { category, tier: activeTier, token, q, view, sort };
+
+  const showRank = useCallback((res: any) => {
+    setProfiles(res?.profiles || []);
+    setHiddenCount(Number(res?.hiddenCount || 0));
+    setMeta({ view: res?.view || 'live', weekStart: res?.weekStart, pool: res?.pool, hasPrev: res?.hasPrev });
+  }, []);
+
+  const loadInitial = useCallback(async (signal?: AbortSignal, ready?: Promise<any>) => {
+    const res = await (ready || apiService.getInfluencerRankStart(token, signal));
+    if (signal?.aborted) return;
+    if (!res.catalog || res.error) {
+      setError(res.error || '랭킹을 불러오지 못했어요.');
+      return;
+    }
+    fromStartup.current = res.category ? { category: res.category, tier: res.tier } : null;
+    setError('');
+    setData(res.catalog);
+    setTier(res.tier);
+    setCategory(res.category);
+    showRank(res.ranking);
+  }, [token, showRank]);
   const loadList = useCallback(async () => {
     const current = listCriteria.current;
     if (!current.category) return;
@@ -164,10 +190,11 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
     if (controller.signal.aborted) return;
     setListLoading(false);
     if (res.error) return setError(res.error);
-    setProfiles(res.profiles || []);
-    setHiddenCount(Number(res.hiddenCount || 0));
-    setMeta({ view: res.view, weekStart: res.weekStart, pool: res.pool, hasPrev: res.hasPrev });
-  }, []);
+    showRank(res);
+    if (typeof res.locked === 'boolean' && mode === 'brand') {
+      setData(current => current && current.locked !== res.locked ? { ...current, locked: res.locked } : current);
+    }
+  }, [mode, showRank]);
 
   const saveWeekly = async (patch: { enabled?: boolean; resultsLimit?: number }) => {
     const res = await apiService.influencerDiscoveryAction({ action: 'weeklySettings', ...patch }, token);
@@ -202,11 +229,24 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
     void load();
   };
 
-  useEffect(() => { void load(); }, [load]);
   useEffect(() => {
+    if (mode === 'operator') {
+      void load();
+      return;
+    }
+    const controller = new AbortController();
+    void loadInitial(controller.signal, initialRanking);
+    return () => controller.abort();
+  }, [load, loadInitial, mode, initialRanking]);
+  useEffect(() => {
+    const initial = fromStartup.current;
+    if (initial?.category === category && initial.tier === activeTier && !q && sort === 'score') {
+      fromStartup.current = null;
+      return;
+    }
     void loadList();
     return () => loadListRequest.current?.abort();
-  }, [loadList, category, tier, token, q, view, sort]);
+  }, [loadList, category, activeTier, token, q, view, sort]);
   useEffect(() => { void loadDemands(); }, [loadDemands]);
 
   const active = useMemo(() => (data?.runs || []).some(isActive), [data]);
@@ -226,7 +266,6 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
     return () => window.clearInterval(t);
   }, [active, data, token, loadList]);
 
-  const cat = data?.categories.find((c) => c.key === category) || null;
   const catRuns = (data?.runs || []).filter((r) => r.category === category).slice(0, 5);
   const catActive = catRuns.some(isActive);
 
@@ -291,6 +330,11 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
       {error && (
         <div className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           <span>{error}</span>
+          {!data && (
+            <button type="button" onClick={() => mode === 'brand' ? void loadInitial() : void load()} className="ml-auto shrink-0 font-semibold">
+              다시 시도
+            </button>
+          )}
           <button type="button" onClick={() => setError('')} className="shrink-0 text-red-400 hover:text-red-600" aria-label="닫기"><X className="h-4 w-4" /></button>
         </div>
       )}
@@ -370,7 +414,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
                     type="button"
                     onClick={() => setTier(t.key)}
                     title={`팔로워 ${tierRange(t)}`}
-                    className={`rounded-lg px-3.5 py-1.5 text-sm transition ${tier === t.key ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`rounded-lg px-3.5 py-1.5 text-sm transition ${activeTier === t.key ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                   >
                     {t.label} <span className="text-xs text-slate-400">{tierRange(t)}</span>
                   </button>
@@ -412,7 +456,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
                 {q ? `'${q}'에 맞는 인플루언서가 없어요.` : '아직 순위가 준비되지 않았어요.'}
               </p>
             )}
-            {profiles.map((p) => {
+            {profiles.map((p, index) => {
               const tt = p.username.startsWith('tt:');
               const handle = p.username.replace(/^tt:/, '');
               return (
@@ -430,7 +474,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
                               : null
                       )}
                     </div>
-                    {p.masked ? <LockedAvatar mosaic={p.avatarMosaic} /> : <Avatar username={p.username} />}
+                    {p.masked ? <LockedAvatar mosaic={p.avatarMosaic} eager={index < 4} /> : <Avatar username={p.username} eager={index < 4} />}
                     <div className="min-w-0 flex-1">
                       {p.masked ? (
                         <>

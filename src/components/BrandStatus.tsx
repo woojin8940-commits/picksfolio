@@ -61,7 +61,7 @@ const TopPosts: React.FC<{ username: string; category: string }> = ({ username, 
   );
 };
 
-const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
+const BrandStatus: React.FC<{ onUpgrade?: () => void; initialRanking?: Promise<any> }> = ({ onUpgrade, initialRanking }) => {
   const [category, setCategory] = useState('beauty');
   const [sort, setSort] = useState('score');
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -72,13 +72,16 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
   const [open, setOpen] = useState('');
 
   const loadRequest = React.useRef<AbortController | null>(null);
-  const load = useCallback(async () => {
+  const initial = React.useRef(initialRanking);
+  const load = useCallback(async (refresh = false) => {
     loadRequest.current?.abort();
     const controller = new AbortController();
     loadRequest.current = controller;
     setLoading(true);
-    const res = await apiService.getBrandRanking(category, sort, undefined, controller.signal);
+    if (refresh || !(category === 'beauty' && sort === 'score')) initial.current = undefined;
+    const res = await (initial.current || apiService.getBrandRanking(category, sort, undefined, controller.signal));
     if (controller.signal.aborted) return;
+    initial.current = undefined;
     setLoading(false);
     if (res.error) return setError(res.error);
     setError('');
@@ -127,7 +130,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => void load()} className="ml-auto inline-flex items-center rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="새로고침">
+        <button type="button" onClick={() => void load(true)} className="ml-auto inline-flex items-center rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="새로고침">
           <RefreshCw className="h-4 w-4" />
         </button>
       </div>
@@ -147,7 +150,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
         {!loading && !error && brands.length === 0 && (
           <p className="px-4 py-16 text-center text-sm text-slate-400">아직 브랜드 랭킹이 준비되지 않았어요. 데이터를 모으는 중이에요.</p>
         )}
-        {brands.map((b) => {
+        {brands.map((b, index) => {
           const isOpen = open === b.username;
           return (
             <div key={b.username} className="border-b border-slate-100 last:border-b-0">
@@ -162,12 +165,12 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void }> = ({ onUpgrade }) => {
                 <span className="flex min-w-0 items-center gap-3">
                   {b.masked ? (
                     <>
-                      <LockedAvatar size={40} mosaic={b.avatarMosaic} />
+                      <LockedAvatar size={40} mosaic={b.avatarMosaic} eager={index < 4} />
                       <LockedName />
                     </>
                   ) : (
                     <>
-                      <img src={`/api/discovery-avatar?u=${encodeURIComponent(b.username)}`} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full bg-slate-100 object-cover ring-1 ring-slate-100" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+                      <img src={`/api/discovery-avatar?u=${encodeURIComponent(b.username)}`} alt="" loading={index < 4 ? 'eager' : 'lazy'} decoding="async" className="h-10 w-10 shrink-0 rounded-full bg-slate-100 object-cover ring-1 ring-slate-100" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
                       <span className="min-w-0">
                         <span className="block truncate font-semibold text-slate-900">{b.name}</span>
                         <span className="block truncate text-xs text-slate-400">@{b.username} · 팔로워 {compact(b.followers)}</span>

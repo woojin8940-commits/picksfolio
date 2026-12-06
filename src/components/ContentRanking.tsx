@@ -53,7 +53,7 @@ const ago = (v: string) => {
   return d <= 0 ? '오늘' : `${d}일 전`;
 };
 
-const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ token, onUpgrade }) => {
+const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void; initialRanking?: Promise<any> }> = ({ token, onUpgrade, initialRanking }) => {
   const [category, setCategory] = useState('beauty');
   const [tier, setTier] = useState('micro');
   const [sort, setSort] = useState<'score' | 'views' | 'comments'>('score');
@@ -64,13 +64,16 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
   const [hiddenCount, setHiddenCount] = useState(0);
 
   const loadRequest = React.useRef<AbortController | null>(null);
-  const load = useCallback(async () => {
+  const initial = React.useRef(initialRanking);
+  const load = useCallback(async (refresh = false) => {
     loadRequest.current?.abort();
     const controller = new AbortController();
     loadRequest.current = controller;
     setLoading(true);
-    const res = await apiService.getContentRanking(category, tier, token, sort, controller.signal);
+    if (refresh || !(!token && category === 'beauty' && tier === 'micro' && sort === 'score')) initial.current = undefined;
+    const res = await (initial.current || apiService.getContentRanking(category, tier, token, sort, controller.signal));
     if (controller.signal.aborted) return;
+    initial.current = undefined;
     setLoading(false);
     if (res.error) return setError(res.error);
     setError('');
@@ -130,7 +133,7 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => void load()} className="ml-auto inline-flex items-center rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="새로고침">
+        <button type="button" onClick={() => void load(true)} className="ml-auto inline-flex items-center rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="새로고침">
           <RefreshCw className="h-4 w-4" />
         </button>
       </div>
@@ -143,7 +146,7 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-        {items.map((c) => (
+        {items.map((c, index) => (
           c.masked ? (
             <div key={c.code} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="relative block aspect-[9/16] overflow-hidden bg-slate-100">
@@ -152,7 +155,7 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
                 <ReelStats views={c.views} likes={c.likes} likesHidden={c.likesHidden} comments={c.comments} rough={c.rough} />
               </div>
               <div className="flex items-center gap-2 p-2.5">
-                <LockedAvatar size={32} mosaic={c.avatarMosaic} />
+                <LockedAvatar size={32} mosaic={c.avatarMosaic} eager={index < 4} />
                 <span className="min-w-0">
                   <LockedName />
                   <span className="block truncate text-[11px] text-slate-400">팔로워 {compact(c.followers)}+</span>
@@ -171,7 +174,7 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void }> = ({ 
             </a>
             <div className="p-2.5">
               <a href={`https://www.instagram.com/${c.username}/`} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2">
-                <img src={`/api/discovery-avatar?u=${encodeURIComponent(c.username)}`} alt="" loading="lazy" className="h-8 w-8 shrink-0 rounded-full bg-slate-100 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+                <img src={`/api/discovery-avatar?u=${encodeURIComponent(c.username)}`} alt="" loading={index < 4 ? 'eager' : 'lazy'} decoding="async" className="h-8 w-8 shrink-0 rounded-full bg-slate-100 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-semibold text-slate-900">{c.fullName || c.username}</span>
                   <span className="block truncate text-[11px] text-slate-400">@{c.username} · 팔로워 {compact(c.followers)} · {ago(c.postedAt)}</span>
