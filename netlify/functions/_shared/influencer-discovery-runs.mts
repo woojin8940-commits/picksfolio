@@ -235,7 +235,8 @@ async function advanceOne(db: any, run: any) {
     }
     const { refresh: _r, mentions: _m, brands: _b, ...statsBase } = stats;
     const best = Object.fromEntries(candidates.filter((u) => owners.has(u)).map((u) => [u, { ...owners.get(u)!.best, reelViews: owners.get(u)!.reelViews }]));
-    const nextStats = { ...statsBase, posts: items.length, sources: counts, failedSources, owners: owners.size, reused: fresh.length, candidates: candidates.length, best };
+    // found: 이번 수집의 게시물에서 나온 계정 전부(이미 받아 둔 계정 포함). AI 리스트업은 이 계정들 안에서만 고른다.
+    const nextStats = { ...statsBase, posts: items.length, sources: counts, failedSources, owners: owners.size, reused: fresh.length, candidates: candidates.length, best, found: [...owners.keys()].slice(0, 3000) };
 
     if (!candidates.length) {
       await db.sql`
