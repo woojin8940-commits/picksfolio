@@ -319,10 +319,42 @@ async function advanceOne(db: any, run: any) {
 
   if (run.stage === "profiles" && String(run.profile_run_id) === HIKER) {
     const meta = await categoryMeta(db, category);
+    // 비슷한 계정으로 넓히기: 첫 차례에 기준 계정마다 추천을 받아 DB에 없는 사람을 받을 목록으로.
+    const seedList = arrOf(stats.seedList);
+    if (seedList.length) {
+      if (!(await hikerAvailable(db, seedList.length * 2))) {
+        const { seedList: _s, ...rest } = stats;
+        await db.sql`UPDATE discovery_runs SET stage = 'failed', error = 'HikerAPI 하루 상한에 걸려 시작하지 못했어요.', stats = ${JSON.stringify(rest)}::jsonb, finished_at = NOW(), updated_at = NOW() WHERE id = ${id}`;
+        return;
+      }
+      const t = newTally();
+      const suggested = await hikerSimilar(t, seedList, HIKER_TICK_MS);
+      const known = suggested.length
+        ? ((await db.sql`SELECT username FROM discovery_profiles WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(suggested)}::jsonb))`) as any[]).map((r) => String(r.username))
+        : [];
+      const skip = new Set(known);
+      const fresh = suggested.filter((u) => !skip.has(u)).slice(0, Math.max(0, Number(stats.maxNew) || 200));
+      const { seedList: _s, ...rest } = stats;
+      const next = { ...rest, hikerCalls: Number(stats.hikerCalls || 0) + t.calls, suggested: suggested.length, known: known.length, candidates: fresh.length, pending: fresh, ...(t.lastError ? { hikerError: t.lastError } : {}) };
+      await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify(next)}::jsonb, updated_at = NOW() - INTERVAL '30 seconds' WHERE id = ${id}`;
+      return;
+    }
     const pending = arrOf(stats.pending);
     // 오늘 HikerAPI 상한을 넘으면 남은 사람은 Apify 로.
-    if (pending.length && apifyConfigured() && !(await hikerAvailable(db, Math.min(pending.length, HIKER_BATCH) * 2))) {
-      const p = await startActor(PROFILE_ACTOR, { usernames: pending });
+    if (pending.length && !(await hikerAvailable(db, Math.min(pending.length, HIKER_BATCH) * 2))) {
+      let p: any = null;
+      try {
+        if (apifyConfigured()) p = await startActor(PROFILE_ACTOR, { usernames: pending });
+      } catch (e) {
+        stats.apifyError = String((e as Error)?.message || "").slice(0, 160);
+      }
+      if (!p) {
+        // 오늘 상한에 걸리고 Apify 도 못 쓰면, 받은 데까지로 마무리한다(남은 사람은 다음 수집 때).
+        stats.skippedPending = pending.length;
+        stats.pending = [];
+        await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify(stats)}::jsonb, updated_at = NOW() - INTERVAL '30 seconds' WHERE id = ${id}`;
+        return;
+      }
       const { pending: _p, ...rest } = stats;
       await db.sql`
         UPDATE discovery_runs SET profile_run_id = ${p.id}, profile_dataset_id = ${p.datasetId},
@@ -345,15 +377,25 @@ async function advanceOne(db: any, run: any) {
       stats.eligibleSoFar = [...arrOf(stats.eligibleSoFar), ...rows.filter((x) => x.eligible).map((x) => x.username)];
       if (t.lastError) stats.hikerError = t.lastError;
       // 잔액 부족 등으로 멈추면 남은 사람은 Apify 로 받는다(받은 사람은 그대로 둔다).
-      if (t.noFunds && stats.pending.length && apifyConfigured()) {
-        const p = await startActor(PROFILE_ACTOR, { usernames: stats.pending });
-        const { pending: _p, ...rest } = stats;
-        await db.sql`
-          UPDATE discovery_runs SET profile_run_id = ${p.id}, profile_dataset_id = ${p.datasetId},
-            stats = ${JSON.stringify({ ...rest, hikerFallback: true })}::jsonb, updated_at = NOW()
-          WHERE id = ${id}
-        `;
-        return;
+      // Apify 도 못 쓰면 받은 데까지로 정리한다(같은 사람을 다시 받아 과금되지 않게, 진행 상황은 먼저 저장).
+      if (t.noFunds && stats.pending.length) {
+        let p: any = null;
+        try {
+          if (apifyConfigured()) p = await startActor(PROFILE_ACTOR, { usernames: stats.pending });
+        } catch (e) {
+          stats.apifyError = String((e as Error)?.message || "").slice(0, 160);
+        }
+        if (p) {
+          const { pending: _p, ...rest } = stats;
+          await db.sql`
+            UPDATE discovery_runs SET profile_run_id = ${p.id}, profile_dataset_id = ${p.datasetId},
+              stats = ${JSON.stringify({ ...rest, hikerFallback: true })}::jsonb, updated_at = NOW()
+            WHERE id = ${id}
+          `;
+          return;
+        }
+        stats.skippedPending = stats.pending.length;
+        stats.pending = [];
       }
       if (stats.pending.length && !t.noFunds) {
         await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify(stats)}::jsonb, updated_at = NOW() - INTERVAL '30 seconds' WHERE id = ${id}`;
@@ -462,8 +504,17 @@ async function advanceOne(db: any, run: any) {
 
   if (run.stage === "reels" && String(run.reel_run_id) === HIKER) {
     const pending = arrOf(stats.reelPending);
-    if (pending.length && apifyConfigured() && !(await hikerAvailable(db, Math.min(pending.length, HIKER_BATCH)))) {
-      const run2 = await startActor(REEL_ACTOR, { username: pending, resultsLimit: Math.max(RECENT_REELS, Number(stats.perUser) || 0), skipPinnedPosts: true });
+    if (pending.length && !(await hikerAvailable(db, Math.min(pending.length, HIKER_BATCH)))) {
+      let run2: any = null;
+      try {
+        if (apifyConfigured()) run2 = await startActor(REEL_ACTOR, { username: pending, resultsLimit: Math.max(RECENT_REELS, Number(stats.perUser) || 0), skipPinnedPosts: true });
+      } catch (e) {
+        stats.apifyError = String((e as Error)?.message || "").slice(0, 160);
+      }
+      if (!run2) {
+        const { reelPending: _rp, hikerPk: _pk, ...rest } = stats;
+        return finish(db, id, { ...rest, skippedReels: pending.length });
+      }
       const { reelPending: _rp, ...rest } = stats;
       await db.sql`
         UPDATE discovery_runs SET reel_run_id = ${run2.id}, reel_dataset_id = ${run2.datasetId},
@@ -871,17 +922,11 @@ export async function retryDiscoveryRun(db: any, id: number) {
  * 아직 DB에 없는 사람만 프로필 → AI 분류 → 최근 릴스 순서로 수집한다(해시태그를 안 쓰는 사람까지 잡힌다).
  */
 export async function startExpandRun(db: any, categoryKey: string, seeds: string[], maxNew: number, createdBy: string) {
-  const t = newTally();
-  const suggested = await hikerSimilar(t, seeds);
-  const known = suggested.length
-    ? ((await db.sql`SELECT username FROM discovery_profiles WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(suggested)}::jsonb))`) as any[]).map((r) => String(r.username))
-    : [];
-  const skip = new Set(known);
-  const fresh = suggested.filter((u) => !skip.has(u)).slice(0, Math.max(0, maxNew));
+  // 추천 받기는 오래 걸려서(기준 계정당 2회) 백그라운드 작업의 첫 차례에서 한다.
   const rows = (await db.sql`
     INSERT INTO discovery_runs (category_key, stage, profile_run_id, profile_dataset_id, created_by, kind, stats)
-    VALUES (${categoryKey}, ${fresh.length ? "profiles" : "done"}, ${HIKER}, '', ${createdBy}, 'expand',
-      ${JSON.stringify({ provider: HIKER, hikerCalls: t.calls, seeds: seeds.length, suggested: suggested.length, known: known.length, candidates: fresh.length, pending: fresh, ...(t.lastError ? { hikerError: t.lastError } : {}) })}::jsonb)
+    VALUES (${categoryKey}, 'profiles', ${HIKER}, '', ${createdBy}, 'expand',
+      ${JSON.stringify({ provider: HIKER, hikerCalls: 0, seeds: seeds.length, seedList: seeds, maxNew, pending: [] })}::jsonb)
     RETURNING *
   `) as any[];
   return rows[0];
