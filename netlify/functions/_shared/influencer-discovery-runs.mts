@@ -450,7 +450,8 @@ async function advanceOne(db: any, run: any) {
       WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(usernames)}::jsonb))
         AND (ai_classified_at IS NULL OR ai_version < ${AI_VERSION} OR ai_classified_at < ${run.created_at})
       ORDER BY score DESC
-      LIMIT ${CLASSIFY_PER_TICK}
+      -- 같은 묶음이 계속 답을 못 받으면(글 · 이모지 때문에 AI 답이 깨지는 경우) 그 묶음을 건너뛰고 다음 사람부터.
+      LIMIT ${CLASSIFY_PER_TICK} OFFSET ${Number(stats.classifyOffset || 0)}
     `) as any[];
     if (!pending.length) return afterClassify(db, id, stats);
 
@@ -499,6 +500,8 @@ async function advanceOne(db: any, run: any) {
     const misses = results.length ? 0 : Number(stats.classifyMisses || 0) + 1;
     void failed;
     if (misses >= 6) return afterClassify(db, id, { ...stats, classifyMisses: misses });
+    // 답을 못 받은 묶음은 건너뛴다(classifyOffset). 남은 사람은 '분류 남은 사람 다시'(classifyPending)로.
+    if (!results.length) stats.classifyOffset = Number(stats.classifyOffset || 0) + pending.length;
     await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify({ ...stats, classifyMisses: misses })}::jsonb, updated_at = NOW() WHERE id = ${id}`;
   }
 
@@ -930,6 +933,24 @@ export async function startExpandRun(db: any, categoryKey: string, seeds: string
     RETURNING *
   `) as any[];
   return rows[0];
+}
+
+/** 분류가 안 된 순위 후보(최근 hours 시간 안에 받은 사람)만 AI 분류를 다시 돌린다(수집 없음). */
+export async function startClassifyRun(db: any, categoryKey: string, hours: number, createdBy: string) {
+  const rows = (await db.sql`
+    SELECT username FROM discovery_profiles
+    WHERE eligible AND NOT excluded AND ai_classified_at IS NULL AND platform = 'instagram'
+      AND collected_at > NOW() - make_interval(hours => ${hours})
+    ORDER BY score DESC LIMIT 1000
+  `) as any[];
+  const usernames = rows.map((r) => String(r.username));
+  if (!usernames.length) return null;
+  const ins = (await db.sql`
+    INSERT INTO discovery_runs (category_key, stage, created_by, kind, stats)
+    VALUES (${categoryKey}, 'classify', ${createdBy}, 'classify', ${JSON.stringify({ usernames, candidates: usernames.length, classifyOnly: true })}::jsonb)
+    RETURNING *
+  `) as any[];
+  return ins[0];
 }
 
 /**
