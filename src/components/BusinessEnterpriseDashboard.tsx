@@ -342,7 +342,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       items: [
         { key: 'ranking', icon: Trophy, label: '인플루언서 랭킹', short: '랭킹' },
         { key: 'content-ranking', icon: Clapperboard, label: '콘텐츠 랭킹', short: '콘텐츠' },
-        { key: 'brand-status', icon: Building2, label: '브랜드 랭킹', short: '브랜드' },
+        { key: 'brand-status', icon: Building2, label: '광고 레퍼런스', short: '레퍼런스' },
         { key: 'ai-listup', icon: Sparkles, label: 'AI 인플루언서 리스트업', short: 'AI 리스트업' },
       ],
     },

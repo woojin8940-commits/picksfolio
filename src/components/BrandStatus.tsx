@@ -5,7 +5,8 @@ import { compact } from './admin/AdminInfluencerDiscovery';
 import { LockBanner, LockedAvatar, TeaserMore, LockedName, ReelPreview, ReelStats } from './DiscoveryMedia';
 
 /**
- * 브랜드 랭킹 — 분야별 인플루언서 광고 브랜드 랭킹(한국 인스타, 최근 50일, 브랜드 분야 기준, 분야별 20위).
+ * 광고 레퍼런스 — 분야별로 인플루언서 광고 반응이 좋았던 브랜드 모음(한국 인스타, 최근 50일, 브랜드 분야 기준, 분야별 20곳).
+ * 순위가 아니라 순번으로 보여 준다(정렬 기준은 그대로).
  *
  * 브랜드가 태그된 인플루언서 게시물의 조회수 · 좋아요 · 댓글 합계로 순위를 매긴다(종합: 댓글 55 · 조회수 30 · 좋아요 15).
  * 브랜드를 누르면 그 브랜드 협업 콘텐츠 중 반응이 가장 좋았던 5편.
@@ -50,7 +51,7 @@ const TopPosts: React.FC<{ username: string; category: string }> = ({ username, 
         <a key={p.code} href={p.url} target="_blank" rel="noreferrer" className="group block">
           <span className="relative block aspect-[9/16] overflow-hidden rounded-xl bg-slate-100">
             {p.thumb ? <ReelPreview code={p.code} video={p.video} /> : <span className="absolute inset-0 flex items-center justify-center text-xs text-slate-400">미리보기 준비 중</span>}
-            <span className={`pointer-events-none absolute left-2 top-2 flex h-6 min-w-[24px] items-center justify-center rounded-md px-1 text-[11px] font-bold shadow-sm ${i < 3 ? 'bg-blue-600 text-white' : 'bg-white/95 text-slate-800'}`}>{i + 1}</span>
+            <span className={`pointer-events-none absolute left-2 top-2 flex h-6 min-w-[24px] items-center justify-center rounded-md px-1 text-[11px] font-bold shadow-sm bg-white/95 text-slate-800`}>{i + 1}</span>
             {p.isAd && <span className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">광고</span>}
             <ReelStats views={p.views || null} likes={p.likes} likesHidden={p.likesHidden} comments={p.comments} />
           </span>
@@ -98,8 +99,8 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void; initialRanking?: Promise<a
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900">브랜드 랭킹</h2>
-        <p className="mt-1 text-sm text-slate-500">최근 50일 동안 인플루언서 광고 반응이 좋았던 국내 브랜드 순위예요. 브랜드가 태그된 인플루언서 광고 콘텐츠(광고 · 협찬 표시가 있는 것)의 조회수 · 좋아요 · 댓글을 합쳤어요. 꾸준히 광고한 브랜드(광고 5편 · 인플루언서 3명 이상)만 분야마다 20위까지 보여 드려요.</p>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">광고 레퍼런스</h2>
+        <p className="mt-1 text-sm text-slate-500">최근 50일 동안 인플루언서 광고 반응이 좋았던 국내 브랜드를 모았어요. 브랜드를 누르면 반응이 좋았던 협업 콘텐츠를 바로 볼 수 있어요. 광고 · 협찬 표시가 있는 콘텐츠만 보고, 꾸준히 광고한 브랜드(광고 5편 · 인플루언서 3명 이상)를 분야마다 20곳까지 보여 드려요.</p>
       </div>
 
       {locked && <LockBanner onUpgrade={onUpgrade} what="브랜드와 협업 콘텐츠" />}
@@ -139,7 +140,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void; initialRanking?: Promise<a
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="hidden grid-cols-[48px_1fr_110px_110px_110px_32px] gap-3 border-b border-slate-100 px-5 py-3 text-xs font-medium text-slate-400 md:grid">
-          <span>순위</span>
+          <span>순번</span>
           <span>브랜드</span>
           <span className="text-right">총 조회수</span>
           <span className="text-right">총 좋아요</span>
@@ -148,7 +149,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void; initialRanking?: Promise<a
         </div>
         {loading && brands.length === 0 && <p className="px-4 py-16 text-center text-sm text-slate-400">불러오는 중…</p>}
         {!loading && !error && brands.length === 0 && (
-          <p className="px-4 py-16 text-center text-sm text-slate-400">아직 브랜드 랭킹이 준비되지 않았어요. 데이터를 모으는 중이에요.</p>
+          <p className="px-4 py-16 text-center text-sm text-slate-400">아직 광고 레퍼런스가 준비되지 않았어요. 데이터를 모으는 중이에요.</p>
         )}
         {brands.map((b, index) => {
           const isOpen = open === b.username;
@@ -161,7 +162,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void; initialRanking?: Promise<a
                 aria-expanded={isOpen}
                 className="grid w-full grid-cols-[36px_1fr_auto] items-center gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50/70 disabled:cursor-default disabled:hover:bg-transparent md:grid-cols-[48px_1fr_110px_110px_110px_32px] md:px-5"
               >
-                <span className={`text-center text-sm font-bold tabular-nums md:text-left ${b.rank <= 3 ? 'text-blue-600' : 'text-slate-500'}`}>{b.rank}</span>
+                <span className="text-center text-sm tabular-nums text-slate-400 md:text-left">{b.rank}</span>
                 <span className="flex min-w-0 items-center gap-3">
                   {b.masked ? (
                     <>
@@ -186,7 +187,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void; initialRanking?: Promise<a
               </button>
               {isOpen && (
                 <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-5 md:px-5">
-                  <p className="mb-3 text-sm font-semibold text-slate-900">반응 좋은 협업 콘텐츠 TOP 5</p>
+                  <p className="mb-3 text-sm font-semibold text-slate-900">반응 좋았던 협업 콘텐츠</p>
                   <TopPosts username={b.username} category={category} />
                 </div>
               )}

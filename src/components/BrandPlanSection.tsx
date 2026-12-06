@@ -171,7 +171,7 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
           {monthlyCredits ? <li className="flex justify-between"><span>AI 리스트업</span><strong className="text-slate-900">{`월 ${monthlyCredits.toLocaleString()} 크레딧`}</strong></li> : null}
           <li className="flex justify-between"><span>캠페인</span><strong className="text-slate-900">무제한</strong></li>
           <li className="flex justify-between"><span>캠페인 인플루언서</span><strong className="text-slate-900">{limitText(limits.selected, '명')}</strong></li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>인플루언서 · 콘텐츠 · 브랜드 랭킹</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스</li>
           <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>단계별 입력 링크 · 진행 관리</li>
           <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>픽스폴리오 리스트업 요청</li>
           <li className={`flex items-start gap-2 ${insights ? '' : 'text-slate-300 line-through'}`}><span className={insights ? 'text-green-500 font-bold' : 'font-bold'}>{insights ? '✓' : '–'}</span>성과 집계</li>
