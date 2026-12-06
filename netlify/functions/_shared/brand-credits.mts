@@ -1,6 +1,6 @@
 /**
  * 브랜드 크레딧: 작업량만큼 차감한다.
- *   - 멤버십 브랜드: 결제 주기(결제일 ~ 다음 결제일)마다 등급 크레딧 지급(스타트 1,000 · 브랜드 2,500). 이월 없음.
+ *   - 멤버십 브랜드: 결제 주기(결제일 ~ 다음 결제일)마다 등급 크레딧 지급(입문 300 · 스탠다드 1,000 · 프로 2,500, 예전 스타트 1,000 · 브랜드 2,500). 이월 없음.
  *   - 멤버십이 없는 브랜드: 처음 한 번 TRIAL_CREDITS(결과는 가려진 채로 체험).
  *   - 운영자는 차감하지 않는다.
  * 차감 기준(CREDIT_COSTS): 추천 인플루언서 1명 15(10명 = 150) · 참고 게시물 분석 20. '더 찾아보기'도 새로 찾은 인원만큼만(1명 15).
@@ -18,8 +18,9 @@ export const CREDIT_COSTS = {
   moreRound: 0,
 } as const;
 
-/** 등급별 월 크레딧. 브랜드(5명) 2,500, 그 밖의 브랜드 등급 1,000. */
-export const creditsForTier = (tier: string | null | undefined) => (!tier ? 0 : tier === "brand_business" ? 2500 : MONTHLY_CREDITS);
+/** 등급별 월 크레딧. 프로 · 브랜드 2,500, 입문 300, 그 밖의 브랜드 등급 1,000. */
+export const creditsForTier = (tier: string | null | undefined) =>
+  !tier ? 0 : tier === "brand_business" || tier === "brand_pro_v2" ? 2500 : tier === "brand_entry" ? 300 : MONTHLY_CREDITS;
 
 /**
  * 결제 주기(멤버십 결제일 ~ 다음 결제일)마다 등급 크레딧을 새로 채운다(이월 없음).

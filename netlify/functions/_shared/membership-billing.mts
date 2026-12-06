@@ -39,18 +39,26 @@
 //   · 'brand_business' = 브랜드(월 367,000원 + VAT = 403,700원) — 대표 + 팀원 4명(5명) · 월 2,500 크레딧
 // 기능 제한 없음(성과 집계 · Meta 부스팅 포함), 캠페인 · 캠페인 인플루언서 무제한.
 // 스타터 · 스탠다드 · 프로는 새로 판매하지 않는다. 예전 구독자는 예전 금액으로 그대로 갱신된다.
+//
+// 2026-12 3차 개편(12/6): 문턱을 낮춘 세 등급 + 엔터프라이즈(문의). 표시가 VAT 별도, 결제는 VAT 10% 포함.
+//   · 'brand_entry'       = 입문(월 49,000원 + VAT = 53,900원)     — 대표 1명 · AI 리스트업 월 300 크레딧
+//   · 'brand_standard_v2' = 스탠다드(월 98,000원 + VAT = 107,800원) — 대표 + 팀원 2명 · 월 1,000 크레딧
+//   · 'brand_pro_v2'      = 프로(월 198,000원 + VAT = 217,800원)    — 대표 + 팀원 4명 · 월 2,500 크레딧
+// 기능 제한 없음, 등급 차이는 크레딧과 사용 인원뿐. 스타트 · 브랜드는 새로 판매하지 않고 예전 구독자는 그대로 갱신된다.
+// (1차 개편의 brand_standard · brand_pro 와 키가 다르다 — 예전 구독자의 금액이 바뀌지 않게 새 키를 쓴다.)
 export type MembershipTier =
   | 'standard' | 'standard_ai' | 'commerce' | 'pro' | 'brand_dm'
   | 'brand_campaign' | 'brand_growth'
   | 'brand_starter' | 'brand_standard' | 'brand_pro'
   | 'brand_start' | 'brand_business'
+  | 'brand_entry' | 'brand_standard_v2' | 'brand_pro_v2'
 
 /** 브랜드 멤버십 등급(예전 등급 포함). */
-export type BrandPlanTier = 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | 'brand_start' | 'brand_business'
-export const BRAND_PLAN_TIERS: readonly BrandPlanTier[] = ['brand_campaign', 'brand_growth', 'brand_starter', 'brand_standard', 'brand_pro', 'brand_start', 'brand_business']
+export type BrandPlanTier = 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | 'brand_start' | 'brand_business' | 'brand_entry' | 'brand_standard_v2' | 'brand_pro_v2'
+export const BRAND_PLAN_TIERS: readonly BrandPlanTier[] = ['brand_campaign', 'brand_growth', 'brand_starter', 'brand_standard', 'brand_pro', 'brand_start', 'brand_business', 'brand_entry', 'brand_standard_v2', 'brand_pro_v2']
 
 /** 지금 새로 구독할 수 있는 등급. */
-export const NEW_SALE_TIERS: readonly BrandPlanTier[] = ['brand_start', 'brand_business']
+export const NEW_SALE_TIERS: readonly BrandPlanTier[] = ['brand_entry', 'brand_standard_v2', 'brand_pro_v2']
 export const isNewSaleTier = (tier: unknown): tier is BrandPlanTier => NEW_SALE_TIERS.includes(tier as BrandPlanTier)
 
 /** 정기결제를 이어 가는 티어(예전 라이트 · 그로스 구독자 포함). */
@@ -67,6 +75,10 @@ export const BRAND_PRO_KRW = 179000
 /** 2026-12 2차: 결제 금액(VAT 포함). 표시가는 189,000 · 367,000(VAT 별도). */
 export const BRAND_START_KRW = 207900
 export const BRAND_BUSINESS_KRW = 403700
+/** 2026-12 3차: 결제 금액(VAT 포함). 표시가는 49,000 · 98,000 · 198,000(VAT 별도). */
+export const BRAND_ENTRY_KRW = 53900
+export const BRAND_STANDARD_V2_KRW = 107800
+export const BRAND_PRO_V2_KRW = 217800
 export const BRAND_PLAN_PRICE_KRW: Record<BrandPlanTier, number> = {
   brand_campaign: BRAND_CAMPAIGN_BASE_KRW,
   brand_growth: BRAND_GROWTH_BASE_KRW,
@@ -75,6 +87,9 @@ export const BRAND_PLAN_PRICE_KRW: Record<BrandPlanTier, number> = {
   brand_pro: BRAND_PRO_KRW,
   brand_start: BRAND_START_KRW,
   brand_business: BRAND_BUSINESS_KRW,
+  brand_entry: BRAND_ENTRY_KRW,
+  brand_standard_v2: BRAND_STANDARD_V2_KRW,
+  brand_pro_v2: BRAND_PRO_V2_KRW,
 }
 export const BRAND_SEAT_PRICE_KRW = 49000
 /** 등급에 처음부터 들어 있는 직원 좌석(결제하지 않는다). 그로스는 1석. */
@@ -86,6 +101,9 @@ export const BRAND_PLAN_INCLUDED_SEATS: Record<BrandPlanTier, number> = {
   brand_pro: 5,
   brand_start: 1,
   brand_business: 4,
+  brand_entry: 0,
+  brand_standard_v2: 2,
+  brand_pro_v2: 4,
 }
 
 /** 한도 "무제한"을 나타내는 값. 화면은 이 값 이상이면 '무제한'으로 적는다. */
@@ -105,11 +123,15 @@ export const BRAND_PLAN_LIMITS: Record<BrandPlanTier, { campaigns: number; selec
   brand_pro: { campaigns: UNLIMITED, selected: 70 },
   brand_start: { campaigns: UNLIMITED, selected: UNLIMITED },
   brand_business: { campaigns: UNLIMITED, selected: UNLIMITED },
+  brand_entry: { campaigns: UNLIMITED, selected: UNLIMITED },
+  brand_standard_v2: { campaigns: UNLIMITED, selected: UNLIMITED },
+  brand_pro_v2: { campaigns: UNLIMITED, selected: UNLIMITED },
 }
 
 /** 성과 집계(캠페인 이력의 게시물 지표) · Meta 부스팅을 쓸 수 있는 등급. 스타터는 빠진다. */
 export const brandHasInsights = (tier: unknown): boolean =>
-  tier === 'brand_standard' || tier === 'brand_pro' || tier === 'brand_campaign' || tier === 'brand_growth' || tier === 'brand_start' || tier === 'brand_business'
+  tier === 'brand_standard' || tier === 'brand_pro' || tier === 'brand_campaign' || tier === 'brand_growth' || tier === 'brand_start' || tier === 'brand_business' ||
+  tier === 'brand_entry' || tier === 'brand_standard_v2' || tier === 'brand_pro_v2'
 
 /** 한도 추가 구매. 그 결제 주기 안에서만 쓴다. */
 export const ADDON_SELECTED_UNIT = 10 // 선정 인플루언서 10명 묶음
@@ -150,6 +172,9 @@ export const TIER_PRICE_KRW: Record<MembershipTier, number> = {
   brand_pro: BRAND_PRO_KRW,
   brand_start: BRAND_START_KRW,
   brand_business: BRAND_BUSINESS_KRW,
+  brand_entry: BRAND_ENTRY_KRW,
+  brand_standard_v2: BRAND_STANDARD_V2_KRW,
+  brand_pro_v2: BRAND_PRO_V2_KRW,
 }
 
 export const TIER_LABEL: Record<MembershipTier, string> = {
@@ -165,6 +190,9 @@ export const TIER_LABEL: Record<MembershipTier, string> = {
   brand_pro: '프로 멤버십',
   brand_start: '스타트 멤버십',
   brand_business: '브랜드 멤버십',
+  brand_entry: '입문 멤버십',
+  brand_standard_v2: '스탠다드 멤버십',
+  brand_pro_v2: '프로 멤버십',
 }
 
 /** Normalise a stored plan value to a billable tier, or null if it isn't one.
@@ -174,7 +202,8 @@ export const normalizeTier = (plan: unknown): MembershipTier | null => {
     plan === 'standard' || plan === 'standard_ai' || plan === 'commerce' || plan === 'pro' ||
     plan === 'brand_dm' || plan === 'brand_campaign' || plan === 'brand_growth' ||
     plan === 'brand_starter' || plan === 'brand_standard' || plan === 'brand_pro' ||
-    plan === 'brand_start' || plan === 'brand_business'
+    plan === 'brand_start' || plan === 'brand_business' ||
+    plan === 'brand_entry' || plan === 'brand_standard_v2' || plan === 'brand_pro_v2'
   ) {
     return plan
   }
@@ -226,6 +255,9 @@ export const TIER_RANK: Record<MembershipTier, number> = {
   brand_pro: 10,
   brand_start: 11,
   brand_business: 12,
+  brand_entry: 13,
+  brand_standard_v2: 14,
+  brand_pro_v2: 15,
 }
 
 /** `plan` 이 `required` 티어 이상인지(= 해당 기능을 쓸 수 있는지). */
