@@ -27,7 +27,7 @@ import {
 import { cacheWantedMedia, markListupWanted, markWanted, saveContents } from "./discovery-contents.mts";
 import { cacheAvatars } from "./discovery-avatars.mts";
 import { AI_VERSION, DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describeFetchError } from "./influencer-discovery-ai.mts";
-import { hikerAvailable, hikerProfiles, hikerReels, hikerSearchItems, newTally } from "./hiker-collect.mts";
+import { hikerAvailable, hikerProfiles, hikerReels, hikerSearchItems, hikerSimilar, newTally } from "./hiker-collect.mts";
 
 /** HikerAPI 로 돌리는 단계 표시(업체 실행 번호 자리에 넣는다). */
 const HIKER = "hiker";
@@ -864,6 +864,27 @@ export async function retryDiscoveryRun(db: any, id: number) {
     RETURNING id
   `) as any[];
   return Boolean(rows[0]);
+}
+
+/**
+ * 비슷한 계정으로 넓히기(HikerAPI): 기준 계정(순위 상위)마다 인스타가 추천하는 비슷한 계정을 받아,
+ * 아직 DB에 없는 사람만 프로필 → AI 분류 → 최근 릴스 순서로 수집한다(해시태그를 안 쓰는 사람까지 잡힌다).
+ */
+export async function startExpandRun(db: any, categoryKey: string, seeds: string[], maxNew: number, createdBy: string) {
+  const t = newTally();
+  const suggested = await hikerSimilar(t, seeds);
+  const known = suggested.length
+    ? ((await db.sql`SELECT username FROM discovery_profiles WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(suggested)}::jsonb))`) as any[]).map((r) => String(r.username))
+    : [];
+  const skip = new Set(known);
+  const fresh = suggested.filter((u) => !skip.has(u)).slice(0, Math.max(0, maxNew));
+  const rows = (await db.sql`
+    INSERT INTO discovery_runs (category_key, stage, profile_run_id, profile_dataset_id, created_by, kind, stats)
+    VALUES (${categoryKey}, ${fresh.length ? "profiles" : "done"}, ${HIKER}, '', ${createdBy}, 'expand',
+      ${JSON.stringify({ provider: HIKER, hikerCalls: t.calls, seeds: seeds.length, suggested: suggested.length, known: known.length, candidates: fresh.length, pending: fresh, ...(t.lastError ? { hikerError: t.lastError } : {}) })}::jsonb)
+    RETURNING *
+  `) as any[];
+  return rows[0];
 }
 
 /**

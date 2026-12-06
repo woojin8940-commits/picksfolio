@@ -15,18 +15,85 @@ import { HikerError, hikerConfigured, hikerGet } from "./hikerapi.mts";
 
 export const HIKER_DAILY_CALLS = () => Math.max(0, Number(process.env.HIKER_DAILY_CALLS || 300));
 
+/** 하루 호출 상한: 운영자가 정한 값(discovery_settings 'hiker'.dailyCalls)이 있으면 그것, 없으면 환경변수. */
+export async function hikerDailyLimit(db: any): Promise<number> {
+  try {
+    const rows = (await db.sql`SELECT value FROM discovery_settings WHERE key = 'hiker'`) as any[];
+    const v = rows[0]?.value;
+    const n = Number((typeof v === "string" ? JSON.parse(v || "{}") : v || {}).dailyCalls);
+    if (Number.isFinite(n) && n >= 0) return n;
+  } catch {
+    // 설정 표가 없으면 환경변수.
+  }
+  return HIKER_DAILY_CALLS();
+}
+
+/** 최근 24시간 HikerAPI 호출 수(수집 기록 합계). */
+export async function hikerUsedToday(db: any): Promise<number> {
+  const rows = (await db.sql`
+    SELECT COALESCE(SUM((stats->>'hikerCalls')::int), 0)::int AS n
+    FROM discovery_runs WHERE COALESCE(finished_at, updated_at, created_at) > NOW() - INTERVAL '1 day'
+  `) as any[];
+  return Number(rows[0]?.n || 0);
+}
+
 /** 이번 수집에서 HikerAPI 를 쓸지: 키가 있고, 오늘 쓴 호출이 상한 아래일 때. */
 export async function hikerAvailable(db: any, need = 50): Promise<boolean> {
-  if (!hikerConfigured() || !HIKER_DAILY_CALLS()) return false;
+  if (!hikerConfigured()) return false;
   try {
-    const rows = (await db.sql`
-      SELECT COALESCE(SUM((stats->>'hikerCalls')::int), 0)::int AS n
-      FROM discovery_runs WHERE created_at > NOW() - INTERVAL '1 day'
-    `) as any[];
-    return Number(rows[0]?.n || 0) + need <= HIKER_DAILY_CALLS();
+    const limit = await hikerDailyLimit(db);
+    if (!limit) return false;
+    return (await hikerUsedToday(db)) + need <= limit;
   } catch {
     return false;
   }
+}
+
+/** 응답 안의 계정 객체(아이디 + 번호가 있는 것)를 모두 꺼낸다. */
+export function rawUsers(json: unknown): any[] {
+  const out = new Map<string, any>();
+  const seen = new Set<unknown>();
+  const walk = (v: unknown, depth: number) => {
+    if (!v || typeof v !== "object" || depth > 10 || seen.has(v)) return;
+    seen.add(v);
+    if (Array.isArray(v)) {
+      for (const x of v) walk(x, depth + 1);
+      return;
+    }
+    const o = v as any;
+    if (isUser(o)) {
+      const k = String(o.username).toLowerCase();
+      if (!out.has(k)) out.set(k, o);
+    }
+    for (const x of Object.values(o)) walk(x, depth + 1);
+  };
+  walk(json, 0);
+  return [...out.values()];
+}
+
+/** 비슷한 계정 추천: 기준 계정마다 프로필(번호) 1회 + 추천 1회. 비공개 계정은 뺀다. */
+export async function hikerSimilar(t: HikerTally, seeds: string[], budgetMs = 120_000, concurrency = 4) {
+  const start = Date.now();
+  const found = new Map<string, number>();
+  await pool(
+    seeds.map((seed) => async () => {
+      if (Date.now() - start >= budgetMs || t.noFunds) return;
+      const uj = await get(t, "/v2/user/by/username", { username: seed });
+      const u = uj ? rawUser(uj, seed) : null;
+      const id = u ? String(u.pk ?? u.id ?? "") : "";
+      if (!id) return;
+      const sj = await get(t, "/v2/user/suggested/profiles", { user_id: id });
+      if (!sj) return;
+      for (const x of rawUsers(sj)) {
+        const name = s(x.username).toLowerCase();
+        if (!name || name === seed.toLowerCase() || x.is_private) continue;
+        found.set(name, (found.get(name) || 0) + 1);
+      }
+    }),
+    concurrency,
+  );
+  // 여러 기준 계정에서 겹쳐 추천된 계정부터.
+  return [...found.entries()].sort((a, b) => b[1] - a[1]).map(([u]) => u);
 }
 
 /* ───────────── 응답 → Apify 모양 ───────────── */
