@@ -27,6 +27,14 @@ import {
 import { cacheWantedMedia, markListupWanted, markWanted, saveContents } from "./discovery-contents.mts";
 import { cacheAvatars } from "./discovery-avatars.mts";
 import { AI_VERSION, DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describeFetchError } from "./influencer-discovery-ai.mts";
+import { hikerAvailable, hikerProfiles, hikerReels, hikerSearchItems, newTally } from "./hiker-collect.mts";
+
+/** HikerAPI 로 돌리는 단계 표시(업체 실행 번호 자리에 넣는다). */
+const HIKER = "hiker";
+/** HikerAPI 한 차례(잠금 6분 안)에 처리하는 양과 시간. */
+const HIKER_BATCH = 50;
+const HIKER_TICK_MS = 120_000;
+const arrOf = (v: any): string[] => (Array.isArray(v) ? v : typeof v === "string" ? (() => { try { return JSON.parse(v || "[]"); } catch { return []; } })() : []).map(String);
 
 /**
  * 발굴 수집 실행을 한 단계씩 진행한다.
@@ -83,7 +91,11 @@ export async function startDiscoveryRun(
   // 브랜드 모드: 해시태그 자리에 브랜드 릴스 수집을 넣는다(진행 단계는 같다).
   // 틱톡: 해시태그와 검색어를 한 번에 넘긴다(최근 3개월 영상). 키워드 칸은 쓰지 않는다.
   const mentionsOf = (opts.mentionsOf || []).filter(Boolean);
-  const tagRun = mentionsOf.length
+  // 인스타 해시태그 · 키워드 수집은 HikerAPI 로(키가 있고 오늘 상한 안일 때). 브랜드 · 태그 · 틱톡 수집은 Apify 그대로.
+  const useHiker = !tiktok && !brands.length && !mentionsOf.length && (opts.hashtags.length > 0 || opts.keywords.length > 0) && (await hikerAvailable(db, 40));
+  const tagRun = useHiker
+    ? (opts.hashtags.length ? { id: HIKER, datasetId: "" } : null)
+    : mentionsOf.length
     ? await startActor(IG_SCRAPER, {
         directUrls: mentionsOf.map((u) => `https://www.instagram.com/${u}/`),
         resultsType: "mentions",
@@ -106,7 +118,9 @@ export async function startDiscoveryRun(
     : opts.hashtags.length
     ? await startActor(HASHTAG_ACTOR, { hashtags: opts.hashtags, resultsType: "reels", resultsLimit: opts.resultsLimit, keywordSearch: false })
     : null;
-  const keyRun = !mentionsOf.length && !tiktok && !brands.length && opts.keywords.length
+  const keyRun = useHiker
+    ? (opts.keywords.length ? { id: HIKER, datasetId: "" } : null)
+    : !mentionsOf.length && !tiktok && !brands.length && opts.keywords.length
     ? await startActor(HASHTAG_ACTOR, { hashtags: opts.keywords, resultsType: "reels", resultsLimit: opts.resultsLimit, keywordSearch: true })
     : null;
   const rows = (await db.sql`
@@ -118,7 +132,7 @@ export async function startDiscoveryRun(
       ${opts.categoryKey}, 'hashtags', ${JSON.stringify(opts.hashtags)}::jsonb, ${JSON.stringify(opts.keywords)}::jsonb, ${opts.resultsLimit},
       ${tagRun?.id || ""}, ${tagRun?.datasetId || ""}, ${keyRun?.id || ""}, ${keyRun?.datasetId || ""}, ${opts.createdBy},
       ${opts.kind || "manual"},
-      ${JSON.stringify({ refresh: opts.refresh || [], mentions: opts.mentions || [], maxProfiles: opts.maxProfiles || 0, ...(brands.length ? { brands } : {}), ...(mentionsOf.length ? { mentionsOf: mentionsOf.length } : {}) })}::jsonb
+      ${JSON.stringify({ refresh: opts.refresh || [], mentions: opts.mentions || [], maxProfiles: opts.maxProfiles || 0, ...(useHiker ? { provider: HIKER, hikerCalls: 0 } : {}), ...(brands.length ? { brands } : {}), ...(mentionsOf.length ? { mentionsOf: mentionsOf.length } : {}) })}::jsonb
     )
     RETURNING *
   `) as any[];
@@ -159,16 +173,46 @@ async function advanceOne(db: any, run: any) {
       { runId: String(run.hashtag_run_id || ""), datasetId: String(run.hashtag_dataset_id || ""), name: Array.isArray(stats.brands) ? "브랜드" : stats.mentionsOf ? "태그된 게시물" : "해시태그" },
       { runId: String(run.keyword_run_id || ""), datasetId: String(run.keyword_dataset_id || ""), name: "키워드" },
     ].filter((x) => x.runId);
-    const states = await Promise.all(sources.map((x) => getRun(x.runId)));
-    if (states.some((r) => !RUN_FINISHED.has(r.status))) return;
-    // 중간에 멈춘 수집(사용 한도 초과 등)도 그때까지 받은 결과는 쓴다.
     const meta = await categoryMeta(db, category);
     const tiktok = meta.platform === "tiktok";
-    const lists = await Promise.all(sources.map((x, i) => (tiktok ? datasetItems(states[i].datasetId || x.datasetId, 20000, TIKTOK_FIELDS) : datasetItems(states[i].datasetId || x.datasetId))));
-    const items = lists.flat();
-    if (!items.length) return fail(db, id, `릴스 수집이 끝나지 못했어요 (${states.map((r) => r.status).join(", ")})`);
-    const failedSources = sources.filter((_, i) => states[i].status !== "SUCCEEDED").map((x) => x.name);
-    const counts = Object.fromEntries(sources.map((x, i) => [x.name, lists[i].length]));
+    let items: any[];
+    let failedSources: string[];
+    let counts: Record<string, number>;
+    if (sources.some((x) => x.runId === HIKER)) {
+      // HikerAPI: 이 차례에 바로 받아 온다(약 1~2분).
+      const t = newTally();
+      const hashtags = String(run.hashtag_run_id) === HIKER ? arrOf(run.hashtags) : [];
+      const keywords = String(run.keyword_run_id) === HIKER ? arrOf(run.keywords) : [];
+      const got = await hikerSearchItems(t, hashtags, keywords, Math.max(10, Number(run.results_limit) || 30), HIKER_TICK_MS);
+      stats.hikerCalls = Number(stats.hikerCalls || 0) + t.calls;
+      items = [...got.tagItems, ...got.keyItems];
+      if (!items.length) {
+        // 못 받으면(잔액 부족 등) Apify 로 다시 수집한다.
+        stats.hikerError = t.lastError || "HikerAPI 결과가 없어요.";
+        if (!apifyConfigured()) return fail(db, id, `수집하지 못했어요 (${stats.hikerError})`);
+        const tagRun = hashtags.length ? await startActor(HASHTAG_ACTOR, { hashtags, resultsType: "reels", resultsLimit: Number(run.results_limit) || 30, keywordSearch: false }) : null;
+        const keyRun = keywords.length ? await startActor(HASHTAG_ACTOR, { hashtags: keywords, resultsType: "reels", resultsLimit: Number(run.results_limit) || 30, keywordSearch: true }) : null;
+        const { provider: _p, ...rest } = stats;
+        await db.sql`
+          UPDATE discovery_runs SET hashtag_run_id = ${tagRun?.id || ""}, hashtag_dataset_id = ${tagRun?.datasetId || ""},
+            keyword_run_id = ${keyRun?.id || ""}, keyword_dataset_id = ${keyRun?.datasetId || ""},
+            stats = ${JSON.stringify({ ...rest, hikerFallback: true })}::jsonb, updated_at = NOW()
+          WHERE id = ${id}
+        `;
+        return;
+      }
+      counts = { ...(hashtags.length ? { 해시태그: got.tagItems.length } : {}), ...(keywords.length ? { 키워드: got.keyItems.length } : {}) };
+      failedSources = t.failed ? [`HikerAPI 실패 ${t.failed}회`] : [];
+    } else {
+      const states = await Promise.all(sources.map((x) => getRun(x.runId)));
+      if (states.some((r) => !RUN_FINISHED.has(r.status))) return;
+      // 중간에 멈춘 수집(사용 한도 초과 등)도 그때까지 받은 결과는 쓴다.
+      const lists = await Promise.all(sources.map((x, i) => (tiktok ? datasetItems(states[i].datasetId || x.datasetId, 20000, TIKTOK_FIELDS) : datasetItems(states[i].datasetId || x.datasetId))));
+      items = lists.flat();
+      if (!items.length) return fail(db, id, `릴스 수집이 끝나지 못했어요 (${states.map((r) => r.status).join(", ")})`);
+      failedSources = sources.filter((_, i) => states[i].status !== "SUCCEEDED").map((x) => x.name);
+      counts = Object.fromEntries(sources.map((x, i) => [x.name, lists[i].length]));
+    }
     const brandMode = Array.isArray(stats.brands) && stats.brands.length > 0;
     // 브랜드 모드에서는 릴스 주인(브랜드)이 아니라 브랜드가 태그 · 언급한 크리에이터가 후보다.
     if (brandMode && !run.profile_run_id) {
@@ -254,6 +298,15 @@ async function advanceOne(db: any, run: any) {
       return;
     }
 
+    // HikerAPI 수집이면 프로필도 HikerAPI 로(차례마다 나눠서). 오늘 상한을 넘으면 Apify 로.
+    if (!tiktok && stats.provider === HIKER && (await hikerAvailable(db, Math.min(candidates.length, HIKER_BATCH) * 2))) {
+      await db.sql`
+        UPDATE discovery_runs SET stage = 'profiles', profile_run_id = ${HIKER}, profile_dataset_id = '',
+          stats = ${JSON.stringify({ ...nextStats, pending: candidates })}::jsonb, updated_at = NOW()
+        WHERE id = ${id}
+      `;
+      return;
+    }
     const p = tiktok ? await startTikTokProfiles(candidates) : await startActor(PROFILE_ACTOR, { usernames: candidates });
     await db.sql`
       UPDATE discovery_runs
@@ -262,6 +315,58 @@ async function advanceOne(db: any, run: any) {
       WHERE id = ${id}
     `;
     return;
+  }
+
+  if (run.stage === "profiles" && String(run.profile_run_id) === HIKER) {
+    const meta = await categoryMeta(db, category);
+    const pending = arrOf(stats.pending);
+    // 오늘 HikerAPI 상한을 넘으면 남은 사람은 Apify 로.
+    if (pending.length && apifyConfigured() && !(await hikerAvailable(db, Math.min(pending.length, HIKER_BATCH) * 2))) {
+      const p = await startActor(PROFILE_ACTOR, { usernames: pending });
+      const { pending: _p, ...rest } = stats;
+      await db.sql`
+        UPDATE discovery_runs SET profile_run_id = ${p.id}, profile_dataset_id = ${p.datasetId},
+          stats = ${JSON.stringify({ ...rest, hikerFallback: "daily-limit" })}::jsonb, updated_at = NOW()
+        WHERE id = ${id}
+      `;
+      return;
+    }
+    if (pending.length) {
+      const t = newTally();
+      const got = await hikerProfiles(t, pending.slice(0, HIKER_BATCH), HIKER_TICK_MS);
+      stats.hikerCalls = Number(stats.hikerCalls || 0) + t.calls;
+      const rows = got.items.length ? await saveProfileItems(db, got.items, stats, meta, false, category) : [];
+      const doneSet = new Set(got.done);
+      stats.pending = pending.filter((u) => !doneSet.has(u));
+      stats.hikerPk = { ...(stats.hikerPk || {}), ...got.pks };
+      stats.profilesSaved = Number(stats.profilesSaved || 0) + rows.length;
+      stats.brandRule = Number(stats.brandRule || 0) + rows.filter((x) => x.brand_rule).length;
+      stats.virtualRule = Number(stats.virtualRule || 0) + rows.filter((x) => x.virtual_rule).length;
+      stats.eligibleSoFar = [...arrOf(stats.eligibleSoFar), ...rows.filter((x) => x.eligible).map((x) => x.username)];
+      if (t.lastError) stats.hikerError = t.lastError;
+      // 잔액 부족 등으로 멈추면 남은 사람은 Apify 로 받는다(받은 사람은 그대로 둔다).
+      if (t.noFunds && stats.pending.length && apifyConfigured()) {
+        const p = await startActor(PROFILE_ACTOR, { usernames: stats.pending });
+        const { pending: _p, ...rest } = stats;
+        await db.sql`
+          UPDATE discovery_runs SET profile_run_id = ${p.id}, profile_dataset_id = ${p.datasetId},
+            stats = ${JSON.stringify({ ...rest, hikerFallback: true })}::jsonb, updated_at = NOW()
+          WHERE id = ${id}
+        `;
+        return;
+      }
+      if (stats.pending.length && !t.noFunds) {
+        await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify(stats)}::jsonb, updated_at = NOW() - INTERVAL '30 seconds' WHERE id = ${id}`;
+        return;
+      }
+    }
+    const { best: _drop, pending: _pd, eligibleSoFar: _e, profilesSaved: _ps, ...rest } = stats;
+    const nextStats = { ...rest, profiles: Number(stats.profilesSaved || 0), usernames: arrOf(stats.eligibleSoFar) };
+    if (aiConfigured() && nextStats.usernames.length) {
+      await db.sql`UPDATE discovery_runs SET stage = 'classify', stats = ${JSON.stringify(nextStats)}::jsonb, updated_at = NOW() WHERE id = ${id}`;
+      return;
+    }
+    return afterClassify(db, id, nextStats);
   }
 
   if (run.stage === "profiles") {
@@ -276,42 +381,17 @@ async function advanceOne(db: any, run: any) {
     // 중간에 멈췄어도(사용 한도 초과 등) 받은 프로필은 저장한다. 하나도 없을 때만 실패로 끝낸다.
     if (!items.length) return fail(db, id, `프로필 수집이 끝나지 못했어요 (${r.status})`);
     if (r.status !== "SUCCEEDED") stats.partialProfiles = r.status;
-    const best = stats.best || {};
-    // 멈췄다 다시 시도한 수집은 같은 프로필이 두 번 들어 있을 수 있다. 한 사람당 한 줄만 남긴다.
-    const unique = new Map<string, NonNullable<ReturnType<typeof profileToRow>>>();
-    for (const it of items) {
-      const key = `${tiktok ? TIKTOK_PREFIX : ""}${String(it?.username || "").toLowerCase()}`;
-      const row = profileToRow(it, Date.now(), Array.isArray(best[key]?.reelViews) ? best[key].reelViews : [], meta.market);
-      if (row) unique.set(row.username, row);
-    }
-    // 숫자 칸에 빈 값 · 무한대가 섞이면 DB 가 저장 전체를 거부한다. 저장 전에 0 으로 바꾼다(광고 반응은 '없음'을 유지).
-    const NUM = ["followers", "follows", "posts_count", "avg_likes", "avg_comments", "avg_views", "engagement_rate", "view_rate", "posts_30d", "score", "ad_count", "avg_comments_adj", "event_count", "med_likes", "med_comments"] as const;
-    const rows = [...unique.values()].map((row) => {
-      const { reelViews: _views, ...top } = best[row.username] || {};
-      const clean: any = { ...row, top_post: top };
-      for (const k of NUM) clean[k] = Number.isFinite(Number(clean[k])) ? Number(clean[k]) : 0;
-      if (clean.ad_retention !== null && !Number.isFinite(Number(clean.ad_retention))) clean.ad_retention = null;
-      if (!clean.tier) clean.tier = "";
-      return clean;
-    });
+    const rows = await saveProfileItems(db, items, stats, meta, tiktok, category);
 
-    if (rows.length) {
-      const saved = await saveProfiles(db, rows, category, meta.market, meta.platform);
-      if (saved.skipped) {
-        stats.skippedRows = saved.skipped;
-        stats.skipReason = saved.reason;
-      }
-    }
-
-    // 인스타 사진 주소는 몇 시간 뒤 막히므로, 순위 대상의 프로필 사진은 지금 받아 둔다.
-    try {
-      await cacheAvatars(rows.filter((x) => x.eligible).map((x) => ({ username: x.username, url: x.profile_pic_url })));
-    } catch {
-      // 사진은 없어도 순위에는 지장이 없다.
-    }
-
-    const { best: _drop, ...rest } = stats;
-    const nextStats = { ...rest, profiles: rows.length, brandRule: rows.filter((x) => x.brand_rule).length, virtualRule: rows.filter((x) => x.virtual_rule).length, usernames: rows.filter((x) => x.eligible).map((x) => x.username) };
+    // HikerAPI 로 일부 받다가 Apify 로 넘어온 경우, 먼저 받은 사람도 합친다.
+    const { best: _drop, eligibleSoFar: _e, profilesSaved: _ps, ...rest } = stats;
+    const nextStats = {
+      ...rest,
+      profiles: rows.length + Number(stats.profilesSaved || 0),
+      brandRule: rows.filter((x) => x.brand_rule).length + Number(stats.brandRule || 0),
+      virtualRule: rows.filter((x) => x.virtual_rule).length + Number(stats.virtualRule || 0),
+      usernames: [...new Set([...arrOf(stats.eligibleSoFar), ...rows.filter((x) => x.eligible).map((x) => x.username)])],
+    };
     // 순위 대상 후보는 Claude 가 계정 종류 · 카테고리 · 직업을 붙인다. AI 를 쓸 수 없으면 바로 끝낸다.
     if (aiConfigured() && nextStats.usernames.length) {
       await db.sql`UPDATE discovery_runs SET stage = 'classify', stats = ${JSON.stringify(nextStats)}::jsonb, updated_at = NOW() WHERE id = ${id}`;
@@ -380,22 +460,66 @@ async function advanceOne(db: any, run: any) {
     await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify({ ...stats, classifyMisses: misses })}::jsonb, updated_at = NOW() WHERE id = ${id}`;
   }
 
+  if (run.stage === "reels" && String(run.reel_run_id) === HIKER) {
+    const pending = arrOf(stats.reelPending);
+    if (pending.length && apifyConfigured() && !(await hikerAvailable(db, Math.min(pending.length, HIKER_BATCH)))) {
+      const run2 = await startActor(REEL_ACTOR, { username: pending, resultsLimit: RECENT_REELS, skipPinnedPosts: true });
+      const { reelPending: _rp, ...rest } = stats;
+      await db.sql`
+        UPDATE discovery_runs SET reel_run_id = ${run2.id}, reel_dataset_id = ${run2.datasetId},
+          stats = ${JSON.stringify({ ...rest, hikerFallback: "daily-limit" })}::jsonb, updated_at = NOW()
+        WHERE id = ${id}
+      `;
+      return;
+    }
+    if (pending.length) {
+      const t = newTally();
+      const pks = stats.hikerPk || {};
+      const got = await hikerReels(t, pending.slice(0, HIKER_BATCH).map((u) => ({ username: u, pk: pks[u] ? String(pks[u]) : undefined })), HIKER_TICK_MS);
+      stats.hikerCalls = Number(stats.hikerCalls || 0) + t.calls;
+      if (t.lastError) stats.hikerError = t.lastError;
+      // 최근 릴스 5편만(인스타 순서 = 최신순, 고정 릴스 제외).
+      const per = new Map<string, any[]>();
+      for (const it of got.items.filter((x) => !x.isPinned)) (per.get(it.ownerUsername) || per.set(it.ownerUsername, []).get(it.ownerUsername)!).push(it);
+      const items = [...per.values()].flatMap((xs) => xs.sort((a, b) => Date.parse(b.timestamp || "") - Date.parse(a.timestamp || "")).slice(0, RECENT_REELS));
+      if (items.length) await processReelItems(db, items, stats, 30_000);
+      const doneSet = new Set(got.done);
+      stats.reelPending = t.noFunds ? [] : pending.filter((u) => !doneSet.has(u));
+      if (stats.reelPending.length) {
+        await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify(stats)}::jsonb, updated_at = NOW() - INTERVAL '30 seconds' WHERE id = ${id}`;
+        return;
+      }
+    }
+    const { reelPending: _rp, hikerPk: _pk, ...rest } = stats;
+    return finish(db, id, rest);
+  }
+
   if (run.stage === "reels") {
     const r = await getRun(run.reel_run_id);
     if (!RUN_FINISHED.has(r.status)) return;
     // 중간에 멈췄어도 받은 릴스는 쓴다. 못 받은 사람은 검색으로 걸린 릴스 조회수가 그대로 남는다.
     const items = await datasetItems(r.datasetId || run.reel_dataset_id, 20000, REEL_FIELDS);
+    await processReelItems(db, items, stats);
+    if (r.status !== "SUCCEEDED") stats.partialReels = r.status;
+    const { hikerPk: _pk, ...rest } = stats;
+    return finish(db, id, rest);
+  }
+}
+
+/** 최근 릴스 결과 → 콘텐츠 랭킹 저장 · 사람별 최근 릴스 조회수 · 대표 릴스 갱신. stats 에 집계를 더한다. */
+async function processReelItems(db: any, items: any[], stats: any, cacheMs = 120_000) {
+  {
     const byUser = recentReelViews(items);
     const bestReel = bestRecentReel(items);
     // 콘텐츠 랭킹: 릴스 한 편씩 남기고 최근 릴스 썸네일을 보관한다(실패해도 순위 갱신은 계속).
     try {
       const contents = contentsFromReelItems(items);
-      stats.contents = await saveContents(db, contents);
+      stats.contents = Number(stats.contents || 0) + Number((await saveContents(db, contents)) || 0);
       // 리스트업 게시물용으로 새로 받은 릴스면 그 사람들의 3편을 먼저 보관 대상으로.
       if (stats.listup) stats.listupWanted = await markListupWanted(db, [...new Set(contents.map((c) => c.username))]);
       // 순위에 들 릴스를 표시하고, 그 썸네일 · 영상부터 보관한다(남은 것은 백그라운드 작업이 이어서).
       stats.mediaWanted = await markWanted(db);
-      stats.thumbs = await cacheWantedMedia(db, 120_000);
+      stats.thumbs = await cacheWantedMedia(db, cacheMs);
     } catch (e) {
       stats.contentError = String((e as Error)?.message || "").slice(0, 160);
     }
@@ -437,11 +561,45 @@ async function advanceOne(db: any, run: any) {
           WHERE p.username = x.username
         `;
       }
-      stats.reels = rows.length;
+      stats.reels = Number(stats.reels || 0) + rows.length;
     }
-    if (r.status !== "SUCCEEDED") stats.partialReels = r.status;
-    return finish(db, id, stats);
   }
+}
+
+/** 프로필 결과(Apify 모양) → 행으로 바꿔 저장하고 순위 대상 사진을 보관한다. 저장한 행을 돌려준다. */
+async function saveProfileItems(db: any, items: any[], stats: any, meta: { market: string; platform: string }, tiktok: boolean, category: string): Promise<any[]> {
+  const best = stats.best || {};
+  // 멈췄다 다시 시도한 수집은 같은 프로필이 두 번 들어 있을 수 있다. 한 사람당 한 줄만 남긴다.
+  const unique = new Map<string, NonNullable<ReturnType<typeof profileToRow>>>();
+  for (const it of items) {
+    const key = `${tiktok ? TIKTOK_PREFIX : ""}${String(it?.username || "").toLowerCase()}`;
+    const row = profileToRow(it, Date.now(), Array.isArray(best[key]?.reelViews) ? best[key].reelViews : [], meta.market);
+    if (row) unique.set(row.username, row);
+  }
+  // 숫자 칸에 빈 값 · 무한대가 섞이면 DB 가 저장 전체를 거부한다. 저장 전에 0 으로 바꾼다(광고 반응은 '없음'을 유지).
+  const NUM = ["followers", "follows", "posts_count", "avg_likes", "avg_comments", "avg_views", "engagement_rate", "view_rate", "posts_30d", "score", "ad_count", "avg_comments_adj", "event_count", "med_likes", "med_comments"] as const;
+  const rows = [...unique.values()].map((row) => {
+    const { reelViews: _views, ...top } = best[row.username] || {};
+    const clean: any = { ...row, top_post: top };
+    for (const k of NUM) clean[k] = Number.isFinite(Number(clean[k])) ? Number(clean[k]) : 0;
+    if (clean.ad_retention !== null && !Number.isFinite(Number(clean.ad_retention))) clean.ad_retention = null;
+    if (!clean.tier) clean.tier = "";
+    return clean;
+  });
+  if (rows.length) {
+    const saved = await saveProfiles(db, rows, category, meta.market, meta.platform);
+    if (saved.skipped) {
+      stats.skippedRows = Number(stats.skippedRows || 0) + saved.skipped;
+      stats.skipReason = saved.reason;
+    }
+  }
+  // 인스타 사진 주소는 몇 시간 뒤 막히므로, 순위 대상의 프로필 사진은 지금 받아 둔다.
+  try {
+    await cacheAvatars(rows.filter((x) => x.eligible).map((x) => ({ username: x.username, url: x.profile_pic_url })));
+  } catch {
+    // 사진은 없어도 순위에는 지장이 없다.
+  }
+  return rows;
 }
 
 /**
@@ -571,6 +729,15 @@ async function afterClassify(db: any, id: number, stats: any) {
   `) as any[];
   const list = targets.map((t) => String(t.username));
   if (!list.length) return finish(db, id, stats);
+  // HikerAPI 수집이면 최근 릴스도 HikerAPI 로(차례마다 나눠서).
+  if (stats.provider === HIKER && (await hikerAvailable(db, Math.min(list.length, HIKER_BATCH)))) {
+    await db.sql`
+      UPDATE discovery_runs SET stage = 'reels', reel_run_id = ${HIKER}, reel_dataset_id = '',
+        stats = ${JSON.stringify({ ...stats, reelTargets: list.length, reelPending: list })}::jsonb, updated_at = NOW()
+      WHERE id = ${id}
+    `;
+    return;
+  }
   try {
     const run = await startActor(REEL_ACTOR, { username: list, resultsLimit: RECENT_REELS, skipPinnedPosts: true });
     await db.sql`
@@ -701,6 +868,16 @@ export async function retryDiscoveryRun(db: any, id: number) {
 export async function startFillRun(db: any, categoryKey: string, usernames: string[], createdBy: string) {
   if (!usernames.length) return null;
   const meta = await categoryMeta(db, categoryKey);
+  const ig = usernames.filter((u) => !u.startsWith(TIKTOK_PREFIX));
+  if (meta.platform !== "tiktok" && ig.length && (await hikerAvailable(db, Math.min(ig.length, HIKER_BATCH) * 2))) {
+    const rows = (await db.sql`
+      INSERT INTO discovery_runs (category_key, stage, profile_run_id, profile_dataset_id, created_by, kind, stats)
+      VALUES (${categoryKey}, 'profiles', ${HIKER}, '', ${createdBy}, 'fill',
+        ${JSON.stringify({ candidates: ig.length, fill: true, provider: HIKER, hikerCalls: 0, pending: ig })}::jsonb)
+      RETURNING *
+    `) as any[];
+    return rows[0];
+  }
   const run = meta.platform === "tiktok"
     ? await startTikTokProfiles(usernames.filter((u) => u.startsWith(TIKTOK_PREFIX)))
     : await startActor(PROFILE_ACTOR, { usernames: usernames.filter((u) => !u.startsWith(TIKTOK_PREFIX)) });
