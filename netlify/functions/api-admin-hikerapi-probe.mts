@@ -6,7 +6,7 @@ import { HikerError, extract, hikerConfigured, hikerGet, nextCursor, type HikerM
 /**
  * 운영자 전용: HikerAPI 를 몇 번만 불러서 무엇을 얼마나 주는지 확인한다(Apify 와 비교용).
  *
- *   GET ?action=hashtag&q=육아템   해시태그 릴스 1페이지 + 인기 게시물 1페이지(2회 과금)
+ *   GET ?action=hashtag&q=육아템   해시태그 게시물(릴스 포함) 1페이지(1회 과금)
  *   GET ?action=keyword&q=약사      키워드로 계정 검색 1페이지(1회)
  *   GET ?action=similar&q=username  그 계정 프로필 + 비슷한 계정 추천(2회)
  *   GET ?action=profile&q=username  프로필 + 릴스 1페이지(2회)
@@ -49,8 +49,8 @@ export default async (req: Request) => {
   };
 
   if (action === "hashtag") {
-    await call("/v1/hashtag/medias/clips/chunk", { name: q });
-    await call("/v2/hashtag/medias/top", { name: q });
+    // 예전 해시태그 엔드포인트(top · recent · clips)는 HikerAPI 에서 410 Gone — 인스타 앱 화면 그대로인 g2 로.
+    await call("/g2/hashtag/medias", { name: q });
   } else if (action === "keyword") {
     await call("/v2/fbsearch/accounts", { query: q });
   } else if (action === "similar" || action === "profile") {
