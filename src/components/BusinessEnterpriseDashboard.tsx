@@ -13,12 +13,15 @@ import { rememberTab, resumedTab } from '../utils/resumeTab';
 const BusinessEntCalendar = lazyWithRetry(() => import('./BusinessEntCalendar'));
 // 인플루언서 랭킹 — 운영자 콘솔과 같은 순위 화면을 브랜드 모드(순위만)로 연다.
 import { LockedAvatar, LockedName } from './DiscoveryMedia';
-const InfluencerRanking = lazyWithRetry(() => import('./admin/AdminInfluencerDiscovery'));
+const loadInfluencerRanking = () => import('./admin/AdminInfluencerDiscovery');
+const InfluencerRanking = lazyWithRetry(loadInfluencerRanking);
 // AI 인플루언서 리스트업 — 요청 글에 맞는 인플루언서를 순위 후보에서 AI 가 골라 준다.
 const AiInfluencerListup = lazyWithRetry(() => import('./AiInfluencerListup'));
 // 콘텐츠 랭킹 — 한국 인스타 릴스(분야 · 규모별 50편).
-const ContentRanking = lazyWithRetry(() => import('./ContentRanking'));
-const BrandStatus = lazyWithRetry(() => import('./BrandStatus'));
+const loadContentRanking = () => import('./ContentRanking');
+const loadBrandRanking = () => import('./BrandStatus');
+const ContentRanking = lazyWithRetry(loadContentRanking);
+const BrandStatus = lazyWithRetry(loadBrandRanking);
 const MembershipPlan = lazyWithRetry(() => import('./MembershipPlan'));
 const BrandTeamManagement = lazyWithRetry(() => import('./BrandTeamManagement'));
 const CampaignCollabManagement = lazyWithRetry(() => import('./CampaignCollabManagement'));
@@ -41,13 +44,50 @@ interface BusinessEnterpriseDashboardProps {
 type BizSubView = 'dashboard' | 'ranking' | 'content-ranking' | 'brand-status' | 'ai-listup' | 'calendar' | 'membership' | 'campaign-collab' | 'campaign-history' | 'ad-status' | 'affiliate-store' | 'team';
 const BIZ_SUBVIEWS: BizSubView[] = ['dashboard', 'ranking', 'content-ranking', 'brand-status', 'ai-listup', 'calendar', 'membership', 'campaign-collab', 'campaign-history', 'ad-status', 'affiliate-store', 'team'];
 
+const rankEntryLoaders: Partial<Record<BizSubView, (signal: AbortSignal) => Promise<any>>> = {
+  ranking: signal => apiService.getInfluencerRankStart(undefined, signal),
+  'content-ranking': signal => apiService.getContentRanking('beauty', 'micro', undefined, 'score', signal),
+  'brand-status': signal => apiService.getBrandRanking('beauty', 'score', undefined, signal),
+};
+
+type RankEntryRequest = {
+  view: BizSubView;
+  scope: string;
+  controller: AbortController;
+  result: Promise<any>;
+};
+
 const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = ({ businessUsername, companyName, onLogout }) => {
   // 새로고침 · 앱이 페이지를 새로 띄운 경우에는 보던 탭으로 돌아간다(utils/resumeTab).
-  const [currentSubView, setCurrentSubView] = useState<BizSubView>(
+  const [currentSubView, setSubView] = useState<BizSubView>(
     () => resumedTab('business', 'picksBizSubView', BIZ_SUBVIEWS) ?? 'dashboard',
   );
   const currentSubViewRef = React.useRef(currentSubView);
   currentSubViewRef.current = currentSubView;
+  const cleanUsername = (businessUsername || '').replace(/^biz\//, '').toLowerCase();
+  const rankingScope = JSON.stringify([cleanUsername, getBusinessMember()?.username || '']);
+  const rankEntry = React.useRef<RankEntryRequest | null>(null);
+  const setCurrentSubView = React.useCallback((view: BizSubView) => {
+    if (view === currentSubViewRef.current) return;
+    currentSubViewRef.current = view;
+    rankEntry.current?.controller.abort();
+    rankEntry.current = null;
+    const load = rankEntryLoaders[view];
+    if (load) {
+      const controller = new AbortController();
+      rankEntry.current = { view, scope: rankingScope, controller, result: load(controller.signal) };
+    }
+    setSubView(view);
+  }, [rankingScope]);
+
+  useEffect(() => () => {
+    const pending = rankEntry.current;
+    if (pending?.scope === rankingScope) {
+      pending.controller.abort();
+      rankEntry.current = null;
+    }
+  }, [rankingScope]);
+
   useEffect(() => {
     rememberTab('business', 'picksBizSubView', currentSubView);
   }, [currentSubView]);
@@ -61,7 +101,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
    */
   const [collabUnread, setCollabUnread] = useState(0);
 
-  const cleanUsername = (businessUsername || '').replace(/^biz\//, '').toLowerCase();
   useVisiblePolling(async signal => {
     const { unreadTotal } = await apiService.getCollabUnread('brand', { signal });
     if (!signal.aborted) setCollabUnread(unreadTotal);
@@ -144,7 +183,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     later(600, () => {
       // 캠페인은 브랜드가 가장 많이 여는 메뉴다. 켜 둔 사이 새 배포가 올라가도 열리도록 먼저 받아 둔다.
       if (CAMPAIGN_MENUS_VISIBLE) import('./CampaignCollabManagement').catch(() => {});
-      import('./admin/AdminInfluencerDiscovery').catch(() => {});
+      loadInfluencerRanking().catch(() => {});
       import('./AiInfluencerListup').catch(() => {});
       import('./BusinessEntCalendar').catch(() => {});
     });
@@ -259,10 +298,12 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   }, []);
 
   /** 메뉴 한 줄. 선 아이콘 · 보통 굵기로 공식 서비스처럼 담백하게. */
-  const NavItem: React.FC<{ icon: LucideIcon; label: string; active?: boolean; onClick?: () => void; badge?: number }> = ({ icon: Icon, label, active, onClick, badge }) => (
+  const NavItem: React.FC<{ icon: LucideIcon; label: string; active?: boolean; onClick?: () => void; onIntent?: () => void; badge?: number }> = ({ icon: Icon, label, active, onClick, onIntent, badge }) => (
     <button
       type="button"
       onClick={onClick}
+      onPointerEnter={onIntent}
+      onFocus={onIntent}
       className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[14px] transition-colors text-left ${
         active ? 'bg-white/10 text-white font-semibold' : 'text-slate-400 font-medium hover:bg-white/5 hover:text-white'
       }`}
@@ -276,10 +317,12 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     </button>
   );
 
-  const MobileNavItem = ({ icon: Icon, label, active, onClick, badge }: { icon: LucideIcon; label: string; active: boolean; onClick: () => void; badge?: number }) => (
+  const MobileNavItem = ({ icon: Icon, label, active, onClick, onIntent, badge }: { icon: LucideIcon; label: string; active: boolean; onClick: () => void; onIntent?: () => void; badge?: number }) => (
     <button
       type="button"
       onClick={onClick}
+      onPointerDown={onIntent}
+      onFocus={onIntent}
       className={`relative flex flex-col items-center justify-center gap-0.5 px-1 py-1 min-w-[56px] flex-shrink-0 ${active ? 'text-blue-600' : 'text-slate-400'}`}
     >
       <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.8} />
@@ -318,28 +361,40 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     { key: 'membership', icon: Gem, label: '멤버십 플랜', short: '멤버십', show: !isNativeApp() },
   ];
   const visible = (m: MenuItem) => m.show !== false;
-  const go = (key: BizSubView) => { setCurrentSubView(key); setIsMobileMenuOpen(false); };
+  const prefetchRanking = (key: BizSubView) => {
+    if (key === currentSubView) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '')) return;
+    if (key === 'ranking') void loadInfluencerRanking().catch(() => {});
+    if (key === 'content-ranking') void loadContentRanking().catch(() => {});
+    if (key === 'brand-status') void loadBrandRanking().catch(() => {});
+  };
+  const go = (key: BizSubView) => { prefetchRanking(key); setCurrentSubView(key); setIsMobileMenuOpen(false); };
 
+  const pendingRank = rankEntry.current;
+  const initialRanking = pendingRank?.view === currentSubView && pendingRank.scope === rankingScope
+    ? pendingRank.result
+    : undefined;
   let subComponent: React.ReactNode = null;
   switch (currentSubView) {
     case 'ranking':
       subComponent = (
         <main className="w-full p-4 md:p-10">
-          <LazyRoute><InfluencerRanking token="" mode="brand" onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
+          <LazyRoute><InfluencerRanking key={rankingScope} token="" mode="brand" initialRanking={initialRanking} onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
         </main>
       );
       break;
     case 'content-ranking':
       subComponent = (
         <main className="w-full p-4 md:p-10">
-          <LazyRoute><ContentRanking onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
+          <LazyRoute><ContentRanking key={rankingScope} initialRanking={initialRanking} onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
         </main>
       );
       break;
     case 'brand-status':
       subComponent = (
         <main className="w-full p-4 md:p-10">
-          <LazyRoute><BrandStatus onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
+          <LazyRoute><BrandStatus key={rankingScope} initialRanking={initialRanking} onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
         </main>
       );
       break;
@@ -443,19 +498,19 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
         <p className="px-4 py-12 text-center text-sm text-slate-400">아직 랭킹이 준비되지 않았어요.</p>
       ) : (
         <ul className="flex-1">
-          {board.profiles.map((p) => {
+          {board.profiles.map((p, index) => {
             const handle = String(p.username).replace(/^tt:/, '');
             return (
               <li key={p.username} className="flex items-center gap-3 px-4 py-2.5">
                 <span className={`w-5 text-center text-sm tabular-nums ${p.rank <= 3 ? 'font-bold text-blue-600' : 'font-semibold text-slate-400'}`}>{p.rank}</span>
                 {p.masked ? (
                   <>
-                    <LockedAvatar size={36} mosaic={p.avatarMosaic} />
+                    <LockedAvatar size={36} mosaic={p.avatarMosaic} eager={index < 2} />
                     <span className="min-w-0 flex-1"><LockedName /></span>
                   </>
                 ) : (
                   <>
-                    <img src={`/api/discovery-avatar?u=${encodeURIComponent(p.username)}`} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full bg-slate-100 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+                    <img src={`/api/discovery-avatar?u=${encodeURIComponent(p.username)}`} alt="" loading={index < 2 ? 'eager' : 'lazy'} decoding="async" className="h-9 w-9 shrink-0 rounded-full bg-slate-100 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
                     <span className="min-w-0 flex-1">
                       <a href={tiktok ? `https://www.tiktok.com/@${handle}` : `https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-slate-900 hover:text-blue-600">{p.fullName || handle}</a>
                       <span className="block truncate text-xs text-slate-400">@{handle}</span>
@@ -624,7 +679,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
             {g.title && <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wide text-slate-500">{g.title}</p>}
             <div className="space-y-0.5">
               {g.items.filter(visible).map((m) => (
-                <NavItem key={m.key} icon={m.icon} label={m.label} badge={m.badge} active={currentSubView === m.key} onClick={() => go(m.key)} />
+                <NavItem key={m.key} icon={m.icon} label={m.label} badge={m.badge} active={currentSubView === m.key} onClick={() => go(m.key)} onIntent={() => prefetchRanking(m.key)} />
               ))}
             </div>
           </div>
@@ -650,7 +705,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       <nav className="md:hidden fixed bottom-0 left-0 w-full bg-white z-[100] border-t border-slate-200 fixed-bottom-nav">
         <div className="flex overflow-x-auto scrollbar-hide px-1 py-1.5" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
           {[...menuGroups.flatMap((g) => g.items), ...footerMenu].filter(visible).map((m) => (
-            <MobileNavItem key={m.key} icon={m.icon} label={m.short} badge={m.badge} active={currentSubView === m.key} onClick={() => setCurrentSubView(m.key)} />
+            <MobileNavItem key={m.key} icon={m.icon} label={m.short} badge={m.badge} active={currentSubView === m.key} onClick={() => setCurrentSubView(m.key)} onIntent={() => prefetchRanking(m.key)} />
           ))}
         </div>
       </nav>

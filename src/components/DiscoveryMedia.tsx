@@ -40,10 +40,10 @@ export const ReelPreview: React.FC<{ code: string; video?: boolean }> = ({ code,
 };
 
 /** 서버가 아주 작게 줄여 보낸 이미지를 픽셀 그대로 키워 모자이크로 보여 준다. 실패하면 대신 보여 줄 것(fallback). */
-const MosaicImg: React.FC<{ token: string; className: string; fallback: React.ReactNode }> = ({ token, className, fallback }) => {
-  const [bad, setBad] = useState(false);
-  if (bad) return <>{fallback}</>;
-  return <img src={`/api/discovery-mosaic?t=${encodeURIComponent(token)}`} alt="" loading="lazy" onError={() => setBad(true)} className={className} style={{ imageRendering: 'pixelated' }} />;
+const MosaicImg: React.FC<{ token: string; className: string; fallback: React.ReactNode; eager?: boolean }> = ({ token, className, fallback, eager }) => {
+  const [failedToken, setFailedToken] = useState('');
+  if (failedToken === token) return <>{fallback}</>;
+  return <img key={token} src={`/api/discovery-mosaic?t=${encodeURIComponent(token)}`} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailedToken(token)} className={className} style={{ imageRendering: 'pixelated' }} />;
 };
 
 /** 잠긴 썸네일 자리: 모자이크(토큰이 있으면) 또는 흐린 색면 + 자물쇠. */
@@ -100,7 +100,7 @@ export const ReelStats: React.FC<{ views?: number | null; likes?: number | null;
   );
 };
 
-export const LockedAvatar: React.FC<{ size?: number; mosaic?: string }> = ({ size = 56, mosaic }) => {
+export const LockedAvatar: React.FC<{ size?: number; mosaic?: string; eager?: boolean }> = ({ size = 56, mosaic, eager }) => {
   const plain = (
     <span
       className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-slate-200 to-slate-300 text-white"
@@ -112,7 +112,7 @@ export const LockedAvatar: React.FC<{ size?: number; mosaic?: string }> = ({ siz
   if (!mosaic) return plain;
   return (
     <span className="block shrink-0 overflow-hidden rounded-full bg-slate-200" style={{ width: size, height: size }}>
-      <MosaicImg token={mosaic} className="h-full w-full object-cover" fallback={plain} />
+      <MosaicImg token={mosaic} className="h-full w-full object-cover" fallback={plain} eager={eager} />
     </span>
   );
 };

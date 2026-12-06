@@ -3121,6 +3121,19 @@ export const apiService = {
     }
   },
 
+  async getInfluencerRankStart(token?: string, signal?: AbortSignal): Promise<any> {
+    try {
+      const res = await fetch('/api/influencer-discovery?rankStart=1', {
+        credentials: 'same-origin', headers: await collabHeaders(token), signal,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: json?.error || '랭킹을 불러오지 못했어요.' };
+      return json;
+    } catch {
+      return { error: '네트워크 오류' };
+    }
+  },
+
   async getDiscoveryCategories(signal?: AbortSignal): Promise<{ categories?: { key: string; market: string; platform: string }[] }> {
     const res = await fetch('/api/influencer-discovery?categories=1', {
       credentials: 'same-origin', headers: await collabHeaders(), signal,

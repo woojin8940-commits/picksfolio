@@ -1,6 +1,6 @@
 import { getDatabase } from "@picks/netlify-database";
 import { getStore } from "@netlify/blobs";
-import type { Config } from "@netlify/functions";
+import type { Config, Context } from "@netlify/functions";
 import { AVATAR_STORE, fetchAvatar } from "./_shared/discovery-avatars.mts";
 
 /**
@@ -12,7 +12,16 @@ import { AVATAR_STORE, fetchAvatar } from "./_shared/discovery-avatars.mts";
 
 const miss = (reason: string) => new Response("Not found", { status: 404, headers: { "X-Avatar-Reason": reason, "Cache-Control": "no-store" } });
 
-export default async (req: Request) => {
+const photo = (data: ArrayBuffer, type: string) => new Response(data, {
+  headers: {
+    "Content-Type": type,
+    "Cache-Control": "public, max-age=604800",
+    "Netlify-CDN-Cache-Control": "public, durable, s-maxage=86400",
+    "Netlify-Vary": "query=u",
+  },
+});
+
+export default async (req: Request, context?: Context & { waitUntil?: (work: Promise<unknown>) => void }) => {
   const u = new URL(req.url).searchParams.get("u") || "";
   // 틱톡 계정은 'tt:' 로 시작한다.
   const lower = u.toLowerCase();
@@ -21,11 +30,7 @@ export default async (req: Request) => {
 
   const store = getStore(AVATAR_STORE);
   const cached = await store.getWithMetadata(username, { type: "arrayBuffer" }).catch(() => null);
-  if (cached?.data) {
-    return new Response(cached.data, {
-      headers: { "Content-Type": String(cached.metadata?.type || "image/jpeg"), "Cache-Control": "public, max-age=604800" },
-    });
-  }
+  if (cached?.data) return photo(cached.data, String(cached.metadata?.type || "image/jpeg"));
 
   const rows = (await getDatabase().sql`
     SELECT profile_pic_url FROM discovery_profiles WHERE username = ${username} AND NOT excluded
@@ -36,8 +41,10 @@ export default async (req: Request) => {
   if (!src) return miss("no-url");
   const got = await fetchAvatar(src);
   if ("error" in got) return miss(got.error);
-  await store.set(username, got.buf, { metadata: { type: got.type } }).catch(() => null);
-  return new Response(got.buf, { headers: { "Content-Type": got.type, "Cache-Control": "public, max-age=604800" } });
+  const save = store.set(username, got.buf, { metadata: { type: got.type } }).catch(() => null);
+  if (context?.waitUntil) context.waitUntil(save);
+  else await save;
+  return photo(got.buf, got.type);
 };
 
 export const config: Config = {
