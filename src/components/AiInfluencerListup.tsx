@@ -8,7 +8,7 @@ import { LockBanner, LockedAvatar, LockedName, LockedThumb, ReelPreview, ReelSta
  * AI 인플루언서 리스트업(브랜드 대시보드).
  *
  * 브랜드가 "어떤 인플루언서 찾아줘"라고 적거나 참고 게시물 링크를 넣으면, 서버가 백그라운드에서
- *   참고 게시물 읽기 → 요청에 맞춰 새로 수집(15~25분) → 모아 둔 데이터 + 새로 수집한 사람 중 요청에 정확히 맞는 사람 고르기 → 모자라면 '더 찾아보기'
+ *   참고 게시물 읽기 → 모아 둔 데이터에서 요청에 정확히 맞는 사람 고르기(1분 안, 뒤에서는 같은 요청으로 새로 수집해 데이터를 쌓음) → 모자라면 '더 찾아보기'로 새로 수집(15~25분)
  * 를 진행한다. 화면은 진행 상황 · 예상 시간을 보여 주고, 다 되면 순위(평소 반응) 순으로 결과를 보여 준다.
  * 화면을 닫아도 서버에서 계속 진행되고, 최근 요청 목록에서 다시 열 수 있다.
  */
@@ -57,16 +57,16 @@ const EXAMPLES = [
 ];
 const STEPS: { key: Listup['status']; label: string }[] = [
   { key: 'reading', label: '참고 게시물 읽기' },
-  { key: 'searching', label: '검색어 만들기' },
-  { key: 'collecting', label: '새 인플루언서 수집' },
-  { key: 'finalizing', label: '맞는 인플루언서 고르기' },
+  { key: 'searching', label: '맞는 인플루언서 고르기' },
+  { key: 'collecting', label: '부족한 인원 새로 찾기' },
+  { key: 'finalizing', label: '최종 정리' },
 ];
 const STATUS_LABEL: Record<Listup['status'], string> = {
   queued: '시작하는 중',
   reading: '참고 게시물 읽는 중',
-  searching: '검색어 만드는 중',
-  collecting: '새로 수집하는 중',
-  finalizing: '맞는 인플루언서 고르는 중',
+  searching: '맞는 인플루언서 고르는 중',
+  collecting: '새로 찾는 중',
+  finalizing: '최종 정리 중',
   done: '완료',
   failed: '실패',
 };
@@ -222,7 +222,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
           <Sparkles className="h-6 w-6 text-violet-500" /> AI 인플루언서 리스트업
         </h2>
         <p className="mt-1 text-sm text-slate-500">
-          원하는 인플루언서를 적거나 참고할 게시물 링크를 넣으세요. 조건에 정확히 맞는 인플루언서만 골라 반응 좋은 순서로 보여 드려요. 요청할 때마다 인스타그램 · 틱톡에서 새로 수집하고, 픽스폴리오가 모아 둔 데이터와 합쳐서 가장 잘 맞는 인플루언서를 골라요(15~25분). 모자라면 "더 찾아보기"로 한 번 더 수집할 수 있어요.
+          원하는 인플루언서를 적거나 참고할 게시물 링크를 넣으세요. 조건에 정확히 맞는 인플루언서만 골라 반응 좋은 순서로 보여 드려요. 결과는 1분 안에 나오고, 모자라면 "더 찾아보기"로 새로 수집해서 채울 수 있어요(15~25분).
         </p>
       </div>
 
@@ -309,7 +309,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
           <span className="text-xs text-slate-400">글에 "10명"처럼 적으면 그 인원으로 찾아요</span>
           {credits && credits.balance !== null && credits.costs && (
             <span className="text-xs text-slate-500">
-              남은 크레딧 <b className="text-slate-900">{credits.balance.toLocaleString()}</b> · {count}명 찾기 최대 {(credits.costs.moreRound || 0) + count * credits.costs.perInfluencer + (postUrl.trim() ? credits.costs.postRead : 0)} (수집 {credits.costs.moreRound || 0} + 찾은 인원만큼만 차감)
+              남은 크레딧 <b className="text-slate-900">{credits.balance.toLocaleString()}</b> · {count}명 찾기 최대 {count * credits.costs.perInfluencer + (postUrl.trim() ? credits.costs.postRead : 0)} (찾은 인원만큼만 차감)
             </span>
           )}
           <button
@@ -352,9 +352,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
                 <p className="mt-3 text-xs text-slate-500">
                   {current.status === 'collecting'
                     ? '인스타그램 · 틱톡에서 새 인플루언서를 모으고 AI가 확인하는 중이에요. 보통 15~25분 걸려요. 이 화면을 닫아도 계속 진행되고, 아래 최근 요청에서 다시 열 수 있어요.'
-                    : current.status === 'finalizing'
-                      ? '모아 둔 데이터와 새로 수집한 인플루언서를 합쳐서 요청에 정확히 맞는 사람을 AI가 고르는 중이에요. 보통 1~2분 걸려요.'
-                      : '요청에 맞는 검색어와 해시태그를 만드는 중이에요. 곧 새로 수집을 시작해요.'}
+                    : '모아 둔 데이터에서 요청에 맞는 인플루언서를 고르는 중이에요. 보통 1분 안에 끝나요.'}
                 </p>
               </>
             )}
