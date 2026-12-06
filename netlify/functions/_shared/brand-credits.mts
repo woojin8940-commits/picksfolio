@@ -3,7 +3,7 @@
  *   - 멤버십 브랜드: 결제 주기(결제일 ~ 다음 결제일)마다 등급 크레딧 지급(입문 300 · 스탠다드 1,000 · 프로 2,500, 예전 스타트 1,000 · 브랜드 2,500). 이월 없음.
  *   - 멤버십이 없는 브랜드: 처음 한 번 TRIAL_CREDITS(결과는 가려진 채로 체험).
  *   - 운영자는 차감하지 않는다.
- * 차감 기준(CREDIT_COSTS): 추천 인플루언서 1명 15(10명 = 150) · 참고 게시물 분석 20. '더 찾아보기'는 수집 1회 50 + 새로 찾은 인원(1명 15).
+ * 차감 기준(CREDIT_COSTS): 추천 인플루언서 1명 15(10명 = 150) · 참고 게시물 분석 20. 리스트업은 매번 새로 수집하며 수집 1회당 50('더 찾아보기' 포함).
  * 리스트업은 시작할 때 최대치를 먼저 잡아 두고, 끝나면 실제로 찾은 인원으로 정산해 남는 만큼 돌려준다.
  */
 export const MONTHLY_CREDITS = 1000;
@@ -14,7 +14,7 @@ export const CREDIT_COSTS = {
   perInfluencer: 15,
   /** 참고 게시물 링크 분석 1회. */
   postRead: 20,
-  /** '더 찾아보기'로 새로 수집할 때마다 기본 차감(찾은 인원과 상관없이, 수집 비용). 찾은 인원은 1명 15 따로. */
+  /** 새로 수집할 때마다 기본 차감(리스트업 첫 수집 · '더 찾아보기' 모두, 찾은 인원과 상관없이). 찾은 인원은 1명 15 따로. */
   moreRound: 50,
 } as const;
 
@@ -92,12 +92,13 @@ export async function refundCredits(db: any, owner: string, amount: number, ref:
 }
 
 /** 리스트업 시작 때 잡아 둘 크레딧(최대치). */
-export const listupReserve = (want: number, hasPost: boolean) => want * CREDIT_COSTS.perInfluencer + (hasPost ? CREDIT_COSTS.postRead : 0);
+/** 리스트업 시작 때 잡아 두는 크레딧: 수집 1회 + 요청 인원 + 게시물 분석. */
+export const listupReserve = (want: number, hasPost: boolean) => CREDIT_COSTS.moreRound + want * CREDIT_COSTS.perInfluencer + (hasPost ? CREDIT_COSTS.postRead : 0);
 
 /**
  * 리스트업이 끝났을 때(완료 · 실패) 실제 작업량으로 정산한다. 운영자 리스트업은 건너뛴다.
- *   완료: 찾은 인원 × 1명 단가 + 게시물 분석 + 실제로 수집한 더 찾아보기 횟수 × 단가
- *         (하루 수집 횟수를 넘겨 수집하지 못한 더 찾아보기는 기본 차감을 돌려준다)
+ *   완료: 찾은 인원 × 1명 단가 + 게시물 분석 + 실제로 수집한 횟수(rounds) × 수집 단가
+ *         (하루 수집 횟수를 넘겨 수집하지 못하면 수집 차감은 돌려준다)
  *   실패: 0 (전부 돌려준다)
  */
 export async function settleListup(db: any, listupId: number) {
@@ -108,7 +109,7 @@ export async function settleListup(db: any, listupId: number) {
   const found = Array.isArray(result?.picks) ? result.picks.length : 0;
   const target = String(l.status) === "failed"
     ? 0
-    : found * CREDIT_COSTS.perInfluencer + (l.post_url ? CREDIT_COSTS.postRead : 0) + Math.min(Number(l.more_rounds_paid || 0), Number(l.rounds || 0)) * CREDIT_COSTS.moreRound;
+    : found * CREDIT_COSTS.perInfluencer + (l.post_url ? CREDIT_COSTS.postRead : 0) + Number(l.rounds || 0) * CREDIT_COSTS.moreRound;
   const charged = Number(l.credits_charged || 0);
   if (target === charged) return;
   // 한 번만 정산되게: 차감액을 먼저 맞춘다(동시에 두 번 돌아도 한쪽만 바꾼다).
