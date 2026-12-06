@@ -171,7 +171,7 @@ export const RankingPaywall: React.FC<{ onUpgrade?: () => void; what: string }> 
     </span>
     <p className="mt-4 text-lg font-semibold text-slate-900">{`${what}은 브랜드 멤버십 회원만 볼 수 있어요`}</p>
     <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-500">
-      멤버십을 시작하면 인플루언서 · 콘텐츠 · 브랜드 랭킹과 AI 리스트업을 바로 쓸 수 있어요. 캠페인 등록 · 진행 · 이력 · 광고 현황은 멤버십 없이도 이용할 수 있어요.
+      멤버십을 시작하면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스와 AI 리스트업을 바로 쓸 수 있어요. 캠페인 등록 · 진행 · 이력 · 광고 현황은 멤버십 없이도 이용할 수 있어요.
     </p>
     {onUpgrade && (
       <button type="button" onClick={onUpgrade} className="mt-5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-500">
