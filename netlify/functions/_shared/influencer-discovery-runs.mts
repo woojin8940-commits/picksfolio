@@ -796,6 +796,9 @@ async function finish(db: any, id: number, stats: any) {
  * 여러 수집이 비슷하게 끝날 때 몇 번씩 돌지 않도록 10분에 한 번까지만.
  */
 async function publishAfterRun(db: any) {
+  // 월요일 00~09시(KST)는 주간 수집 중이라 바로 확정하지 않는다(09:00 에 한 번에 확정).
+  const kst = new Date(Date.now() + 9 * 3_600_000);
+  if (kst.getUTCDay() === 1 && kst.getUTCHours() < 9) return;
   try {
     const claimed = (await db.sql`
       INSERT INTO discovery_settings (key, value) VALUES ('last_auto_publish', to_jsonb(NOW()))
