@@ -33,7 +33,8 @@ export async function hikerGet(path: string, params: Record<string, string | num
     });
     if (!res.ok) {
       const reason =
-        res.status === 401 || res.status === 403 ? "키가 올바르지 않거나 권한이 없어요." :
+        res.status === 401 ? "키가 올바르지 않아요." :
+        res.status === 403 ? "이 계정은 받을 수 없어요(제한 · 비공개)." :
         res.status === 402 ? "HikerAPI 잔액이 부족해요." :
         res.status === 404 ? "찾을 수 없어요(없는 계정 · 삭제된 게시물)." :
         res.status === 429 ? "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요." :

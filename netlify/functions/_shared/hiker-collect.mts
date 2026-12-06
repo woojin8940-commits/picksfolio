@@ -243,7 +243,8 @@ async function get(t: HikerTally, path: string, params: Record<string, string | 
   } catch (e) {
     t.failed += 1;
     t.lastError = e instanceof HikerError ? e.message : "HikerAPI 오류";
-    if (e instanceof HikerError && (e.status === 402 || e.status === 401 || e.status === 403)) t.noFunds = true;
+    // 잔액 부족(402) · 키 오류(401)만 전체를 멈춘다. 403 · 404 는 그 계정만 못 받은 것(비공개 · 제한 계정 등).
+    if (e instanceof HikerError && (e.status === 402 || e.status === 401)) t.noFunds = true;
     return null;
   }
 }
