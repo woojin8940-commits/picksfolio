@@ -7,7 +7,7 @@ import { collabHeaders } from '../../services/apiService';
  * 한 번 누를 때마다 HikerAPI 가 1~2회 과금된다.
  */
 
-type Action = 'hashtag' | 'keyword' | 'similar' | 'profile';
+type Action = 'hashtag' | 'keyword' | 'similar' | 'profile' | 'pipeline';
 type Account = {
   username: string; fullName?: string; followers?: number; mediaCount?: number; isPrivate?: boolean;
   isBusiness?: boolean; category?: string; known: boolean; posts: number; maxPlays?: number;
@@ -25,6 +25,7 @@ const ACTIONS: { key: Action; label: string; hint: string; cost: string }[] = [
   { key: 'keyword', label: '키워드 계정 검색', hint: '예: 약사', cost: '1회' },
   { key: 'similar', label: '비슷한 계정', hint: '인스타 아이디', cost: '2회' },
   { key: 'profile', label: '프로필 + 릴스', hint: '인스타 아이디', cost: '2회' },
+  { key: 'pipeline', label: '수집 한 바퀴(저장 없음)', hint: '예: 육아템', cost: '약 6회' },
 ];
 
 const fmt = (n?: number) => (typeof n === 'number' ? n.toLocaleString('ko-KR') : '–');
@@ -35,6 +36,7 @@ const AdminHikerProbe: React.FC<{ token: string }> = ({ token }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [data, setData] = useState<Result | null>(null);
+  const [pipe, setPipe] = useState<any>(null);
 
   const run = async () => {
     const query = q.trim();
@@ -47,7 +49,7 @@ const AdminHikerProbe: React.FC<{ token: string }> = ({ token }) => {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) { setError(json?.error || '불러오지 못했어요.'); return; }
-      setData(json);
+      if (action === 'pipeline') { setPipe(json); setData(null); } else { setPipe(null); setData(json); }
     } finally {
       setBusy(false);
     }
@@ -75,6 +77,10 @@ const AdminHikerProbe: React.FC<{ token: string }> = ({ token }) => {
         </div>
         {error && <p className="text-xs font-bold text-red-600">{error}</p>}
       </div>
+
+      {pipe && (
+        <pre className="rounded-xl border border-slate-200 bg-white p-4 text-[11px] leading-relaxed text-slate-700 overflow-x-auto whitespace-pre-wrap">{JSON.stringify(pipe, null, 2)}</pre>
+      )}
 
       {data && (
         <div className="space-y-4">
