@@ -14,7 +14,8 @@ import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, rankTierBy, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
-import { repairReelViews, retryDiscoveryRun, startDiscoveryRun, startFillRun } from "./_shared/influencer-discovery-runs.mts";
+import { categoryMeta, repairReelViews, retryDiscoveryRun, startDiscoveryRun, startExpandRun, startFillRun } from "./_shared/influencer-discovery-runs.mts";
+import { hikerUsedToday } from "./_shared/hiker-collect.mts";
 import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
 
 /**
@@ -754,6 +755,35 @@ export default async (req: Request) => {
 
     if (action === "publishNow") {
       return json(await publishWeekly(db));
+    }
+
+    if (action === "hikerSettings") {
+      // HikerAPI 하루 호출 상한(운영자). 0 이면 HikerAPI 를 쓰지 않는다.
+      const n = Math.min(Math.max(Math.trunc(Number(body.dailyCalls)), 0), 1_000_000);
+      if (!Number.isFinite(n)) return json({ error: "숫자를 넣어 주세요." }, 400);
+      await db.sql`
+        INSERT INTO discovery_settings (key, value) VALUES ('hiker', ${JSON.stringify({ dailyCalls: n })}::jsonb)
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+      `;
+      return json({ dailyCalls: n, usedToday: await hikerUsedToday(db) });
+    }
+
+    if (action === "expandRun") {
+      // 비슷한 계정으로 넓히기: 카테고리 순위 상위(등급별 seedsPerTier 명)를 기준으로.
+      const key = clip(body.category, 40);
+      const meta = await categoryMeta(db, key);
+      if (meta.platform !== "instagram") return json({ error: "인스타 카테고리만 넓힐 수 있어요." }, 400);
+      const perTier = Math.min(Math.max(Number(body.seedsPerTier) || 10, 1), 50);
+      const tiers = Array.isArray(body.tiers) && body.tiers.length ? (body.tiers as unknown[]).map(String) : TIERS.map((t) => t.key);
+      const seeds: string[] = [];
+      for (const t of tiers) {
+        const { ranked } = await rankTier(db, key, t);
+        seeds.push(...ranked.slice(0, perTier).map((x: any) => String(x.row.username)));
+      }
+      const maxNew = Math.min(Math.max(Number(body.maxNew) || 200, 1), 2000);
+      const run = await startExpandRun(db, key, [...new Set(seeds)], maxNew, operator.username);
+      await wakeDiscoveryWorker();
+      return json({ run: shapeRun(run) }, 201);
     }
 
     if (action === "stopRuns") {
