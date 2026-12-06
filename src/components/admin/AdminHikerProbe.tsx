@@ -21,7 +21,7 @@ type Result = {
 };
 
 const ACTIONS: { key: Action; label: string; hint: string; cost: string }[] = [
-  { key: 'hashtag', label: '해시태그', hint: '예: 육아템', cost: '2회' },
+  { key: 'hashtag', label: '해시태그', hint: '예: 육아템', cost: '1회' },
   { key: 'keyword', label: '키워드 계정 검색', hint: '예: 약사', cost: '1회' },
   { key: 'similar', label: '비슷한 계정', hint: '인스타 아이디', cost: '2회' },
   { key: 'profile', label: '프로필 + 릴스', hint: '인스타 아이디', cost: '2회' },
