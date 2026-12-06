@@ -40,10 +40,10 @@
 // 기능 제한 없음(성과 집계 · Meta 부스팅 포함), 캠페인 · 캠페인 인플루언서 무제한.
 // 스타터 · 스탠다드 · 프로는 새로 판매하지 않는다. 예전 구독자는 예전 금액으로 그대로 갱신된다.
 //
-// 2026-12 3차 개편(12/6): 문턱을 낮춘 세 등급 + 엔터프라이즈(문의). 표시가 VAT 별도, 결제는 VAT 10% 포함.
-//   · 'brand_entry'       = 입문(월 49,000원 + VAT = 53,900원)     — 대표 1명 · AI 리스트업 월 300 크레딧
-//   · 'brand_standard_v2' = 스탠다드(월 98,000원 + VAT = 107,800원) — 대표 + 팀원 2명 · 월 1,000 크레딧
-//   · 'brand_pro_v2'      = 프로(월 198,000원 + VAT = 217,800원)    — 대표 + 팀원 4명 · 월 2,500 크레딧
+// 2026-12 3차 개편(12/6): 문턱을 낮춘 세 등급 + 엔터프라이즈(문의). 부가세 포함 금액 그대로 결제한다.
+//   · 'brand_entry'       = 입문(월 49,000원)     — 대표 1명 · AI 리스트업 월 300 크레딧
+//   · 'brand_standard_v2' = 스탠다드(월 98,000원) — 대표 + 팀원 2명 · 월 1,000 크레딧
+//   · 'brand_pro_v2'      = 프로(월 198,000원)    — 대표 + 팀원 4명 · 월 2,500 크레딧
 // 기능 제한 없음, 등급 차이는 크레딧과 사용 인원뿐. 스타트 · 브랜드는 새로 판매하지 않고 예전 구독자는 그대로 갱신된다.
 // (1차 개편의 brand_standard · brand_pro 와 키가 다르다 — 예전 구독자의 금액이 바뀌지 않게 새 키를 쓴다.)
 export type MembershipTier =
@@ -75,10 +75,10 @@ export const BRAND_PRO_KRW = 179000
 /** 2026-12 2차: 결제 금액(VAT 포함). 표시가는 189,000 · 367,000(VAT 별도). */
 export const BRAND_START_KRW = 207900
 export const BRAND_BUSINESS_KRW = 403700
-/** 2026-12 3차: 결제 금액(VAT 포함). 표시가는 49,000 · 98,000 · 198,000(VAT 별도). */
-export const BRAND_ENTRY_KRW = 53900
-export const BRAND_STANDARD_V2_KRW = 107800
-export const BRAND_PRO_V2_KRW = 217800
+/** 2026-12 3차: 결제 금액(부가세 포함). */
+export const BRAND_ENTRY_KRW = 49000
+export const BRAND_STANDARD_V2_KRW = 98000
+export const BRAND_PRO_V2_KRW = 198000
 export const BRAND_PLAN_PRICE_KRW: Record<BrandPlanTier, number> = {
   brand_campaign: BRAND_CAMPAIGN_BASE_KRW,
   brand_growth: BRAND_GROWTH_BASE_KRW,
