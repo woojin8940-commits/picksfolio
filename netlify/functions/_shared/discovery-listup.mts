@@ -9,13 +9,11 @@ import { categoryMeta, startDiscoveryRun } from "./influencer-discovery-runs.mts
  *
  * 백그라운드 작업(discovery-worker-background)이 한 단계씩 진행한다:
  *   queued     → 참고 게시물 링크가 있으면 reading(업체로 게시물 캡션 · 해시태그를 받아 옴), 없으면 searching
- *   searching  → (처음) 요청에 맞춰 무조건 새로 수집: AI 가 만든 검색어 · 해시태그로 collecting(15~25분)
- *   collecting → 수집이 끝나면 finalizing
- *   finalizing → 그동안 모아 둔 데이터 + 이번에 새로 수집한 계정을 합쳐 100명씩 AI 가 '요청에 정확히 맞는지' 판정.
- *                맞는 사람을 (정확도 → 순위 점수) 순으로: 새로 찾은 사람이든 모아 둔 사람이든 더 좋은 사람이 위로.
- *                (새로 수집한 데이터는 쌓여서 인플루언서 · 콘텐츠 랭킹에도 쓰인다) 모자라면 '더 찾아보기'로 한 번 더 수집(최대 MAX_ROUNDS 회)
- *   하루 수집 횟수를 넘기면 그때만 가진 데이터에서 고른다.
- *   done
+ *   searching  → 모아 둔 데이터에서 100명씩 AI 가 '요청에 정확히 맞는지' 판정해 바로(1분 안) done.
+ *                동시에 같은 요청으로 뒤에서 새로 수집을 시작한다(backgroundCollect). 이 수집 결과는 이 리스트업에
+ *                다시 보여 주지 않고, 쌓여서 다음 리스트업 · 인플루언서 · 콘텐츠 랭킹에 쓰인다.
+ *                (비슷한 요청이 최근에 이미 수집됐으면 건너뛰고, 하루 수집 수에 상한을 둔다 — 업체 비용)
+ *   collecting → 브랜드가 '더 찾아보기'를 누르면 새로 수집(15~25분)해서 이 리스트업을 다시 고른다(최대 MAX_ROUNDS 회)
  *
  * 직업을 콕 집은 요청(약사 등)은 그 직업으로 확인된 사람만 후보로 둔다(비슷한 직업으로 채우지 않는다).
  * 인플루언서 소개 · 캡션 · 참고 게시물은 남이 쓴 글이라 데이터로만 읽게 하고, 답은 보낸 후보 아이디만 받는다.
@@ -23,9 +21,13 @@ import { categoryMeta, startDiscoveryRun } from "./influencer-discovery-runs.mts
 
 const BATCH = 100;
 const MAX_EVAL = 600;
-export const MAX_ROUNDS = 3;
-/** 브랜드 한 곳이 하루에 새로 수집을 돌릴 수 있는 횟수(업체 비용 · 수집마다 크레딧도 차감된다). */
-export const DAILY_COLLECT_LIMIT = 10;
+export const MAX_ROUNDS = 2;
+/** 브랜드 한 곳이 하루에 '더 찾아보기'로 새로 수집을 돌릴 수 있는 횟수(업체 비용 · 수집마다 크레딧도 차감된다). */
+export const DAILY_COLLECT_LIMIT = 5;
+/** 뒤에서 하는 수집(리스트업마다): 전체 하루 상한 · 브랜드 한 곳 하루 상한 · 비슷한 수집을 건너뛰는 기간(일). */
+const BG_DAILY_LIMIT = Math.max(0, Number(process.env.LISTUP_BG_DAILY_LIMIT || 20));
+const BG_DAILY_PER_OWNER = 3;
+const BG_SIMILAR_DAYS = 3;
 
 const clip = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 const arr = (v: any): string[] => {
@@ -292,10 +294,9 @@ export function cleanPostUrl(v: unknown): string {
 
 /** 예상 남은 시간(초). */
 export function etaSeconds(status: string, hasPost: boolean) {
-  if (status === "queued") return (hasPost ? 90 : 0) + 25 * 60;
+  if (status === "queued") return (hasPost ? 90 : 0) + 90;
   if (status === "reading") return 150;
-  if (status === "searching") return 25 * 60;
-  if (status === "finalizing") return 90;
+  if (status === "searching" || status === "finalizing") return 60;
   if (status === "collecting") return 25 * 60;
   return 0;
 }
@@ -348,44 +349,7 @@ async function advanceOne(db: any, l: any) {
     const want = Number(l.want) || 20;
     const rounds = Number(l.rounds || 0);
     const runIds = arr(l.run_ids).map(Number).filter(Boolean);
-    const today = async () => {
-      if (String(l.owner).startsWith("operator:")) return 0;
-      const r = (await db.sql`
-        SELECT COALESCE(SUM(rounds), 0)::int AS n FROM discovery_listups WHERE owner = ${String(l.owner)} AND created_at > NOW() - INTERVAL '1 day'
-      `) as any[];
-      return Number(r[0]?.n || 0);
-    };
-    // 새로 수집: 처음에는 무조건, 그 뒤에는 브랜드가 '더 찾아보기'를 눌렀을 때.
-    const collect = async (res: any, foundNote: string) => {
-      const meta = await categoryMeta(db, String(l.category_key));
-      const terms = await searchTerms(requestText(String(l.brief || ""), ref), meta.market, meta.platform).catch(() => ({ keywords: [], hashtags: [] }));
-      const hashtags = [...new Set([...terms.hashtags, ...(ref.hashtags || []).slice(0, 4)])].slice(0, 10);
-      const keywords = terms.keywords.length ? terms.keywords : tokens(String(l.brief || "")).slice(0, 3);
-      if (!hashtags.length && !keywords.length) return null;
-      const run = await startDiscoveryRun(db, {
-        categoryKey: String(l.category_key),
-        hashtags,
-        keywords,
-        resultsLimit: 50,
-        maxProfiles: 600,
-        createdBy: `listup:${id}`,
-        kind: "manual",
-      });
-      // 한 번 누르면 한 번만 수집한다(다시 모자라면 브랜드가 또 누를 수 있다).
-      await db.sql`UPDATE discovery_listups SET collect_requested = false WHERE id = ${id}`;
-      return set("collecting", { result: res, runIds: [...runIds, Number(run.id)], rounds: rounds + 1, note: `${foundNote}요청에 맞는 인플루언서를 새로 수집하고 있어요(${[...keywords, ...hashtags.map((h) => `#${h}`)].slice(0, 6).join(" · ")}).` });
-    };
-
-    // 처음: 가진 데이터에서 고르지 않고 바로 새로 수집한다.
-    if (rounds === 0 && apifyConfigured()) {
-      if ((await today()) < DAILY_COLLECT_LIMIT) {
-        const started = await collect(null, "");
-        if (started !== null) return started;
-      }
-    }
-
-    // 모아 둔 데이터와 새로 수집한 계정을 합쳐서 고른다(수집한 계정은 이미 같은 표에 들어가 있다).
-    // 새로 찾은 사람은 순위 후보에 먼저 넣어(요청과 맞는 단어 수가 같으면) 판정 600명 안에 꼭 들게 한다.
+    // '더 찾아보기'로 새로 수집한 계정은 판정 후보에 먼저 넣는다(모아 둔 데이터와 함께 고르고, 더 좋은 사람이 위로).
     let fresh: Set<string> | undefined;
     if (runIds.length) {
       const runs = (await db.sql`SELECT stats FROM discovery_runs WHERE id = ANY(${runIds})`) as any[];
@@ -400,25 +364,48 @@ async function advanceOne(db: any, l: any) {
       fresh,
     });
     const short = res.picks.length < want;
-    if (short && l.collect_requested && rounds < MAX_ROUNDS && apifyConfigured()) {
-      if ((await today()) >= DAILY_COLLECT_LIMIT) {
-        return set("done", { result: res, note: `${res.picks.length}명을 찾았어요. 오늘 새로 수집 횟수(${DAILY_COLLECT_LIMIT}회)를 다 써서 추가 수집은 내일 할 수 있어요.` });
-      }
-      const started = await collect(res, `지금까지 ${res.picks.length}명을 찾았어요. `);
-      if (started !== null) return started;
-      return set("done", { result: res, note: "새로 찾을 검색어를 만들지 못했어요." });
+    // 처음 결과를 낼 때: 같은 요청으로 뒤에서 새로 수집(결과는 이 리스트업에 보여 주지 않고 데이터로 쌓는다).
+    const background = async () => {
+      if (rounds || l.collect_requested) return;
+      await backgroundCollect(db, l, ref).catch((e) => console.error("[discovery-listup] bg collect", String((e as Error)?.message || "").slice(0, 80)));
+    };
+    // 기본은 저장된 데이터로 바로 끝낸다. 이 리스트업을 새로 수집해서 다시 고르는 건 '더 찾아보기'를 눌렀을 때만(collect_requested).
+    if (!short || !l.collect_requested || rounds >= MAX_ROUNDS || !apifyConfigured()) {
+      await set("done", {
+        result: res,
+        note: !short
+          ? ""
+          : rounds
+            ? `요청하신 ${want}명 중 ${res.picks.length}명을 찾았어요. 새로 찾아봤지만 조건에 정확히 맞는 인플루언서가 더 없어서 맞지 않는 사람으로 채우지 않았어요.`
+            : `요청하신 ${want}명 중 ${res.picks.length}명을 찾았어요. '더 찾아보기'를 누르면 새로 수집해서 더 찾아 드려요(15~25분).`,
+      });
+      await background();
+      return;
     }
-    if (short && rounds <= 1) await recordDemand(db, l, ref, res.picks.length, want).catch((e) => console.error("[discovery-listup] demand", String((e as Error)?.message || "").slice(0, 80)));
-    return set("done", {
-      result: res,
-      note: !short
-        ? ""
-        : !runIds.length
-          ? `오늘 새로 수집 횟수를 다 써서 가진 데이터에서 ${res.picks.length}명을 찾았어요.`
-          : rounds >= MAX_ROUNDS
-            ? `요청하신 ${want}명 중 ${res.picks.length}명을 찾았어요. 새로 수집했지만 조건에 정확히 맞는 인플루언서가 더 없어서 맞지 않는 사람으로 채우지 않았어요.`
-            : `요청하신 ${want}명 중 ${res.picks.length}명을 찾았어요. '더 찾아보기'를 누르면 한 번 더 새로 수집해서 채워 드려요(15~25분).`,
+    // 모자라면 새로 수집. 브랜드마다 하루 횟수 제한.
+    const today = (await db.sql`
+      SELECT COALESCE(SUM(rounds), 0)::int AS n FROM discovery_listups WHERE owner = ${String(l.owner)} AND created_at > NOW() - INTERVAL '1 day'
+    `) as any[];
+    if (Number(today[0]?.n || 0) >= DAILY_COLLECT_LIMIT && !String(l.owner).startsWith("operator:")) {
+      return set("done", { result: res, note: `지금 데이터에서 ${res.picks.length}명을 찾았어요. 오늘 새로 찾기 횟수(${DAILY_COLLECT_LIMIT}회)를 다 써서 추가 수집은 내일 할 수 있어요.` });
+    }
+    const meta = await categoryMeta(db, String(l.category_key));
+    const terms = await searchTerms(requestText(String(l.brief || ""), ref), meta.market, meta.platform).catch(() => ({ keywords: [], hashtags: [] }));
+    const hashtags = [...new Set([...terms.hashtags, ...(ref.hashtags || []).slice(0, 4)])].slice(0, 10);
+    const keywords = terms.keywords.length ? terms.keywords : tokens(String(l.brief || "")).slice(0, 3);
+    if (!hashtags.length && !keywords.length) return set("done", { result: res, note: "새로 찾을 검색어를 만들지 못했어요." });
+    const run = await startDiscoveryRun(db, {
+      categoryKey: String(l.category_key),
+      hashtags,
+      keywords,
+      resultsLimit: 50,
+      maxProfiles: 600,
+      createdBy: `listup:${id}`,
+      kind: "manual",
     });
+    // 한 번 누르면 한 번만 수집한다(다시 모자라면 브랜드가 또 누를 수 있다).
+    await db.sql`UPDATE discovery_listups SET collect_requested = false WHERE id = ${id}`;
+    return set("collecting", { result: res, runIds: [...runIds, Number(run.id)], rounds: rounds + 1, note: `지금 데이터에서 ${res.picks.length}명을 찾았어요. 나머지를 새로 찾는 중이에요(${[...keywords, ...hashtags.map((h) => `#${h}`)].slice(0, 6).join(" · ")}).` });
   }
 
   if (l.status === "collecting") {
@@ -486,6 +473,47 @@ async function recordDemand(db: any, l: any, ref: Reference, found: number, want
     VALUES (${String(l.owner)}, ${Number(l.id)}, ${String(l.category_key)}, ${String(l.brief || "").slice(0, 300)},
       ${JSON.stringify(keywords)}::jsonb, ${JSON.stringify(hashtags)}::jsonb, ${found}, ${want})
   `;
+}
+
+/**
+ * 리스트업을 낸 뒤 같은 요청으로 뒤에서 새로 수집한다(작게: 해시태그당 릴스 30 · 새 프로필 300).
+ * 결과는 이 리스트업에 보여 주지 않고 쌓아서 다음 리스트업 · 랭킹에 쓴다. 크레딧은 차감하지 않는다.
+ * 최근 같은 분야에서 비슷한 검색어로 수집했으면 건너뛰고, 하루 상한을 넘으면 조건만 남겨 정기 수집 때 모은다.
+ */
+async function backgroundCollect(db: any, l: any, ref: Reference) {
+  if (!apifyConfigured() || !BG_DAILY_LIMIT) return;
+  const id = Number(l.id);
+  const category = String(l.category_key);
+  const meta = await categoryMeta(db, category);
+  const terms = await searchTerms(requestText(String(l.brief || ""), ref), meta.market, meta.platform).catch(() => ({ keywords: [] as string[], hashtags: [] as string[] }));
+  const hashtags = [...new Set([...terms.hashtags, ...(ref.hashtags || []).slice(0, 4)])].slice(0, 10);
+  const keywords = terms.keywords.length ? terms.keywords : tokens(String(l.brief || "")).slice(0, 3);
+  if (!hashtags.length && !keywords.length) return;
+  // 비슷한 수집이 최근에 있었으면(검색어 · 해시태그가 절반 이상 겹침) 건너뛴다.
+  const norm = (x: string) => x.toLowerCase().replace(/[#\s]/g, "");
+  const mine = new Set([...hashtags, ...keywords].map(norm));
+  const recent = (await db.sql`
+    SELECT hashtags, keywords FROM discovery_runs
+    WHERE category_key = ${category} AND created_at > NOW() - make_interval(days => ${BG_SIMILAR_DAYS})
+  `) as any[];
+  const similar = recent.some((r) => {
+    const theirs = new Set([...arr(r.hashtags), ...arr(r.keywords)].map(norm));
+    let both = 0;
+    for (const t of mine) if (theirs.has(t)) both += 1;
+    return both / Math.max(1, Math.min(mine.size, theirs.size)) >= 0.5;
+  });
+  if (similar) return;
+  const counts = (await db.sql`
+    SELECT COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE created_by LIKE ${`listup-bg:${String(l.owner)}:%`})::int AS mine
+    FROM discovery_runs WHERE created_by LIKE 'listup-bg:%' AND created_at > NOW() - INTERVAL '1 day'
+  `) as any[];
+  if (Number(counts[0]?.total || 0) >= BG_DAILY_LIMIT || Number(counts[0]?.mine || 0) >= BG_DAILY_PER_OWNER) {
+    // 오늘은 더 수집하지 않고 조건만 남긴다(운영자 정기 수집 때 비슷한 조건끼리 묶어서 모은다).
+    await recordDemand(db, l, ref, 0, Number(l.want) || 0).catch(() => {});
+    return;
+  }
+  await startDiscoveryRun(db, { categoryKey: category, hashtags, keywords, resultsLimit: 30, maxProfiles: 300, createdBy: `listup-bg:${String(l.owner)}:${id}`, kind: "manual" });
 }
 
 /** 쌓인 조건 요약(운영자 화면용). */
