@@ -756,6 +756,17 @@ export default async (req: Request) => {
       return json(await publishWeekly(db));
     }
 
+    if (action === "stopRuns") {
+      // 진행 중인 수집을 멈춘다(ids 를 주면 그것만). 받아 둔 프로필은 그대로 남는다.
+      const ids = Array.isArray(body.ids) ? (body.ids as unknown[]).map(Number).filter(Boolean) : [];
+      const rows = (await db.sql`
+        UPDATE discovery_runs SET stage = 'failed', error = '운영자가 멈췄어요.', finished_at = NOW(), updated_at = NOW(), locked_until = NULL
+        WHERE stage IN ('hashtags', 'profiles', 'classify', 'reels') AND (${ids.length === 0} OR id = ANY(${ids}))
+        RETURNING id
+      `) as any[];
+      return json({ stopped: rows.map((r) => Number(r.id)) });
+    }
+
     if (action === "weeklyNow") {
       const res = await startWeekly(db, operator.username, true);
       if (res.started) await wakeDiscoveryWorker();
