@@ -2,7 +2,7 @@ import { CAMPAIGN_TOOL_MODE } from '../../utils/featureFlags';
 import React from 'react';
 
 export type BrandQuota = {
-  tier: 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | 'brand_start' | 'brand_business' | null;
+  tier: 'brand_campaign' | 'brand_growth' | 'brand_starter' | 'brand_standard' | 'brand_pro' | 'brand_start' | 'brand_business' | 'brand_entry' | 'brand_standard_v2' | 'brand_pro_v2' | null;
   enforced: boolean;
   pastDue: boolean;
   remaining: { campaigns: number; selected: number };
@@ -43,7 +43,7 @@ export const selectionOverQuota = (
   return over > 0 ? { over, fresh, elsewhere, remaining: quota.remaining.selected } : null;
 };
 
-const TIER_NAME = { brand_campaign: '라이트', brand_growth: '그로스', brand_starter: '스타터', brand_standard: '스탠다드', brand_pro: '프로', brand_start: '스타트', brand_business: '브랜드' } as const;
+const TIER_NAME = { brand_campaign: '라이트', brand_growth: '그로스', brand_starter: '스타터', brand_standard: '스탠다드', brand_pro: '프로', brand_start: '스타트', brand_business: '브랜드', brand_entry: '입문', brand_standard_v2: '스탠다드', brand_pro_v2: '프로' } as const;
 
 /**
  * 브랜드의 이번 달 멤버십 한도 한 줄. 담당자는 인플루언서와 이야기하기 전에 남은 선정 인원을

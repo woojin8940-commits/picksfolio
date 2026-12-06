@@ -659,6 +659,9 @@ const PLAN_STYLE: Record<MembershipTier, { label: string; chip: string; text: st
   brand_pro: { label: '프로', chip: 'bg-violet-100 text-violet-700', text: 'text-violet-600' },
   brand_start: { label: '스타트', chip: 'bg-sky-100 text-sky-700', text: 'text-sky-600' },
   brand_business: { label: '브랜드', chip: 'bg-blue-100 text-blue-700', text: 'text-blue-600' },
+  brand_entry: { label: '입문', chip: 'bg-slate-100 text-slate-700', text: 'text-slate-600' },
+  brand_standard_v2: { label: '스탠다드', chip: 'bg-sky-100 text-sky-700', text: 'text-sky-600' },
+  brand_pro_v2: { label: '프로', chip: 'bg-violet-100 text-violet-700', text: 'text-violet-600' },
 };
 
 /**
