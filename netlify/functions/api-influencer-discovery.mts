@@ -870,6 +870,15 @@ export default async (req: Request) => {
       return json({ run: shapeRun(run) }, 201);
     }
 
+    if (action === "setCategories") {
+      // 운영자가 분야를 바로잡는다(AI 가 잘못 붙인 경우). 다음 AI 재분류 전까지 유지된다.
+      const username = clip(body.username, 60).toLowerCase();
+      const allowed = ["beauty", "fashion", "living"];
+      const cats = (Array.isArray(body.categories) ? body.categories : []).map(String).filter((c: string) => allowed.includes(c));
+      await db.sql`UPDATE discovery_profiles SET ai_categories = ${JSON.stringify(cats)}::jsonb, categories = ${JSON.stringify(cats)}::jsonb WHERE username = ${username}`;
+      return json({ ok: true, categories: cats });
+    }
+
     if (action === "exclude") {
       const username = clip(body.username, 60).toLowerCase();
       const excluded = body.excluded !== false;
