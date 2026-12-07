@@ -1080,7 +1080,10 @@ async function advanceMood(db: any, id: number, stats: any) {
   const imgs = new Map<string, { mediaType: string; data: string }[]>();
   const okType = (t: string) => (["image/jpeg", "image/png", "image/webp", "image/gif"].includes(t) ? t : "image/jpeg");
   void okType;
-  const add = (u: string, buf: ArrayBuffer, type: string) => imgs.set(u, [...(imgs.get(u) || []), shrinkImage(buf, type)]);
+  const add = (u: string, buf: ArrayBuffer, type: string) => {
+    const img = shrinkImage(buf, type);
+    if (img) imgs.set(u, [...(imgs.get(u) || []), img]);
+  };
   await Promise.all(thumbs.map(async (t) => {
     const code = String(t.code);
     const got = t.thumb_cached ? await store.getWithMetadata(code, { type: "arrayBuffer" }).catch(() => null) : null;
