@@ -105,10 +105,11 @@ export async function scoreMood(items: MoodInput[]): Promise<MoodResult[]> {
  * 썸네일을 작게 줄인다(긴 변 480px, JPEG). AI 요청이 커지면 게이트웨이가 거절하는 경우가 있어
  * 장당 토큰을 줄인다. JPEG 이 아니거나 읽지 못하면 원본 그대로.
  */
-export function shrinkImage(buf: ArrayBuffer, type: string): { mediaType: string; data: string } {
+export function shrinkImage(buf: ArrayBuffer, type: string): { mediaType: string; data: string } | null {
   const raw = new Uint8Array(buf);
   const plain = () => ({ mediaType: ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(type) ? type : "image/jpeg", data: Buffer.from(raw).toString("base64") });
-  if (!/jpe?g/i.test(type) && !(raw[0] === 0xff && raw[1] === 0xd8)) return plain();
+  // JPEG 이 아니면(webp · png 등) 크기를 확인 · 축소할 수 없어 쓰지 않는다(큰 이미지는 요청 전체가 거절된다).
+  if (!(raw[0] === 0xff && raw[1] === 0xd8)) return null;
   try {
     const img = jpeg.decode(raw, { useTArray: true, maxMemoryUsageInMB: 128 });
     const max = 480;
@@ -131,6 +132,6 @@ export function shrinkImage(buf: ArrayBuffer, type: string): { mediaType: string
     }
     return { mediaType: "image/jpeg", data: Buffer.from(jpeg.encode({ data: out, width: w, height: h }, 78).data).toString("base64") };
   } catch {
-    return plain();
+    return null;
   }
 }
