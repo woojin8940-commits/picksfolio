@@ -154,7 +154,7 @@ export async function contentRanking(db: any, category: string, tier: string, op
   const limit = opts.limit || CONTENT_LIMIT;
   const rows = (await db.sql`
     SELECT c.code, c.username, c.url, c.caption, c.posted_at, c.views, c.likes, c.comments, c.is_ad, c.thumb_cached, c.video_cached,
-      p.full_name, p.followers, p.is_verified
+      p.full_name, p.followers, p.is_verified, p.ai_mood
     FROM discovery_contents c
     JOIN discovery_profiles p ON p.username = c.username
     WHERE c.platform = 'instagram'
