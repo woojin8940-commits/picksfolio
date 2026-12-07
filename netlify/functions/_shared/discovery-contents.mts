@@ -420,7 +420,7 @@ export type ListupPost = {
 };
 
 /**
- * 사람마다 보여 줄 릴스 3편: 최근 60일 안에 올린 것 중 조회수 높은 순(없으면 예전 것).
+ * 사람마다 보여 줄 릴스 3편: 최근 60일 안에 올린 것 중 조회수 높은 순(예전 게시물 · 고정된 옛 릴스는 쓰지 않는다).
  * 썸네일 보관을 끝내 실패한 릴스는 뒤로 미룬다(빈 칸이 남지 않게).
  */
 async function pickListupRows(db: any, usernames: string[]) {
@@ -432,10 +432,12 @@ async function pickListupRows(db: any, usernames: string[]) {
         ROW_NUMBER() OVER (
           PARTITION BY c.username
           ORDER BY (c.thumb_cached OR (c.media_tries < 3 AND c.thumb_url <> '' AND c.collected_at > NOW() - INTERVAL '12 hours')) DESC,
-            (c.posted_at > NOW() - INTERVAL '60 days') DESC, c.views DESC
+            c.views DESC
         ) AS rn
       FROM discovery_contents c
       WHERE c.username = ANY(${usernames})
+        -- 최근 게시물만(고정된 예전 릴스가 대표처럼 보이지 않게). 없으면 칸을 비워 두고 새로 받는다.
+        AND c.posted_at > NOW() - INTERVAL '60 days'
     ) x WHERE rn <= ${LISTUP_POSTS}
     ORDER BY username, rn
   `) as any[];

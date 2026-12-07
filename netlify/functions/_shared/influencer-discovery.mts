@@ -411,6 +411,10 @@ export function bestRecentReel(items: any[]): Map<string, { url: string; views: 
   for (const it of items) {
     const u = cleanUsername(it?.ownerUsername || it?.owner?.username || it?.username);
     if (!u) continue;
+    // 대표 릴스도 최근 게시물에서만: 고정 게시물과 60일이 지난 게시물은 뺀다(예전에 터진 고정 릴스가 대표가 되지 않게).
+    if (it?.isPinned) continue;
+    const t = Date.parse(String(it?.timestamp || ""));
+    if (Number.isFinite(t) && Date.now() - t > 60 * 86_400_000) continue;
     const views = viewsOf(it);
     const cur = out.get(u);
     if (!cur || views > cur.views) {

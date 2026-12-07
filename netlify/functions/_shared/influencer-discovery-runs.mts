@@ -619,9 +619,9 @@ async function processReelItems(db: any, items: any[], stats: any, cacheMs = 120
             view_rate = x.rate,
             hit_rate = x.hit,
             reels_collected_at = NOW(),
-            -- 대표 릴스: 최근 릴스 중 더 많이 본 것이 있으면 바꾼다.
-            top_post = CASE WHEN COALESCE((x.top->>'views')::numeric, 0) > COALESCE((p.top_post->>'views')::numeric, 0) OR COALESCE(p.top_post->>'url', '') = ''
-              THEN x.top ELSE p.top_post END
+            -- 대표 릴스: 이번에 받은 최근 릴스(고정 · 60일 지난 것 제외) 중 가장 많이 본 것으로 바꾼다.
+            -- 예전에 터진 릴스가 대표로 계속 남지 않게, 조회수가 더 낮아도 최근 것으로 바꾼다.
+            top_post = CASE WHEN COALESCE(x.top->>'url', '') <> '' THEN x.top ELSE p.top_post END
           FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS x(username TEXT, views JSONB, median NUMERIC, rate NUMERIC, hit NUMERIC, top JSONB)
           WHERE p.username = x.username
         `;
@@ -732,8 +732,7 @@ async function saveProfiles(db: any, rows: any[], category: string, market = "kr
             score = EXCLUDED.score,
             categories = CASE WHEN discovery_profiles.categories @> EXCLUDED.categories
               THEN discovery_profiles.categories ELSE discovery_profiles.categories || EXCLUDED.categories END,
-            top_post = CASE WHEN COALESCE((EXCLUDED.top_post->>'views')::numeric, 0) >= COALESCE((discovery_profiles.top_post->>'views')::numeric, 0)
-              THEN EXCLUDED.top_post ELSE discovery_profiles.top_post END,
+            top_post = CASE WHEN COALESCE(EXCLUDED.top_post->>'url', '') <> '' THEN EXCLUDED.top_post ELSE discovery_profiles.top_post END,
             collected_at = NOW()
         `;
         await db.sql`
