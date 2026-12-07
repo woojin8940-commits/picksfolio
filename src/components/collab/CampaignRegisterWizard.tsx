@@ -20,7 +20,11 @@ import {
  * 나노·마이크로·매크로·메가 규모도, 모집 인원도 묻지 않는다. 브랜드는 예산만
  * 정하고, 후보는 담당자가 마이크로 인플루언서 중심으로 리스트업한다.
  */
+
 const MIN_PAID_BUDGET = 100_000;
+
+/** 협업 도구 모드의 진행 방식 설명. 담당자가 리스트업 · 진행을 맡던 예전 문구 대신. */
+const TOOL_MODE_LINES = ['광고비를 지급하고 콘텐츠를 의뢰합니다.', '인플루언서는 직접 추가하거나 리스트업을 요청할 수 있어요.'];
 
 /**
  * 캠페인 등록.
@@ -822,7 +826,10 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         : 'bg-white text-slate-500 border-slate-200 hover:border-slate-400'
     }`;
 
-  const stageMarks = stageMarksFor(form.reward_mode);
+  // 협업 도구 모드: 일정 칸(기획안 · 영상 초안 · 업로드 · 정산)과 같은 단계로 보여 준다.
+  const stageMarks = CAMPAIGN_TOOL_MODE
+    ? ['콘텐츠 가이드', '제품 배송', '기획안', '영상 초안', '업로드', '정산'].map((label) => ({ label, included: true }))
+    : stageMarksFor(form.reward_mode);
 
   /** 단계마다 하나씩. 단계가 빠질 수 있으니 목록이 아니라 key 로 찾는다. */
   const TIPS: Record<string, { title: string; body: string }> = {
@@ -871,7 +878,9 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
             {editing ? '캠페인 수정' : '캠페인 등록'}
           </h2>
           <p className="text-xs text-slate-400 font-medium mt-1">
-            {steps.length}단계만 채우면 담당자가 이어서 진행합니다. 제목과 지원 조건은 적으신 내용으로 자동 정리됩니다.
+            {CAMPAIGN_TOOL_MODE
+              ? `${steps.length}단계만 채우면 캠페인이 만들어져요. 그다음 함께할 인플루언서를 추가하고, 단계별 링크로 기획안 · 영상 초안 · 업로드를 직접 주고받으면 돼요.`
+              : `${steps.length}단계만 채우면 담당자가 이어서 진행합니다. 제목과 지원 조건은 적으신 내용으로 자동 정리됩니다.`}
           </p>
           {gateText && (
             <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12.5px] font-bold text-amber-800 flex items-center justify-between gap-2 flex-wrap">
@@ -1209,11 +1218,13 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                         </span>
                         <p className="text-[13px] font-black text-slate-900 mt-1.5">{m.label}</p>
                         <p className="text-[12px] text-slate-500 font-medium mt-1 leading-snug">
-                          {m.lines[0]}<br />{m.lines[1]}
+                          {CAMPAIGN_TOOL_MODE ? TOOL_MODE_LINES[0] : m.lines[0]}<br />{CAMPAIGN_TOOL_MODE ? TOOL_MODE_LINES[1] : m.lines[1]}
                         </p>
                         {/* 지원을 받는 방식인지 아닌지가 이후 단계를 바꾼다. 고르기 전에 알려 준다. */}
                         <p className="text-[11px] font-black text-slate-400 mt-1.5 leading-snug">
-                          {m.openApply && m.managerListup
+                          {CAMPAIGN_TOOL_MODE
+                            ? '진행 · 피드백 · 정산은 브랜드가 직접 관리'
+                            : m.openApply && m.managerListup
                             ? '목록에 노출해 지원을 받고 · 담당자도 후보를 리스트업'
                             : m.openApply ? '캠페인 협업 목록에 노출 · 인플루언서가 직접 지원' : '목록에 노출하지 않고 담당자가 후보를 리스트업'}
                         </p>
@@ -1259,7 +1270,9 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   ))}
                 </div>
                 <p className="text-[12.5px] text-slate-400 font-medium mt-2">
-                  {mode.secondUseNote} · 제외된 단계는 협업에도 생기지 않습니다.
+                  {CAMPAIGN_TOOL_MODE
+                    ? '단계마다 인플루언서에게 보낼 링크가 만들어지고, 아래에서 정한 날짜가 마감으로 들어가요. 게시물마다 파트너십 광고 코드를 받아 성과를 확인해요.'
+                    : `${mode.secondUseNote} · 제외된 단계는 협업에도 생기지 않습니다.`}
                 </p>
               </div>
               )}
