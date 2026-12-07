@@ -52,8 +52,11 @@ export async function loadTierRows(db: any, category: string, tier: string, q = 
       AND avg_views > 0
       -- 오래된 데이터는 빼기: 지금 기준 마지막 게시가 30일을 넘었거나, 마지막 수집이 45일을 넘은 계정.
       AND last_post_at > NOW() - INTERVAL '30 days'
-      -- 최근 30일에 2개 이상 게시한 계정만(게시 횟수는 점수가 아니라 조건).
-      AND posts_30d >= 2
+      -- 최근 30일에 3개 이상 게시한 계정만(게시 횟수는 점수가 아니라 조건).
+      AND posts_30d >= 3
+      -- 품질 하한(2026-12): 최근 게시물 절반 이상이 광고인 계정, 평소 릴스 조회수가 팔로워의 3% 미만인 계정은 뺀다.
+      AND COALESCE(ad_count, 0) < 6
+      AND avg_views >= followers * 0.03
       -- 한국 순위: AI 가 국가를 아직 안 본 계정은 캡션의 한글 비중이 30% 이상일 때만(해외 계정이 섞이지 않게).
       -- 한국 순위: AI 가 한국으로 본 계정만(국가를 아직 안 본 계정은 허용), 그리고 캡션 · 소개글의 한글 비중이 20% 이상.
       AND (${meta.market} <> 'kr' OR (COALESCE(ai_market, 'kr') IN ('kr', '')
