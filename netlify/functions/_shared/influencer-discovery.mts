@@ -265,6 +265,7 @@ export type ProfileRow = {
   last_post_at: string | null;
   tier: string;
   eligible: boolean;
+  content_ok: boolean;
   score: number;
   recent_captions: string;
   /** 최근 게시물 중 광고 · 협찬 수와, 광고 반응 ÷ 일반 반응(둘 다 있을 때만). */
@@ -384,6 +385,8 @@ export function profileToRow(p: any, now = Date.now(), reelViews: number[] = [],
     last_post_at: last ? new Date(last).toISOString() : null,
     tier,
     eligible,
+    // 콘텐츠 랭킹 후보: 순위 조건(게시 수 · 참여율 · 최근 게시)과 상관없이 브랜드 · 가상 · 비공개 · 해외만 아니면.
+    content_ok: !brand && !virtual && Boolean(tier) && !isPrivate && korean,
     score: round(score, 1),
     recent_images: posts
       .map((x) => safeText(x?.displayUrl || x?.thumbnailUrl || "", 800))

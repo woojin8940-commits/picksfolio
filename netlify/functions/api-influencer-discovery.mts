@@ -724,7 +724,7 @@ export default async (req: Request) => {
       // 콘텐츠 랭킹용: 한국 순위 대상 계정의 최근 릴스를 받는다(최근 6일 안에 받은 사람 제외).
       const limit = Math.min(Math.max(Number(body.limit) || 3000, 1), 5000);
       const perUser = Math.min(Math.max(Number(body.perUser) || 8, 3), 12);
-      const res = await startContentsRun(db, operator.username, limit, perUser, { category: clip(body.category, 20), force: Boolean(body.force) });
+      const res = await startContentsRun(db, operator.username, limit, perUser, { category: clip(body.category, 20), force: Boolean(body.force), wide: Boolean(body.wide) });
       if (res) await wakeDiscoveryWorker();
       return json({ started: Boolean(res), targets: res?.targets || 0, run: res ? shapeRun(res.run) : null });
     }
