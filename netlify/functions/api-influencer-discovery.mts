@@ -759,6 +759,36 @@ export default async (req: Request) => {
       return json(await publishWeekly(db));
     }
 
+    if (action === "newStats") {
+      // 운영자 확인용: 기준 시각 이후 새로 찾은 계정 중 확정 순위 · 콘텐츠 랭킹에 든 수(읽기 전용).
+      const since = new Date(String(body.since || ""));
+      if (Number.isNaN(since.getTime())) return json({ error: "since 가 필요해요." }, 400);
+      const sinceIso = since.toISOString();
+      const weekRow = (await db.sql`SELECT MAX(week_start) AS w FROM discovery_rank_snapshots`) as any[];
+      const week = weekRow[0]?.w;
+      const ranking = (await db.sql`
+        SELECT s.category_key, s.tier, COUNT(*)::int AS total,
+          COUNT(*) FILTER (WHERE p.created_at >= ${sinceIso}::timestamptz)::int AS fresh
+        FROM discovery_rank_snapshots s JOIN discovery_profiles p ON p.username = s.username
+        WHERE s.week_start = ${week}
+        GROUP BY s.category_key, s.tier ORDER BY s.category_key, s.tier
+      `) as any[];
+      const freshUsers = new Set(((await db.sql`SELECT username FROM discovery_profiles WHERE created_at >= ${sinceIso}::timestamptz`) as any[]).map((r) => String(r.username)));
+      const nonEligible = new Set(((await db.sql`SELECT username FROM discovery_profiles WHERE content_ok AND NOT eligible`) as any[]).map((r) => String(r.username)));
+      const contents: any[] = [];
+      for (const c of CONTENT_CATEGORIES) {
+        for (const t of CONTENT_TIERS) {
+          const r = await contentRanking(db, c.key, t);
+          contents.push({
+            category: c.key, tier: t, total: r.contents.length,
+            freshAccount: r.contents.filter((x: any) => freshUsers.has(x.username)).length,
+            outsideRanking: r.contents.filter((x: any) => nonEligible.has(x.username)).length,
+          });
+        }
+      }
+      return json({ week, since: sinceIso, freshProfiles: freshUsers.size, ranking, contents });
+    }
+
     if (action === "classifyPending") {
       const run = await startClassifyRun(db, clip(body.category, 40) || "beauty", Math.min(Math.max(Number(body.hours) || 24, 1), 720), operator.username);
       if (run) await wakeDiscoveryWorker();
