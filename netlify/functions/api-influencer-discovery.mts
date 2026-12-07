@@ -170,7 +170,7 @@ async function shapeListup(db: any, r: any, brand: boolean, locked = false) {
   const postsPending = profiles.some((p: any) =>
     !String(p.username).startsWith("tt:") && (
       (p.posts || []).some((x: any) => x.pending) ||
-      (recentRefresh && !(p.posts || []).some((x: any) => x.thumb))
+      (recentRefresh && ((p.posts || []).length < 3 || (p.posts || []).some((x: any) => !x.thumb)))
     ));
   return { ...head, jobs: result.jobs || [], otherTiers: result.otherTiers || {}, ai: result.ai !== false, profiles, postsPending, locked };
 }
