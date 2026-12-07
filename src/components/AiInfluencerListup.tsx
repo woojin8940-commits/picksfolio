@@ -430,7 +430,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
                         </div>
                       </div>
                       {!tt && (
-                        <div className="grid shrink-0 grid-cols-3 gap-2 pl-10 sm:max-w-[380px] lg:w-[348px] lg:pl-0">
+                        <div className="grid shrink-0 grid-cols-3 gap-2.5 pl-10 sm:max-w-[560px] lg:w-[528px] lg:pl-0">
                           {[0, 1, 2].map((i) => {
                             const x = posts[i];
                             if (!x) {

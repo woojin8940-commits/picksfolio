@@ -486,13 +486,27 @@ export async function prepareListupPosts(db: any, listupId: number, usernames: s
   await markListupWanted(db, ig);
   if (!allowRefresh) return false;
   const posts = await listupPosts(db, ig);
-  const stale = ig.filter((u) => !(posts.get(u) || []).some((p) => p.thumb || p.pending)).slice(0, LISTUP_REFRESH_MAX);
+  // 3편 중 하나라도 썸네일이 없고(보관 중도 아니고) 받을 수도 없으면 새로 받는다.
+  const stale = ig.filter((u) => {
+    const list = posts.get(u) || [];
+    return list.length < LISTUP_POSTS || list.some((p) => !p.thumb && !p.pending);
+  }).slice(0, LISTUP_REFRESH_MAX);
   if (!stale.length) return false;
-  // 한 건당 한 번만(동시에 여러 화면이 열려도).
+  // 한 건당 한 번만(동시에 여러 화면이 열려도). 그래도 빠진 게 있으면 6시간 뒤 한 번 더.
   const claimed = (await db.sql`
-    UPDATE discovery_listups SET media_requested_at = NOW() WHERE id = ${listupId} AND media_requested_at IS NULL RETURNING id
+    UPDATE discovery_listups SET media_requested_at = NOW()
+    WHERE id = ${listupId} AND (media_requested_at IS NULL OR media_requested_at < NOW() - INTERVAL '6 hours') RETURNING id
   `) as any[];
   if (!claimed.length) return false;
+  // HikerAPI 를 쓸 수 있으면 HikerAPI 로(릴스 단계가 저장 · 표시 · 보관까지 한다).
+  if (await hikerAvailable(db, stale.length * 2)) {
+    await db.sql`
+      INSERT INTO discovery_runs (category_key, stage, reel_run_id, reel_dataset_id, created_by, kind, stats)
+      VALUES ('beauty', 'reels', 'hiker', '', ${`listup:${listupId}`}, 'contents',
+        ${JSON.stringify({ reelTargets: stale.length, contents: true, listup: listupId, provider: "hiker", hikerCalls: 0, perUser: 6, reelPending: stale })}::jsonb)
+    `;
+    return true;
+  }
   try {
     const run = await startActor(REEL_ACTOR, { username: stale, resultsLimit: 6, skipPinnedPosts: true });
     await db.sql`
@@ -503,6 +517,8 @@ export async function prepareListupPosts(db: any, listupId: number, usernames: s
     return true;
   } catch (e) {
     console.warn("[discovery-contents] listup reels refresh failed:", String((e as Error)?.message || "").slice(0, 120));
+    // 시작하지 못했으면 다음에 다시 시도할 수 있게 되돌린다.
+    await db.sql`UPDATE discovery_listups SET media_requested_at = NULL WHERE id = ${listupId}`.then(() => null, () => null);
     return false;
   }
 }
