@@ -30,6 +30,17 @@ export default async (req: Request) => {
   const url = new URL(req.url);
   const action = String(url.searchParams.get("action") || "");
   const q = clean(url.searchParams.get("q"));
+  if (action === "balance") {
+    // 잔액 · 요금제(숫자와 짧은 값만).
+    try {
+      const b = await hikerGet("/sys/balance");
+      const pick: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(b || {})) if (typeof v === "number" || typeof v === "boolean" || (typeof v === "string" && v.length < 40)) pick[k] = v;
+      return Response.json({ success: true, balance: pick });
+    } catch (e) {
+      return Response.json({ error: e instanceof HikerError ? e.message : "잔액을 불러오지 못했어요." }, { status: 502 });
+    }
+  }
   if (!q) return Response.json({ error: "검색어를 입력해 주세요." }, { status: 400 });
 
   const steps: Step[] = [];
