@@ -8,7 +8,7 @@ import { LockBanner, LockedAvatar, LockedName, LockedThumb, ReelPreview, ReelSta
  * AI 인플루언서 리스트업(브랜드 대시보드).
  *
  * 브랜드가 "어떤 인플루언서 찾아줘"라고 적거나 참고 게시물 링크를 넣으면, 서버가 백그라운드에서
- *   참고 게시물 읽기 → 모아 둔 데이터에서 요청에 정확히 맞는 사람 고르기(1분 안, 뒤에서는 같은 요청으로 새로 수집해 데이터를 쌓음) → 모자라면 '더 찾아보기'로 새로 수집(15~25분)
+ *   참고 게시물 읽기 → 모아 둔 데이터에서 요청에 정확히 맞는 사람 고르기(2~4분, 1차 판정 + 2차 질 심사, 뒤에서는 같은 요청으로 새로 수집해 데이터를 쌓음) → 모자라면 '더 찾아보기'로 새로 수집(15~25분)
  * 를 진행한다. 화면은 진행 상황 · 예상 시간을 보여 주고, 다 되면 순위(평소 반응) 순으로 결과를 보여 준다.
  * 화면을 닫아도 서버에서 계속 진행되고, 최근 요청 목록에서 다시 열 수 있다.
  */
@@ -222,7 +222,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
           <Sparkles className="h-6 w-6 text-violet-500" /> AI 인플루언서 리스트업
         </h2>
         <p className="mt-1 text-sm text-slate-500">
-          원하는 인플루언서를 적거나 참고할 게시물 링크를 넣으세요. 조건에 정확히 맞는 인플루언서만 골라 반응 좋은 순서로 보여 드려요. 결과는 1분 안에 나오고, 모자라면 "더 찾아보기"로 새로 수집해서 채울 수 있어요(15~25분).
+          원하는 인플루언서를 적거나 참고할 게시물 링크를 넣으세요. 조건에 정확히 맞는 인플루언서만 골라 반응 좋은 순서로 보여 드려요. 요청에 맞는 사람을 고른 뒤 반응 · 꾸준함 · 광고 비중까지 한 번 더 심사해서 2~4분 안에 보여 드리고, 모자라면 "더 찾아보기"로 새로 수집해서 채울 수 있어요(15~25분).
         </p>
       </div>
 
@@ -352,7 +352,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
                 <p className="mt-3 text-xs text-slate-500">
                   {current.status === 'collecting'
                     ? '인스타그램 · 틱톡에서 새 인플루언서를 모으고 AI가 확인하는 중이에요. 보통 15~25분 걸려요. 이 화면을 닫아도 계속 진행되고, 아래 최근 요청에서 다시 열 수 있어요.'
-                    : '모아 둔 데이터에서 요청에 맞는 인플루언서를 고르는 중이에요. 보통 1분 안에 끝나요.'}
+                    : '요청에 맞는 인플루언서를 고르고, 반응 · 꾸준함 · 광고 비중까지 한 번 더 심사하는 중이에요. 보통 2~4분 걸려요.'}
                 </p>
               </>
             )}
@@ -393,7 +393,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
                   const handle = String(p.username).replace(/^tt:/, '');
                   const posts: any[] = Array.isArray(p.posts) ? p.posts : [];
                   return (
-                    <div key={p.username} className="group flex flex-col gap-4 border-b border-slate-100 px-4 py-4 last:border-b-0 lg:flex-row lg:items-center lg:gap-6 lg:px-5">
+                    <div key={p.username} className="group flex flex-col gap-4 border-b border-slate-100 px-4 py-5 last:border-b-0 xl:flex-row xl:items-center xl:gap-6 lg:px-5">
                       <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-50 text-xs font-bold text-violet-700">{p.rank}</span>
                         {p.masked ? <LockedAvatar mosaic={(p as any).avatarMosaic} /> : <Avatar username={p.username} />}
@@ -430,7 +430,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
                         </div>
                       </div>
                       {!tt && (
-                        <div className="grid shrink-0 grid-cols-3 gap-2.5 pl-10 sm:max-w-[560px] lg:w-[528px] lg:pl-0">
+                        <div className="grid shrink-0 grid-cols-3 gap-3 pl-10 sm:max-w-[760px] xl:w-[720px] xl:pl-0">
                           {[0, 1, 2].map((i) => {
                             const x = posts[i];
                             if (!x) {
