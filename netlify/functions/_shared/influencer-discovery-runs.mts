@@ -27,6 +27,7 @@ import {
 import { cacheWantedMedia, markListupWanted, markWanted, saveContents } from "./discovery-contents.mts";
 import { cacheAvatars } from "./discovery-avatars.mts";
 import { AI_VERSION, DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describeFetchError } from "./influencer-discovery-ai.mts";
+import { scoreMood } from "./discovery-mood.mts";
 import { hikerAvailable, hikerProfiles, hikerReels, hikerSearchItems, hikerSimilar, newTally } from "./hiker-collect.mts";
 
 /** HikerAPI 로 돌리는 단계 표시(업체 실행 번호 자리에 넣는다). */
@@ -166,6 +167,8 @@ async function advanceOne(db: any, run: any) {
   const id = Number(run.id);
   const stats = parse(run.stats);
   const category = String(run.category_key);
+
+  if (run.stage === "mood") return advanceMood(db, id, stats);
 
   if (run.stage === "hashtags") {
     // 해시태그 수집과 키워드 수집이 둘 다 끝나야 넘어간다. 한쪽만 실패하면 다른 쪽 결과로 진행한다.
@@ -884,7 +887,7 @@ export async function advanceDiscoveryRuns(db: any) {
   // 처리하는 동안 6분간 잠근다(사진 보관까지). 처리가 끝나면 바로 푼다.
   const claimed = (await db.sql`
     UPDATE discovery_runs SET updated_at = NOW(), locked_until = NOW() + INTERVAL '6 minutes'
-    WHERE stage IN ('hashtags', 'profiles', 'classify', 'reels')
+    WHERE stage IN ('hashtags', 'profiles', 'classify', 'reels', 'mood')
       AND updated_at < NOW() - INTERVAL '20 seconds'
       AND (locked_until IS NULL OR locked_until < NOW())
     RETURNING *
@@ -1025,4 +1028,89 @@ export async function repairReelViews(db: any) {
     RETURNING username
   `) as any[];
   return { fixed: fixed.length, needReels: reset.length };
+}
+
+
+const MOOD_BATCH = 6;
+const MOOD_BATCHES_PER_TICK = 3;
+
+/** 무드 점수 매기기(수집 없음): 계정 목록을 나눠 실행 여러 개로 동시에 돌린다. */
+export async function startMoodRuns(db: any, usernames: string[], parts: number, createdBy: string) {
+  const runs: any[] = [];
+  const n = Math.max(1, Math.min(parts, 6));
+  const size = Math.ceil(usernames.length / n);
+  for (let i = 0; i < usernames.length; i += size) {
+    const list = usernames.slice(i, i + size);
+    const rows = (await db.sql`
+      INSERT INTO discovery_runs (category_key, stage, created_by, kind, stats)
+      VALUES ('beauty', 'mood', ${createdBy}, 'mood', ${JSON.stringify({ moodList: list, moodDone: 0, moodScored: 0, candidates: list.length })}::jsonb)
+      RETURNING *
+    `) as any[];
+    runs.push(rows[0]);
+  }
+  return runs;
+}
+
+async function advanceMood(db: any, id: number, stats: any) {
+  const list: string[] = Array.isArray(stats.moodList) ? stats.moodList : [];
+  const offset = Number(stats.moodDone || 0);
+  if (offset >= list.length) {
+    const { moodList: _l, ...rest } = stats;
+    await db.sql`UPDATE discovery_runs SET stage = 'done', stats = ${JSON.stringify(rest)}::jsonb, finished_at = NOW(), updated_at = NOW() WHERE id = ${id}`;
+    await publishAfterRun(db);
+    return;
+  }
+  const slice = list.slice(offset, offset + MOOD_BATCH * MOOD_BATCHES_PER_TICK);
+  const site = String(process.env.URL || "https://picks-folio.com").replace(/\/+$/, "");
+  const profiles = (await db.sql`
+    SELECT username, ai_summary, recent_captions FROM discovery_profiles
+    WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(slice)}::jsonb))
+  `) as any[];
+  const thumbs = (await db.sql`
+    SELECT username, code FROM (
+      SELECT username, code, ROW_NUMBER() OVER (PARTITION BY username ORDER BY posted_at DESC NULLS LAST) AS rn
+      FROM discovery_contents
+      WHERE thumb_cached AND username IN (SELECT jsonb_array_elements_text(${JSON.stringify(slice)}::jsonb))
+        AND posted_at > NOW() - INTERVAL '90 days'
+    ) t WHERE rn <= 4
+  `) as any[];
+  const imgs = new Map<string, string[]>();
+  for (const t of thumbs) {
+    const k = String(t.username);
+    imgs.set(k, [...(imgs.get(k) || []), `${site}/api/discovery-thumb?c=${encodeURIComponent(String(t.code))}`]);
+  }
+  // 썸네일이 하나도 없는 계정은 볼 수 없으니 건너뛴다(점수 비어 있음 = 중간값).
+  const items = profiles
+    .map((p) => ({ username: String(p.username), summary: String(p.ai_summary || ""), captions: String(p.recent_captions || ""), images: imgs.get(String(p.username)) || [] }))
+    .filter((x) => x.images.length >= 2);
+  let scored = 0;
+  let aiError = "";
+  for (let i = 0; i < items.length; i += MOOD_BATCH) {
+    try {
+      const res = await scoreMood(items.slice(i, i + MOOD_BATCH));
+      if (res.length) {
+        await db.sql`
+          UPDATE discovery_profiles p SET ai_mood = x.mood, ai_mood_note = x.note, ai_mood_at = NOW()
+          FROM jsonb_to_recordset(${JSON.stringify(res)}::jsonb) AS x(username TEXT, mood INT, note TEXT)
+          WHERE p.username = x.username
+        `;
+        scored += res.length;
+      }
+    } catch (e) {
+      aiError = describeFetchError(e);
+    }
+  }
+  const next = { ...stats, moodDone: offset + slice.length, moodScored: Number(stats.moodScored || 0) + scored, moodSkipped: Number(stats.moodSkipped || 0) + (slice.length - items.length) };
+  if (aiError) next.aiError = aiError.slice(0, 200);
+  else delete next.aiError;
+  // AI 가 통째로 실패한 차례는 같은 자리를 다음 차례에 다시 본다(연속 5번이면 넘긴다).
+  if (!scored && items.length && aiError) {
+    const misses = Number(stats.moodMisses || 0) + 1;
+    if (misses < 5) {
+      await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify({ ...stats, moodMisses: misses, aiError: aiError.slice(0, 200) })}::jsonb, updated_at = NOW() WHERE id = ${id}`;
+      return;
+    }
+  }
+  next.moodMisses = 0;
+  await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify(next)}::jsonb, updated_at = NOW() WHERE id = ${id}`;
 }

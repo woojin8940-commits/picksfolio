@@ -80,6 +80,17 @@ function logScaled(values: (number | null)[]): (number | null)[] {
 
 const DAY = 86_400_000;
 
+/**
+ * 계정 무드(브랜드 적합성, AI 0~5점) 배율. 무드 칸이 없는 행(릴스 한 편 등)은 1,
+ * 아직 못 본 계정(썸네일이 없어 점수가 비어 있음)은 중간보다 조금 높게.
+ */
+export function moodFactor(row: Row): number {
+  if (!("ai_mood" in row)) return 1;
+  const m = row.ai_mood;
+  if (m === null || m === undefined || m === "") return 0.85;
+  return [0.3, 0.45, 0.6, 0.8, 0.95, 1][Math.min(5, Math.max(0, Math.round(Number(m))))] ?? 0.85;
+}
+
 export function scoreRows(rows: Row[], now = Date.now()) {
   const views = rows.map((r) => n(r.avg_views) || null);
   // 좋아요 · 댓글은 평소 반응(최근 게시물 중앙값, 고정 게시물 제외)으로 본다. 아직 계산 전인 계정은 평균으로.
@@ -129,9 +140,10 @@ export function scoreRows(rows: Row[], now = Date.now()) {
     ];
     const used = parts.filter(([, v]) => v !== null);
     const total = used.reduce((a, [, , w]) => a + w, 0) || 1;
-    const score = used.reduce((a, [, v, w]) => a + (v as number) * w, 0) * (100 / total) * inflation[i];
+    const score = used.reduce((a, [, v, w]) => a + (v as number) * w, 0) * (100 / total) * inflation[i] * moodFactor(r);
     const breakdown: Record<string, number | null> = Object.fromEntries(parts.map(([k, v]) => [k, v === null ? null : Math.round(v * 100)]));
     if (inflation[i] < 1) breakdown.viewInflation = Math.round(inflation[i] * 100);
+    if ("ai_mood" in r) breakdown.mood = r.ai_mood === null || r.ai_mood === undefined ? null : Number(r.ai_mood);
     return { row: r, score: Math.round(score * 10) / 10, breakdown, growthWeekly: null as number | null };
   });
 }
