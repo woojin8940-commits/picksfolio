@@ -24,7 +24,7 @@ import {
 const MIN_PAID_BUDGET = 100_000;
 
 /** 협업 도구 모드의 진행 방식 설명. 담당자가 리스트업 · 진행을 맡던 예전 문구 대신. */
-const TOOL_MODE_LINES = ['광고비를 지급하고 콘텐츠를 의뢰합니다.', '인플루언서는 직접 추가하거나 리스트업을 요청할 수 있어요.'];
+const TOOL_MODE_LINE = '광고비를 지급하고 콘텐츠를 의뢰해요.';
 
 /**
  * 캠페인 등록.
@@ -879,7 +879,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
           </h2>
           <p className="text-xs text-slate-400 font-medium mt-1">
             {CAMPAIGN_TOOL_MODE
-              ? `${steps.length}단계만 채우면 캠페인이 만들어져요. 그다음 함께할 인플루언서를 추가하고, 단계별 링크로 기획안 · 영상 초안 · 업로드를 직접 주고받으면 돼요.`
+              ? '등록 후 인플루언서를 추가하고 단계별 링크로 진행해요.'
               : `${steps.length}단계만 채우면 담당자가 이어서 진행합니다. 제목과 지원 조건은 적으신 내용으로 자동 정리됩니다.`}
           </p>
           {gateText && (
@@ -1218,16 +1218,14 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                         </span>
                         <p className="text-[13px] font-black text-slate-900 mt-1.5">{m.label}</p>
                         <p className="text-[12px] text-slate-500 font-medium mt-1 leading-snug">
-                          {CAMPAIGN_TOOL_MODE ? TOOL_MODE_LINES[0] : m.lines[0]}<br />{CAMPAIGN_TOOL_MODE ? TOOL_MODE_LINES[1] : m.lines[1]}
+                          {CAMPAIGN_TOOL_MODE ? TOOL_MODE_LINE : <>{m.lines[0]}<br />{m.lines[1]}</>}
                         </p>
                         {/* 지원을 받는 방식인지 아닌지가 이후 단계를 바꾼다. 고르기 전에 알려 준다. */}
-                        <p className="text-[11px] font-black text-slate-400 mt-1.5 leading-snug">
-                          {CAMPAIGN_TOOL_MODE
-                            ? '진행 · 피드백 · 정산은 브랜드가 직접 관리'
-                            : m.openApply && m.managerListup
+                        {!CAMPAIGN_TOOL_MODE && <p className="text-[11px] font-black text-slate-400 mt-1.5 leading-snug">
+                          {m.openApply && m.managerListup
                             ? '목록에 노출해 지원을 받고 · 담당자도 후보를 리스트업'
                             : m.openApply ? '캠페인 협업 목록에 노출 · 인플루언서가 직접 지원' : '목록에 노출하지 않고 담당자가 후보를 리스트업'}
-                        </p>
+                        </p>}
                       </button>
                     );
                   })}
@@ -1271,7 +1269,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                 </div>
                 <p className="text-[12.5px] text-slate-400 font-medium mt-2">
                   {CAMPAIGN_TOOL_MODE
-                    ? '단계마다 인플루언서에게 보낼 링크가 만들어지고, 아래에서 정한 날짜가 마감으로 들어가요. 게시물마다 파트너십 광고 코드를 받아 성과를 확인해요.'
+                    ? '단계마다 인플루언서에게 보낼 링크가 만들어져요.'
                     : `${mode.secondUseNote} · 제외된 단계는 협업에도 생기지 않습니다.`}
                 </p>
               </div>
