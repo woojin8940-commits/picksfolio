@@ -24,10 +24,11 @@ import {
   startActor,
   contentsFromReelItems,
 } from "./influencer-discovery.mts";
-import { cacheWantedMedia, markListupWanted, markWanted, saveContents } from "./discovery-contents.mts";
+import { THUMB_STORE, cacheWantedMedia, markListupWanted, markWanted, saveContents } from "./discovery-contents.mts";
 import { cacheAvatars } from "./discovery-avatars.mts";
 import { AI_VERSION, DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describeFetchError } from "./influencer-discovery-ai.mts";
 import { scoreMood } from "./discovery-mood.mts";
+import { getStore } from "@netlify/blobs";
 import { hikerAvailable, hikerProfiles, hikerReels, hikerSearchItems, hikerSimilar, newTally } from "./hiker-collect.mts";
 
 /** HikerAPI 로 돌리는 단계 표시(업체 실행 번호 자리에 넣는다). */
@@ -1061,11 +1062,6 @@ async function advanceMood(db: any, id: number, stats: any) {
     return;
   }
   const slice = list.slice(offset, offset + MOOD_BATCH * MOOD_BATCHES_PER_TICK);
-  const site = String(process.env.URL || "https://picks-folio.com").replace(/\/+$/, "");
-  const profiles = (await db.sql`
-    SELECT username, ai_summary, recent_captions FROM discovery_profiles
-    WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(slice)}::jsonb))
-  `) as any[];
   const thumbs = (await db.sql`
     SELECT username, code FROM (
       SELECT username, code, ROW_NUMBER() OVER (PARTITION BY username ORDER BY posted_at DESC NULLS LAST) AS rn
@@ -1074,12 +1070,22 @@ async function advanceMood(db: any, id: number, stats: any) {
         AND posted_at > NOW() - INTERVAL '90 days'
     ) t WHERE rn <= 4
   `) as any[];
-  const imgs = new Map<string, string[]>();
-  for (const t of thumbs) {
+  const profiles = (await db.sql`
+    SELECT username, ai_summary, recent_captions FROM discovery_profiles
+    WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(slice)}::jsonb))
+  `) as any[];
+  // 블롭에 보관한 썸네일 사본을 읽어 base64 로(사이트 주소는 AI 가 받지 못한다).
+  const store = getStore(THUMB_STORE);
+  const imgs = new Map<string, { mediaType: string; data: string }[]>();
+  await Promise.all(thumbs.map(async (t) => {
+    const got = await store.getWithMetadata(String(t.code), { type: "arrayBuffer" }).catch(() => null);
+    if (!got?.data) return;
+    const type = String(got.metadata?.type || "image/jpeg");
+    const mediaType = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(type) ? type : "image/jpeg";
     const k = String(t.username);
-    imgs.set(k, [...(imgs.get(k) || []), `${site}/api/discovery-thumb?c=${encodeURIComponent(String(t.code))}`]);
-  }
-  // 썸네일이 하나도 없는 계정은 볼 수 없으니 건너뛴다(점수 비어 있음 = 중간값).
+    imgs.set(k, [...(imgs.get(k) || []), { mediaType, data: Buffer.from(got.data as ArrayBuffer).toString("base64") }]);
+  }));
+  // 썸네일이 2장 미만인 계정은 볼 수 없으니 건너뛴다(점수 비어 있음 = 중간값).
   const items = profiles
     .map((p) => ({ username: String(p.username), summary: String(p.ai_summary || ""), captions: String(p.recent_captions || ""), images: imgs.get(String(p.username)) || [] }))
     .filter((x) => x.images.length >= 2);

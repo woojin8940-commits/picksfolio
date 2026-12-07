@@ -9,7 +9,8 @@
 import { safeText } from "./influencer-discovery.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured } from "./influencer-discovery-ai.mts";
 
-export type MoodInput = { username: string; summary: string; captions: string; images: string[] };
+export type MoodImage = { mediaType: string; data: string };
+export type MoodInput = { username: string; summary: string; captions: string; images: MoodImage[] };
 export type MoodResult = { username: string; mood: number; note: string };
 
 const clip = (v: unknown, n: number) => safeText(String(v ?? "").replace(/[<>]/g, " ").replace(/\s+/g, " ").trim(), n);
@@ -42,7 +43,8 @@ function content(items: MoodInput[]) {
   const blocks: any[] = [{ type: "text", text: "아래는 점수를 매길 계정들입니다. 각 계정 정보 뒤에 최근 릴스 썸네일이 이어집니다." }];
   for (const p of items) {
     blocks.push({ type: "text", text: JSON.stringify({ username: p.username, summary: clip(p.summary, 120), captions: clip(p.captions, 400) }) });
-    for (const url of p.images.slice(0, 4)) blocks.push({ type: "image", source: { type: "url", url } });
+    // 우리 사이트 주소는 robots.txt 로 막혀 AI 가 직접 받지 못한다. 보관한 사본을 base64 로 넣는다.
+    for (const img of p.images.slice(0, 4)) blocks.push({ type: "image", source: { type: "base64", media_type: img.mediaType, data: img.data } });
   }
   blocks.push({ type: "text", text: "모든 계정을 정해진 JSON 배열 형식으로만 답하세요." });
   return blocks;
