@@ -45,8 +45,8 @@ export async function loadTierRows(db: any, category: string, tier: string, q = 
     SELECT p.*
     FROM discovery_profiles p
     WHERE eligible AND NOT excluded
-      -- 'all' 은 틱톡용: 나노 · 마이크로 · 매크로를 한 목록으로.
-      AND (tier = ${tier} OR (${tier} = 'all' AND tier IN ('nano', 'micro', 'macro')))
+      -- 'all' 은 틱톡용: 나노 · 마이크로 · 매크로(메가 포함)를 한 목록으로. 순위에서는 메가(50만 이상)를 매크로에 넣는다.
+      AND (tier = ${tier} OR (${tier} = 'macro' AND tier = 'mega') OR (${tier} = 'all' AND tier IN ('nano', 'micro', 'macro', 'mega')))
       AND (${aiOn} = false OR ai_classified_at IS NOT NULL)
       -- 릴스 조회수를 하나도 못 받은 계정(릴스가 없는 계정)은 순위에서 뺀다.
       AND avg_views > 0
@@ -157,7 +157,7 @@ export async function publishWeekly(db: any) {
     const key = String(c.key);
     const m = await categoryMeta(db, key);
     // 틱톡과 해외 카테고리는 등급을 나누지 않고 나노~매크로 100명 한 목록.
-    const tiers = m.platform === "tiktok" || m.market !== "kr" ? [ALL_TIER] : TIERS;
+    const tiers = m.platform === "tiktok" || m.market !== "kr" ? [ALL_TIER] : TIERS.filter((t) => t.key !== "mega");
     for (const t of tiers) {
       const { pool, ranked } = await rankTier(db, key, t.key);
       await db.sql`DELETE FROM discovery_rank_snapshots WHERE week_start = ${week} AND category_key = ${key} AND tier = ${t.key}`;
