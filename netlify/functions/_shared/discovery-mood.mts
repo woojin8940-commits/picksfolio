@@ -6,6 +6,7 @@
  * 화면을 기준으로 점수를 받는다. 캡션은 인플루언서가 쓴 글이라 데이터로만 읽게 한다.
  */
 
+import jpeg from "jpeg-js";
 import { safeText } from "./influencer-discovery.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured } from "./influencer-discovery-ai.mts";
 
@@ -98,4 +99,38 @@ export async function scoreMood(items: MoodInput[]): Promise<MoodResult[]> {
     out.push({ username, mood: Math.min(5, Math.max(0, mood)), note: clip(r.note, 60) });
   }
   return out;
+}
+
+/**
+ * 썸네일을 작게 줄인다(긴 변 480px, JPEG). AI 요청이 커지면 게이트웨이가 거절하는 경우가 있어
+ * 장당 토큰을 줄인다. JPEG 이 아니거나 읽지 못하면 원본 그대로.
+ */
+export function shrinkImage(buf: ArrayBuffer, type: string): { mediaType: string; data: string } {
+  const raw = new Uint8Array(buf);
+  const plain = () => ({ mediaType: ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(type) ? type : "image/jpeg", data: Buffer.from(raw).toString("base64") });
+  if (!/jpe?g/i.test(type) && !(raw[0] === 0xff && raw[1] === 0xd8)) return plain();
+  try {
+    const img = jpeg.decode(raw, { useTArray: true, maxMemoryUsageInMB: 128 });
+    const max = 480;
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    if (scale >= 1) return plain();
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const out = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      const sy = Math.min(img.height - 1, Math.floor(y / scale));
+      for (let x = 0; x < w; x++) {
+        const sx = Math.min(img.width - 1, Math.floor(x / scale));
+        const si = (sy * img.width + sx) * 4;
+        const di = (y * w + x) * 4;
+        out[di] = img.data[si];
+        out[di + 1] = img.data[si + 1];
+        out[di + 2] = img.data[si + 2];
+        out[di + 3] = 255;
+      }
+    }
+    return { mediaType: "image/jpeg", data: Buffer.from(jpeg.encode({ data: out, width: w, height: h }, 78).data).toString("base64") };
+  } catch {
+    return plain();
+  }
 }
