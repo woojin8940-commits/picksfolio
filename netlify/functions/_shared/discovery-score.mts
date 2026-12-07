@@ -102,6 +102,18 @@ export function scoreRows(rows: Row[], now = Date.now()) {
   const medRatio = sortedRatio.length ? sortedRatio[Math.floor(sortedRatio.length / 2)] : 0;
   const viewPenalty = ratio.map((v) => (v === null || !medRatio ? 1 : Math.max(0.3, Math.min(1, v / (medRatio * 0.5)))));
 
+  // 조회수 작업 의심: 조회수에 비해 좋아요 · 댓글이 둘 다 목록 중앙값의 35%에도 못 미치면 종합 점수 자체를 깎는다(최대 60%).
+  // 좋아요나 댓글 중 하나라도 평범하면 깎지 않는다(조회만 많은 정보성 계정 등). 좋아요를 숨긴 계정은 댓글로만 본다.
+  const likeRatio = rows.map((_, i) => (views[i] && likes[i] !== null ? (likes[i] as number) / (views[i] as number) : null));
+  const sortedLike = (likeRatio.filter((v) => v !== null) as number[]).sort((a, b) => a - b);
+  const medLike = sortedLike.length ? sortedLike[Math.floor(sortedLike.length / 2)] : 0;
+  const inflation = rows.map((_, i) => {
+    const lf = likeRatio[i] === null || !medLike ? null : Math.min(1, (likeRatio[i] as number) / (medLike * 0.35));
+    const cf = ratio[i] === null || !medRatio ? null : Math.min(1, (ratio[i] as number) / (medRatio * 0.35));
+    const ok = lf === null ? cf : cf === null ? lf : Math.max(lf, cf);
+    return ok === null ? 1 : 0.4 + 0.6 * ok;
+  });
+
   return rows.map((r, i) => {
     const last = r.last_post_at ? Date.parse(String(r.last_post_at)) : 0;
     const age = last ? (now - last) / DAY : Infinity;
@@ -117,8 +129,9 @@ export function scoreRows(rows: Row[], now = Date.now()) {
     ];
     const used = parts.filter(([, v]) => v !== null);
     const total = used.reduce((a, [, , w]) => a + w, 0) || 1;
-    const score = used.reduce((a, [, v, w]) => a + (v as number) * w, 0) * (100 / total);
-    const breakdown = Object.fromEntries(parts.map(([k, v]) => [k, v === null ? null : Math.round(v * 100)]));
+    const score = used.reduce((a, [, v, w]) => a + (v as number) * w, 0) * (100 / total) * inflation[i];
+    const breakdown: Record<string, number | null> = Object.fromEntries(parts.map(([k, v]) => [k, v === null ? null : Math.round(v * 100)]));
+    if (inflation[i] < 1) breakdown.viewInflation = Math.round(inflation[i] * 100);
     return { row: r, score: Math.round(score * 10) / 10, breakdown, growthWeekly: null as number | null };
   });
 }
