@@ -27,7 +27,7 @@ import {
 import { THUMB_STORE, cacheWantedMedia, markListupWanted, markWanted, saveContents } from "./discovery-contents.mts";
 import { cacheAvatars, fetchAvatar } from "./discovery-avatars.mts";
 import { AI_VERSION, DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describeFetchError } from "./influencer-discovery-ai.mts";
-import { scoreMood } from "./discovery-mood.mts";
+import { scoreMood, shrinkImage } from "./discovery-mood.mts";
 import { getStore } from "@netlify/blobs";
 import { hikerAvailable, hikerProfiles, hikerReels, hikerSearchItems, hikerSimilar, newTally } from "./hiker-collect.mts";
 
@@ -1079,7 +1079,8 @@ async function advanceMood(db: any, id: number, stats: any) {
   const store = getStore(THUMB_STORE);
   const imgs = new Map<string, { mediaType: string; data: string }[]>();
   const okType = (t: string) => (["image/jpeg", "image/png", "image/webp", "image/gif"].includes(t) ? t : "image/jpeg");
-  const add = (u: string, buf: ArrayBuffer, type: string) => imgs.set(u, [...(imgs.get(u) || []), { mediaType: okType(type), data: Buffer.from(buf).toString("base64") }]);
+  void okType;
+  const add = (u: string, buf: ArrayBuffer, type: string) => imgs.set(u, [...(imgs.get(u) || []), shrinkImage(buf, type)]);
   await Promise.all(thumbs.map(async (t) => {
     const code = String(t.code);
     const got = t.thumb_cached ? await store.getWithMetadata(code, { type: "arrayBuffer" }).catch(() => null) : null;
