@@ -1033,6 +1033,21 @@ export async function repairReelViews(db: any) {
 
 
 const MOOD_BATCH = 6;
+
+/** 무드 점수 대상: 국내 뷰티 · 패션 · 리빙 순위 후보(AI 분류됨). force 가 아니면 아직 안 본 계정만. */
+export async function moodCandidates(db: any, force: boolean): Promise<string[]> {
+  const rows = (await db.sql`
+    SELECT username FROM discovery_profiles
+    WHERE eligible AND NOT excluded AND platform = 'instagram'
+      AND ai_classified_at IS NOT NULL
+      AND COALESCE(NULLIF(ai_market, ''), market) = 'kr'
+      AND tier IN ('nano', 'micro', 'macro', 'mega')
+      AND (ai_categories @> '["beauty"]'::jsonb OR ai_categories @> '["fashion"]'::jsonb OR ai_categories @> '["living"]'::jsonb)
+      AND (${force} OR ai_mood_at IS NULL)
+    ORDER BY score DESC
+  `) as any[];
+  return rows.map((r) => String(r.username));
+}
 const MOOD_BATCHES_PER_TICK = 3;
 
 /** 무드 점수 매기기(수집 없음): 계정 목록을 나눠 실행 여러 개로 동시에 돌린다. */
@@ -1056,6 +1071,24 @@ async function advanceMood(db: any, id: number, stats: any) {
   const list: string[] = Array.isArray(stats.moodList) ? stats.moodList : [];
   const offset = Number(stats.moodDone || 0);
   if (offset >= list.length) {
+    // 끝나면 아직 무드가 없는 후보(새로 분류된 계정 · 멈춘 실행 몫 · 실패한 묶음)를 이어서 맡는다.
+    // 여러 실행이 동시에 끝나도 겹치지 않게, 진행 중인 무드 실행 중 번호가 가장 작은 실행만 이어 맡는다.
+    const refills = Number(stats.moodRefills || 0);
+    const active = (await db.sql`SELECT id, stats FROM discovery_runs WHERE stage = 'mood' AND id <> ${id}`) as any[];
+    const lowest = active.every((r) => Number(r.id) > id);
+    if (refills < 8 && lowest) {
+      const busy = new Set<string>();
+      for (const r of active) {
+        const st = typeof r.stats === "string" ? JSON.parse(r.stats || "{}") : r.stats || {};
+        const l: string[] = Array.isArray(st.moodList) ? st.moodList : [];
+        for (const u of l.slice(Number(st.moodDone || 0))) busy.add(u);
+      }
+      const next = (await moodCandidates(db, false)).filter((u) => !busy.has(u));
+      if (next.length) {
+        await db.sql`UPDATE discovery_runs SET stats = ${JSON.stringify({ ...stats, moodList: next, moodDone: 0, moodRefills: refills + 1, candidates: Number(stats.candidates || 0) + next.length })}::jsonb, updated_at = NOW() WHERE id = ${id}`;
+        return;
+      }
+    }
     const { moodList: _l, ...rest } = stats;
     await db.sql`UPDATE discovery_runs SET stage = 'done', stats = ${JSON.stringify(rest)}::jsonb, finished_at = NOW(), updated_at = NOW() WHERE id = ${id}`;
     await publishAfterRun(db);
@@ -1114,6 +1147,9 @@ async function advanceMood(db: any, id: number, stats: any) {
   const items = profiles
     .map((p) => ({ username: String(p.username), summary: String(p.ai_summary || ""), captions: String(p.recent_captions || ""), images: imgs.get(String(p.username)) || [] }))
     .filter((x) => x.images.length >= 2);
+  // 사진이 모자라 못 본 계정은 본 것으로 표시해(점수는 비워 둠 = 중간값) 이어 맡기에서 다시 고르지 않는다.
+  const unseen = profiles.map((p) => String(p.username)).filter((u) => !items.some((x) => x.username === u));
+  if (unseen.length) await db.sql`UPDATE discovery_profiles SET ai_mood_at = NOW() WHERE username = ANY(${unseen}) AND ai_mood_at IS NULL`;
   let scored = 0;
   let aiError = "";
   for (let i = 0; i < items.length; i += MOOD_BATCH) {
