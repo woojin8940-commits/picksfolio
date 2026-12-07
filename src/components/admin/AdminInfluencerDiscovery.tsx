@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Flag, Globe2, Play, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react';
+import { ChevronDown, ExternalLink, Flag, Globe2, Play, Plus, RefreshCw, Search, Sparkles, X } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 import { PlatformMark } from '../PlatformLogo';
-import { LockBanner, LockedAvatar, LockedName, TeaserMore } from '../DiscoveryMedia';
+import { LockBanner, LockedAvatar, LockedName, ReelPreview, ReelStats, TeaserMore } from '../DiscoveryMedia';
 
 /**
  * 인플루언서 발굴 — 카테고리별 등급 TOP 100 (운영자 콘솔).
@@ -111,6 +111,42 @@ const rankStyle = (r: number) =>
 /**
  * mode: operator(기본) — 순위 + 운영 도구(수집 · 검색어 · 주간 갱신). brand — 순위만(브랜드 대시보드용).
  */
+
+type ReelPost = { code: string; url: string; views: number; likes: number | null; likesHidden: boolean; comments: number; isAd: boolean; thumb: boolean; video: boolean; postedAt: string | null };
+
+const reelAgo = (v: string | null) => {
+  const t = v ? Date.parse(v) : NaN;
+  if (!Number.isFinite(t)) return '';
+  const d = Math.floor((Date.now() - t) / 86_400_000);
+  return d <= 0 ? '오늘' : `${d}일 전`;
+};
+
+/** 랭킹에서 인플루언서를 펼치면 최근 60일 릴스 중 반응 좋은 6편. */
+const InfluencerReels: React.FC<{ username: string }> = ({ username }) => {
+  const [posts, setPosts] = useState<ReelPost[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void apiService.getInfluencerReels(username).then((res) => { if (live) setPosts(res.posts || []); });
+    return () => { live = false; };
+  }, [username]);
+  if (!posts) return <p className="py-8 text-center text-sm text-slate-400">불러오는 중…</p>;
+  if (!posts.length) return <p className="py-8 text-center text-sm text-slate-400">최근 60일 릴스가 아직 없어요.</p>;
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      {posts.map((p) => (
+        <a key={p.code} href={p.url} target="_blank" rel="noreferrer" className="group block">
+          <span className="relative block aspect-[9/16] overflow-hidden rounded-xl bg-slate-100">
+            {p.thumb ? <ReelPreview code={p.code} video={p.video} /> : <span className="absolute inset-0 flex items-center justify-center text-xs text-slate-400">미리보기 준비 중</span>}
+            {p.isAd && <span className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">광고</span>}
+            <ReelStats views={p.views || null} likes={p.likes} likesHidden={p.likesHidden} comments={p.comments} />
+          </span>
+          <span className="mt-1.5 block text-[11px] text-slate-400">{reelAgo(p.postedAt)}</span>
+        </a>
+      ))}
+    </div>
+  );
+};
+
 const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'brand'; onUpgrade?: () => void; initialRanking?: Promise<any> }> = ({ token, mode = 'operator', onUpgrade, initialRanking }) => {
   const [toolsOpen, setToolsOpen] = useState(false);
   const [data, setData] = useState<{ configured: boolean; locked?: boolean; ai: string; weekly?: { enabled: boolean; resultsLimit: number }; tiers: Tier[]; limits: number[]; categories: Category[]; runs: Run[] } | null>(null);
@@ -123,11 +159,13 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<{ key: string; label: string; keywords: string; hashtags: string } | null>(null);
   const [excludeAsk, setExcludeAsk] = useState('');
+  const [openRow, setOpenRow] = useState('');
   const [toast, setToast] = useState('');
   const [query, setQuery] = useState('');
   const [q, setQ] = useState('');
   const view = 'week' as const;
   const [sort, setSort] = useState<'score' | 'views' | 'comments'>('score');
+  useEffect(() => { setOpenRow(''); }, [category, tier, sort]);
   const [meta, setMeta] = useState<{ view: string; weekStart?: string; pool?: number; hasPrev?: boolean }>({ view: 'live' });
 
   const notify = (m: string) => {
@@ -459,8 +497,25 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
             {profiles.map((p, index) => {
               const tt = p.username.startsWith('tt:');
               const handle = p.username.replace(/^tt:/, '');
+              const canOpen = !p.masked && !tt;
+              const isOpen = canOpen && openRow === p.username;
               return (
-                <div key={p.username} className="group flex flex-col gap-3 border-b border-slate-100 px-4 py-4 last:border-b-0 hover:bg-slate-50/70 md:flex-row md:items-center md:gap-5 md:px-5">
+                <div key={p.username} className="border-b border-slate-100 last:border-b-0">
+                <div
+                  className={`group flex flex-col gap-3 px-4 py-4 hover:bg-slate-50/70 md:flex-row md:items-center md:gap-5 md:px-5 ${canOpen ? 'cursor-pointer' : ''}`}
+                  aria-expanded={canOpen ? isOpen : undefined}
+                  role={canOpen ? 'button' : undefined}
+                  tabIndex={canOpen ? 0 : undefined}
+                  onClick={(e) => {
+                    if (!canOpen || (e.target as HTMLElement).closest('a, button')) return;
+                    setOpenRow(isOpen ? '' : p.username);
+                  }}
+                  onKeyDown={(e) => {
+                    if (!canOpen || (e.key !== 'Enter' && e.key !== ' ') || e.target !== e.currentTarget) return;
+                    e.preventDefault();
+                    setOpenRow(isOpen ? '' : p.username);
+                  }}
+                >
                   <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
                     <div className="flex w-8 shrink-0 flex-col items-center">
                       <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${rankStyle(p.rank)}`}>{p.rank}</span>
@@ -529,6 +584,16 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
                       )}
                     </div>
                   )}
+                  {canOpen && (
+                    <span className="hidden shrink-0 md:flex"><ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} /></span>
+                  )}
+                </div>
+                {isOpen && (
+                  <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-5 md:px-5">
+                    <p className="mb-3 text-sm font-semibold text-slate-900">최근 릴스</p>
+                    <InfluencerReels username={p.username} />
+                  </div>
+                )}
                 </div>
               );
             })}
