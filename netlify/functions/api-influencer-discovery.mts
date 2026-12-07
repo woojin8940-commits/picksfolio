@@ -889,7 +889,7 @@ export default async (req: Request) => {
       const ids = Array.isArray(body.ids) ? (body.ids as unknown[]).map(Number).filter(Boolean) : [];
       const rows = (await db.sql`
         UPDATE discovery_runs SET stage = 'failed', error = '운영자가 멈췄어요.', finished_at = NOW(), updated_at = NOW(), locked_until = NULL
-        WHERE stage IN ('hashtags', 'profiles', 'classify', 'reels') AND (${ids.length === 0} OR id = ANY(${ids}))
+        WHERE stage IN ('hashtags', 'profiles', 'classify', 'reels', 'mood') AND (${ids.length === 0} OR id = ANY(${ids}))
         RETURNING id
       `) as any[];
       return json({ stopped: rows.map((r) => Number(r.id)) });
