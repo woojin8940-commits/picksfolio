@@ -14,7 +14,7 @@ import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, rankTierBy, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
-import { categoryMeta, repairReelViews, startMoodRuns, retryDiscoveryRun, startDiscoveryRun, startClassifyRun, startExpandRun, startFillRun } from "./_shared/influencer-discovery-runs.mts";
+import { categoryMeta, moodCandidates, repairReelViews, startMoodRuns, retryDiscoveryRun, startDiscoveryRun, startClassifyRun, startExpandRun, startFillRun } from "./_shared/influencer-discovery-runs.mts";
 import { hikerUsedToday } from "./_shared/hiker-collect.mts";
 import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
 
@@ -832,17 +832,7 @@ export default async (req: Request) => {
     if (action === "moodRun") {
       // 국내 뷰티 · 패션 · 리빙 순위 후보의 무드 점수(아직 없는 계정만, force 면 전부).
       const force = body.force === true;
-      const rows = (await db.sql`
-        SELECT username FROM discovery_profiles
-        WHERE eligible AND NOT excluded AND platform = 'instagram'
-          AND ai_classified_at IS NOT NULL
-          AND COALESCE(NULLIF(ai_market, ''), market) = 'kr'
-          AND tier IN ('nano', 'micro', 'macro', 'mega')
-          AND (ai_categories @> '["beauty"]'::jsonb OR ai_categories @> '["fashion"]'::jsonb OR ai_categories @> '["living"]'::jsonb)
-          AND (${force} OR ai_mood_at IS NULL)
-        ORDER BY score DESC
-      `) as any[];
-      const usernames = rows.map((r) => String(r.username));
+      const usernames = await moodCandidates(db, force);
       if (!usernames.length) return json({ runs: [], candidates: 0 });
       const runs = await startMoodRuns(db, usernames, Number(body.parts) || 3, operator.username);
       await wakeDiscoveryWorker();
