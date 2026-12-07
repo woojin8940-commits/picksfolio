@@ -492,10 +492,10 @@ export async function prepareListupPosts(db: any, listupId: number, usernames: s
     return list.length < LISTUP_POSTS || list.some((p) => !p.thumb && !p.pending);
   }).slice(0, LISTUP_REFRESH_MAX);
   if (!stale.length) return false;
-  // 한 건당 한 번만(동시에 여러 화면이 열려도). 그래도 빠진 게 있으면 6시간 뒤 한 번 더.
+  // 한 건당 한 번만(동시에 여러 화면이 열려도). 그래도 빠진 게 있으면 20분 뒤 다시(새로 받아도 영상이 지워진 릴스는 다음 순서 릴스로 바뀐다).
   const claimed = (await db.sql`
     UPDATE discovery_listups SET media_requested_at = NOW()
-    WHERE id = ${listupId} AND (media_requested_at IS NULL OR media_requested_at < NOW() - INTERVAL '6 hours') RETURNING id
+    WHERE id = ${listupId} AND (media_requested_at IS NULL OR media_requested_at < NOW() - INTERVAL '20 minutes') RETURNING id
   `) as any[];
   if (!claimed.length) return false;
   // HikerAPI 를 쓸 수 있으면 HikerAPI 로(릴스 단계가 저장 · 표시 · 보관까지 한다).
