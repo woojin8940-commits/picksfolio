@@ -890,7 +890,8 @@ export async function advanceDiscoveryRuns(db: any) {
       AND (locked_until IS NULL OR locked_until < NOW())
     RETURNING *
   `) as any[];
-  for (const run of claimed) {
+  // 실행마다 따로 잠겨 있으니 동시에 넘긴다(AI 분류처럼 오래 걸리는 실행이 다른 수집을 붙잡지 않게).
+  await Promise.allSettled(claimed.map(async (run) => {
     try {
       await advanceOne(db, run);
       await db.sql`UPDATE discovery_runs SET locked_until = NULL, error = '' WHERE id = ${Number(run.id)} AND stage <> 'failed'`;
@@ -910,7 +911,7 @@ export async function advanceDiscoveryRuns(db: any) {
       const age = Date.now() - Date.parse(String(run.created_at));
       if (age > 6 * 3_600_000) await fail(db, Number(run.id), (err as Error)?.message || "수집 중 오류가 났어요.");
     }
-  }
+  }));
   return claimed.length;
 }
 
