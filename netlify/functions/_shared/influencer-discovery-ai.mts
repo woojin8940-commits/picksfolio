@@ -125,13 +125,47 @@ function imageContent(items: ClassifyInput[]) {
 function parse(text: string): any[] {
   const start = text.indexOf("[");
   const end = text.lastIndexOf("]");
-  if (start < 0 || end <= start) return [];
-  try {
-    const v = JSON.parse(text.slice(start, end + 1));
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
+  if (start >= 0 && end > start) {
+    try {
+      const v = JSON.parse(text.slice(start, end + 1));
+      if (Array.isArray(v)) return v;
+    } catch {
+      /* 아래에서 계정별로 다시 읽는다 */
+    }
   }
+  // 배열 전체가 깨진 경우(답이 중간에 잘렸거나, 한 계정의 글에 따옴표가 섞인 경우):
+  // { … } 덩어리를 하나씩 떼어 읽고, 읽히는 계정만 살린다.
+  const out: any[] = [];
+  let depth = 0;
+  let from = -1;
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === "{") {
+      if (depth === 0) from = i;
+      depth++;
+    } else if (ch === "}" && depth > 0) {
+      depth--;
+      if (depth === 0 && from >= 0) {
+        try {
+          const v = JSON.parse(text.slice(from, i + 1));
+          if (v && typeof v === "object" && v.username) out.push(v);
+        } catch {
+          /* 이 계정만 건너뛴다 */
+        }
+        from = -1;
+      }
+    }
+  }
+  return out;
 }
 
 /** 프로필 여러 개를 한 번에 분류한다. 답이 없거나 형식이 틀린 계정은 결과에서 빠진다. */
@@ -158,7 +192,7 @@ export async function classifyProfiles(items: ClassifyInput[], categories: { key
       },
       body: JSON.stringify({
         model,
-        max_tokens: 4000,
+        max_tokens: 8000,
         system: systemPrompt(categories),
         messages: [{ role: "user", content: withImages ? imageContent(items) : userPrompt(items) }],
       }),
