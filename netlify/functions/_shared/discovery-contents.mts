@@ -165,14 +165,20 @@ export async function contentRanking(db: any, category: string, tier: string, op
       AND (${requireChecked} = false OR (c.content_checked_at IS NOT NULL AND c.content_categories @> ${JSON.stringify([category])}::jsonb))
       -- 보관 대상 고르기: 이미 다른 분야로 확인된 릴스는 빼서, 그 자리를 다음 후보가 채우게 한다.
       AND (${requireChecked} = true OR c.content_checked_at IS NULL OR c.content_categories @> ${JSON.stringify([category])}::jsonb)
-      AND p.eligible AND NOT p.excluded AND p.platform = 'instagram'
+      AND NOT p.excluded AND p.platform = 'instagram'
+      -- 인플루언서 순위 대상(eligible)이 아니어도 릴스가 좋으면 올린다(content_ok: 브랜드 · 가상 · 비공개 · 해외 제외).
+      -- 순위 대상이 아닌 계정은, 화면에 올릴 때 릴스 AI 확인에서 사람이 직접 나온 크리에이터 콘텐츠로 본 것만.
+      AND (p.eligible OR (p.content_ok AND p.ai_account_type IN ('', 'creator') AND p.ai_style <> 'product'
+           AND (${requireChecked} = false OR c.content_person IS TRUE)))
       -- 메가(50만 이상)는 매크로에 넣는다.
       AND (p.tier = ${tier} OR (${tier} = 'macro' AND p.tier = 'mega'))
-      AND p.ai_classified_at IS NOT NULL
       AND COALESCE(NULLIF(p.ai_market, ''), p.market) = 'kr'
       AND length(regexp_replace(COALESCE(p.recent_captions, '') || ' ' || COALESCE(p.biography, ''), '[^가-힣]', '', 'g'))::float
           / NULLIF(length(regexp_replace(COALESCE(p.recent_captions, '') || ' ' || COALESCE(p.biography, ''), '[^가-힣a-zA-Z]', '', 'g')), 0) >= 0.2
-      AND (CASE WHEN ${daily}
+      -- 분야: 화면용은 릴스 AI 확인(위)으로 충분하다. 후보 고르기는 AI 분류가 있으면 그것으로, 없으면 수집 분야로.
+      AND (${requireChecked} OR CASE WHEN p.ai_classified_at IS NULL
+            THEN (${daily} = false AND p.categories @> ${JSON.stringify([category])}::jsonb)
+            WHEN ${daily}
             THEN (p.ai_tags::text ~* ${DAILY} OR COALESCE(p.ai_summary, '') ~* ${DAILY})
             ELSE p.ai_categories @> ${JSON.stringify([category])}::jsonb END)
   `) as any[];
@@ -238,19 +244,22 @@ export async function contentRanking(db: any, category: string, tier: string, op
  * 콘텐츠 수집: 한국 순위 대상(나노~매크로) 인스타 계정의 최근 릴스를 받는다. 최근 6일 안에 받은 사람은 건너뛴다.
  * 수집 실행 하나를 '릴스' 단계로 바로 만든다(끝나면 릴스 단계가 조회수 갱신 · 콘텐츠 저장 · 썸네일 보관을 한다).
  */
-export async function startContentsRun(db: any, createdBy: string, limit = 3000, perUser = 8, opts: { category?: string; force?: boolean } = {}) {
+export async function startContentsRun(db: any, createdBy: string, limit = 3000, perUser = 8, opts: { category?: string; force?: boolean; wide?: boolean } = {}) {
   const category = opts.category && CONTENT_CATEGORIES.some((c) => c.key === opts.category) && opts.category !== "daily" ? opts.category : "";
   const force = Boolean(opts.force);
   const targets = (await db.sql`
     UPDATE discovery_profiles SET reels_requested_at = NOW()
     WHERE username IN (
       SELECT p.username FROM discovery_profiles p
-      WHERE p.eligible AND NOT p.excluded AND p.platform = 'instagram'
+      WHERE (p.eligible OR (${opts.wide === true} AND p.content_ok AND p.ai_account_type IN ('', 'creator') AND p.ai_style <> 'product'))
+        AND NOT p.excluded AND p.platform = 'instagram'
         AND p.tier IN ('nano', 'micro', 'macro', 'mega')
-        AND p.ai_classified_at IS NOT NULL
+        AND (p.ai_classified_at IS NOT NULL OR ${opts.wide === true})
         AND COALESCE(NULLIF(p.ai_market, ''), p.market) = 'kr'
         AND p.last_post_at > NOW() - INTERVAL '30 days'
-        AND (${category} = '' OR p.ai_categories @> ${JSON.stringify([category || "x"])}::jsonb)
+        AND (${category} = '' OR p.ai_categories @> ${JSON.stringify([category || "x"])}::jsonb OR (p.ai_classified_at IS NULL AND p.categories @> ${JSON.stringify([category || "x"])}::jsonb))
+        -- wide: 순위 대상이 아닌 계정은 평소 조회수가 팔로워의 30% 이상인 계정만(좋은 릴스가 나올 만한 계정).
+        AND (p.eligible OR p.avg_views >= p.followers * 0.3)
         -- force: 최근에 받은 사람도 다시(썸네일 · 영상 주소를 새로 받아 보관하려고).
         AND (${force} OR NOT EXISTS (SELECT 1 FROM discovery_contents c WHERE c.username = p.username AND c.collected_at > NOW() - INTERVAL '6 days'))
       ORDER BY p.score DESC NULLS LAST
@@ -325,7 +334,8 @@ export async function checkContentCategories(db: any, budgetMs = 60_000) {
       "- fashion: 옷 · 코디 · 가방 · 신발 · 액세서리 착용이나 소개(옷차림이 주제일 때만. 단순히 옷을 입고 나온 것은 아님)",
       "- living: 인테리어 · 살림 · 주방 · 요리 · 청소 · 가전 · 생활용품",
       "- daily: 일상 브이로그 · 하루 기록 · 여행 · 맛집 · 육아 등 생활 이야기",
-      '답: [{"code":"...","categories":["fashion"]}]',
+      "person: 한 사람(크리에이터)이 직접 나와 보여 주거나 말하는 릴스면 true. 브랜드 공식 광고 · 제품만 나오는 영상 · 글자 카드 · 뉴스 · 짤 · 남의 영상 모음이면 false.",
+      '답: [{"code":"...","categories":["fashion"],"person":true}]',
     ].join("\n");
     let text = "";
     for (const model of [...new Set([DISCOVERY_AI_MODEL, "claude-haiku-4-5"])]) {
@@ -368,11 +378,11 @@ export async function checkContentCategories(db: any, budgetMs = 60_000) {
     const keys = new Set(CONTENT_CATEGORIES.map((c) => c.key as string));
     const out = parsed
       .filter((x) => asked.has(String(x?.code)))
-      .map((x) => ({ code: String(x.code), cats: (Array.isArray(x.categories) ? x.categories : []).map(String).filter((k: string) => keys.has(k)) }));
+      .map((x) => ({ code: String(x.code), cats: (Array.isArray(x.categories) ? x.categories : []).map(String).filter((k: string) => keys.has(k)), person: typeof x.person === "boolean" ? x.person : null }));
     if (out.length) {
       await db.sql`
-        UPDATE discovery_contents c SET content_categories = x.cats, content_checked_at = NOW()
-        FROM jsonb_to_recordset(${JSON.stringify(out)}::jsonb) AS x(code TEXT, cats JSONB)
+        UPDATE discovery_contents c SET content_categories = x.cats, content_person = x.person, content_checked_at = NOW()
+        FROM jsonb_to_recordset(${JSON.stringify(out)}::jsonb) AS x(code TEXT, cats JSONB, person BOOLEAN)
         WHERE c.code = x.code
       `;
       done += out.length;

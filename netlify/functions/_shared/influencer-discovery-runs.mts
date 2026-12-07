@@ -221,6 +221,15 @@ async function advanceOne(db: any, run: any) {
       stats.brandTagged = stats.mentions.length;
     }
     const owners = tiktok ? ownersFromTikTokItems(items) : brandMode ? new Map() as ReturnType<typeof ownersFromHashtagItems> : ownersFromHashtagItems(items);
+    // 검색에 걸린 릴스도 콘텐츠 랭킹 후보로 남긴다(올린 사람이 순위 대상이 아니어도, 프로필을 받으면 후보가 된다).
+    if (!tiktok && !brandMode) {
+      try {
+        const reels = items.filter((x: any) => (x?.productType === "clips" || x?.videoUrl) && Number(x?.videoPlayCount || x?.videoViewCount || 0) > 0);
+        if (reels.length) stats.searchContents = Number(stats.searchContents || 0) + Number((await saveContents(db, contentsFromReelItems(reels))) || 0);
+      } catch {
+        /* 콘텐츠 저장은 참고용 */
+      }
+    }
     const all = [...owners.keys()];
     const allJson = JSON.stringify(all);
 
@@ -488,7 +497,8 @@ async function advanceOne(db: any, run: any) {
           ai_summary = x.summary,
           ai_model = ${DISCOVERY_AI_MODEL},
           ai_classified_at = NOW(),
-          eligible = p.eligible AND x.account_type = 'creator' AND x.style <> 'product'
+          eligible = p.eligible AND x.account_type = 'creator' AND x.style <> 'product',
+          content_ok = p.content_ok AND x.account_type = 'creator' AND x.style <> 'product'
         FROM jsonb_to_recordset(${JSON.stringify(results.map((r) => ({
           username: r.username, account_type: r.accountType, style: r.contentStyle, categories: r.categories, market: r.market, jobs: r.jobs, tags: r.tags, summary: r.summary,
         })))}::jsonb) AS x(username TEXT, account_type TEXT, style TEXT, categories JSONB, market TEXT, jobs JSONB, tags JSONB, summary TEXT)
@@ -669,21 +679,21 @@ async function saveProfiles(db: any, rows: any[], category: string, market = "kr
           INSERT INTO discovery_profiles (
             username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
             is_korean, followers, follows, posts_count, avg_likes, avg_comments, avg_views, engagement_rate, view_rate,
-            posts_30d, last_post_at, tier, eligible, score, categories, top_post, recent_captions, recent_images, ad_count, ad_retention, avg_comments_adj, event_count, collected_at,
+            posts_30d, last_post_at, tier, eligible, content_ok, score, categories, top_post, recent_captions, recent_images, ad_count, ad_retention, avg_comments_adj, event_count, collected_at,
             market, platform, med_likes, med_comments
           )
           SELECT
             username, full_name, biography, profile_pic_url, business_category, is_business, is_private, is_verified,
             is_korean, COALESCE(followers, 0), COALESCE(follows, 0), COALESCE(posts_count, 0), COALESCE(avg_likes, 0), COALESCE(avg_comments, 0),
             COALESCE(avg_views, 0), COALESCE(engagement_rate, 0), COALESCE(view_rate, 0),
-            COALESCE(posts_30d, 0), last_post_at, COALESCE(tier, ''), COALESCE(eligible, false), COALESCE(score, 0), ${cat}::jsonb, top_post, recent_captions, recent_images, ad_count, ad_retention, avg_comments_adj, event_count, NOW(),
+            COALESCE(posts_30d, 0), last_post_at, COALESCE(tier, ''), COALESCE(eligible, false), COALESCE(content_ok, false), COALESCE(score, 0), ${cat}::jsonb, top_post, recent_captions, recent_images, ad_count, ad_retention, avg_comments_adj, event_count, NOW(),
             ${market}, ${platform}, med_likes, med_comments
           FROM jsonb_to_recordset(${payload}::jsonb) AS x(
             username TEXT, full_name TEXT, biography TEXT, profile_pic_url TEXT, business_category TEXT,
             is_business BOOLEAN, is_private BOOLEAN, is_verified BOOLEAN, is_korean BOOLEAN,
             followers INT, follows INT, posts_count INT, avg_likes NUMERIC, avg_comments NUMERIC, avg_views NUMERIC,
             engagement_rate NUMERIC, view_rate NUMERIC, posts_30d INT, last_post_at TIMESTAMPTZ, tier TEXT,
-            eligible BOOLEAN, score NUMERIC, top_post JSONB, recent_captions TEXT, recent_images JSONB, ad_count INT, ad_retention NUMERIC, avg_comments_adj NUMERIC, event_count INT, med_likes NUMERIC, med_comments NUMERIC
+            eligible BOOLEAN, content_ok BOOLEAN, score NUMERIC, top_post JSONB, recent_captions TEXT, recent_images JSONB, ad_count INT, ad_retention NUMERIC, avg_comments_adj NUMERIC, event_count INT, med_likes NUMERIC, med_comments NUMERIC
           )
           ON CONFLICT (username) DO UPDATE SET
             full_name = EXCLUDED.full_name,
@@ -710,6 +720,7 @@ async function saveProfiles(db: any, rows: any[], category: string, market = "kr
             last_post_at = EXCLUDED.last_post_at,
             tier = EXCLUDED.tier,
             eligible = EXCLUDED.eligible AND discovery_profiles.ai_account_type IN ('', 'creator') AND discovery_profiles.ai_style <> 'product',
+            content_ok = (EXCLUDED.content_ok OR EXCLUDED.eligible) AND discovery_profiles.ai_account_type IN ('', 'creator') AND discovery_profiles.ai_style <> 'product',
             recent_captions = EXCLUDED.recent_captions,
             recent_images = EXCLUDED.recent_images,
             ad_count = EXCLUDED.ad_count,
