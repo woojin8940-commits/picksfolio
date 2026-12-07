@@ -25,7 +25,7 @@ import {
   contentsFromReelItems,
 } from "./influencer-discovery.mts";
 import { THUMB_STORE, cacheWantedMedia, markListupWanted, markWanted, saveContents } from "./discovery-contents.mts";
-import { cacheAvatars } from "./discovery-avatars.mts";
+import { cacheAvatars, fetchAvatar } from "./discovery-avatars.mts";
 import { AI_VERSION, DISCOVERY_AI_MODEL, aiConfigured, classifyProfiles, describeFetchError } from "./influencer-discovery-ai.mts";
 import { scoreMood } from "./discovery-mood.mts";
 import { getStore } from "@netlify/blobs";
@@ -1063,27 +1063,48 @@ async function advanceMood(db: any, id: number, stats: any) {
   }
   const slice = list.slice(offset, offset + MOOD_BATCH * MOOD_BATCHES_PER_TICK);
   const thumbs = (await db.sql`
-    SELECT username, code FROM (
-      SELECT username, code, ROW_NUMBER() OVER (PARTITION BY username ORDER BY posted_at DESC NULLS LAST) AS rn
+    SELECT username, code, thumb_cached, thumb_url FROM (
+      SELECT username, code, thumb_cached, thumb_url, ROW_NUMBER() OVER (PARTITION BY username ORDER BY posted_at DESC NULLS LAST) AS rn
       FROM discovery_contents
-      WHERE thumb_cached AND username IN (SELECT jsonb_array_elements_text(${JSON.stringify(slice)}::jsonb))
+      WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(slice)}::jsonb))
         AND posted_at > NOW() - INTERVAL '90 days'
     ) t WHERE rn <= 4
   `) as any[];
   const profiles = (await db.sql`
-    SELECT username, ai_summary, recent_captions FROM discovery_profiles
+    SELECT username, ai_summary, recent_captions, recent_images FROM discovery_profiles
     WHERE username IN (SELECT jsonb_array_elements_text(${JSON.stringify(slice)}::jsonb))
   `) as any[];
   // 블롭에 보관한 썸네일 사본을 읽어 base64 로(사이트 주소는 AI 가 받지 못한다).
+  // 사본이 없으면 저장된 인스타 주소로 한 번 받아 보고(아직 막히지 않았으면) 사본도 남긴다.
   const store = getStore(THUMB_STORE);
   const imgs = new Map<string, { mediaType: string; data: string }[]>();
+  const okType = (t: string) => (["image/jpeg", "image/png", "image/webp", "image/gif"].includes(t) ? t : "image/jpeg");
+  const add = (u: string, buf: ArrayBuffer, type: string) => imgs.set(u, [...(imgs.get(u) || []), { mediaType: okType(type), data: Buffer.from(buf).toString("base64") }]);
   await Promise.all(thumbs.map(async (t) => {
-    const got = await store.getWithMetadata(String(t.code), { type: "arrayBuffer" }).catch(() => null);
-    if (!got?.data) return;
-    const type = String(got.metadata?.type || "image/jpeg");
-    const mediaType = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(type) ? type : "image/jpeg";
-    const k = String(t.username);
-    imgs.set(k, [...(imgs.get(k) || []), { mediaType, data: Buffer.from(got.data as ArrayBuffer).toString("base64") }]);
+    const code = String(t.code);
+    const got = t.thumb_cached ? await store.getWithMetadata(code, { type: "arrayBuffer" }).catch(() => null) : null;
+    if (got?.data) return add(String(t.username), got.data as ArrayBuffer, String(got.metadata?.type || "image/jpeg"));
+    if (!t.thumb_url) return;
+    const fresh = await fetchAvatar(String(t.thumb_url));
+    if ("error" in fresh) return;
+    add(String(t.username), fresh.buf, fresh.type);
+    try {
+      await store.set(code, fresh.buf, { metadata: { type: fresh.type } });
+      await db.sql`UPDATE discovery_contents SET thumb_cached = true WHERE code = ${code}`;
+    } catch {
+      // 사본 저장만 실패: 점수는 그대로 매긴다.
+    }
+  }));
+  // 릴스 사진이 모자라면 프로필의 최근 게시물 사진으로 채운다.
+  await Promise.all(profiles.map(async (p) => {
+    const u = String(p.username);
+    if ((imgs.get(u) || []).length >= 2) return;
+    const list: string[] = typeof p.recent_images === "string" ? JSON.parse(p.recent_images || "[]") : p.recent_images || [];
+    for (const src of list.slice(0, 4)) {
+      if ((imgs.get(u) || []).length >= 4) break;
+      const got = await fetchAvatar(String(src));
+      if (!("error" in got)) add(u, got.buf, got.type);
+    }
   }));
   // 썸네일이 2장 미만인 계정은 볼 수 없으니 건너뛴다(점수 비어 있음 = 중간값).
   const items = profiles
