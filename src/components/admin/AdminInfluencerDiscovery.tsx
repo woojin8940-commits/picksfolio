@@ -12,7 +12,7 @@ import { LockBanner, LockedAvatar, LockedName, TeaserMore } from '../DiscoveryMe
  * 걸리며, 화면을 닫아도 서버에서 끝까지 진행된다.
  */
 
-type Tier = { key: string; label: string; min: number; max: number; limit?: number };
+type Tier = { key: string; label: string; min: number; max: number; limit?: number; range?: string };
 type Category = { key: string; label: string; hashtags: string[]; keywords: string[]; counts: Record<string, number>; platform?: string; market?: string; tiers?: Tier[] };
 
 /** 화면 구분: 한국 인스타 / 해외 인스타 / 해외 틱톡. */
@@ -70,7 +70,7 @@ const when = (v: string | null) => {
   if (Number.isNaN(d.getTime())) return '';
   return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
-const tierRange = (t: Tier) => (t.max >= 100_000_000 ? `${compact(t.min)} 이상` : `${compact(t.min)}~${compact(t.max)}`);
+const tierRange = (t: Tier) => t.range || (t.max >= 100_000_000 ? `${compact(t.min)} 이상` : `${compact(t.min)}~${compact(t.max)}`);
 const isActive = (r: Run) => r.stage === 'hashtags' || r.stage === 'profiles' || r.stage === 'classify';
 
 /** 프로필 사진. 인스타 사진 주소는 다른 사이트에서 바로 못 쓰고 며칠 뒤 만료돼서, 서버가 받아 둔 사본을 쓴다. */
@@ -405,7 +405,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
           {/* 3단: 등급 · 검색 */}
           <div className="flex flex-wrap items-center gap-2">
             {single ? (
-              <span className="text-sm text-slate-500"><b className="font-semibold text-slate-900">TOP {tierList[0].limit || 100}</b> · 팔로워 1천~50만</span>
+              <span className="text-sm text-slate-500"><b className="font-semibold text-slate-900">TOP {tierList[0].limit || 100}</b> · 팔로워 1천 이상</span>
             ) : (
               <div className="inline-flex rounded-xl bg-slate-100 p-1">
                 {tierList.map((t) => (
@@ -538,7 +538,7 @@ const AdminInfluencerDiscovery: React.FC<{ token: string; mode?: 'operator' | 'b
             순위는 같은 목록 안에서 평소 반응이 몇 배 더 많은지로 매겨요: 댓글 55% · 조회수(최근 5개 중앙값) 30% · 좋아요 15%. 조회수에 비해 댓글이 지나치게 적은 계정은 조회수 점수를 줄여요. 최근 30일에 2개 이상 올린 계정만 들어와요.
             좋아요 · 댓글도 최근 게시물(고정 게시물 제외)의 중앙값이라 한 번만 크게 터진 계정은 위로 오지 않고, 이벤트 · 추첨 게시물 댓글은 보정해요.
             회사 · 브랜드 · 쇼핑몰 · 매체, 제품만 나오는 계정, AI 계정, 연예인 계정, 30일 넘게 게시하지 않은 계정은 빠져요.
-            {section === 'kr' ? ' 팔로워는 등급을 나누는 데만 써요. 나노 · 마이크로 · 매크로까지 보여 줘요.' : ' 해외는 팔로워 1천~50만(나노~매크로) 계정 중 상위 100명이에요.'}
+            {section === 'kr' ? ' 팔로워는 등급을 나누는 데만 써요. 나노 · 마이크로 · 매크로까지 보여 줘요.' : ' 해외는 팔로워 1천 이상(나노~매크로) 계정 중 상위 100명이에요.'}
           </p>
         </div>
       )}

@@ -41,7 +41,8 @@ import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const clip = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
 // 랭킹에는 메가를 노출하지 않는다(나노 · 마이크로 · 매크로까지).
-const RANK_TIERS = TIERS.filter((t) => t.key !== "mega");
+// 순위 등급: 메가(50만 이상)는 따로 두지 않고 매크로에 넣는다(매크로 = 10만 이상).
+const RANK_TIERS = TIERS.filter((t) => t.key !== "mega").map((t) => (t.key === "macro" ? { ...t, max: 1_000_000_000, range: "10만~50만 이상" } : t));
 const TIER_KEYS = [...RANK_TIERS.map((t) => t.key), "all"] as string[];
 const LIMITS = [20, 30, 50, 100];
 
@@ -575,7 +576,8 @@ export default async (req: Request) => {
         brand ? Promise.resolve([]) : db.sql`SELECT * FROM discovery_runs ORDER BY created_at DESC LIMIT 20`,
       ]);
       const countMap: Record<string, Record<string, number>> = {};
-      for (const r of counts as any[]) (countMap[r.category] ||= {})[r.tier] = Number(r.n);
+      // 순위 등급 수: 메가는 매크로에 더한다.
+      for (const r of counts as any[]) { const t = r.tier === "mega" ? "macro" : r.tier; const m = (countMap[r.category] ||= {}); m[t] = (m[t] || 0) + Number(r.n); }
       if (brand) {
         // 브랜드: 순위 화면에 필요한 것만(검색어 · 해시태그 · 수집 기록 · 설정은 빼고).
         return json(rankingCatalog(categories, locked, countMap));

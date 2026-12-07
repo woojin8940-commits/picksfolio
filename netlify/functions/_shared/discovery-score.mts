@@ -12,8 +12,8 @@
  */
 
 export const TIER_LIMIT: Record<string, number> = { nano: 100, micro: 100, macro: 100, mega: 50, all: 100 };
-/** 틱톡은 등급을 나누지 않고 나노 · 마이크로 · 매크로를 합쳐 100명만 본다. */
-export const ALL_TIER = { key: "all", label: "나노~매크로", min: 1_000, max: 500_000 } as const;
+/** 틱톡은 등급을 나누지 않고 나노 · 마이크로 · 매크로(메가 포함)를 합쳐 100명만 본다. */
+export const ALL_TIER = { key: "all", label: "나노~매크로", min: 1_000, max: 1_000_000_000 } as const;
 export const ALL_TIER_KEYS = ["nano", "micro", "macro"];
 
 import { COMMENT_TRIGGER, isEventPost } from "./influencer-discovery.mts";

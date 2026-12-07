@@ -21,7 +21,7 @@ const CATEGORIES = [
 const TIERS = [
   { key: 'nano', label: '나노', range: '1천~1만' },
   { key: 'micro', label: '마이크로', range: '1만~10만' },
-  { key: 'macro', label: '매크로', range: '10만~50만' },
+  { key: 'macro', label: '매크로', range: '10만~50만 이상' },
 ];
 
 type Content = {

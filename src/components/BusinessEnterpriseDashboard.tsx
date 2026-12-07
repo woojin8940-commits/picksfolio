@@ -638,11 +638,11 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
           </button>
         </div>
         <div className="grid gap-4 lg:grid-cols-3">
-          <RankBoard title="한국 뷰티" sub="인스타그램 · 매크로(팔로워 10만~50만)" board={boards.krBeauty} />
-          <RankBoard title="한국 패션" sub="인스타그램 · 매크로(팔로워 10만~50만)" board={boards.krFashion} />
+          <RankBoard title="한국 뷰티" sub="인스타그램 · 매크로(팔로워 10만~50만 이상)" board={boards.krBeauty} />
+          <RankBoard title="한국 패션" sub="인스타그램 · 매크로(팔로워 10만~50만 이상)" board={boards.krFashion} />
           <RankBoard
             title="틱톡 뷰티"
-            sub={`${REGION_NAME[ttBeautyCats.find((c) => c.key === ttRegion)?.market || ''] || '해외'} · 팔로워 1천~50만`}
+            sub={`${REGION_NAME[ttBeautyCats.find((c) => c.key === ttRegion)?.market || ''] || '해외'} · 팔로워 1천 이상`}
             board={ttRegion ? boards[`tt:${ttRegion}`] : undefined}
             tiktok
             tabs={ttBeautyCats.length > 1 ? (

@@ -166,7 +166,8 @@ export async function contentRanking(db: any, category: string, tier: string, op
       -- 보관 대상 고르기: 이미 다른 분야로 확인된 릴스는 빼서, 그 자리를 다음 후보가 채우게 한다.
       AND (${requireChecked} = true OR c.content_checked_at IS NULL OR c.content_categories @> ${JSON.stringify([category])}::jsonb)
       AND p.eligible AND NOT p.excluded AND p.platform = 'instagram'
-      AND p.tier = ${tier}
+      -- 메가(50만 이상)는 매크로에 넣는다.
+      AND (p.tier = ${tier} OR (${tier} = 'macro' AND p.tier = 'mega'))
       AND p.ai_classified_at IS NOT NULL
       AND COALESCE(NULLIF(p.ai_market, ''), p.market) = 'kr'
       AND length(regexp_replace(COALESCE(p.recent_captions, '') || ' ' || COALESCE(p.biography, ''), '[^가-힣]', '', 'g'))::float
@@ -245,7 +246,7 @@ export async function startContentsRun(db: any, createdBy: string, limit = 3000,
     WHERE username IN (
       SELECT p.username FROM discovery_profiles p
       WHERE p.eligible AND NOT p.excluded AND p.platform = 'instagram'
-        AND p.tier IN ('nano', 'micro', 'macro')
+        AND p.tier IN ('nano', 'micro', 'macro', 'mega')
         AND p.ai_classified_at IS NOT NULL
         AND COALESCE(NULLIF(p.ai_market, ''), p.market) = 'kr'
         AND p.last_post_at > NOW() - INTERVAL '30 days'
