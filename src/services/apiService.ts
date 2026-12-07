@@ -3215,6 +3215,19 @@ export const apiService = {
   },
 
   /** 브랜드 현황 — 브랜드 하나의 반응 좋은 협업 콘텐츠 5편. */
+  async getInfluencerReels(username: string, token?: string): Promise<any> {
+    try {
+      const res = await fetch(`/api/influencer-discovery?reels=${encodeURIComponent(username)}`, {
+        credentials: 'same-origin',
+        headers: await collabHeaders(token),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { posts: [], error: json?.error || '릴스를 불러오지 못했어요.' };
+      return json;
+    } catch {
+      return { posts: [], error: '네트워크 오류' };
+    }
+  },
   async getBrandTopPosts(username: string, token?: string, category = ''): Promise<any> {
     try {
       const res = await fetch(`/api/influencer-discovery?brand=${encodeURIComponent(username)}${category ? `&category=${encodeURIComponent(category)}` : ''}`, {

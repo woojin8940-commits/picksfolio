@@ -420,6 +420,46 @@ export default async (req: Request) => {
       if (locked) return json({ categories: BRAND_CATEGORIES, category, sort, brands: brands.slice(0, TEASER_ROWS), hiddenCount: Math.max(0, brands.length - TEASER_ROWS), locked });
       return json({ categories: BRAND_CATEGORIES, category, sort, brands, locked });
     }
+    // 인플루언서 랭킹에서 한 사람을 펼쳤을 때: 최근 60일 릴스 중 반응 좋은 6편. ?reels=<username>
+    if (req.method === "GET" && url.searchParams.get("reels")) {
+      if (locked) return json({ posts: [], locked: true });
+      const username = clip(url.searchParams.get("reels"), 60).toLowerCase();
+      const rows = (await db.sql`
+        SELECT code, url, posted_at, views, likes, comments, is_ad, thumb_cached, video_cached
+        FROM discovery_contents
+        WHERE username = ${username} AND platform = 'instagram' AND posted_at > NOW() - INTERVAL '60 days'
+        ORDER BY thumb_cached DESC, views DESC
+        LIMIT 6
+      `) as any[];
+      const missing = rows.filter((r) => !r.thumb_cached || !r.video_cached).map((r) => String(r.code));
+      // 썸네일 · 영상 사본이 없으면 보관 대상으로 표시(백그라운드에서 받아 둔다).
+      if (missing.length) {
+        try {
+          await db.sql`UPDATE discovery_contents SET listup_wanted = true WHERE code = ANY(${missing}) AND NOT listup_wanted`;
+          await wakeDiscoveryWorker();
+        } catch {
+          // 표시만 못 한 경우: 이번에는 있는 것만 보여 준다.
+        }
+      }
+      return json({
+        posts: rows.map((r) => {
+          const likes = Number(r.likes || 0);
+          return {
+            code: String(r.code),
+            url: String(r.url || `https://www.instagram.com/reel/${r.code}/`),
+            postedAt: r.posted_at ? new Date(r.posted_at).toISOString() : null,
+            views: Number(r.views || 0),
+            likes: likes > 0 ? likes : null,
+            likesHidden: likes <= 0,
+            comments: Number(r.comments || 0),
+            isAd: Boolean(r.is_ad),
+            thumb: Boolean(r.thumb_cached),
+            video: Boolean(r.video_cached),
+          };
+        }),
+        pending: missing.length > 0,
+      });
+    }
     // 브랜드 하나의 반응 좋은 협업 콘텐츠 5편: ?brand=<username>
     if (req.method === "GET" && url.searchParams.get("brand")) {
       if (locked) return json({ posts: [], locked: true });
