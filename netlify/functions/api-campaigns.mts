@@ -597,6 +597,10 @@ export default async (req: Request) => {
       const orderError = scheduleOrderError(scheduleOf({ ...sched.values, upload_from: body.upload_from, upload_to: body.upload_to }));
       if (orderError) return Response.json({ error: orderError }, { status: 400 });
 
+      if (CAMPAIGN_TOOL_MODE && normalizeRewardMode(body.reward_mode) === "groupbuy" && guidelineFiles(body.detail_images) === "[]") {
+        return Response.json({ error: "상품 상세페이지 이미지를 올려 주세요." }, { status: 400 });
+      }
+
       const id = `camp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
       // 광고 목적(ad_objective)은 || 가 아니라 ?? 로 받는다. 지원을 받아 고르는 방식
@@ -651,6 +655,10 @@ export default async (req: Request) => {
           admin_approved_at = CASE WHEN ${CAMPAIGN_TOOL_MODE} THEN NOW() ELSE admin_approved_at END
         WHERE id = ${id}
       `;
+      // 어필리에이트 상세페이지 이미지(도구 모드 어필리에이트는 필수 — 화면에서도 막는다).
+      if (body.detail_images !== undefined) {
+        await db.sql`UPDATE campaigns SET detail_images = ${guidelineFiles(body.detail_images)}::jsonb WHERE id = ${id}`;
+      }
       // 이번 결제 주기의 캠페인 1건을 쓴다(멤버십 한도).
       await recordCampaignRegistration(String(body.business_username), String(id));
 
@@ -796,6 +804,7 @@ export default async (req: Request) => {
             guideline_url = ${updates.guideline_url ?? c.guideline_url ?? ""},
             guideline_note = ${updates.guideline_note ?? c.guideline_note ?? ""},
             guideline_files = ${updates.guideline_files === undefined ? (typeof c.guideline_files === "string" ? c.guideline_files : JSON.stringify(c.guideline_files ?? [])) : guidelineFiles(updates.guideline_files)}::jsonb,
+            detail_images = ${updates.detail_images === undefined ? (typeof c.detail_images === "string" ? c.detail_images : JSON.stringify(c.detail_images ?? [])) : guidelineFiles(updates.detail_images)}::jsonb,
             second_use_fee = ${updates.second_use_fee === undefined ? Number(c.second_use_fee || 0) : briefFee(updates.second_use_fee)},
             second_use_note = ${updates.second_use_note ?? c.second_use_note ?? ""},
             upload_from = ${updates.upload_from ?? c.upload_from ?? ""},
