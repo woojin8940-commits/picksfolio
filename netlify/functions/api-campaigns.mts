@@ -79,8 +79,14 @@ const guidelineFiles = (raw: unknown): string => {
  * 남겨 두면 화면에서 지웠어도 값은 계속 내려가므로, 브랜드 자신의 관리 화면이
  * 아닌 조회에서는 응답 단계에서 떼어 낸다.
  */
+// 수수료율은 담당자가 조율하던 시절에는 숨겼다. 브랜드가 직접 운영하는 어필리에이트(self_managed)는
+// 인플루언서가 이 비율을 보고 지원하므로 그대로 보여 준다.
 const stripPrivateFields = (rows: any[]) =>
-  rows.map(({ groupbuy_commission_rate: _rate, ...rest }) => rest);
+  rows.map((row) => {
+    if (row?.self_managed) return row;
+    const { groupbuy_commission_rate: _rate, ...rest } = row;
+    return rest;
+  });
 
 /**
  * 캠페인 담당자. 등록할 때마다 "이 캠페인에 대해 물어볼 사람"을 받는다.
@@ -562,9 +568,9 @@ export default async (req: Request) => {
         return Response.json({ error: membership.error, code: membership.code }, { status: membership.status });
       }
 
-      // 캠페인은 광고비 지급형만 받는다. 커머스형은 어필리에이트로 대체되었고 제품 협찬형도 새로 받지 않는다.
-      if (body.type === "group_buy" || isRetiredRewardMode(body.reward_mode)) {
-        return Response.json({ error: "캠페인은 광고비 지급형만 등록할 수 있습니다. 커머스는 어필리에이트를 이용해 주세요." }, { status: 400 });
+      // 제품 협찬형은 새로 받지 않는다. 어필리에이트(groupbuy)는 받는다.
+      if (isRetiredRewardMode(body.reward_mode)) {
+        return Response.json({ error: "광고 캠페인 또는 어필리에이트로 등록해 주세요." }, { status: 400 });
       }
 
       // 담당자 이름 · 연락처는 등록할 때마다 받는다. 화면에서도 막지만 서버에서
@@ -674,8 +680,8 @@ export default async (req: Request) => {
       const switchingToRetired = updates.reward_mode !== undefined
         && isRetiredRewardMode(updates.reward_mode)
         && normalizeRewardMode(updates.reward_mode) !== normalizeRewardMode(c.reward_mode);
-      if ((updates.type === "group_buy" && c.type !== "group_buy") || switchingToRetired) {
-        return Response.json({ error: "캠페인은 광고비 지급형만 등록할 수 있습니다. 커머스는 어필리에이트를 이용해 주세요." }, { status: 400 });
+      if (switchingToRetired) {
+        return Response.json({ error: "광고 캠페인 또는 어필리에이트로 등록해 주세요." }, { status: 400 });
       }
 
       // 캠페인 ID 만 알면 남의 캠페인을 고칠 수 있었다. 등록한 브랜드(또는 관리자)만

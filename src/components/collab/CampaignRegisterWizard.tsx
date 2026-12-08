@@ -25,6 +25,8 @@ const MIN_PAID_BUDGET = 100_000;
 
 /** 협업 도구 모드의 진행 방식 설명. 담당자가 리스트업 · 진행을 맡던 예전 문구 대신. */
 const TOOL_MODE_LINE = '광고비를 지급하고 콘텐츠를 의뢰해요.';
+/** 어필리에이트(공구): 판매 · 배송 · 수수료 지급을 브랜드가 직접 한다. 픽스폴리오는 모집 · 리스트업만. */
+const AFFILIATE_TOOL_LINE = '내 쇼핑몰에서 판매하고 인플루언서 수수료만 직접 지급해요. 픽스폴리오 수수료는 없어요.';
 
 /**
  * 캠페인 등록.
@@ -526,10 +528,11 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       { label: '브랜드명', done: !!form.brand_name.trim(), required: true },
       { label: '제품명', done: !!form.product_name.trim(), required: true },
       { label: '제품 대표 이미지', done: !!form.thumbnail_url, required: false },
-      { label: '콘텐츠 가이드', done: guideFiles.length > 0, required: CAMPAIGN_TOOL_MODE },
+      { label: '콘텐츠 가이드', done: guideFiles.length > 0, required: CAMPAIGN_TOOL_MODE && !isGroupBuy },
       { label: '제품 카테고리', done: !!form.category, required: true },
-      { label: '제품 URL', done: !!form.product_url.trim(), required: !CAMPAIGN_TOOL_MODE },
+      { label: '제품 URL', done: !!form.product_url.trim(), required: !CAMPAIGN_TOOL_MODE || isGroupBuy },
       // 도구 모드에는 인플루언서가 지원하며 읽는 소개 · 제공 방식이 필요 없다(가이드로 전달한다).
+      ...(CAMPAIGN_TOOL_MODE && isGroupBuy ? [{ label: '제품 소개', done: !!form.description.trim(), required: true }] : []),
       ...(CAMPAIGN_TOOL_MODE ? [] : [
         { label: '제품 소개', done: !!form.description.trim(), required: true },
         { label: '제품 제공 방식', done: !!form.product_provide, required: true },
@@ -598,6 +601,12 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       if (CAMPAIGN_TOOL_MODE) {
         // 도구 모드에서는 가이드가 진행의 출발점이다. 모든 단계 링크에 같이 보이므로 등록할 때 받는다.
         if (guideUploading) return '가이드 파일을 올리는 중이에요. 잠시만 기다려 주세요.';
+        if (isGroupBuy) {
+          // 어필리에이트는 인플루언서가 상세 페이지를 보고 지원한다. 상품 링크를 받고 가이드는 선택.
+          if (!form.product_url.trim()) return '판매하는 상품 링크를 입력해 주세요.';
+          if (!form.description.trim()) return '제품 소개를 입력해 주세요. 인플루언서가 지원할지 정할 때 가장 먼저 읽어요.';
+          return '';
+        }
         if (guideFiles.length === 0) return '콘텐츠 가이드 파일(PDF · 이미지)을 올려 주세요.';
         return '';
       }
@@ -804,6 +813,8 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       onNotify(
         editing
           ? saved.requiresApproval ? '주요 내용이 변경되어 관리자 재승인 대기로 저장했습니다.' : '캠페인이 수정되었습니다.'
+          : CAMPAIGN_TOOL_MODE && isGroupBuy
+            ? '어필리에이트를 만들었어요. 인플루언서 어필리에이트 목록에 올라가 지원을 받고, 리스트업 요청도 할 수 있어요.'
           : CAMPAIGN_TOOL_MODE
             ? '캠페인을 만들었어요. 인플루언서 탭에서 인스타 프로필 링크로 함께할 분을 추가해 주세요.'
           : picksInfluencer
@@ -950,6 +961,30 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
           {/* ---------------------------------------------- ① 제품 정보 */}
           {stepKey === 'product' && (
             <>
+              {/* 도구 모드: 무엇을 만들지 먼저 고른다. 어필리에이트는 상품 링크 · 소개가 필요해 첫 단계가 달라진다. */}
+              {CAMPAIGN_TOOL_MODE && !editing && (
+                <div>
+                  <label className={LABEL}>무엇을 만들까요? *</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {pickableModes.map(m => {
+                      const active = form.reward_mode === m.value;
+                      return (
+                        <button
+                          key={m.value}
+                          type="button"
+                          onClick={() => patch('reward_mode', m.value)}
+                          aria-pressed={active}
+                          className={`text-left p-3 rounded-xl border-2 transition-colors ${active ? 'border-slate-900 bg-slate-50' : 'border-slate-100 hover:border-slate-300'}`}
+                        >
+                          <span className="inline-block px-1.5 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-black">{m.tagline}</span>
+                          <p className="text-[13px] font-black text-slate-900 mt-1.5">{m.value === 'groupbuy' ? '어필리에이트 (공구)' : '광고 캠페인'}</p>
+                          <p className="text-[12px] text-slate-500 font-medium mt-1 leading-snug">{m.value === 'groupbuy' ? AFFILIATE_TOOL_LINE : TOOL_MODE_LINE}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className={LABEL}>브랜드명 *</label>
@@ -1069,7 +1104,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                 </div>
               </div>
 
-              {!CAMPAIGN_TOOL_MODE && (<>
+              {(!CAMPAIGN_TOOL_MODE || isGroupBuy) && (
               <div>
                 <label className={LABEL}>제품 소개 *</label>
                 <textarea
@@ -1084,7 +1119,9 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   {form.description.length}/1,000
                 </p>
               </div>
+              )}
 
+              {!CAMPAIGN_TOOL_MODE && (<>
               <div>
                 <label className={LABEL}>제품 제공 방식 *</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1197,6 +1234,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
           {/* ---------------------------------------------- ② 캠페인 설정 */}
           {stepKey === 'campaign' && (
             <>
+              {!CAMPAIGN_TOOL_MODE && (
               <div>
                 <label className={LABEL}>진행 방식 *</label>
                 {/* 방식을 한 줄에 나란히 둔다 — 나란히 보이지 않으면 무엇을 고르는지
@@ -1218,7 +1256,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                         </span>
                         <p className="text-[13px] font-black text-slate-900 mt-1.5">{m.label}</p>
                         <p className="text-[12px] text-slate-500 font-medium mt-1 leading-snug">
-                          {CAMPAIGN_TOOL_MODE ? TOOL_MODE_LINE : <>{m.lines[0]}<br />{m.lines[1]}</>}
+                          {CAMPAIGN_TOOL_MODE ? (m.value === 'groupbuy' ? AFFILIATE_TOOL_LINE : TOOL_MODE_LINE) : <>{m.lines[0]}<br />{m.lines[1]}</>}
                         </p>
                         {/* 지원을 받는 방식인지 아닌지가 이후 단계를 바꾼다. 고르기 전에 알려 준다. */}
                         {!CAMPAIGN_TOOL_MODE && <p className="text-[11px] font-black text-slate-400 mt-1.5 leading-snug">
@@ -1231,6 +1269,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   })}
                 </div>
               </div>
+              )}
 
               {/* 진행 방식이 정하는 단계. 협업 화면에 실제로 생기는 단계와 짝을 맞춰 둔다.
                   제품 협찬형·커머스형은 담당자가 화면 밖에서 진행하므로 단계를 약속으로
@@ -1239,11 +1278,11 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                 <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4">
                   <p className="text-[12.5px] font-black text-slate-700">{mode.label} 진행 방법</p>
                   <p className="text-[12.5px] text-slate-500 font-medium mt-1.5 leading-relaxed break-keep">
-                    지원자를 수락하면 픽스폴리오 담당자가 배정되어 브랜드와 인플루언서 양쪽에
-                    직접 연락해 조건과 일정을 정리합니다. 화면에서 단계를 하나씩 눌러 진행하지
-                    않아도 됩니다.
+                    {CAMPAIGN_TOOL_MODE && isGroupBuy
+                      ? '등록하면 인플루언서 어필리에이트 목록에 올라가 지원을 받아요. 지원자를 확인해 함께할 분을 고르고, 판매 · 배송 · 수수료 지급은 브랜드에서 직접 진행해요. 리스트업 요청을 하면 픽스폴리오가 판매에 맞는 인플루언서도 찾아 드려요.'
+                      : '지원자를 수락하면 픽스폴리오 담당자가 배정되어 브랜드와 인플루언서 양쪽에 직접 연락해 조건과 일정을 정리합니다. 화면에서 단계를 하나씩 눌러 진행하지 않아도 됩니다.'}
                   </p>
-                  <p className="text-[12.5px] text-slate-400 font-medium mt-1.5">{mode.secondUseNote}</p>
+                  {!(CAMPAIGN_TOOL_MODE && isGroupBuy) && <p className="text-[12.5px] text-slate-400 font-medium mt-1.5">{mode.secondUseNote}</p>}
                 </div>
               ) : (
               <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4">
@@ -1370,7 +1409,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   숫자가 확정 조건처럼 읽히면 조율이 어려워진다. */}
               {isGroupBuy && (
                 <div>
-                  <label className={LABEL}>희망 판매 수수료 *</label>
+                  <label className={LABEL}>{CAMPAIGN_TOOL_MODE ? '인플루언서 수수료 *' : '희망 판매 수수료 *'}</label>
                   <div className="flex items-center gap-3">
                     <input
                       type="text"
@@ -1384,10 +1423,19 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                   </div>
                   <p className={`text-[12.5px] font-medium mt-1.5 ${badCommission && form.commission_rate ? 'text-rose-500 font-black' : 'text-slate-400'}`}>
                     판매 금액에서 인플루언서에게 지급할 비율입니다. {COMMISSION_RANGE.min}% ~ {COMMISSION_RANGE.max}% 사이로 적어 주세요.
-                    <br />
-                    <span className="text-blue-600 font-black">입력하신 % 안에 픽스폴리오 수수료 5%가 포함됩니다.</span>
-                    <br />
-                    이 비율은 담당자에게만 전달되고 캠페인 화면에는 노출되지 않습니다. 최종 수수료는 담당자가 인플루언서와 협의해 정합니다.
+                    {CAMPAIGN_TOOL_MODE ? (
+                      <>
+                        <br />
+                        <span className="text-blue-600 font-black">픽스폴리오 수수료는 없어요.</span> 인플루언서가 지원할 때 이 비율을 보고, 수수료는 브랜드가 인플루언서에게 직접 지급해요.
+                      </>
+                    ) : (
+                      <>
+                        <br />
+                        <span className="text-blue-600 font-black">입력하신 % 안에 픽스폴리오 수수료 5%가 포함됩니다.</span>
+                        <br />
+                        이 비율은 담당자에게만 전달되고 캠페인 화면에는 노출되지 않습니다. 최종 수수료는 담당자가 인플루언서와 협의해 정합니다.
+                      </>
+                    )}
                   </p>
                 </div>
               )}
@@ -1733,8 +1781,8 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                 <>
                   {isGroupBuy && (
                     <div className="flex items-center justify-between">
-                      <span className="text-white/50">희망 판매 수수료</span>
-                      <span>{commissionRate > 0 ? `${commissionRate}% (담당자 전달용)` : '-'}</span>
+                      <span className="text-white/50">{CAMPAIGN_TOOL_MODE ? '인플루언서 수수료' : '희망 판매 수수료'}</span>
+                      <span>{commissionRate > 0 ? (CAMPAIGN_TOOL_MODE ? `${commissionRate}%` : `${commissionRate}% (담당자 전달용)`) : '-'}</span>
                     </div>
                   )}
                   {isGroupBuy && (

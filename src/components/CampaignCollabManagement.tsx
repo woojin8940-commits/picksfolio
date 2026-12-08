@@ -700,6 +700,8 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
     const isGroupBuy = rewardModeOf(selectedCampaign?.reward_mode).value === 'groupbuy';
     const acceptNote = isBarter
       ? '수락하면 인플루언서에게 선정 안내가 갑니다. 이후 진행은 지원서에 적힌 연락처로 브랜드에서 직접 연락해 주세요.'
+      : isGroupBuy && CAMPAIGN_TOOL_MODE
+        ? '수락하면 인플루언서에게 선정 안내가 가고, 지원서에 적힌 연락처가 열려요. 판매 링크 · 수수료 정산은 브랜드에서 직접 안내해 주세요.'
       : isGroupBuy
         ? `수락하면 인플루언서에게 선정 안내가 갑니다. ${COMMERCE_SELECTED_NOTICE}`
         : '수락하면 인플루언서에게 선정 안내가 가고, 픽스폴리오 담당자가 인플루언서에게 연락해 조건과 일정을 조율합니다. 인플루언서 연락처는 브랜드에 공개되지 않습니다.';

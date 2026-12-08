@@ -48,11 +48,12 @@ export const isManagerListupMode = (raw: unknown): boolean =>
   MANAGER_LISTUP_MODES.includes(normalizeRewardMode(raw));
 
 /**
- * 더는 새로 등록할 수 없는 방식. 캠페인은 광고비 지급형만 운영한다.
- * 커머스형(공동구매)은 어필리에이트 스토어로 대체되었고, 제품 협찬형도 새로 받지 않는다.
+ * 더는 새로 등록할 수 없는 방식. 제품 협찬형은 새로 받지 않는다.
+ * 커머스형(groupbuy)은 '어필리에이트'로 다시 연다 — 브랜드 쇼핑몰에서 판매하고 수수료도
+ * 브랜드가 직접 지급한다. 픽스폴리오는 지원 모집과 리스트업만 돕는다.
  * 등록 · 수정 · 공개 목록에서 빠지며, 값 자체는 지난 이력 표기를 위해 남겨 둔다.
  */
-export const RETIRED_REWARD_MODES: RewardModeValue[] = ["barter", "groupbuy"];
+export const RETIRED_REWARD_MODES: RewardModeValue[] = ["barter"];
 
 export const isRetiredRewardMode = (raw: unknown): boolean =>
   RETIRED_REWARD_MODES.includes(normalizeRewardMode(raw));
