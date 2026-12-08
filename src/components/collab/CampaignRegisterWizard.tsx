@@ -85,6 +85,7 @@ export interface CampaignBriefDraft {
   guideline_url?: string;
   guideline_note?: string;
   guideline_files?: unknown;
+  detail_images?: unknown;
   second_use_fee?: number | string;
   second_use_note?: string;
   upload_from?: string;
@@ -275,6 +276,28 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
     if (added.length) setGuideFiles(prev => [...prev, ...added].slice(0, 20));
     setGuideUploading(false);
     if (guideInputRef.current) guideInputRef.current.value = '';
+  };
+  // 어필리에이트 상품 상세페이지 이미지 — 인플루언서가 지원 전에 상품을 자세히 본다(어필리에이트는 필수).
+  const [detailImages, setDetailImages] = useState<{ url: string; name: string; mimeType?: string; uploadedAt?: string }[]>(() => {
+    let v: unknown = editing?.detail_images;
+    if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = []; } }
+    return Array.isArray(v) ? (v as any[]).filter(f => f && typeof f.url === 'string') : [];
+  });
+  const [detailUploading, setDetailUploading] = useState(false);
+  const detailInputRef = useRef<HTMLInputElement>(null);
+  const addDetailImages = async (picked: FileList | null) => {
+    if (!picked || picked.length === 0) return;
+    setDetailUploading(true);
+    const added: typeof detailImages = [];
+    for (const file of Array.from(picked)) {
+      if (!file.type.startsWith('image/')) { onNotify(`${file.name}은 이미지가 아니에요.`, 'error'); continue; }
+      const res = await apiService.uploadAttachment(businessUsername, file, undefined, 'guideline');
+      if (res.url) added.push({ url: res.url, name: file.name, mimeType: file.type || '', uploadedAt: new Date().toISOString() });
+      else onNotify(res.error || `${file.name} 업로드에 실패했어요.`, 'error');
+    }
+    if (added.length) setDetailImages(prev => [...prev, ...added].slice(0, 20));
+    setDetailUploading(false);
+    if (detailInputRef.current) detailInputRef.current.value = '';
   };
   const [cropperSrc, setCropperSrc] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState('');
@@ -528,6 +551,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
       { label: '브랜드명', done: !!form.brand_name.trim(), required: true },
       { label: '제품명', done: !!form.product_name.trim(), required: true },
       { label: '제품 대표 이미지', done: !!form.thumbnail_url, required: false },
+      ...(CAMPAIGN_TOOL_MODE && isGroupBuy ? [{ label: '상세페이지 이미지', done: detailImages.length > 0, required: true }] : []),
       { label: '콘텐츠 가이드', done: guideFiles.length > 0, required: CAMPAIGN_TOOL_MODE && !isGroupBuy },
       { label: '제품 카테고리', done: !!form.category, required: true },
       { label: '제품 URL', done: !!form.product_url.trim(), required: !CAMPAIGN_TOOL_MODE || isGroupBuy },
@@ -585,7 +609,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
   }), [
     form, mode, picksInfluencer, isGroupBuy, hasRecruitPeriod, hasUploadSchedule, conceptLabel,
     applyHeadcount, commissionRate, productPrice, salePrice, badSalePrice,
-    badCommission, budgetKrw, headcount, guideFiles,
+    badCommission, budgetKrw, headcount, guideFiles, detailImages,
   ]);
 
   /** 그 단계에서 반드시 있어야 하는 것. 없으면 다음으로 넘기지 않는다. */
@@ -603,6 +627,8 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         if (guideUploading) return '가이드 파일을 올리는 중이에요. 잠시만 기다려 주세요.';
         if (isGroupBuy) {
           // 어필리에이트는 인플루언서가 상세 페이지를 보고 지원한다. 상품 링크를 받고 가이드는 선택.
+          if (detailUploading) return '상세페이지 이미지를 올리는 중이에요. 잠시만 기다려 주세요.';
+          if (detailImages.length === 0) return '상품 상세페이지 이미지를 올려 주세요.';
           if (!form.product_url.trim()) return '판매하는 상품 링크를 입력해 주세요.';
           if (!form.description.trim()) return '제품 소개를 입력해 주세요. 인플루언서가 지원할지 정할 때 가장 먼저 읽어요.';
           return '';
@@ -708,6 +734,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
         brand_name: form.brand_name,
         thumbnail_url: form.thumbnail_url,
         guideline_files: guideFiles,
+        detail_images: isGroupBuy ? detailImages : [],
         category: form.category,
         // 제품 협찬형은 지급할 광고비가 없다 — 보상 유형을 '제품 제공'으로 남기고
         // 금액은 비워 둔다. 0 을 넣으면 인플루언서 화면에 보상이 "0원"으로 크게 찍힌다.
@@ -1034,7 +1061,50 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
               </div>
 
               <div>
-                <label className={LABEL}>{CAMPAIGN_TOOL_MODE ? '콘텐츠 가이드 *' : '콘텐츠 가이드'}</label>
+                {CAMPAIGN_TOOL_MODE && isGroupBuy && (
+                <div>
+                  <label className={LABEL}>상품 상세페이지 *</label>
+                  <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-4">
+                    {detailImages.length > 0 && (
+                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 mb-3">
+                        {detailImages.map((f, i) => (
+                          <div key={`${f.url}-${i}`} className="relative aspect-[3/4] rounded-xl overflow-hidden border border-slate-100 bg-white">
+                            <img src={f.url} alt={f.name} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => setDetailImages(prev => prev.filter((_, j) => j !== i))}
+                              aria-label={`${f.name} 삭제`}
+                              className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white text-[12px] font-black"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => detailInputRef.current?.click()}
+                        disabled={detailUploading}
+                        className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-black disabled:opacity-50 flex-shrink-0"
+                      >
+                        {detailUploading ? '올리는 중...' : detailImages.length ? '이미지 더 올리기' : '상세페이지 올리기'}
+                      </button>
+                      <p className="text-[12.5px] text-slate-400 font-medium">상세페이지 캡처나 이미지를 순서대로 올려 주세요. 인플루언서가 지원하기 전에 그대로 봐요.</p>
+                    </div>
+                    <input
+                      ref={detailInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={e => void addDetailImages(e.target.files)}
+                      className="hidden"
+                    />
+                  </div>
+                </div>
+              )}
+                <label className={`${LABEL} ${CAMPAIGN_TOOL_MODE && isGroupBuy ? 'mt-5' : ''}`}>{CAMPAIGN_TOOL_MODE && !isGroupBuy ? '콘텐츠 가이드 *' : '콘텐츠 가이드'}</label>
                 <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-4">
                   {guideFiles.length > 0 && (
                     <ul className="space-y-1.5 mb-3">

@@ -249,7 +249,6 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
   const categoriesMap = isEn ? CATEGORIES_EN : CATEGORIES_KO;
   const rewardFilters = [
     { value: '', label: isEn ? 'All' : '전체' },
-    { value: 'ad_collab', label: isEn ? 'Product Sponsorship' : '제품 협찬' },
   ];
 
   /* 칩 줄은 한 줄로 두고 가로로 넘긴다 — 손가락은 그대로, 마우스는 끌어서. */
@@ -703,6 +702,24 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
               </div>
             )}
 
+            {(() => {
+              // 브랜드가 올린 상품 상세페이지 이미지(어필리에이트). 지원 전에 상품을 자세히 본다.
+              let imgs: unknown = (selectedCampaign as any).detail_images;
+              if (typeof imgs === 'string') { try { imgs = JSON.parse(imgs); } catch { imgs = []; } }
+              const list = Array.isArray(imgs) ? (imgs as any[]).filter(f => f && typeof f.url === 'string') : [];
+              if (!list.length) return null;
+              return (
+                <div className="py-5 border-b border-slate-100">
+                  <h3 className="text-sm font-black text-slate-900 mb-3">{isEn ? 'Product details' : '상품 상세페이지'}</h3>
+                  <div className="rounded-2xl overflow-hidden border border-slate-100 bg-white">
+                    {list.map((f: any, i: number) => (
+                      <img key={`${f.url}-${i}`} src={f.url} alt={f.name || ''} loading="lazy" className="block w-full h-auto" />
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+
             {selectedCampaign.requirements && (
               <div className="py-5 border-b border-slate-100">
                 <h3 className="text-sm font-black text-slate-900 mb-3 flex items-center gap-2">
@@ -1056,7 +1073,7 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
           ref={rewardRowRef}
           className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide"
         >
-          {rewardFilters.map(f => (
+          {rewardFilters.filter(() => rewardFilters.length > 1).map(f => (
             <button
               key={f.value}
               onClick={() => changeFilter(f.value)}
