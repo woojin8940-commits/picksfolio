@@ -1157,8 +1157,8 @@ async function advanceMood(db: any, id: number, stats: any) {
       const res = await scoreMood(items.slice(i, i + MOOD_BATCH));
       if (res.length) {
         await db.sql`
-          UPDATE discovery_profiles p SET ai_mood = x.mood, ai_mood_note = x.note, ai_senior = x.senior, ai_mood_at = NOW()
-          FROM jsonb_to_recordset(${JSON.stringify(res)}::jsonb) AS x(username TEXT, mood INT, senior BOOLEAN, note TEXT)
+          UPDATE discovery_profiles p SET ai_mood = x.mood, ai_mood_note = x.note, ai_senior = x.senior, ai_male = x.male, ai_mood_at = NOW()
+          FROM jsonb_to_recordset(${JSON.stringify(res)}::jsonb) AS x(username TEXT, mood INT, senior BOOLEAN, male BOOLEAN, note TEXT)
           WHERE p.username = x.username
         `;
         scored += res.length;

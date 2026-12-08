@@ -44,7 +44,7 @@ export async function loadTierRows(db: any, category: string, tier: string, q = 
   return (await db.sql`
     SELECT p.*
     FROM discovery_profiles p
-    WHERE eligible AND NOT excluded AND NOT ai_senior
+    WHERE eligible AND NOT excluded AND NOT ai_senior AND NOT ai_male
       -- 'all' 은 틱톡용: 나노 · 마이크로 · 매크로(메가 포함)를 한 목록으로. 순위에서는 메가(50만 이상)를 매크로에 넣는다.
       AND (tier = ${tier} OR (${tier} = 'macro' AND tier = 'mega') OR (${tier} = 'all' AND tier IN ('nano', 'micro', 'macro', 'mega')))
       AND (${aiOn} = false OR ai_classified_at IS NOT NULL)
@@ -197,7 +197,7 @@ export async function startFill(db: any, createdBy: string, rankedOnly = 0) {
         }))).flat()
       : ((await db.sql`
           SELECT p.username FROM discovery_profiles p, discovery_categories c
-          WHERE c.key = ${key} AND p.eligible AND NOT p.excluded AND NOT p.ai_senior AND p.ai_classified_at IS NOT NULL
+          WHERE c.key = ${key} AND p.eligible AND NOT p.excluded AND NOT p.ai_senior AND NOT p.ai_male AND p.ai_classified_at IS NOT NULL
             AND p.ai_categories @> jsonb_build_array(CASE WHEN c.base = '' THEN c.key ELSE c.base END)
             AND p.platform = c.platform AND (COALESCE(NULLIF(p.ai_market, ''), p.market) = c.market OR (c.market = 'sea' AND COALESCE(NULLIF(p.ai_market, ''), p.market) IN ('vn', 'th')))
         `) as any[]);
