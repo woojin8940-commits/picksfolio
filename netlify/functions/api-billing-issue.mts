@@ -288,8 +288,8 @@ export default async (req: Request) => {
       }
     }
 
-    // ── 첫 2주 무료 체험 ──
-    // 처음 구독하는 브랜드는 오늘 결제하지 않고 첫 청구일을 14일 뒤로 둔다. 그 전에 해지하면
+    // ── 첫 한 달 무료 체험 ──
+    // 처음 구독하는 브랜드는 오늘 결제하지 않고 첫 청구일을 30일 뒤로 둔다. 그 전에 해지하면
     // 결제 없이 끝나고, 해지하지 않으면 그날부터 매월 자동결제된다(membership-trial.mts).
     if (!promoCode && isBrandPlanTier(normalizedTier)) {
       let trialStarted = false;
@@ -333,7 +333,7 @@ export default async (req: Request) => {
         await addTrialIndex(STORE, String(username).toLowerCase()).catch(() => {});
         await notifyTrialAdmin(
           `trial_start_${String(username).toLowerCase()}`,
-          `${String(username).toLowerCase()} 브랜드가 ${TIER_LABEL[normalizedTier] || normalizedTier} 2주 무료 체험을 시작했어요. ${until.slice(0, 10)}부터 월 ${TIER_PRICE_KRW[normalizedTier].toLocaleString()}원 자동결제 예정.`,
+          `${String(username).toLowerCase()} 브랜드가 ${TIER_LABEL[normalizedTier] || normalizedTier} 한 달 무료 체험을 시작했어요. ${until.slice(0, 10)}부터 월 ${TIER_PRICE_KRW[normalizedTier].toLocaleString()}원 자동결제 예정.`,
         );
         return Response.json({ success: true, trial: { days: TRIAL_DAYS, until }, data: redactSellerRecord(updated) });
       }
