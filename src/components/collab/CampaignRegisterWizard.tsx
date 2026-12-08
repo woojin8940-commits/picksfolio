@@ -1137,7 +1137,9 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                       {guideUploading ? '올리는 중...' : guideFiles.length ? '파일 더 올리기' : '가이드 파일 올리기'}
                     </button>
                     <p className="text-[12.5px] text-slate-400 font-medium">
-                      {CAMPAIGN_TOOL_MODE
+                      {CAMPAIGN_TOOL_MODE && isGroupBuy
+                        ? 'PDF · 이미지 · 선택 사항이에요. 촬영 방향이나 필수 문구가 있으면 올려 주세요.'
+                        : CAMPAIGN_TOOL_MODE
                         ? 'PDF · 이미지. 인플루언서가 모든 단계 링크에서 바로 열어 봐요.'
                         : 'PDF · 이미지 · 선택 사항이에요. 나중에 진행사항에서 올려도 돼요.'}
                     </p>
