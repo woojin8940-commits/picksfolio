@@ -2,6 +2,8 @@ import type { Config } from "@netlify/functions";
 import { requireAdmin } from "./_shared/admin-auth.mts";
 import { readDmLog } from "./_shared/dm-automation-log.mts";
 import { queueRpc } from "./_shared/dm-worker.mts";
+import { readWebhookReceipt } from "./_shared/dm-webhook-index.mts";
+import { getStore } from "@netlify/blobs";
 import { getSupabaseServer } from "./_shared/supabase.mts";
 
 export default async (req: Request) => {
@@ -24,7 +26,26 @@ export default async (req: Request) => {
     if (logsFor !== null) {
       const username = logsFor.trim().toLowerCase();
       if (!/^[a-z0-9._/-]{1,80}$/.test(username)) return Response.json({ error: "잘못된 계정입니다." }, { status: 400, headers });
-      return Response.json({ logs: await readDmLog(username, 100) }, { headers });
+      // 진단용: 마지막 웹훅 도착 시각과 자동화 조건 요약(메시지 · 토큰 같은 내용은 빼고).
+      const settings = (await getStore({ name: "dm-automation", consistency: "strong" }).get(`dm_${username}`, { type: "json" }).catch(() => null)) as any;
+      const webhookAt = settings
+        ? await readWebhookReceipt({ username, igIds: [settings.igUserId, settings.igAccountId] }).catch(() => null)
+        : null;
+      const automations = Array.isArray(settings?.automations)
+        ? settings.automations.map((a: any) => ({
+            id: a.id, name: String(a.name || "").slice(0, 40), enabled: a.enabled !== false, commentMatch: a.commentMatch,
+            keywords: (a.keywords || []).slice(0, 10), mediaScope: a.mediaScope, mediaIds: (a.mediaIds || []).slice(0, 20),
+            followFilter: a.followFilter, sendMode: a.sendMode, replyEnabled: a.replyEnabled,
+          }))
+        : [];
+      return Response.json({
+        logs: await readDmLog(username, 100),
+        webhookAt,
+        connected: Boolean(settings?.igUserId || settings?.igAccountId),
+        igUsername: String(settings?.igUsername || settings?.instagramUsername || ""),
+        enabledAll: settings?.enabled,
+        automations,
+      }, { headers });
     }
     if (account) {
       if (!/^\d{1,64}$/.test(account)) return Response.json({ error: "잘못된 계정입니다." }, { status: 400, headers });
