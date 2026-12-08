@@ -1,8 +1,7 @@
 import type { Config } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { mutateBlobJSON } from "./_shared/blob-write.mts";
-import { readTrialIndex, removeTrialIndex } from "./_shared/membership-trial.mts";
-import { getSupabaseServer } from "./_shared/supabase.mts";
+import { notifyTrialAdmin, readTrialIndex, removeTrialIndex } from "./_shared/membership-trial.mts";
 
 /**
  * 무료 체험 → 유료 전환 안내(매일 오전 10시).
@@ -37,20 +36,13 @@ export default async () => {
       canceled: Boolean(rec.membership_cancel_at_period_end),
     });
   }
-  if (notices.length) {
-    try {
-      await getSupabaseServer().from("admin_notifications").insert(notices.map((n) => ({
-        id: `trial_${n.username}_${n.days <= 1 ? "1d" : "7d"}_${n.until.slice(0, 10)}`,
-        type: "membership_trial",
-        title: `무료 체험 종료 ${n.days}일 전 · ${n.username}`,
-        message: n.canceled
-          ? `${n.until.slice(0, 10)}에 체험이 끝나고 해지돼요(결제 없음).`
-          : `${n.until.slice(0, 10)}부터 월 ${n.amount.toLocaleString()}원 자동결제 예정이에요. 브랜드에 유료 전환 안내가 필요해요.`,
-        data: n,
-      })));
-    } catch {
-      // 운영자 알림은 보조 수단이다. 멤버십 화면 안내는 위에서 이미 기록했다.
-    }
+  for (const n of notices) {
+    await notifyTrialAdmin(
+      `trial_${n.username}_${n.days <= 1 ? "1d" : "7d"}_${n.until.slice(0, 10)}`,
+      n.canceled
+        ? `${n.username} 무료 체험 ${n.days}일 남음 · ${n.until.slice(0, 10)}에 해지돼요(결제 없음).`
+        : `${n.username} 무료 체험 ${n.days}일 남음 · ${n.until.slice(0, 10)}부터 월 ${n.amount.toLocaleString()}원 자동결제 예정. 브랜드에 유료 전환 안내가 필요해요.`,
+    );
   }
   await removeTrialIndex(STORE, done).catch(() => {});
 };
