@@ -1,7 +1,7 @@
 /**
- * 멤버십 첫 2주 무료 체험.
+ * 멤버십 첫 한 달 무료 체험.
  *
- * 카드(빌링키)를 등록하면 오늘은 결제하지 않고 첫 청구일을 14일 뒤로 둔다. 그 전에 해지하면
+ * 카드(빌링키)를 등록하면 오늘은 결제하지 않고 첫 청구일을 30일 뒤로 둔다. 그 전에 해지하면
  * (membership_cancel_at_period_end) 정기결제 스케줄러가 그날 구독을 끝내고, 해지하지 않으면
  * 그날 첫 달을 청구한 뒤 평소처럼 매월 갱신한다 — 별도 만료 처리가 없다.
  *
@@ -12,7 +12,7 @@ import { getStore } from "@netlify/blobs";
 import { mutateBlobJSON } from "./blob-write.mts";
 import { getSupabaseServer } from "./supabase.mts";
 
-export const TRIAL_DAYS = 14;
+export const TRIAL_DAYS = 30;
 
 const INDEX_KEY = "trial_index";
 

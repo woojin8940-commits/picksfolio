@@ -161,8 +161,8 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
   const operatorGranted =
     membershipActive && verification?.membership_source === 'operator_grant' && !verification?.billing_key_registered;
   const promoMonthlyPrice = currentPlanPrice(verification?.membership_plan);
-  // 첫 2주 무료 체험. 한 번도 멤버십을 시작하지 않은 브랜드만(서버 membership-trial.mts 와 같은 기준).
-  const TRIAL_DAYS = 14;
+  // 첫 한 달 무료 체험. 한 번도 멤버십을 시작하지 않은 브랜드만(서버 membership-trial.mts 와 같은 기준).
+  const TRIAL_DAYS = 30;
   const trialEligible = !membershipActive && !verification?.membership_trial_used && !verification?.membership_started_at;
   const trialUntil = verification?.membership_trial_until || null;
   const trialActive = membershipActive && !!trialUntil && new Date(trialUntil).getTime() > Date.now();
@@ -728,9 +728,9 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
           <div className="space-y-3">
             {!loading && trialEligible && !isTeamMember && (
               <div className="py-3.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200">
-                <p className="text-sm font-black text-emerald-700">첫 2주 무료</p>
+                <p className="text-sm font-black text-emerald-700">첫 한 달 무료</p>
                 <p className="text-xs font-bold text-emerald-700/80 mt-0.5 leading-relaxed">
-                  결제 수단을 등록하면 14일 동안 무료로 모든 기능을 써 볼 수 있어요. 체험 중 해지하면 결제되지 않고, 해지하지 않으면 체험이 끝나는 날부터 매월 자동결제돼요.
+                  결제 수단을 등록하면 30일 동안 무료로 모든 기능을 써 볼 수 있어요. 체험 중 해지하면 결제되지 않고, 해지하지 않으면 체험이 끝나는 날부터 매월 자동결제돼요.
                 </p>
               </div>
             )}
@@ -942,7 +942,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
               )}
               {!promo && trialEligible ? (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
-                  <p className="text-xs font-black text-emerald-600 mb-1">첫 2주 무료 · 오늘 결제 금액</p>
+                  <p className="text-xs font-black text-emerald-600 mb-1">첫 한 달 무료 · 오늘 결제 금액</p>
                   <p className="text-3xl font-black text-emerald-700">
                     0<span className="text-sm font-bold ml-1">원</span>
                   </p>
@@ -1117,7 +1117,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
                   : promo
                     ? '0원으로 구독 시작'
                     : trialEligible
-                      ? '2주 무료로 시작하기'
+                      ? '한 달 무료로 시작하기'
                     : payMethod === 'CARD'
                       ? `${TIER_PRICE[selectedTier].toLocaleString()}원 결제하고 자동결제 시작`
                       : `${TIER_PRICE[selectedTier].toLocaleString()}원으로 구독 시작`}
