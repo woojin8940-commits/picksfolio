@@ -10,6 +10,7 @@
  */
 import { getStore } from "@netlify/blobs";
 import { mutateBlobJSON } from "./blob-write.mts";
+import { getSupabaseServer } from "./supabase.mts";
 
 export const TRIAL_DAYS = 14;
 
@@ -47,3 +48,16 @@ export async function removeTrialIndex(storeName: string, usernames: string[]) {
 }
 
 
+
+/** 운영자 알림(관리자 화면 종 모양). 실패해도 결제 흐름은 막지 않는다. */
+export async function notifyTrialAdmin(id: string, text: string) {
+  try {
+    const { error } = await getSupabaseServer().from("admin_notifications").upsert(
+      { id, type: "membership_trial", proposal_title: text.slice(0, 300), created_at: new Date().toISOString(), read: false },
+      { onConflict: "id" },
+    );
+    if (error) throw error;
+  } catch (e) {
+    console.warn("[membership-trial] 운영자 알림 실패:", (e as Error)?.message);
+  }
+}

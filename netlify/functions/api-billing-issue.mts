@@ -7,6 +7,7 @@ import {
   normalizeTier,
   issueNiceCardBillingKey,
   TIER_PRICE_KRW,
+  TIER_LABEL,
   TIER_RANK,
   isBrandPlanTier,
   isNewSaleTier,
@@ -26,7 +27,7 @@ import { checkRateLimit, clientIp } from "./_shared/rate-limit.mts";
 import { mutateBlobJSON } from "./_shared/blob-write.mts";
 import { redactSellerRecord } from "./_shared/seller-record.mts";
 import { migrateSellerMembership } from "./_shared/seller-membership-store.mts";
-import { addTrialIndex, trialEligible, trialEndsAt, TRIAL_DAYS } from "./_shared/membership-trial.mts";
+import { addTrialIndex, notifyTrialAdmin, trialEligible, trialEndsAt, TRIAL_DAYS } from "./_shared/membership-trial.mts";
 
 const STORE = "seller-verification";
 
@@ -330,6 +331,10 @@ export default async (req: Request) => {
       })) as Record<string, any> | null;
       if (trialStarted && updated) {
         await addTrialIndex(STORE, String(username).toLowerCase()).catch(() => {});
+        await notifyTrialAdmin(
+          `trial_start_${String(username).toLowerCase()}`,
+          `${String(username).toLowerCase()} 브랜드가 ${TIER_LABEL[normalizedTier] || normalizedTier} 2주 무료 체험을 시작했어요. ${until.slice(0, 10)}부터 월 ${TIER_PRICE_KRW[normalizedTier].toLocaleString()}원 자동결제 예정.`,
+        );
         return Response.json({ success: true, trial: { days: TRIAL_DAYS, until }, data: redactSellerRecord(updated) });
       }
     }
