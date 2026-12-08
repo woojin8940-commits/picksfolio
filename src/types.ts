@@ -207,6 +207,10 @@ export interface SellerVerification {
   membership_promo_code?: string | null;
   membership_promo_free_months?: number | null;
   membership_promo_free_until?: string | null;
+  /** 첫 2주 무료 체험을 쓴 계정(한 번만). */
+  membership_trial_used?: boolean;
+  /** 무료 체험이 끝나는 날(= 첫 청구일). */
+  membership_trial_until?: string | null;
   membership_promo_redeemed_at?: string | null;
   // 라이브 커머스 멤버십(별도 구독)은 판매를 종료했다. 아래 필드는 예전 구독자
   // 기록에만 남아 있는 레거시 값이며 새로 쓰이지 않는다.

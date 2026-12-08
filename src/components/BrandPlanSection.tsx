@@ -19,6 +19,8 @@ import {
 interface BrandPlanSectionProps {
   /** 구독 시작(결제창 열기). MembershipPlan 의 카드 결제 흐름을 그대로 쓴다. */
   onSubscribe: (tier: BrandPlanTier) => void;
+  /** 처음 구독하는 브랜드 — 결제 수단 등록 후 첫 2주 무료. */
+  trialEligible?: boolean;
   /** 이용 중일 때의 해지 · 해지 취소 버튼(MembershipPlan 이 그린다). */
   subscribedActions: (label: string) => React.ReactNode;
   isTeamMember: boolean;
@@ -71,7 +73,7 @@ const Meter: React.FC<{ label: string; used: number; total: number; unit: string
  * 추가 구매. 가격 · 한도는 서버(/api/brand-plan)가 기준이고 화면 상수는 구독 전 안내용이다.
  */
 const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
-  onSubscribe, subscribedActions, isTeamMember, saving, onOpenTeam, onChanged, refreshKey,
+  onSubscribe, subscribedActions, isTeamMember, saving, onOpenTeam, onChanged, refreshKey, trialEligible,
 }) => {
   const [data, setData] = useState<BrandPlanOverview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -212,7 +214,7 @@ const BrandPlanSection: React.FC<BrandPlanSectionProps> = ({
               className={`w-full py-3 rounded-xl font-bold text-white transition-all disabled:opacity-50 ${
                 highlight ? 'bg-gradient-to-r from-indigo-500 to-blue-500 hover:from-indigo-600 hover:to-blue-600' : 'bg-slate-900 hover:bg-slate-700'
               }`}>
-              {`${TIER_NAME[tier]} 구독하기`}
+              {trialEligible ? `${TIER_NAME[tier]} 2주 무료로 시작` : `${TIER_NAME[tier]} 구독하기`}
             </button>
           )}
         </div>
