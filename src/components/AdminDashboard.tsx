@@ -30,9 +30,8 @@ interface AdminDashboardProps {
   onNavigateMembership: () => void;
   onNavigateOpenSchedule: () => void;
   /**
-   * 캠페인 찾기 화면. 인플루언서 메뉴에는 두지 않는다 — 캠페인은 광고비 지급형만 운영하고,
-   * 광고비 지급형은 공개 지원을 받지 않는다(담당자 리스트업 → 브랜드 최종 선정).
-   * 예전 알림 링크(?tab=campaigns)로 들어오는 화면은 App 이 그대로 연다.
+   * 어필리에이트 찾기 화면(브랜드가 올린 어필리에이트 상품을 보고 지원).
+   * 광고비 지급형 캠페인은 공개 지원을 받지 않으므로, 이 목록에는 어필리에이트만 올라온다.
    */
   onNavigateCampaigns?: () => void;
   /** MY 캠페인 — 브랜드에 최종 선정된 캠페인의 진행 단계(기획안 · 초안 영상 · 업로드) · 인사이트 · 정산. */
@@ -55,6 +54,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onNavigateInsights,
   onNavigateBusiness,
   onNavigateOpenSchedule,
+  onNavigateCampaigns,
   onNavigateMyCollabs,
   onNavigateAffiliateStore,
   onNavigateMyAffiliate,
@@ -260,6 +260,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               badge={collabUnread}
             />
           )}
+          {onNavigateCampaigns && !onNavigateAffiliateStore && (
+            <NavItem
+              icon="🛍️"
+              label={t('nav.affiliateBrowse', '어필리에이트', 'Affiliate')}
+              active={currentSubView === 'campaigns'}
+              onClick={onNavigateCampaigns}
+            />
+          )}
           {onNavigateAffiliateStore && (
             <NavItem
               icon="🏬"
@@ -335,6 +343,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {onNavigateMyCollabs && (
               <MobileNavItem icon="📢" label={t('nav.barMyCampaigns', 'MY캠페인', 'Campaigns')} active={currentSubView === 'my-collabs'} onClick={() => { onNavigateMyCollabs(); setIsMobileMenuOpen(false); }} badge={collabUnread} />
             )}
+            {onNavigateCampaigns && !onNavigateAffiliateStore && (
+              <MobileNavItem icon="🛍️" label={t('nav.barAffiliate', '어필리에이트', 'Affiliate')} active={currentSubView === 'campaigns'} onClick={() => { onNavigateCampaigns(); setIsMobileMenuOpen(false); }} />
+            )}
             {onNavigateAffiliateStore && (
               <MobileNavItem icon="🏬" label={t('nav.affiliateStore', '어필리에이트', 'Affiliate')} active={currentSubView === 'affiliate-store'} onClick={() => { onNavigateAffiliateStore(); setIsMobileMenuOpen(false); }} />
             )}
@@ -383,6 +394,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="my-2 border-t border-white/10" />
               {onNavigateMyCollabs && (
                 <NavItem icon="📢" label={t('nav.myCampaigns', 'MY 캠페인', 'My Campaigns')} active={currentSubView === 'my-collabs'} onClick={() => { onNavigateMyCollabs(); setIsMobileMenuOpen(false); }} badge={collabUnread} />
+              )}
+              {onNavigateCampaigns && !onNavigateAffiliateStore && (
+                <NavItem icon="🛍️" label={t('nav.affiliateBrowse', '어필리에이트', 'Affiliate')} active={currentSubView === 'campaigns'} onClick={() => { onNavigateCampaigns(); setIsMobileMenuOpen(false); }} />
               )}
               {onNavigateAffiliateStore && (
                 <NavItem icon="🏬" label={t('nav.affiliateStore', '어필리에이트', 'Affiliate')} active={currentSubView === 'affiliate-store'} onClick={() => { onNavigateAffiliateStore(); setIsMobileMenuOpen(false); }} />

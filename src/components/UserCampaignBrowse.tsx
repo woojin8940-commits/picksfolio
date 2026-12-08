@@ -194,9 +194,17 @@ const rewardText = (c: Campaign, isEn: boolean): { headline: string; caption: st
     };
   }
   if (mode.value === 'groupbuy') {
+    const rate = Number((c as any).groupbuy_commission_rate) || 0;
+    if (rate > 0) {
+      return {
+        headline: isEn ? `${rate}% commission` : `판매 수수료 ${rate}%`,
+        caption: isEn ? 'Paid directly by the brand for your sales' : '판매한 만큼 브랜드가 직접 수수료를 지급해요',
+        short: isEn ? `${rate}%` : `수수료 ${rate}%`,
+      };
+    }
     return {
       headline: isEn ? 'Sales Commission Negotiable' : '판매 수수료 협의',
-      caption: isEn ? 'Specific rates will be discussed with manager' : '구체적인 조건은 담당자와 상의해 결정해요',
+      caption: isEn ? 'Discuss the rate with the brand' : '수수료는 브랜드와 상의해 정해요',
       short: isEn ? 'Commission' : '수수료 협의',
     };
   }
@@ -772,7 +780,7 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
                 {mode.value === 'groupbuy' && (
                   <div className="flex items-center px-5 py-3.5">
                     <span className="text-xs text-slate-400 font-bold w-24 flex-shrink-0">{isEn ? 'Commission' : '판매 수수료'}</span>
-                    <span className="text-sm text-blue-700 font-black">{isEn ? 'Negotiable with Manager' : '담당자와 협의'}</span>
+                    <span className="text-sm text-blue-700 font-black">{Number((selectedCampaign as any).groupbuy_commission_rate) > 0 ? `${Number((selectedCampaign as any).groupbuy_commission_rate)}%` : (isEn ? 'Negotiable' : '브랜드와 협의')}</span>
                   </div>
                 )}
                 {mode.value === 'groupbuy' && Number(selectedCampaign.groupbuy_product_price) > 0 && (
@@ -1015,9 +1023,9 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
       )}
 
       <div className="mb-6">
-        <h2 className="text-xl md:text-2xl font-black text-slate-900 mb-1">{isEn ? 'Campaigns' : '캠페인'}</h2>
+        <h2 className="text-xl md:text-2xl font-black text-slate-900 mb-1">{isEn ? 'Affiliate' : '어필리에이트'}</h2>
         <p className="text-sm text-slate-400 font-medium">
-          {(isEn ? 'Apply directly to product sponsorship campaigns to find collaboration opportunities' : '제품 협찬 캠페인에 직접 지원하고 협업 기회를 잡아보세요')}
+          {(isEn ? 'Browse products brands want to sell with creators, and apply with one tap' : '브랜드가 함께 팔고 싶은 상품을 보고 바로 지원해 보세요. 판매 수수료는 브랜드가 직접 지급해요.')}
         </p>
       </div>
 
@@ -1111,8 +1119,8 @@ const UserCampaignBrowse: React.FC<UserCampaignBrowseProps> = ({ userName, onBac
           </div>
           <h3 className="text-base font-black text-slate-900 mb-1">
             {activeCategory || activeFilter || searchQuery.trim()
-              ? (isEn ? 'No campaigns match your criteria' : '조건에 맞는 캠페인이 없습니다')
-              : (isEn ? 'No recruiting campaigns found' : '모집중인 캠페인이 없습니다')}
+              ? (isEn ? 'Nothing matches your filters' : '조건에 맞는 어필리에이트가 없어요')
+              : (isEn ? 'No open affiliate products yet' : '지금 모집 중인 어필리에이트가 없어요')}
           </h3>
           <p className="text-sm text-slate-400 font-medium">
             {activeCategory || activeFilter || searchQuery.trim()

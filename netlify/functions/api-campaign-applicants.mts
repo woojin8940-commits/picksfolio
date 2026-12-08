@@ -47,7 +47,7 @@ export default async (req: Request) => {
       }
 
       const [owner, identities] = await Promise.all([db.sql`
-        SELECT business_username, manager_username, title, type, reward_mode, owner_member
+        SELECT business_username, manager_username, title, type, reward_mode, owner_member, self_managed
         FROM campaigns WHERE id = ${campaign_id}
       `, resolveIdentities(req)]);
       if (owner.length === 0) {
@@ -130,7 +130,9 @@ export default async (req: Request) => {
            * 직접 연락하게 된다. 선정한 뒤에도 커머스형은 픽스폴리오 담당자가 연락해 조율하므로
            * 계속 감춘다. 제품 협찬형만 수락한 사람에게 브랜드가 직접 연락하는 방식이라 연다.
            */
-          const brandMaySeeContact = r.status === "accepted" && rewardMode === "barter";
+          // 브랜드가 직접 운영하는 어필리에이트(self_managed 커머스형)도 담당자가 없으니 수락한 사람의 연락처를 연다.
+          const brandMaySeeContact = r.status === "accepted"
+            && (rewardMode === "barter" || (rewardMode === "groupbuy" && Boolean((campaign as any).self_managed)));
           return {
             ...r,
             contact: viewerRole === "brand" && !brandMaySeeContact ? "" : r.contact,

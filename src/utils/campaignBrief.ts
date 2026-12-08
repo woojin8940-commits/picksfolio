@@ -140,10 +140,10 @@ export const REWARD_MODES: RewardModeDef[] = [
   },
   {
     value: 'groupbuy',
-    label: '커머스형',
+    label: '어필리에이트',
     tagline: '판매 수수료',
-    lines: ['제품을 함께 팔고 판매 수수료를 지급합니다.', '지원도 받고, 담당자가 후보도 리스트업합니다.'],
-    secondUseNote: '판매 기간과 수수료 지급은 담당자가 정리합니다',
+    lines: ['브랜드 쇼핑몰에서 판매하고 인플루언서 수수료를 직접 지급합니다.', '지원도 받고, 리스트업 요청으로 후보도 찾을 수 있습니다.'],
+    secondUseNote: '판매 · 배송 · 수수료 지급은 브랜드가 직접 진행합니다',
     openApply: true,
     managerListup: true,
     pickInfluencer: false,
@@ -162,12 +162,13 @@ export const normalizeRewardMode = (value: unknown): RewardMode =>
   rewardModeOf(typeof value === 'string' ? value : '').value;
 
 /**
- * 더는 새로 고를 수 없는 방식. 캠페인은 광고비 지급형만 운영한다 — 커머스형(공동구매)은
- * 어필리에이트로 대체되었고, 제품 협찬형도 새로 받지 않는다.
+ * 더는 새로 고를 수 없는 방식. 제품 협찬형은 새로 받지 않는다. 커머스형(groupbuy)은
+ * '어필리에이트'로 다시 연다 — 판매 · 배송 · 수수료 지급은 브랜드가 직접 하고 픽스폴리오는
+ * 모집(지원) · 리스트업만 돕는다(돈이 픽스폴리오를 거치지 않는다).
  * 정의는 지난 캠페인 이력 표기를 위해 남겨 두고, 등록 화면 · 공개 목록에서만 뺀다.
  * 서버(_shared/reward-mode.mts)의 RETIRED_REWARD_MODES 와 짝이다.
  */
-export const RETIRED_REWARD_MODES: RewardMode[] = ['barter', 'groupbuy'];
+export const RETIRED_REWARD_MODES: RewardMode[] = ['barter'];
 
 /** 브랜드가 캠페인 등록 화면에서 고를 수 있는 진행 방식들. */
 export const PICKABLE_REWARD_MODES: RewardModeDef[] = REWARD_MODES.filter(m => !RETIRED_REWARD_MODES.includes(m.value));
