@@ -26,6 +26,7 @@ import { checkRateLimit, clientIp } from "./_shared/rate-limit.mts";
 import { mutateBlobJSON } from "./_shared/blob-write.mts";
 import { redactSellerRecord } from "./_shared/seller-record.mts";
 import { migrateSellerMembership } from "./_shared/seller-membership-store.mts";
+import { addTrialIndex, trialEligible, trialEndsAt, TRIAL_DAYS } from "./_shared/membership-trial.mts";
 
 const STORE = "seller-verification";
 
@@ -283,6 +284,53 @@ export default async (req: Request) => {
             ? { ...current, membership_charge_pending: null }
             : null,
         );
+      }
+    }
+
+    // ── 첫 2주 무료 체험 ──
+    // 처음 구독하는 브랜드는 오늘 결제하지 않고 첫 청구일을 14일 뒤로 둔다. 그 전에 해지하면
+    // 결제 없이 끝나고, 해지하지 않으면 그날부터 매월 자동결제된다(membership-trial.mts).
+    if (!promoCode && isBrandPlanTier(normalizedTier)) {
+      let trialStarted = false;
+      let trialBusy = false;
+      const at = new Date().toISOString();
+      const until = trialEndsAt(new Date(at));
+      const updated = (await mutateBlobJSON<Record<string, any>>(STORE, key, (current) => {
+        trialStarted = false;
+        trialBusy = Boolean(current?.membership_charge_pending);
+        if (trialBusy || !trialEligible(current)) return null;
+        trialStarted = true;
+        const history = Array.isArray(current?.billing_history) ? current!.billing_history : [];
+        const entry: MembershipBillingEntry = { at, tier: normalizedTier, amountKrw: 0, kind: "promo", success: true };
+        return {
+          ...(current || {}),
+          membership_active: true,
+          membership_plan: normalizedTier,
+          membership_plan_scheduled: null,
+          membership_source: "trial",
+          membership_started_at: at,
+          membership_amount_krw: TIER_PRICE_KRW[normalizedTier],
+          membership_payment_method: cardCredential ? "card" : "easypay",
+          membership_cancel_at_period_end: false,
+          membership_canceled_at: null,
+          membership_ends_at: null,
+          membership_ended_at: null,
+          membership_trial_used: true,
+          membership_trial_started_at: at,
+          membership_trial_until: until,
+          next_billing_date: until,
+          last_billing_at: null,
+          billing_failures: 0,
+          billing_key: billingKey,
+          billing_provider: "portone",
+          billing_key_issued_at: at,
+          billing_history: [entry, ...history].slice(0, 50),
+          updated_at: at,
+        };
+      })) as Record<string, any> | null;
+      if (trialStarted && updated) {
+        await addTrialIndex(STORE, String(username).toLowerCase()).catch(() => {});
+        return Response.json({ success: true, trial: { days: TRIAL_DAYS, until }, data: redactSellerRecord(updated) });
       }
     }
 

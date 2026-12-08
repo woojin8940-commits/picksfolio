@@ -2085,7 +2085,7 @@ export const apiService = {
     success: boolean;
     error?: string;
     data?: SellerVerification;
-    promo?: { code: string; freeMonths: number; freeUntil: string; plan: MembershipTier };
+    promo?: { code: string; freeMonths: number; freeUntil: string; plan: MembershipTier }; trial?: { days: number; until: string };
   }> {
     try {
       const res = await fetch('/api/billing-issue', {
@@ -2098,7 +2098,7 @@ export const apiService = {
         return { success: false, error: json?.error || '빌링 결제 실패' };
       }
       if (json.data) writeVerificationCache(username, json.data);
-      return { success: true, data: json.data, promo: json.promo };
+      return { success: true, data: json.data, promo: json.promo, trial: json.trial };
     } catch (e) {
       console.error('[API] Failed to process billing key payment:', e);
       return { success: false, error: '네트워크 오류' };
@@ -2127,7 +2127,7 @@ export const apiService = {
     success: boolean;
     error?: string;
     data?: SellerVerification;
-    promo?: { code: string; freeMonths: number; freeUntil: string; plan: MembershipTier };
+    promo?: { code: string; freeMonths: number; freeUntil: string; plan: MembershipTier }; trial?: { days: number; until: string };
   }> {
     try {
       const res = await fetch('/api/billing-issue', {
@@ -2145,7 +2145,7 @@ export const apiService = {
         return { success: false, error: json?.error || '카드 등록·결제 실패' };
       }
       if (json.data) writeVerificationCache(username, json.data);
-      return { success: true, data: json.data, promo: json.promo };
+      return { success: true, data: json.data, promo: json.promo, trial: json.trial };
     } catch (e) {
       console.error('[API] Failed to subscribe membership by card:', e);
       return { success: false, error: '네트워크 오류' };

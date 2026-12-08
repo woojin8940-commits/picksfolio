@@ -161,6 +161,15 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
   const operatorGranted =
     membershipActive && verification?.membership_source === 'operator_grant' && !verification?.billing_key_registered;
   const promoMonthlyPrice = currentPlanPrice(verification?.membership_plan);
+  // 첫 2주 무료 체험. 한 번도 멤버십을 시작하지 않은 브랜드만(서버 membership-trial.mts 와 같은 기준).
+  const TRIAL_DAYS = 14;
+  const trialEligible = !membershipActive && !verification?.membership_trial_used && !verification?.membership_started_at;
+  const trialUntil = verification?.membership_trial_until || null;
+  const trialActive = membershipActive && !!trialUntil && new Date(trialUntil).getTime() > Date.now();
+  const trialUntilLabel = formatDate(trialUntil);
+  const trialDaysLeft = trialActive ? Math.max(1, Math.ceil((new Date(trialUntil as string).getTime() - Date.now()) / 86_400_000)) : 0;
+  const trialPreviewDate = formatDate(new Date(Date.now() + TRIAL_DAYS * 86_400_000).toISOString());
+  const [trialAgree, setTrialAgree] = useState(false);
 
   const flashSuccess = (msg: string) => {
     setSuccessMsg(msg);
@@ -227,6 +236,10 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
 
   const confirmSubscribe = async () => {
     setError(null);
+    if (!promo && trialEligible && !trialAgree) {
+      setError('무료 체험 후 자동결제 안내를 확인하고 동의에 체크해 주세요.');
+      return;
+    }
 
     const tierLabel = TIER_LABEL[selectedTier];
     const tierAmount = TIER_PRICE[selectedTier];
@@ -301,7 +314,12 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
         }
         if (res.data) setVerification(res.data);
         const grantedPromo = res.promo;
+        const grantedTrial = (res as any).trial as { days: number; until: string } | undefined;
         closeConfirm();
+        if (grantedTrial) {
+          flashSuccess(`${tierLabel} 무료 체험을 시작했어요. 오늘 결제된 금액은 없고, ${formatDate(grantedTrial.until)}부터 월 ${tierAmount.toLocaleString()}원이 자동결제돼요. 그 전에 해지하면 결제되지 않아요.`);
+          return;
+        }
         const nextDate = nextBillingOf(res.data)
           ? new Date(nextBillingOf(res.data) as string).toLocaleDateString('ko-KR')
           : null;
@@ -427,7 +445,12 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
 
       if (verifyRes.data) setVerification(verifyRes.data);
       const grantedPromo = verifyRes.promo;
+      const grantedTrial = (verifyRes as any).trial as { days: number; until: string } | undefined;
       closeConfirm();
+      if (grantedTrial) {
+        flashSuccess(`${tierLabel} 무료 체험을 시작했어요. 오늘 결제된 금액은 없고, ${formatDate(grantedTrial.until)}부터 월 ${tierAmount.toLocaleString()}원이 자동결제돼요. 그 전에 해지하면 결제되지 않아요.`);
+        return;
+      }
       const methodLabel = payMethod === 'KAKAOPAY' ? '카카오페이로' : '카드로';
       const nextDate = nextBillingOf(verifyRes.data)
         ? new Date(nextBillingOf(verifyRes.data) as string).toLocaleDateString('ko-KR')
@@ -607,7 +630,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
             className={`rounded-2xl border p-5 md:p-6 ${
               cancelPending
                 ? 'bg-amber-50 border-amber-200'
-                : promoActive
+                : promoActive || trialActive
                   ? 'bg-emerald-50 border-emerald-200'
                   : 'bg-blue-50 border-blue-100'
             }`}
@@ -616,7 +639,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
               <div>
                 <p
                   className={`text-[12.5px] font-black uppercase tracking-widest ${
-                    cancelPending ? 'text-amber-600' : promoActive ? 'text-emerald-600' : 'text-blue-500'
+                    cancelPending ? 'text-amber-600' : promoActive || trialActive ? 'text-emerald-600' : 'text-blue-500'
                   }`}
                 >
                   {operatorGranted
@@ -627,6 +650,10 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
                     ? language === 'en'
                       ? 'Cancellation scheduled'
                       : '해지 예약'
+                    : trialActive
+                      ? language === 'en'
+                        ? `Free trial · ${trialDaysLeft} days left`
+                        : `무료 체험 중 · ${trialDaysLeft}일 남음`
                     : promoActive
                       ? language === 'en'
                         ? 'Launch benefit · free period'
@@ -651,6 +678,10 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
                       : language === 'en'
                         ? 'Your membership ends when the paid period is over.'
                         : '결제한 이용 기간이 끝나면 자동으로 해지됩니다.'
+                    : trialActive && trialUntilLabel
+                      ? language === 'en'
+                        ? `Free until ${trialUntilLabel}. From that date ₩${promoMonthlyPrice.toLocaleString()} is charged monthly to your registered payment method. Cancel before then and nothing is charged.`
+                        : `${trialUntilLabel}까지 무료로 이용해요. 그날부터 등록한 결제 수단으로 월 ${promoMonthlyPrice.toLocaleString()}원이 자동결제되고, 그 전에 해지하면 결제되지 않아요.`
                     : promoActive && promoFreeUntilLabel
                       ? language === 'en'
                         ? `Launch benefit — free until ${promoFreeUntilLabel}. From that date ₩${promoMonthlyPrice.toLocaleString()} is charged monthly to your registered card. Cancel before then and nothing is charged.`
@@ -695,6 +726,14 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
       <section className="mb-12">
         {isBrand ? (
           <div className="space-y-3">
+            {!loading && trialEligible && !isTeamMember && (
+              <div className="py-3.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                <p className="text-sm font-black text-emerald-700">첫 2주 무료</p>
+                <p className="text-xs font-bold text-emerald-700/80 mt-0.5 leading-relaxed">
+                  결제 수단을 등록하면 14일 동안 무료로 모든 기능을 써 볼 수 있어요. 체험 중 해지하면 결제되지 않고, 해지하지 않으면 체험이 끝나는 날부터 매월 자동결제돼요.
+                </p>
+              </div>
+            )}
             {membershipActive && (currentPlan === 'brand_dm' || currentPlan === 'pro') && !isTeamMember && (
               <div className="py-3 px-4 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 leading-relaxed">
                 {language === 'en'
@@ -707,6 +746,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
             ) : (
               <BrandPlanSection
                 onSubscribe={(tier) => handleStartSubscribe(tier)}
+                trialEligible={trialEligible}
                 subscribedActions={subscribedActions}
                 isTeamMember={isTeamMember}
                 saving={saving}
@@ -900,7 +940,17 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
                   {error}
                 </div>
               )}
-              {promo ? (
+              {!promo && trialEligible ? (
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+                  <p className="text-xs font-black text-emerald-600 mb-1">첫 2주 무료 · 오늘 결제 금액</p>
+                  <p className="text-3xl font-black text-emerald-700">
+                    0<span className="text-sm font-bold ml-1">원</span>
+                  </p>
+                  <p className="text-xs font-bold text-emerald-600 mt-2">
+                    {trialPreviewDate}부터 월 {TIER_PRICE[selectedTier].toLocaleString()}원(부가세 포함) 자동결제 · 그 전에 해지하면 결제되지 않아요
+                  </p>
+                </div>
+              ) : promo ? (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
                   <p className="text-xs font-black text-emerald-600 uppercase tracking-widest mb-1">오늘 결제 금액</p>
                   <p className="text-3xl font-black text-emerald-700">
@@ -1025,6 +1075,16 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
                     ✓ {formatDate(promo.freeUntil) ? `${formatDate(promo.freeUntil)}부터 ` : '무료 기간이 끝나면 '}
                     월 {promo.monthlyPriceKrw.toLocaleString()}원이 자동결제되며, 그 전에 해지하면 결제되지 않습니다.
                   </p>
+                ) : trialEligible ? (
+                  <>
+                    <p>✓ 오늘은 결제되지 않고, {trialPreviewDate}부터 월 {TIER_PRICE[selectedTier].toLocaleString()}원이 매월 자동결제됩니다.</p>
+                    <p>✓ 체험 중 언제든 멤버십 화면에서 해지할 수 있고, 해지하면 체험이 끝나는 날 종료되어 결제되지 않습니다.</p>
+                    <p>✓ 결제일 7일 전과 하루 전에 멤버십 화면에서 다시 알려 드려요. 무료 체험은 계정당 한 번이에요.</p>
+                    <label className="flex items-start gap-2 pt-1 text-slate-700 font-bold cursor-pointer">
+                      <input type="checkbox" checked={trialAgree} onChange={e => setTrialAgree(e.target.checked)} className="mt-0.5" />
+                      <span>무료 체험 후 {trialPreviewDate}부터 월 {TIER_PRICE[selectedTier].toLocaleString()}원이 자동결제되는 것에 동의합니다.</span>
+                    </label>
+                  </>
                 ) : (
                   <p>✓ 가입일 기준 매월 자동결제되며, 해지하면 결제한 기간이 끝나는 날 종료됩니다.</p>
                 )}
@@ -1056,6 +1116,8 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
                   ? '처리 중...'
                   : promo
                     ? '0원으로 구독 시작'
+                    : trialEligible
+                      ? '2주 무료로 시작하기'
                     : payMethod === 'CARD'
                       ? `${TIER_PRICE[selectedTier].toLocaleString()}원 결제하고 자동결제 시작`
                       : `${TIER_PRICE[selectedTier].toLocaleString()}원으로 구독 시작`}
