@@ -91,6 +91,15 @@ export function moodFactor(row: Row): number {
   return [0.3, 0.45, 0.6, 0.8, 0.95, 1][Math.min(5, Math.max(0, Math.round(Number(m))))] ?? 0.85;
 }
 
+/**
+ * 남성 크리에이터 배율. 브랜드 주 고객(20~30대 여성)과 결이 달라 다 빼지는 않고 점수를 낮춰,
+ * 반응 · 무드가 특히 좋은 계정만 순위에 남게 한다.
+ */
+export const MALE_FACTOR = 0.7;
+export function maleFactor(row: Row): number {
+  return (row as any).ai_male === true ? MALE_FACTOR : 1;
+}
+
 export function scoreRows(rows: Row[], now = Date.now()) {
   const views = rows.map((r) => n(r.avg_views) || null);
   // 좋아요 · 댓글은 평소 반응(최근 게시물 중앙값, 고정 게시물 제외)으로 본다. 아직 계산 전인 계정은 평균으로.
@@ -140,9 +149,10 @@ export function scoreRows(rows: Row[], now = Date.now()) {
     ];
     const used = parts.filter(([, v]) => v !== null);
     const total = used.reduce((a, [, , w]) => a + w, 0) || 1;
-    const score = used.reduce((a, [, v, w]) => a + (v as number) * w, 0) * (100 / total) * inflation[i] * moodFactor(r);
+    const score = used.reduce((a, [, v, w]) => a + (v as number) * w, 0) * (100 / total) * inflation[i] * moodFactor(r) * maleFactor(r);
     const breakdown: Record<string, number | null> = Object.fromEntries(parts.map(([k, v]) => [k, v === null ? null : Math.round(v * 100)]));
     if (inflation[i] < 1) breakdown.viewInflation = Math.round(inflation[i] * 100);
+    if ((r as any).ai_male === true) breakdown.male = Math.round(MALE_FACTOR * 100);
     if ("ai_mood" in r) breakdown.mood = r.ai_mood === null || r.ai_mood === undefined ? null : Number(r.ai_mood);
     return { row: r, score: Math.round(score * 10) / 10, breakdown, growthWeekly: null as number | null };
   });
