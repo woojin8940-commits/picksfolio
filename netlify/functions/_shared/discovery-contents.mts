@@ -165,7 +165,7 @@ export async function contentRanking(db: any, category: string, tier: string, op
       AND (${requireChecked} = false OR (c.content_checked_at IS NOT NULL AND c.content_categories @> ${JSON.stringify([category])}::jsonb))
       -- 보관 대상 고르기: 이미 다른 분야로 확인된 릴스는 빼서, 그 자리를 다음 후보가 채우게 한다.
       AND (${requireChecked} = true OR c.content_checked_at IS NULL OR c.content_categories @> ${JSON.stringify([category])}::jsonb)
-      AND NOT p.excluded AND p.platform = 'instagram'
+      AND NOT p.excluded AND NOT p.ai_senior AND p.platform = 'instagram'
       -- 인플루언서 순위 대상(eligible)이 아니어도 릴스가 좋으면 올린다(content_ok: 브랜드 · 가상 · 비공개 · 해외 제외).
       -- 순위 대상이 아닌 계정은, 화면에 올릴 때 릴스 AI 확인에서 사람이 직접 나온 크리에이터 콘텐츠로 본 것만.
       AND (p.eligible OR (p.content_ok AND p.ai_account_type IN ('', 'creator') AND p.ai_style <> 'product'
