@@ -864,6 +864,16 @@ async function finish(db: any, id: number, stats: any) {
  * 여러 수집이 비슷하게 끝날 때 몇 번씩 돌지 않도록 10분에 한 번까지만.
  */
 async function publishAfterRun(db: any) {
+  // 수집이 끝나 새로 분류된 국내 후보가 있으면 무드 점수도 이어서 매긴다(이미 도는 무드 실행이 없을 때만).
+  try {
+    const moodActive = (await db.sql`SELECT 1 FROM discovery_runs WHERE stage = 'mood' LIMIT 1`) as any[];
+    if (!moodActive.length) {
+      const pending = await moodCandidates(db, false);
+      if (pending.length) await startMoodRuns(db, pending, pending.length > 1500 ? 2 : 1, "auto");
+    }
+  } catch (e) {
+    console.error("[discovery] auto mood failed", String((e as Error)?.message || "").slice(0, 120));
+  }
   // 월요일 00~09시(KST)는 주간 수집 중이라 바로 확정하지 않는다(09:00 에 한 번에 확정).
   const kst = new Date(Date.now() + 9 * 3_600_000);
   if (kst.getUTCDay() === 1 && kst.getUTCHours() < 9) return;
