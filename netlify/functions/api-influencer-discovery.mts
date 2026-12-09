@@ -888,13 +888,38 @@ export default async (req: Request) => {
             COALESCE(SUM(p.likes), 0)::bigint AS likes, COUNT(p.code)::int AS posts
           FROM discovery_brands b
           LEFT JOIN discovery_brand_posts p ON p.brand_username = b.username AND p.posted_at > NOW() - INTERVAL '180 days'
-          WHERE b.is_brand AND b.is_korean IS NOT FALSE AND b.category_key = ${category}
+          WHERE b.is_brand IS NOT FALSE AND b.is_korean IS NOT FALSE
+            AND (b.category_key = ${category} OR (b.category_key = '' AND b.mention_category = ${category}))
             AND b.followers <= ${maxF}
           GROUP BY b.username, b.brand_name, b.full_name, b.followers
           ORDER BY (LN(1 + COALESCE(SUM(p.comments), 0)) * 0.55 + LN(1 + COALESCE(SUM(p.views), 0)) * 0.3 + LN(1 + COALESCE(SUM(p.likes), 0)) * 0.15) DESC, b.mentions DESC
           LIMIT 3000
         `) as any[];
-        return json({ rows: rows.map((r) => ({ username: String(r.username), name: String(r.name || ""), followers: Number(r.followers || 0), posts: Number(r.posts || 0), comments: Number(r.comments || 0), views: Number(r.views || 0) })) });
+        // 국내 인플루언서 콘텐츠(이 분야) 캡션에 @로 언급된 계정 — 언급한 인플루언서 2명 이상, 댓글 반응순.
+        const mentioned = (await db.sql`
+          WITH m AS (
+            SELECT lower(x[1]) AS handle, c.username AS creator, c.comments, c.views
+            FROM discovery_contents c
+            JOIN discovery_profiles p ON p.username = c.username
+            CROSS JOIN LATERAL regexp_matches(c.caption, '@([A-Za-z0-9._]{3,30})', 'g') AS x
+            WHERE COALESCE(NULLIF(p.ai_market, ''), p.market) = 'kr'
+              AND (p.ai_categories @> ${JSON.stringify([category])}::jsonb OR p.categories @> ${JSON.stringify([category])}::jsonb)
+              AND c.posted_at > NOW() - INTERVAL '180 days'
+          )
+          SELECT m.handle, COUNT(DISTINCT m.creator)::int AS creators, SUM(m.comments)::bigint AS comments, SUM(m.views)::bigint AS views
+          FROM m
+          WHERE m.handle NOT IN (SELECT username FROM discovery_profiles WHERE ai_account_type IN ('creator', 'celebrity', 'virtual', 'media'))
+            AND m.handle NOT IN (SELECT username FROM discovery_brands WHERE is_brand = false OR is_korean = false OR followers > ${maxF})
+            AND m.handle NOT IN (SELECT username FROM discovery_profiles WHERE followers > ${maxF})
+          GROUP BY m.handle
+          HAVING COUNT(DISTINCT m.creator) >= 2
+          ORDER BY (LN(1 + SUM(m.comments)) * 0.6 + LN(1 + SUM(m.views)) * 0.4) DESC
+          LIMIT 3000
+        `) as any[];
+        return json({
+          rows: rows.map((r) => ({ username: String(r.username), name: String(r.name || ""), followers: Number(r.followers || 0), posts: Number(r.posts || 0), comments: Number(r.comments || 0), views: Number(r.views || 0) })),
+          mentioned: mentioned.map((r) => ({ username: String(r.handle).replace(/\.+$/, ""), creators: Number(r.creators || 0), comments: Number(r.comments || 0) })),
+        });
       }
       if (step === "hiker") {
         // 계정 하나당 HikerAPI 1회 과금. 한 번에 최대 25개.
