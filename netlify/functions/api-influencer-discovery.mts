@@ -16,6 +16,7 @@ import { publishWeekly, rankTier, rankTierBy, saveWeeklySettings, startFill, sta
 import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
 import { categoryMeta, moodCandidates, repairReelViews, startMoodRuns, retryDiscoveryRun, startDiscoveryRun, startClassifyRun, startExpandRun, startFillRun } from "./_shared/influencer-discovery-runs.mts";
 import { hikerUsedToday } from "./_shared/hiker-collect.mts";
+import { hikerGet } from "./_shared/hikerapi.mts";
 import { wakeDiscoveryWorker } from "./_shared/discovery-worker.mts";
 
 /**
@@ -876,6 +877,56 @@ export default async (req: Request) => {
             category: String(it.businessCategoryName || ""), url: String(it.externalUrl || ""), emails: pick(it.biography),
           })),
         });
+      }
+      if (step === "candidates") {
+        // 광고 반응(댓글 · 조회수 · 좋아요)이 좋은 국내 브랜드 순. 대형 브랜드는 팔로워 상한으로 뺀다.
+        const category = String(body.category || "fashion");
+        const maxF = Number(body.maxFollowers) || 100000;
+        const rows = (await db.sql`
+          SELECT b.username, COALESCE(NULLIF(b.brand_name, ''), b.full_name) AS name, b.followers,
+            COALESCE(SUM(p.comments), 0)::bigint AS comments, COALESCE(SUM(p.views), 0)::bigint AS views,
+            COALESCE(SUM(p.likes), 0)::bigint AS likes, COUNT(p.code)::int AS posts
+          FROM discovery_brands b
+          LEFT JOIN discovery_brand_posts p ON p.brand_username = b.username AND p.posted_at > NOW() - INTERVAL '180 days'
+          WHERE b.is_brand AND b.is_korean IS NOT FALSE AND b.category_key = ${category}
+            AND b.followers <= ${maxF}
+          GROUP BY b.username, b.brand_name, b.full_name, b.followers
+          ORDER BY (LN(1 + COALESCE(SUM(p.comments), 0)) * 0.55 + LN(1 + COALESCE(SUM(p.views), 0)) * 0.3 + LN(1 + COALESCE(SUM(p.likes), 0)) * 0.15) DESC, b.mentions DESC
+          LIMIT 3000
+        `) as any[];
+        return json({ rows: rows.map((r) => ({ username: String(r.username), name: String(r.name || ""), followers: Number(r.followers || 0), posts: Number(r.posts || 0), comments: Number(r.comments || 0), views: Number(r.views || 0) })) });
+      }
+      if (step === "hiker") {
+        // 계정 하나당 HikerAPI 1회 과금. 한 번에 최대 25개.
+        const names = arr(body.usernames).map(String).filter((u) => /^[A-Za-z0-9._]{1,30}$/.test(u)).slice(0, 25);
+        const find = (o: any, keys: string[], depth = 0): any => {
+          if (!o || typeof o !== "object" || depth > 4) return undefined;
+          for (const k of keys) if (o[k] !== undefined && o[k] !== null && o[k] !== "") return o[k];
+          for (const v of Object.values(o)) { const x = find(v, keys, depth + 1); if (x !== undefined) return x; }
+          return undefined;
+        };
+        const out: any[] = [];
+        let i = 0;
+        await Promise.all(Array.from({ length: 5 }, async () => {
+          while (i < names.length) {
+            const u = names[i++];
+            try {
+              const raw = await hikerGet("/v2/user/by/username", { username: u });
+              const links = (find(raw, ["bio_links"]) || []) as any[];
+              const urls = [find(raw, ["external_url"]), ...(Array.isArray(links) ? links.map((l) => l?.url) : [])].filter((x) => typeof x === "string" && x);
+              out.push({
+                username: u, name: String(find(raw, ["full_name"]) || ""), followers: Number(find(raw, ["follower_count"]) || 0),
+                category: String(find(raw, ["category", "category_name"]) || ""),
+                emails: [...new Set([...pick(String(find(raw, ["public_email", "business_email"]) || "")), ...pick(String(find(raw, ["biography"]) || ""))])],
+                urls: [...new Set(urls)].slice(0, 3),
+              });
+            } catch (e) {
+              out.push({ username: u, error: (e as any)?.status || 0 });
+              if ((e as any)?.status === 402) break;
+            }
+          }
+        }));
+        return json({ rows: out });
       }
       if (step === "sites") {
         const urls = arr(body.urls).map(String).filter((u) => /^https?:\/\//i.test(u)).slice(0, 40);
