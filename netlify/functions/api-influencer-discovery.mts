@@ -10,7 +10,7 @@ import { hasMembershipPlan } from "./_shared/membership-access.mts";
 import { megaStatus, startMegaDiscovery, startMegaFollowing, stopMega } from "./_shared/discovery-mega.mts";
 import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, addBrands, expandBrandSources, retryBrandDiscovery, startBrandDiscovery, startBrandSnowball, stopBrandPipeline, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
 import { BRAND_PLAN_TIERS } from "./_shared/membership-billing.mts";
-import { TIERS, apifyConfigured } from "./_shared/influencer-discovery.mts";
+import { PROFILE_ACTOR, TIERS, apifyConfigured, datasetItems, getRun, startActor } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, rankTierBy, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured, pingAi } from "./_shared/influencer-discovery-ai.mts";
@@ -840,25 +840,58 @@ export default async (req: Request) => {
     }
 
     if (action === "bioEmails") {
-      // 운영자 영업용: 수집한 계정 중 소개글에 이메일이 적힌 국내 브랜드 · 쇼핑몰 계정(인플루언서 제외).
-      const rows = (await db.sql`
-        SELECT username, full_name, ai_account_type, ai_categories, categories, followers,
-          substring(biography from '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}') AS email
-        FROM discovery_profiles
-        WHERE platform = 'instagram'
-          AND biography ~ '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
-          AND COALESCE(NULLIF(ai_market, ''), market) = 'kr'
-          AND ai_account_type IN ('brand', 'shop')
-        ORDER BY followers DESC
-        LIMIT 8000
-      `) as any[];
-      return json({
-        rows: rows.map((r) => ({
-          username: String(r.username), name: String(r.full_name || ""), type: String(r.ai_account_type || ""),
-          categories: arr(r.ai_categories).length ? arr(r.ai_categories) : arr(r.categories),
-          followers: Number(r.followers || 0), email: String(r.email || "").toLowerCase(),
-        })),
-      });
+      // 운영자 영업용 브랜드 연락처. 저장된 소개글은 연락처가 지워져 있어 프로필을 새로 받아 본다(결과는 저장하지 않고 돌려주기만).
+      //   step 'start'  : 분야(category) 국내 브랜드 · 쇼핑몰 계정 프로필 수집 시작
+      //   step 'result' : 수집이 끝났으면 소개글 이메일 · 홈페이지 주소
+      //   step 'sites'  : 홈페이지(최대 40곳) 첫 화면에서 이메일 찾기
+      const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+      const BAD = /\.(png|jpe?g|gif|webp|svg)$|^(example|test|your|name|email)@|sentry|wixpress|@2x/i;
+      const pick = (s: string) => [...new Set((String(s || "").match(EMAIL_RE) || []).map((e) => e.toLowerCase()).filter((e) => !BAD.test(e)))];
+      const step = String(body.step || "start");
+      if (step === "start") {
+        const category = String(body.category || "fashion");
+        const rows = (await db.sql`
+          SELECT username FROM discovery_brands
+            WHERE is_brand AND is_korean IS NOT FALSE AND (category_key = ${category} OR mention_category = ${category})
+          UNION
+          SELECT username FROM discovery_profiles
+            WHERE platform = 'instagram' AND ai_account_type IN ('brand', 'shop')
+              AND COALESCE(NULLIF(ai_market, ''), market) = 'kr'
+              AND (ai_categories @> ${JSON.stringify([category])}::jsonb OR categories @> ${JSON.stringify([category])}::jsonb)
+        `) as any[];
+        const skip = new Set(arr(body.skip).map((u) => String(u).toLowerCase()));
+        const usernames = rows.map((r) => String(r.username)).filter((u) => u && !u.startsWith("tt:") && !skip.has(u.toLowerCase()));
+        if (!usernames.length) return json({ count: 0 });
+        const run = await startActor(PROFILE_ACTOR, { usernames });
+        return json({ count: usernames.length, runId: run.id });
+      }
+      if (step === "result") {
+        const run = await getRun(String(body.runId || ""));
+        if (run.status !== "SUCCEEDED") return json({ status: run.status });
+        const items = await datasetItems(run.datasetId, 20000, ["username", "fullName", "biography", "externalUrl", "followersCount", "businessCategoryName"]);
+        return json({
+          status: run.status,
+          rows: items.map((it) => ({
+            username: String(it.username || ""), name: String(it.fullName || ""), followers: Number(it.followersCount || 0),
+            category: String(it.businessCategoryName || ""), url: String(it.externalUrl || ""), emails: pick(it.biography),
+          })),
+        });
+      }
+      if (step === "sites") {
+        const urls = arr(body.urls).map(String).filter((u) => /^https?:\/\//i.test(u)).slice(0, 40);
+        const out: Record<string, string[]> = {};
+        await Promise.all(urls.map(async (u) => {
+          try {
+            const res = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(7000), headers: { "User-Agent": "Mozilla/5.0" } });
+            const html = (await res.text()).slice(0, 600_000);
+            out[u] = pick(html.replace(/&#64;|\[at\]|\(at\)/gi, "@"));
+          } catch {
+            out[u] = [];
+          }
+        }));
+        return json({ sites: out });
+      }
+      return json({ error: "unknown step" }, 400);
     }
 
     if (action === "classifyPending") {
