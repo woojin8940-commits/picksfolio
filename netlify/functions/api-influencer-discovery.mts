@@ -839,6 +839,28 @@ export default async (req: Request) => {
       return json({ candidates: usernames.length, runs: runs.map(shapeRun) }, 201);
     }
 
+    if (action === "bioEmails") {
+      // 운영자 영업용: 수집한 계정 중 소개글에 이메일이 적힌 국내 브랜드 · 쇼핑몰 계정(인플루언서 제외).
+      const rows = (await db.sql`
+        SELECT username, full_name, ai_account_type, ai_categories, categories, followers,
+          substring(biography from '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}') AS email
+        FROM discovery_profiles
+        WHERE platform = 'instagram'
+          AND biography ~ '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+          AND COALESCE(NULLIF(ai_market, ''), market) = 'kr'
+          AND ai_account_type IN ('brand', 'shop')
+        ORDER BY followers DESC
+        LIMIT 8000
+      `) as any[];
+      return json({
+        rows: rows.map((r) => ({
+          username: String(r.username), name: String(r.full_name || ""), type: String(r.ai_account_type || ""),
+          categories: arr(r.ai_categories).length ? arr(r.ai_categories) : arr(r.categories),
+          followers: Number(r.followers || 0), email: String(r.email || "").toLowerCase(),
+        })),
+      });
+    }
+
     if (action === "classifyPending") {
       const run = await startClassifyRun(db, clip(body.category, 40) || "beauty", Math.min(Math.max(Number(body.hours) || 24, 1), 720), operator.username);
       if (run) await wakeDiscoveryWorker();
