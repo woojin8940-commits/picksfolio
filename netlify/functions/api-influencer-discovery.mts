@@ -864,10 +864,30 @@ export default async (req: Request) => {
       const perTier = Math.min(Math.max(Number(body.seedsPerTier) || 10, 1), 50);
       const tiers = Array.isArray(body.tiers) && body.tiers.length ? (body.tiers as unknown[]).map(String) : TIERS.map((t) => t.key);
       const seeds: string[] = [];
-      for (const t of tiers) {
-        const { ranked } = await rankTier(db, key, t);
-        seeds.push(...ranked.slice(0, perTier).map((x: any) => String(x.row.username)));
+      // 직접 고른 기준 계정(예: 운영자가 좋다고 본 계정).
+      if (Array.isArray(body.seeds)) {
+        seeds.push(...(body.seeds as unknown[]).map((u) => String(u || "").trim().replace(/^@/, "").toLowerCase()).filter((u) => /^[a-z0-9._]{2,30}$/.test(u)).slice(0, 200));
       }
+      if (body.seedMode === "mood") {
+        // 무드 점수가 높은 계정(브랜드가 좋아할 결)을 기준으로 넓힌다 — 점수 상위가 아니라 무드 상위.
+        const minMood = Math.min(Math.max(Number(body.minMood) || 5, 3), 5);
+        for (const t of tiers) {
+          const rows = (await db.sql`
+            SELECT p.username FROM discovery_profiles p
+            WHERE p.eligible AND NOT p.excluded AND NOT p.ai_senior AND NOT p.ai_male AND p.platform = 'instagram'
+              AND p.tier = ${t} AND p.ai_mood >= ${minMood}
+              AND p.ai_categories @> ${JSON.stringify([key])}::jsonb
+            ORDER BY p.score DESC LIMIT ${perTier * 2}
+          `) as any[];
+          seeds.push(...rows.map((r) => String(r.username)));
+        }
+      } else if (!Array.isArray(body.seeds)) {
+        for (const t of tiers) {
+          const { ranked } = await rankTier(db, key, t);
+          seeds.push(...ranked.slice(0, perTier).map((x: any) => String(x.row.username)));
+        }
+      }
+      if (!seeds.length) return json({ error: "기준 계정이 없어요." }, 400);
       const maxNew = Math.min(Math.max(Number(body.maxNew) || 200, 1), 2000);
       const run = await startExpandRun(db, key, [...new Set(seeds)], maxNew, operator.username);
       await wakeDiscoveryWorker();
