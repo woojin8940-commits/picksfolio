@@ -354,7 +354,7 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
                       <div><p className="text-slate-400">결제 금액</p><p className="font-black">{won(o.settlement.payment)}</p><p className="text-[12px] text-slate-400">상품 {won(o.settlement.product)} + 배송 {won(o.settlement.shipping)}</p></div>
                       <div><p className="text-slate-400">인플루언서 수수료</p><p className="font-black">−{won(o.settlement.commission)}</p><p className="text-[12px] text-slate-400">상품 금액의 {o.commissionRate}%</p></div>
                       <div><p className="text-slate-400">PG 수수료(결제 금액 기준, 배송비 포함)</p><p className="font-black">−{won(o.settlement.pgFee)}</p><p className="text-[12px] text-slate-400">{o.payMethod === 'KAKAOPAY' ? '카카오페이' : '카드'} {o.pgRate}% · 배송비 포함</p></div>
-                      <div><p className="text-slate-400">플랫폼 수수료</p><p className="font-black">−{won(o.settlement.platformFee)}</p><p className="text-[12px] text-slate-400">상품 금액의 {o.platformRate}%</p></div>
+                      <div><p className="text-slate-400">플랫폼 수수료</p><p className="font-black">−{won(o.settlement.platformFee)}</p><p className="text-[12px] text-slate-400">상품 금액의 {o.platformRate}% · 부가세 별도</p></div>
                       <div><p className="text-slate-400">정산 예정액</p><p className={`font-black ${o.settlement.included ? 'text-blue-700' : ''}`}>{won(o.settlement.amount)}</p><p className="text-[12px] text-slate-400">{!o.settlement.included ? '취소 · 환불로 정산 제외' : o.settlement.partialRefund ? `반품 환불 ${won(o.settlement.partialRefund)} 제외 · 남은 배송비 정산` : ''}</p></div>
                     </div>
                   )}
@@ -401,7 +401,7 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
             <div className="bg-slate-900 rounded-2xl shadow-sm p-4 text-white col-span-2 md:col-span-1">
               <p className="text-[12px] font-black text-slate-300">정산 예정액</p>
               <p className="text-base md:text-lg font-black">{won(sum.amount)}</p>
-              <p className="text-[11px] text-slate-400 mt-0.5">구매확정분 {won(sum.confirmedAmount)} · 취소 제외</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">구매확정분 {won(sum.confirmedAmount)} · 취소 제외 · 수수료 부가세 별도</p>
             </div>
           </div>
         ) : (

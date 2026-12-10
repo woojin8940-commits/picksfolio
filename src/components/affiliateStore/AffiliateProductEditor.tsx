@@ -519,7 +519,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
         <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={e => uploadFiles(e.target.files)} />
       </Section>
 
-      <Section title="판매 정보" desc="정산 시 인플루언서 수수료, 픽스폴리오 수수료, 카드 결제 수수료를 각각 차감한 금액이 지급됩니다.">
+      <Section title="판매 정보" desc="정산 시 인플루언서 수수료, 픽스폴리오 수수료, 카드 결제 수수료를 각각 차감한 금액이 지급됩니다. 모든 수수료는 부가세 별도입니다.">
         <Row label="정가(소비자가)" required>
           <NumberInput value={form.retailPrice} onChange={n => set('retailPrice', n)} suffix="원" placeholder="0" />
         </Row>
@@ -531,7 +531,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
         </Row>
         {/* 인플루언서 수수료와 별도로 붙는 수수료 — 수수료율을 정할 때 함께 보이게 둔다. */}
         <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3.5 text-xs">
-          <p className="font-black text-slate-900 mb-2">수수료는 각각 별도로 차감됩니다</p>
+          <p className="font-black text-slate-900 mb-2">수수료는 각각 별도로 차감됩니다 (부가세 별도)</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="bg-white rounded-lg px-3 py-2 border border-slate-100">
               <p className="text-[12px] font-bold text-slate-400">인플루언서 수수료</p>
@@ -560,7 +560,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
               <span>픽스폴리오 수수료({platformRate}%) −{won(platformFee)}</span>
               <span>PG 수수료(결제 금액 기준, 배송비 포함){feeRates ? ` ${pgRate}%` : ''} −{won(pgFee)}</span>
             </div>
-            <p className="text-[12px] text-slate-400 pt-1">실제 정산액은 주문 시점 수수료율과 결제 수단(카드 {feeRates?.pgCard ?? '-'}% · 카카오페이 {feeRates?.pgKakaopay ?? '-'}%)으로 계산되며, 배송비를 받은 주문은 배송비에도 PG 수수료가 붙습니다.</p>
+            <p className="text-[12px] text-slate-400 pt-1">수수료는 부가세 별도입니다. 실제 정산액은 주문 시점 수수료율과 결제 수단(카드 {feeRates?.pgCard ?? '-'}% · 카카오페이 {feeRates?.pgKakaopay ?? '-'}%)으로 계산되며, 배송비를 받은 주문은 배송비에도 PG 수수료가 붙습니다.</p>
           </div>
         )}
       </Section>
