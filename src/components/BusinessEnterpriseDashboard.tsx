@@ -107,30 +107,29 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   }, 120000, !!cleanUsername && currentSubView !== 'campaign-collab', cleanUsername, 4000);
   const showAffiliateStore = canSeeAffiliateStore(cleanUsername);
   /**
-   * 무료 이용 상태(2026-12-10, 멤버십 대신): 어필리에이트 입점 승인 전에는 어필리에이트(입점 신청) 화면만 쓰고,
-   * 판매 중 상품이 2개 이상이면 랭킹 · 광고 레퍼런스 · AI 리스트업 데이터가 열린다(서버 _shared/brand-unlock.mts).
-   * 아직 모르면(null) 막지 않는다 — 데이터 잠금은 서버가 한다.
+   * 무료 이용 상태(2026-12-10, 멤버십 대신): 메뉴는 모두 열려 있고, 랭킹 · 광고 레퍼런스 · AI 리스트업은
+   * 멤버십 결제 전처럼 모자이크로 보인다. 입점 승인 + 판매 중 어필리에이트 상품 2개 이상이면 전체가 열린다
+   * (서버 _shared/brand-unlock.mts). 여기서는 어필리에이트 화면 위 진행 안내에만 쓴다.
    */
   const [access, setAccess] = useState<{ approved: boolean; onSale: number; unlocked: boolean; need: number; status: string } | null>(null);
   useVisiblePolling(async signal => {
     const r = await affiliateStoreService.getBrandAccess(businessUsername);
     if (!signal.aborted && !(r as any).error) setAccess(r as any);
   }, 60000, !!cleanUsername, `${cleanUsername}:${currentSubView}`);
-  const pendingApproval = !!access && !access.approved;
   /** 캠페인 이력에서 볼 이력. 캠페인과 어필리에이트가 둘 다 열려 있으면 탭으로 고른다. */
   const [historySource, setHistorySource] = useState<'campaign' | 'affiliate'>(CAMPAIGN_MENUS_VISIBLE ? 'campaign' : 'affiliate');
   // 볼 수 없는 계정이면 예전에 저장된 탭으로도 들어가지 못하게 한다.
   useEffect(() => {
-    // 입점 승인 전에는 어필리에이트(입점 신청) 화면만 쓴다.
-    if (pendingApproval && currentSubView !== 'affiliate-store') { setCurrentSubView('affiliate-store'); return; }
+    // 팀원 관리는 없앴다(2026-12-10).
+    if (currentSubView === 'team') { setCurrentSubView('dashboard'); return; }
     // 멤버십은 없앴다(2026-12-10). 예전에 저장된 탭 · 알림 링크로 들어오면 어필리에이트로 보낸다.
     if (currentSubView === 'membership') { setCurrentSubView(showAffiliateStore ? 'affiliate-store' : 'dashboard'); return; }
     if (currentSubView === 'affiliate-store' && !showAffiliateStore) setCurrentSubView('dashboard');
     // 캠페인 방식을 숨긴 동안에는 예전에 저장된 탭 · 알림 링크로도 그 화면에 머물지 않는다.
-    if (!CAMPAIGN_MENUS_VISIBLE && (currentSubView === 'campaign-collab' || currentSubView === 'team')) {
+    if (!CAMPAIGN_MENUS_VISIBLE && currentSubView === 'campaign-collab') {
       setCurrentSubView(showAffiliateStore ? 'affiliate-store' : 'dashboard');
     }
-  }, [currentSubView, showAffiliateStore, pendingApproval]);
+  }, [currentSubView, showAffiliateStore]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -378,12 +377,12 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     },
   ];
   const footerMenu: MenuItem[] = [
-    // 팀원 좌석은 멤버십에 들어 있던 것이라, 멤버십을 없앤 동안(2026-12-10~) 메뉴를 숨긴다.
+    // 팀원 관리는 없앴다(2026-12-10, 멤버십과 함께).
     { key: 'team', icon: Users, label: '팀원 관리', short: '팀원', show: false },
     // 멤버십은 없앴다(2026-12-10) — 브랜드는 무료, 데이터는 어필리에이트 상품 2개 판매 등록으로 열린다.
     { key: 'membership', icon: Gem, label: '멤버십 플랜', short: '멤버십', show: false },
   ];
-  const visible = (m: MenuItem) => m.show !== false && (!pendingApproval || m.key === 'affiliate-store');
+  const visible = (m: MenuItem) => m.show !== false;
   const prefetchRanking = (key: BizSubView) => {
     if (key === currentSubView) return;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
@@ -490,8 +489,8 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
             <div className="mx-4 mt-4 md:mx-10 md:mt-6 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3.5 text-sm text-slate-700">
               {!access.approved ? (
                 access.status === 'pending'
-                  ? <><b className="font-semibold text-slate-900">입점 신청을 검토하고 있어요.</b> 승인되면 모든 메뉴를 쓸 수 있고, 판매 중인 상품이 {access.need}개 이상이면 인플루언서 · 콘텐츠 랭킹과 AI 리스트업이 무료로 열려요.</>
-                  : <><b className="font-semibold text-slate-900">픽스폴리오는 무료예요.</b> 먼저 아래에서 어필리에이트 입점 신청을 해 주세요. 승인 후 판매 상품을 {access.need}개 이상 등록하면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업이 모두 열려요.</>
+                  ? <><b className="font-semibold text-slate-900">입점 신청을 검토하고 있어요.</b> 승인 후 판매 상품을 {access.need}개 이상 등록하면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업 전체 데이터가 무료로 열려요.</>
+                  : <><b className="font-semibold text-slate-900">픽스폴리오는 무료예요.</b> 아래에서 어필리에이트 입점 신청을 하고, 승인 후 판매 상품을 {access.need}개 이상 등록하면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업 전체 데이터가 열려요.</>
               ) : (
                 <><b className="font-semibold text-slate-900">판매 중인 상품 {access.onSale} / {access.need}개</b> — {access.need - access.onSale}개만 더 판매 등록하면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업 전체 데이터가 무료로 열려요.</>
               )}
