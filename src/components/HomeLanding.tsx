@@ -216,6 +216,11 @@ const HomeLanding: React.FC<Props> = ({ onBrandSignup, onCreatorSignup }) => {
       body: tx('최근 30일 릴스를 조회수 · 좋아요 · 댓글과 함께 보여 드려요. 마우스를 올리면 바로 재생되고, 만든 인플루언서까지 이어서 볼 수 있어요.', 'Reels from the last 30 days with views, likes and comments. Hover to play and jump to the creator.'),
     },
     {
+      name: tx('어필리에이트', 'Affiliate'),
+      title: tx('상품을 올리면 인플루언서가 팔아요', 'List a product, creators sell it'),
+      body: tx('입점 후 상품을 올리면 인플루언서가 신청해 자기 채널에서 판매해요. 결제 · 정산은 픽스폴리오가 처리하고, 판매된 만큼만 수수료가 나가요. 고정 이용료는 없어요.', 'List products and creators apply to sell them on their channels. Picksfolio handles checkout and payouts, and you pay commission only on sales. No subscription.'),
+    },
+    {
       name: tx('캠페인 현황 관리', 'Campaign tracking'),
       title: tx('누가 어디까지 했는지 한 화면에서 봐요', 'See who is where, on one screen'),
       body: tx('인플루언서는 링크 하나로 배송 정보 · 기획안 · 초안 · 업로드를 보내고, 브랜드는 확인할 것과 늦어지는 사람만 골라 보면 돼요.', 'Creators send shipping, plans, drafts and uploads through one link. You only check what needs you.'),
@@ -239,8 +244,8 @@ const HomeLanding: React.FC<Props> = ({ onBrandSignup, onCreatorSignup }) => {
               </h1>
               <p className="mt-6 max-w-[30rem] text-[17px] leading-[1.75]" style={{ color: MUTED }}>
                 {tx(
-                  '인플루언서 랭킹과 콘텐츠 랭킹으로 고르고, 진행 현황과 성과는 픽스폴리오에서 바로 확인하세요.',
-                  'Pick from influencer and content rankings, then track progress and results in Picksfolio.',
+                  '인플루언서 랭킹과 콘텐츠 랭킹으로 고르고, 어필리에이트 판매부터 캠페인 진행 · 성과까지 픽스폴리오에서 무료로 관리하세요.',
+                  'Pick from influencer and content rankings, then run affiliate sales, campaigns and results in Picksfolio for free.',
                 )}
               </p>
             </div>
@@ -310,7 +315,7 @@ const HomeLanding: React.FC<Props> = ({ onBrandSignup, onCreatorSignup }) => {
             </h2>
             <p className="mt-3 flex items-center gap-2 text-[15px] text-white/65">
               <Lock className="h-4 w-4" />
-              {tx('가입하면 랭킹 속 인플루언서와 콘텐츠를 바로 볼 수 있어요.', 'Sign up to see who is behind every ranking.')}
+              {tx('무료로 가입하고 어필리에이트 상품 2개를 등록하면 랭킹 속 인플루언서와 콘텐츠를 모두 볼 수 있어요.', 'Join free and list two affiliate products to see who is behind every ranking.')}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">
