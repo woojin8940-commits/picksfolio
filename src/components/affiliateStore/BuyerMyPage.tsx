@@ -247,7 +247,12 @@ const OrderDetail: React.FC<{ id: string; go: (r: Route, path: string) => void }
           <p className="text-[11px] text-slate-400">{dateTime(o.paidAt || o.createdAt)} 주문</p>
           <p className="text-[10px] font-mono text-slate-300 break-all">{o.id}</p>
         </div>
-        <span className={`text-[11px] font-black px-2.5 py-1 rounded-md ${BUYER_STATUS_STYLE[o.status]}`}>{BUYER_STATUS_LABEL[o.status]}</span>
+        {/* 반품은 주문 상태와 따로 저장돼서, 진행 중이면 배지를 반품 상태로 보여 준다. */}
+        {ret && (ret.status === 'requested' || ret.status === 'approved') && o.status !== 'cancelled' ? (
+          <span className="text-[11px] font-black px-2.5 py-1 rounded-md bg-orange-50 text-orange-600">{ret.status === 'requested' ? '반품 요청' : '반품 승인'}</span>
+        ) : (
+          <span className={`text-[11px] font-black px-2.5 py-1 rounded-md ${BUYER_STATUS_STYLE[o.status]}`}>{BUYER_STATUS_LABEL[o.status]}</span>
+        )}
       </div>
 
       {stepIdx >= 0 && (
