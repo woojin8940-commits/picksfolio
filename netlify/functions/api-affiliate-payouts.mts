@@ -548,8 +548,9 @@ export default async (req: Request) => {
     }
     switch (action) {
       case "save_account": return as === "brand" ? await saveBrandAccount(db, username, body) : await saveInfluencerAccount(db, username, body);
-      case "request": return await partyRequest(db, as, username);
-      case "cancel": return await partyCancel(db, as, username, body);
+      // 브랜드는 신청하지 않는다 — 매달 말 자동으로 지급 건이 만들어지고 다음 달 10일에 지급된다(scheduled-affiliate-brand-payout).
+      case "request": return as === "brand" ? err("브랜드 정산은 신청 없이 매달 자동으로 다음 달 10일에 지급돼요.", 400, { code: "BRAND_AUTO_PAYOUT" }) : await partyRequest(db, as, username);
+      case "cancel": return as === "brand" ? err("브랜드 정산은 자동 지급이라 취소할 수 없어요. 문의는 픽스폴리오 고객센터로 주세요.", 400) : await partyCancel(db, as, username, body);
       default: return err("알 수 없는 요청입니다.");
     }
   } catch (e: any) {

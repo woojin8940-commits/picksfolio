@@ -28,6 +28,16 @@ const won = (n: number) => `${(Number(n) || 0).toLocaleString('ko-KR')}원`;
 const dateText = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '');
 const WITHHOLDING_NOTICE = '수수료는 3.3%(소득세 3% + 지방소득세 0.3%)를 원천징수한 뒤 지급돼요.';
 const SCHEDULE_NOTICE = '이번 달 말일까지 신청한 금액은 다음 달 10일에 지급돼요.';
+/** 브랜드 정산은 신청 없이 매달 말 자동으로 묶여 다음 달 10일에 지급된다(scheduled-affiliate-brand-payout). */
+const BRAND_AUTO_NOTICE = '구매확정된 정산액은 매달 말일까지 모아 다음 달 10일에 등록한 계좌로 자동 지급돼요. 따로 신청하지 않아도 돼요.';
+/** 다음 달 10일(토 · 일이면 다음 월요일), 한국 시간. 서버 scheduledDateFor 와 같은 규칙. */
+const nextPayDate = () => {
+  const k = new Date(Date.now() + 9 * 3600_000);
+  const d = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth() + 1, 10));
+  const wd = d.getUTCDay();
+  if (wd === 6) d.setUTCDate(12); else if (wd === 0) d.setUTCDate(11);
+  return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
+};
 
 /** 통장 사본: 큰 사진은 긴 변 1600px JPEG 로 줄여 보낸다(서버 한도 3MB). */
 async function compressImage(file: File): Promise<string> {
@@ -467,7 +477,7 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
   const cards = [
     { label: '지급 가능 금액', value: s.available, strong: true },
     { label: '정산 예정 (구매확정 전)', value: s.pending },
-    { label: '지급 신청 중', value: isInf ? s.requestedNet : s.requested, sub: isInf && s.requested ? `총액 ${won(s.requested)}` : '' },
+    { label: isInf ? '지급 신청 중' : '지급 예정', value: isInf ? s.requestedNet : s.requested, sub: isInf && s.requested ? `총액 ${won(s.requested)}` : '' },
     { label: '누적 지급액', value: s.paid, sub: isInf && s.paidGross ? `총액 ${won(s.paidGross)}` : '' },
   ];
 
@@ -487,13 +497,17 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
       <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-3">
         <div className="flex items-center gap-2">
           <Wallet className="w-5 h-5 text-blue-600" />
-          <h3 className="text-sm font-black text-slate-900">지급 신청</h3>
+          <h3 className="text-sm font-black text-slate-900">{isInf ? '지급 신청' : '정산 지급'}</h3>
         </div>
+        {!isInf ? (
+          <p className="text-[12.5px] text-slate-500">{BRAND_AUTO_NOTICE}</p>
+        ) : (
         <p className="text-[12.5px] text-slate-500">
           구매확정된 주문의 {isInf ? '수수료' : '정산액'}이 지급 가능 금액에 쌓여요. 신청하지 않은 금액은 사라지지 않고 계속 쌓여요.
           신청하면 지급 가능 금액 전액이 한 번에 신청돼요. {SCHEDULE_NOTICE}
           {data.minAmount > 0 && ` 최소 신청 금액은 ${won(data.minAmount)}${isInf ? '(원천징수 전 기준)' : ''}이에요.`}
         </p>
+        )}
 
         {isInf && (
           <div className="rounded-xl bg-slate-50 p-3 text-xs space-y-1">
@@ -515,7 +529,7 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
                 if (!deductionsLoaded && s.availableDeductionsCount > 0) void loadAvailableDetails('deductions');
               }
             }} className="text-[12.5px] font-black text-slate-500 flex items-center gap-1">
-              신청에 들어갈 주문 {s.availableOrdersCount}건{s.availableDeductionsCount ? ` · 차감 ${s.availableDeductionsCount}건` : ''}
+              {isInf ? '신청에 들어갈 주문' : '이번 달 지급에 들어갈 주문'} {s.availableOrdersCount}건{s.availableDeductionsCount ? ` · 차감 ${s.availableDeductionsCount}건` : ''}
               {showOrders ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
             {showOrders && (
@@ -543,6 +557,13 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
           </div>
         )}
 
+        {!isInf ? (
+          <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
+            {!hasAccount
+              ? <span className="text-amber-600">정산 정보(계좌)를 등록해야 자동 지급돼요</span>
+              : <span className="text-slate-600">다음 지급 예정일 {nextPayDate()} · 지금까지 쌓인 금액 {won(s.available)}</span>}
+          </div>
+        ) : (
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={request}
@@ -556,6 +577,7 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
           {hasAccount && s.available <= 0 && <span className="text-xs font-bold text-slate-400">지금 신청할 수 있는 금액이 없어요</span>}
           {hasAccount && belowMin && <span className="text-xs font-bold text-amber-600">최소 신청 금액 {won(data.minAmount)} 이상부터 신청할 수 있어요</span>}
         </div>
+        )}
         {notice && (
           <div className="rounded-xl bg-emerald-50 border border-emerald-100 px-4 py-3 text-xs text-emerald-700 font-bold flex gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -611,11 +633,11 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
 
       {/* 지급 신청 내역 */}
       <section className="space-y-2.5">
-        <h3 className="text-sm font-black text-slate-900">지급 신청 내역</h3>
+        <h3 className="text-sm font-black text-slate-900">{isInf ? '지급 신청 내역' : '지급 내역'}</h3>
         {data.requests.length === 0 ? (
-          <p className="text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200 p-8 text-center">아직 지급 신청 내역이 없어요.</p>
+          <p className="text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200 p-8 text-center">{isInf ? '아직 지급 신청 내역이 없어요.' : '아직 지급 내역이 없어요.'}</p>
         ) : data.requests.map(r => (
-          <PayoutRequestCard key={r.id} r={r} loadDetails={(id, kind, cursorId) => affiliatePayoutService.requestDetails(as, id, kind, cursorId, account)} actions={r.status === 'requested' ? (
+          <PayoutRequestCard key={r.id} r={r} loadDetails={(id, kind, cursorId) => affiliatePayoutService.requestDetails(as, id, kind, cursorId, account)} actions={isInf && r.status === 'requested' ? (
             <button disabled={busy === r.id} onClick={() => cancel(r)} className="whitespace-nowrap h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 disabled:opacity-50">신청 취소</button>
           ) : undefined} />
         ))}
