@@ -1315,7 +1315,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                   {isManager
                     ? '조건 · 일정 · 정산은 담당자가 정리합니다. 브랜드 의견은 단계별 피드백으로 들어옵니다.'
                     : openedCollab?.selfManaged
-                      ? '단계마다 입력 링크를 복사해 인플루언서 · 고객사에게 보내 주세요. 링크에서 입력한 내용은 여기에 바로 쌓여요.'
+                      ? '진행은 픽스폴리오 담당자가 맡아요. 단계별 링크는 담당자가 보내 드려요.'
                       : '기획안 · 영상 피드백은 인플루언서에게 바로 전달됩니다. 조건 · 일정 · 정산 문의는 담당자에게 남겨 주세요.'}
                 </p>
               </div>
@@ -1482,7 +1482,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
               진행이다. 좁은 화면에서는 가로로 밀어 본다 — 칸을 세로로 접으면 예전의
               "한 사람이 다섯 번 나오는" 화면으로 되돌아간다. */}
           {/* 배송 도구 — 칸 안에 넣으면 제품 배송 칸만 아래로 밀려 다른 칸과 줄이 어긋난다. 보드 위 한 줄로 둔다. */}
-          {addressCount > 0 && (
+          {isManager && addressCount > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={trackingFileRef}
@@ -1725,7 +1725,7 @@ const BrandCollabProgress: React.FC<BrandCollabProgressProps> = ({
                                 쓰는 사람이 원하는 것은 "이름·연락처·주소" 세 줄이 전부인데,
                                 그걸 보려고 진행사항을 열게 하면 열 명이면 열 번 연다.
                                 복사 버튼은 택배사 화면에 붙여 넣기 위한 것이다. */}
-                            {column.key === 'shipping' && collab.shipping?.filled && collab.shipping.status !== 'shipped' && (
+                            {isManager && column.key === 'shipping' && collab.shipping?.filled && collab.shipping.status !== 'shipped' && (
                               <div className="mx-2 mb-2 rounded-lg bg-emerald-50/70 border border-emerald-100 px-2.5 py-2">
                                 <p className="text-[12.5px] font-black text-emerald-700 break-words">
                                   {collab.shipping.recipient || '받는 분 미입력'}

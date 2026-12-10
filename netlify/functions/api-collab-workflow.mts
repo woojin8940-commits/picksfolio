@@ -661,6 +661,11 @@ function shapeShipping(row: any) {
   };
 }
 
+/** 브랜드 응답용 — 배송 상태 · 송장은 두고 받는 분 · 연락처 · 주소 · 요청사항을 비운다. */
+function hideShippingContact(ship: ReturnType<typeof shapeShipping>) {
+  return { ...ship, recipient: "", phone: "", postcode: "", address1: "", address2: "", memo: "" };
+}
+
 /**
  * 역할에 맞게 협업 한 건을 조립한다. 브랜드에게만 감춰야 하는 것은 없지만,
  * 인플루언서에게는 담당자가 아직 다듬지 않은 브랜드 원문(visible_to_influencer=false)을
@@ -993,7 +998,8 @@ export default async (req: Request, context: Context) => {
        * 목록 화면에는 쓸 데가 없다.
        */
       const shipMap = new Map(shipRows.map((r) => [r.collab_id, r]));
-      const showAddress = role === "brand" || role === "manager";
+      // 2026-12-10: 인플루언서 배송지 · 연락처는 운영자(담당자)에게만. 브랜드는 운영자가 보내 주는 배송 단계 링크에서 본다.
+      const showAddress = role === "manager";
 
       /**
        * 확정된 보수. 브랜드·담당자에게만 싣는다.
@@ -1296,9 +1302,10 @@ export default async (req: Request, context: Context) => {
       if (role === "brand" || role === "manager") {
         context.waitUntil(refreshStaleChannelImages(db, [norm(collab.creator_username)]).catch(() => 0));
       }
-      // 직접 운영 협업의 단계별 입력 링크(브랜드 · 담당자 화면에서 복사해 보낸다). 다른 조회와 함께 보낸다.
+      // 직접 운영 협업의 단계별 입력 링크 — 2026-12-10부터 운영자(담당자) 화면에만 보낸다.
+      // 운영자가 링크를 복사해 인플루언서 · 브랜드 담당자에게 직접 보낸다.
       const stageLinksP: Promise<any[]> =
-        collab.self_managed === true && (role === "brand" || role === "manager")
+        collab.self_managed === true && role === "manager"
           ? Promise.resolve(db.sql`
               SELECT stage, token FROM collab_stage_links WHERE collab_id = ${collabId} AND revoked_at IS NULL
             `)
@@ -1306,7 +1313,7 @@ export default async (req: Request, context: Context) => {
       stageLinksP.catch(() => {});
       // 정산 정보 링크(직접 운영 협업)와 받은 서류의 가린 요약 — 운영하는 브랜드 · 담당자에게만.
       const payoutP: Promise<any | null> =
-        collab.self_managed === true && (role === "brand" || role === "manager")
+        collab.self_managed === true && role === "manager"
           ? loadPayoutRow(db, collabId).catch(() => null)
           : Promise.resolve(null);
       const [stages, deliverables, feedbacks, events, termsRows, scheduleChanges, assets, shippingRows, settlementRows, brandSettlementRows, channelRows, siteRows, listupRows] = await Promise.all([
@@ -1476,7 +1483,7 @@ export default async (req: Request, context: Context) => {
           // 화면을 열자마자 링크가 보이도록, 아직 없으면 여기서 만든다.
           payoutLink:
             String(((await stageLinksP) as any[]).find((l) => String(l.stage) === "payout")?.token || "") ||
-            (collab.self_managed === true && collab.via_picksfolio_listup !== true && (role === "brand" || role === "manager") && collab.status !== "cancelled"
+            (collab.self_managed === true && collab.via_picksfolio_listup !== true && role === "manager" && collab.status !== "cancelled"
               ? await ensurePayoutLink(db, collabId, String(collab.campaign_id || ""), caller.username).catch(() => "")
               : ""),
           payoutDocs: payoutSummary(await payoutP),
@@ -1492,7 +1499,8 @@ export default async (req: Request, context: Context) => {
         /** 진행이 확정된 인플루언서 연락처 — 담당자에게만. 브랜드에게는 항상 null. */
         creatorContact,
         contactSharedAt: (role === "brand" || role === "manager") ? listupRow?.contact_shared_at || null : null,
-        shipping: shapeShipping((shippingRows as any[])?.[0]),
+        // 배송지 원문(받는 분 · 연락처 · 주소 · 요청사항)은 브랜드에게 보내지 않는다.
+        shipping: role === "brand" ? hideShippingContact(shapeShipping((shippingRows as any[])?.[0])) : shapeShipping((shippingRows as any[])?.[0]),
         settlement: shapeSettlementInfo(
           (settlementRows as any[])?.[0],
           role,
@@ -1682,12 +1690,12 @@ export default async (req: Request, context: Context) => {
       // 링크로 받은 서류(신분증 사본 또는 사업자등록증, 통장 사본)는 운영하는 쪽(브랜드 · 담당자)만
       // 연다. 파일은 요청할 때만 복호화해 보내고, 로그에는 남기지 않는다.
       case "payout_link": {
-        if (!runsCollab || collab.self_managed !== true) return jsonError("직접 운영하는 협업에서만 쓸 수 있어요.", 403);
+        if (role !== "manager" || collab.self_managed !== true) return jsonError("직접 운영하는 협업에서만 쓸 수 있어요.", 403);
         const token = await ensurePayoutLink(db, collabId, String(collab.campaign_id || ""), caller.username, (body as any).rotate === true);
         return Response.json({ success: true, token });
       }
       case "payout_doc_file": {
-        if (!runsCollab || collab.self_managed !== true) return jsonError("열람 권한이 없어요.", 403);
+        if (role !== "manager" || collab.self_managed !== true) return jsonError("열람 권한이 없어요.", 403);
         const which = String((body as any).which || "");
         if (which !== "doc" && which !== "bankbook") return jsonError("파일을 찾을 수 없어요.", 400);
         const row = await loadPayoutRow(db, collabId);
@@ -1705,7 +1713,7 @@ export default async (req: Request, context: Context) => {
         );
       }
       case "payout_docs_delete": {
-        if (!runsCollab || collab.self_managed !== true) return jsonError("삭제 권한이 없어요.", 403);
+        if (role !== "manager" || collab.self_managed !== true) return jsonError("삭제 권한이 없어요.", 403);
         await purgePayoutDocs(db, collabId);
         await logCollabEvent(db, { collabId, type: "payout_docs_deleted", ...actor, stageKey: "settlement", summary: "정산 정보 삭제" });
         return Response.json({ success: true });
