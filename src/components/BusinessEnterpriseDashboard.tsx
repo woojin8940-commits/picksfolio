@@ -115,7 +115,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   useVisiblePolling(async signal => {
     const r = await affiliateStoreService.getBrandAccess(businessUsername);
     if (!signal.aborted && !(r as any).error) setAccess(r as any);
-  }, 60000, !!cleanUsername, `${cleanUsername}:${currentSubView}`);
+  }, currentSubView === 'affiliate-store' ? 8000 : 60000, !!cleanUsername, `${cleanUsername}:${currentSubView}`); // 어필리에이트 화면에서는 상품 등록 · 판매 상태 변경이 바로 반영되게 자주 묻는다.
   /** 캠페인 이력에서 볼 이력. 캠페인과 어필리에이트가 둘 다 열려 있으면 탭으로 고른다. */
   const [historySource, setHistorySource] = useState<'campaign' | 'affiliate'>(CAMPAIGN_MENUS_VISIBLE ? 'campaign' : 'affiliate');
   // 볼 수 없는 계정이면 예전에 저장된 탭으로도 들어가지 못하게 한다.
