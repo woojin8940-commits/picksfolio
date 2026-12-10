@@ -18,7 +18,8 @@ export const AFFILIATE_STORE_TESTERS = ['dnwlsdnwls', 'inplace'];
  */
 // 2026-11-30: 캠페인 도구에 집중하려고 어필리에이트 메뉴를 다시 숨긴다(브랜드 · 인플루언서 메뉴 · 홈 소개 · 이력의 어필리에이트 탭).
 // 주문 · 환불 · 정산 · 구매자 주문 내역은 그대로 동작한다. true 로 바꾸면 돌아온다.
-export const AFFILIATE_MENUS_VISIBLE = false;
+// 2026-12-10: 멤버십을 없애고 브랜드를 무료로 연다. 어필리에이트(픽스폴리오 결제 · 수수료)가 수익원이라 메뉴를 다시 보인다.
+export const AFFILIATE_MENUS_VISIBLE = true;
 
 /**
  * 캠페인(리스트업) 메뉴를 화면에 보일지.

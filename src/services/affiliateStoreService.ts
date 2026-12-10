@@ -610,6 +610,13 @@ export const affiliateStoreService = {
       feeRates?: FeeRates;
     }>('GET', `${URL_BASE}?${p.toString()}`, undefined, { account });
   },
+  /**
+   * 브랜드 무료 이용 상태(2026-12-10): 입점 승인(approved) · 판매 중 상품 수(onSale) ·
+   * 데이터 열림(unlocked = 승인 + 판매 중 상품 need 개 이상). 서버 기준은 _shared/brand-unlock.mts.
+   */
+  getBrandAccess(account: string) {
+    return call<{ status: string; approved: boolean; onSale: number; unlocked: boolean; need: number }>('GET', `${URL_BASE}?scope=access`, undefined, { account });
+  },
   /** 상단 숫자 · 탭 배지만 새로 받는다(상품 삭제 · 판매 상태 변경 뒤). */
   getBrandCounts(account: string) {
     return call<BrandCounts>('GET', `${URL_BASE}?scope=brand&section=counts`, undefined, { account });

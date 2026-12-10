@@ -53,7 +53,8 @@ export const isManagerListupMode = (raw: unknown): boolean =>
  * 브랜드가 직접 지급한다. 픽스폴리오는 지원 모집과 리스트업만 돕는다.
  * 등록 · 수정 · 공개 목록에서 빠지며, 값 자체는 지난 이력 표기를 위해 남겨 둔다.
  */
-export const RETIRED_REWARD_MODES: RewardModeValue[] = ["barter"];
+// 2026-12-10: 어필리에이트는 어필리에이트 스토어(픽스폴리오 결제)로만 — 캠페인 등록의 어필리에이트(groupbuy)는 다시 닫는다.
+export const RETIRED_REWARD_MODES: RewardModeValue[] = ["barter", "groupbuy"];
 
 export const isRetiredRewardMode = (raw: unknown): boolean =>
   RETIRED_REWARD_MODES.includes(normalizeRewardMode(raw));
