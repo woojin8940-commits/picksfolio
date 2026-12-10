@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BarChart3, Building2, ChevronRight, Clapperboard, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, Sparkles, Store, TrendingUp, Trophy, Users, type LucideIcon } from 'lucide-react';
 import ErrorBoundary from './ErrorBoundary';
-import { isNativeApp } from '../utils/appEnv';
 import { apiService, setActiveBusinessAccount } from '../services/apiService';
 import { getBusinessMember } from '../utils/businessTeam';
 import { useVisiblePolling } from '../hooks/useVisiblePolling';
@@ -30,6 +29,7 @@ const BusinessCampaignHistory = lazyWithRetry(() => import('./BusinessCampaignHi
 // 메타 Marketing API 에서 읽는다.
 const BusinessAdStatus = lazyWithRetry(() => import('./BusinessAdStatus'));
 import { CAMPAIGN_MENUS_VISIBLE, canSeeAffiliateStore } from '../utils/featureFlags';
+import { affiliateStoreService } from '../services/affiliateStoreService';
 // 어필리에이트 스토어(ZVZO 방식) — 입점 신청 → 운영자 승인 → 상품 등록. 공개 여부는 utils/featureFlags.ts 에서 정한다.
 const BrandAffiliateStore = lazyWithRetry(() => import('./affiliateStore/BrandAffiliateStore'));
 
@@ -106,16 +106,31 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     if (!signal.aborted) setCollabUnread(unreadTotal);
   }, 120000, !!cleanUsername && currentSubView !== 'campaign-collab', cleanUsername, 4000);
   const showAffiliateStore = canSeeAffiliateStore(cleanUsername);
+  /**
+   * 무료 이용 상태(2026-12-10, 멤버십 대신): 어필리에이트 입점 승인 전에는 어필리에이트(입점 신청) 화면만 쓰고,
+   * 판매 중 상품이 2개 이상이면 랭킹 · 광고 레퍼런스 · AI 리스트업 데이터가 열린다(서버 _shared/brand-unlock.mts).
+   * 아직 모르면(null) 막지 않는다 — 데이터 잠금은 서버가 한다.
+   */
+  const [access, setAccess] = useState<{ approved: boolean; onSale: number; unlocked: boolean; need: number; status: string } | null>(null);
+  useVisiblePolling(async signal => {
+    const r = await affiliateStoreService.getBrandAccess(businessUsername);
+    if (!signal.aborted && !(r as any).error) setAccess(r as any);
+  }, 60000, !!cleanUsername, `${cleanUsername}:${currentSubView}`);
+  const pendingApproval = !!access && !access.approved;
   /** 캠페인 이력에서 볼 이력. 캠페인과 어필리에이트가 둘 다 열려 있으면 탭으로 고른다. */
   const [historySource, setHistorySource] = useState<'campaign' | 'affiliate'>(CAMPAIGN_MENUS_VISIBLE ? 'campaign' : 'affiliate');
   // 볼 수 없는 계정이면 예전에 저장된 탭으로도 들어가지 못하게 한다.
   useEffect(() => {
+    // 입점 승인 전에는 어필리에이트(입점 신청) 화면만 쓴다.
+    if (pendingApproval && currentSubView !== 'affiliate-store') { setCurrentSubView('affiliate-store'); return; }
+    // 멤버십은 없앴다(2026-12-10). 예전에 저장된 탭 · 알림 링크로 들어오면 어필리에이트로 보낸다.
+    if (currentSubView === 'membership') { setCurrentSubView(showAffiliateStore ? 'affiliate-store' : 'dashboard'); return; }
     if (currentSubView === 'affiliate-store' && !showAffiliateStore) setCurrentSubView('dashboard');
     // 캠페인 방식을 숨긴 동안에는 예전에 저장된 탭 · 알림 링크로도 그 화면에 머물지 않는다.
     if (!CAMPAIGN_MENUS_VISIBLE && (currentSubView === 'campaign-collab' || currentSubView === 'team')) {
       setCurrentSubView(showAffiliateStore ? 'affiliate-store' : 'dashboard');
     }
-  }, [currentSubView, showAffiliateStore]);
+  }, [currentSubView, showAffiliateStore, pendingApproval]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -279,7 +294,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   }, []);
 
   useEffect(() => {
-    const handleNavigateMembership = () => setCurrentSubView('membership');
+    const handleNavigateMembership = () => setCurrentSubView('affiliate-store');
     /**
      * 현황 화면 → 캠페인 진행사항. 진행사항 보드는 캠페인 협업 화면 안에만 있고,
      * 현황 화면이 보드를 한 벌 더 품으면 같은 협업의 상태가 두 곳에서 갈린다.
@@ -337,6 +352,13 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   type MenuItem = { key: BizSubView; icon: LucideIcon; label: string; short: string; badge?: number; show?: boolean };
   const menuGroups: { title?: string; items: MenuItem[] }[] = [
     { items: [{ key: 'dashboard', icon: LayoutGrid, label: '대시보드', short: '홈' }] },
+    // 2026-12-10: 어필리에이트가 수익원이자 데이터를 여는 조건이라 캠페인 관리에서 빼 따로 둔다.
+    {
+      title: '어필리에이트',
+      items: [
+        { key: 'affiliate-store', icon: Store, label: '어필리에이트', short: '어필리에이트', show: showAffiliateStore },
+      ],
+    },
     {
       title: '인플루언서 찾기',
       items: [
@@ -350,17 +372,18 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       title: '캠페인 관리',
       items: [
         { key: 'campaign-collab', icon: Megaphone, label: '캠페인', short: '캠페인', badge: collabUnread, show: CAMPAIGN_MENUS_VISIBLE },
-        { key: 'affiliate-store', icon: Store, label: '어필리에이트', short: '어필리에이트', show: showAffiliateStore },
         { key: 'campaign-history', icon: BarChart3, label: '캠페인 이력', short: '이력' },
         { key: 'ad-status', icon: TrendingUp, label: 'Meta 광고현황', short: '광고현황' },
       ],
     },
   ];
   const footerMenu: MenuItem[] = [
-    { key: 'team', icon: Users, label: '팀원 관리', short: '팀원', show: CAMPAIGN_MENUS_VISIBLE },
-    { key: 'membership', icon: Gem, label: '멤버십 플랜', short: '멤버십', show: !isNativeApp() },
+    // 팀원 좌석은 멤버십에 들어 있던 것이라, 멤버십을 없앤 동안(2026-12-10~) 메뉴를 숨긴다.
+    { key: 'team', icon: Users, label: '팀원 관리', short: '팀원', show: false },
+    // 멤버십은 없앴다(2026-12-10) — 브랜드는 무료, 데이터는 어필리에이트 상품 2개 판매 등록으로 열린다.
+    { key: 'membership', icon: Gem, label: '멤버십 플랜', short: '멤버십', show: false },
   ];
-  const visible = (m: MenuItem) => m.show !== false;
+  const visible = (m: MenuItem) => m.show !== false && (!pendingApproval || m.key === 'affiliate-store');
   const prefetchRanking = (key: BizSubView) => {
     if (key === currentSubView) return;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
@@ -380,28 +403,28 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     case 'ranking':
       subComponent = (
         <main className="w-full p-4 md:p-10">
-          <LazyRoute><InfluencerRanking key={rankingScope} token="" mode="brand" initialRanking={initialRanking} onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
+          <LazyRoute><InfluencerRanking key={rankingScope} token="" mode="brand" initialRanking={initialRanking} onUpgrade={() => setCurrentSubView('affiliate-store')} /></LazyRoute>
         </main>
       );
       break;
     case 'content-ranking':
       subComponent = (
         <main className="w-full p-4 md:p-10">
-          <LazyRoute><ContentRanking key={rankingScope} initialRanking={initialRanking} onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
+          <LazyRoute><ContentRanking key={rankingScope} initialRanking={initialRanking} onUpgrade={() => setCurrentSubView('affiliate-store')} /></LazyRoute>
         </main>
       );
       break;
     case 'brand-status':
       subComponent = (
         <main className="w-full p-4 md:p-10">
-          <LazyRoute><BrandStatus key={rankingScope} initialRanking={initialRanking} onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
+          <LazyRoute><BrandStatus key={rankingScope} initialRanking={initialRanking} onUpgrade={() => setCurrentSubView('affiliate-store')} /></LazyRoute>
         </main>
       );
       break;
     case 'ai-listup':
       subComponent = (
         <main className="w-full p-4 md:p-10">
-          <LazyRoute><AiInfluencerListup key={listupSeed?.nonce || 0} initialBrief={listupSeed?.brief} initialPostUrl={listupSeed?.postUrl} autoStart={Boolean(listupSeed)} onUpgrade={() => setCurrentSubView('membership')} /></LazyRoute>
+          <LazyRoute><AiInfluencerListup key={listupSeed?.nonce || 0} initialBrief={listupSeed?.brief} initialPostUrl={listupSeed?.postUrl} autoStart={Boolean(listupSeed)} onUpgrade={() => setCurrentSubView('affiliate-store')} /></LazyRoute>
         </main>
       );
       break;
@@ -462,9 +485,22 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       break;
     case 'affiliate-store':
       subComponent = !showAffiliateStore ? null : (
-        <LazyRoute>
-          <BrandAffiliateStore businessUsername={businessUsername} />
-        </LazyRoute>
+        <>
+          {access && !access.unlocked && (
+            <div className="mx-4 mt-4 md:mx-10 md:mt-6 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3.5 text-sm text-slate-700">
+              {!access.approved ? (
+                access.status === 'pending'
+                  ? <><b className="font-semibold text-slate-900">입점 신청을 검토하고 있어요.</b> 승인되면 모든 메뉴를 쓸 수 있고, 판매 중인 상품이 {access.need}개 이상이면 인플루언서 · 콘텐츠 랭킹과 AI 리스트업이 무료로 열려요.</>
+                  : <><b className="font-semibold text-slate-900">픽스폴리오는 무료예요.</b> 먼저 아래에서 어필리에이트 입점 신청을 해 주세요. 승인 후 판매 상품을 {access.need}개 이상 등록하면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업이 모두 열려요.</>
+              ) : (
+                <><b className="font-semibold text-slate-900">판매 중인 상품 {access.onSale} / {access.need}개</b> — {access.need - access.onSale}개만 더 판매 등록하면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업 전체 데이터가 무료로 열려요.</>
+              )}
+            </div>
+          )}
+          <LazyRoute>
+            <BrandAffiliateStore businessUsername={businessUsername} />
+          </LazyRoute>
+        </>
       );
       break;
     default:
@@ -674,7 +710,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
         </div>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-4">
-        {menuGroups.map((g, gi) => (
+        {menuGroups.filter((g) => g.items.some(visible)).map((g, gi) => (
           <div key={gi} className={gi ? 'mt-5' : ''}>
             {g.title && <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wide text-slate-500">{g.title}</p>}
             <div className="space-y-0.5">

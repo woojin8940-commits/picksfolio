@@ -989,7 +989,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
           {stepKey === 'product' && (
             <>
               {/* 도구 모드: 무엇을 만들지 먼저 고른다. 어필리에이트는 상품 링크 · 소개가 필요해 첫 단계가 달라진다. */}
-              {CAMPAIGN_TOOL_MODE && !editing && (
+              {CAMPAIGN_TOOL_MODE && !editing && pickableModes.length > 1 && (
                 <div>
                   <label className={LABEL}>무엇을 만들까요? *</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

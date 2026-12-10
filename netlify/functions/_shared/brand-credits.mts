@@ -26,15 +26,29 @@ export const creditsForTier = (tier: string | null | undefined) =>
  * 결제 주기(멤버십 결제일 ~ 다음 결제일)마다 등급 크레딧을 새로 채운다(이월 없음).
  * 주기 중에 등급을 올리면 차이만큼 더 준다. 멤버십이 없으면 처음 한 번 체험 크레딧.
  */
-export async function ensureCredits(db: any, owner: string, _member?: boolean): Promise<{ balance: number; periodEnd: string | null; member: boolean; monthly: number }> {
+/** 다음 달 1일 0시(한국 시각)를 UTC ISO 로. 무료로 열린 브랜드의 크레딧 주기 끝. */
+const nextMonthKst = (now = Date.now()) => {
+  const k = new Date(now + 9 * 3600_000);
+  return new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth() + 1, 1) - 9 * 3600_000).toISOString();
+};
+
+/**
+ * opened: 데이터가 열린 브랜드(멤버십 구독자, 또는 2026-12-10부터 무료 — 입점 승인 + 판매 중 어필리에이트 상품 2개 이상).
+ * 멤버십이 없어도 열려 있으면 매달(한국 시각 달력 기준) MONTHLY_CREDITS 를 채운다(이월 없음).
+ */
+export async function ensureCredits(db: any, owner: string, opened?: boolean): Promise<{ balance: number; periodEnd: string | null; member: boolean; monthly: number }> {
   const { brandQuotaStatus } = await import("./brand-quota.mts");
   const q = await brandQuotaStatus(owner).catch(() => null);
-  const member = Boolean(q?.tier);
-  const monthly = creditsForTier(q?.tier);
+  const paid = Boolean(q?.tier);
+  const grant = paid && q
+    ? { tier: String(q.tier), end: q.cycle.end, monthly: creditsForTier(q.tier) }
+    : opened ? { tier: "unlocked", end: nextMonthKst(), monthly: MONTHLY_CREDITS } : null;
+  const member = Boolean(grant);
+  const monthly = grant?.monthly || 0;
   const rows = (await db.sql`SELECT * FROM brand_credits WHERE owner = ${owner}`) as any[];
   const row = rows[0];
-  if (member && q) {
-    const end = q.cycle.end;
+  if (grant) {
+    const end = grant.end;
     const sameCycle = row?.period_end && Math.abs(new Date(row.period_end).getTime() - new Date(end).getTime()) < 60_000;
     if (!sameCycle) {
       const up = (await db.sql`
@@ -42,7 +56,7 @@ export async function ensureCredits(db: any, owner: string, _member?: boolean): 
         ON CONFLICT (owner) DO UPDATE SET balance = ${monthly}, period_end = ${end}, cycle_credits = ${monthly}, updated_at = NOW()
         RETURNING balance, period_end
       `) as any[];
-      await db.sql`INSERT INTO brand_credit_ledger (owner, delta, reason, ref, balance_after) VALUES (${owner}, ${monthly}, 'grant', ${String(q.tier)}, ${monthly})`;
+      await db.sql`INSERT INTO brand_credit_ledger (owner, delta, reason, ref, balance_after) VALUES (${owner}, ${monthly}, 'grant', ${grant.tier}, ${monthly})`;
       return { balance: Number(up[0].balance), periodEnd: up[0].period_end, member, monthly };
     }
     const given = Number(row.cycle_credits || 0);
@@ -51,7 +65,7 @@ export async function ensureCredits(db: any, owner: string, _member?: boolean): 
       const up = (await db.sql`
         UPDATE brand_credits SET balance = balance + ${add}, cycle_credits = ${monthly}, updated_at = NOW() WHERE owner = ${owner} RETURNING balance, period_end
       `) as any[];
-      await db.sql`INSERT INTO brand_credit_ledger (owner, delta, reason, ref, balance_after) VALUES (${owner}, ${add}, 'grant', ${`upgrade:${q.tier}`}, ${Number(up[0].balance)})`;
+      await db.sql`INSERT INTO brand_credit_ledger (owner, delta, reason, ref, balance_after) VALUES (${owner}, ${add}, 'grant', ${`upgrade:${grant.tier}`}, ${Number(up[0].balance)})`;
       return { balance: Number(up[0].balance), periodEnd: up[0].period_end, member, monthly };
     }
     return { balance: Number(row.balance || 0), periodEnd: row.period_end, member, monthly };

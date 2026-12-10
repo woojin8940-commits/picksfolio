@@ -11,6 +11,7 @@ import { syncApplicantChannels, withinTime } from "./_shared/applicant-channel-s
 import { pageOf, readCursor } from "./_shared/list-cursor.mts";
 import { dateOnly, kstToday, parseDateInput, saleStateOf } from "./_shared/affiliate-sale-period.mts";
 import { sendPushToUser } from "./_shared/push.mts";
+import { brandUnlock } from "./_shared/brand-unlock.mts";
 
 /**
  * 어필리에이트 스토어(ZVZO 방식) — 카페24 연동 없이 플랫폼 안에서 상품을 올리고
@@ -30,6 +31,7 @@ import { sendPushToUser } from "./_shared/push.mts";
  *   GET  /api/affiliate-store?scope=my-requests              인플루언서: 내 판매 신청 목록(30개씩)
  *   GET  /api/affiliate-store?scope=my-affiliate             인플루언서: 선정된 상품 + 전용 링크 + 판매 성과 + 판매 건수
  *   GET  /api/affiliate-store?scope=my-affiliate-orders      인플루언서: 판매 내역(40개씩)
+ *   GET  /api/affiliate-store?scope=access                   브랜드: 무료 이용 상태(입점 승인 · 판매 중 상품 수 · 데이터 열림, _shared/brand-unlock.mts)
  *   GET  /api/affiliate-store?scope=admin                    운영자: 입점 신청 목록
  *   POST /api/affiliate-store  { action, ... }
  *     브랜드    apply · save_product · delete_product · review_request · ship_selection · update_seller_info · mark_requests_seen
@@ -1854,6 +1856,8 @@ export default async (req: Request, context: Context) => {
 
   try {
     if (req.method === "GET") {
+      // 브랜드 무료 이용 상태(입점 승인 · 판매 중 상품 수 · 데이터 열림). 대시보드가 메뉴를 여닫는 데 쓴다.
+      if (scope === "access") return Response.json(await brandUnlock(db, username));
       if (scope === "brand") return await brandGet(db, username, url, context);
       if (scope === "creator") return await creatorProducts(db, url);
       if (scope === "product-detail") return await creatorProductDetail(db, username, url);

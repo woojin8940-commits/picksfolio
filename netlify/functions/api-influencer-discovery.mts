@@ -7,6 +7,7 @@ import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } from "./_shared/discovery-listup.mts";
 import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, listupPosts, markWanted, prepareListupPosts, startContentsRun } from "./_shared/discovery-contents.mts";
 import { hasMembershipPlan } from "./_shared/membership-access.mts";
+import { brandUnlock } from "./_shared/brand-unlock.mts";
 import { megaStatus, startMegaDiscovery, startMegaFollowing, stopMega } from "./_shared/discovery-mega.mts";
 import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, addBrands, expandBrandSources, retryBrandDiscovery, startBrandDiscovery, startBrandSnowball, stopBrandPipeline, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
 import { BRAND_PLAN_TIERS } from "./_shared/membership-billing.mts";
@@ -178,7 +179,7 @@ async function shapeListup(db: any, r: any, brand: boolean, locked = false) {
 
 /**
  * 운영자, 아니면 브랜드 계정(회사 · 직원). 그 밖에는 막는다.
- * locked: 브랜드 멤버십이 없으면 순위 · 콘텐츠 · 리스트업에서 누구인지(아이디 · 이름 · 사진 · 게시물)를 가린다. 수치는 보인다.
+ * locked: 브랜드가 아직 열리지 않았으면(멤버십도 없고 판매 중 어필리에이트 상품 2개 미만) 순위 · 콘텐츠 · 리스트업에서 누구인지(아이디 · 이름 · 사진 · 게시물)를 가린다. 수치는 보인다.
  * 직원은 회사 멤버십을 따른다(username 이 회사 아이디). 조회가 실패하면 가린다.
  */
 async function authorize(req: Request): Promise<{ ok: true; username: string; brand: boolean; locked: boolean } | { ok: false; response: Response }> {
@@ -186,8 +187,13 @@ async function authorize(req: Request): Promise<{ ok: true; username: string; br
   if (operator.ok) return { ok: true, username: operator.username, brand: false, locked: false };
   const user = await requireSignedInUser(req);
   if (user.ok && user.teamRole && user.username) {
-    const member = await hasMembershipPlan(user.username, user.teamRole === "owner" ? user.userId : null, BRAND_PLAN_TIERS).catch(() => false);
-    return { ok: true, username: user.username, brand: true, locked: !member };
+    // 2026-12-10: 멤버십 대신 무료 — 입점 승인 + 판매 중 어필리에이트 상품 2개 이상이면 전체 데이터가 열린다(brand-unlock).
+    // 예전 멤버십 구독자도 그대로 열어 둔다.
+    const [member, unlock] = await Promise.all([
+      hasMembershipPlan(user.username, user.teamRole === "owner" ? user.userId : null, BRAND_PLAN_TIERS).catch(() => false),
+      brandUnlock(getDatabase(), user.username),
+    ]);
+    return { ok: true, username: user.username, brand: true, locked: !(member || unlock.unlocked) };
   }
   return { ok: false, response: operator.response };
 }
