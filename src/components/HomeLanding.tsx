@@ -218,7 +218,7 @@ const HomeLanding: React.FC<Props> = ({ onBrandSignup, onCreatorSignup }) => {
     {
       name: tx('어필리에이트', 'Affiliate'),
       title: tx('상품을 올리면 인플루언서가 팔아요', 'List a product, creators sell it'),
-      body: tx('입점 후 상품을 올리면 인플루언서가 신청해 자기 채널에서 판매해요. 결제 · 정산은 픽스폴리오가 처리하고, 판매된 만큼만 수수료가 나가요. 고정 이용료는 없어요.', 'List products and creators apply to sell them on their channels. Picksfolio handles checkout and payouts, and you pay commission only on sales. No subscription.'),
+      body: tx('입점 후 상품을 올리면 인플루언서가 신청해 자기 채널에서 판매해요. 결제 · 정산은 픽스폴리오가 처리하고, 판매된 만큼만 수수료(부가세 별도)가 나가요. 고정 이용료는 없어요.', 'List products and creators apply to sell them on their channels. Picksfolio handles checkout and payouts, and you pay commission (VAT excluded) only on sales. No subscription.'),
     },
     {
       name: tx('캠페인 현황 관리', 'Campaign tracking'),
