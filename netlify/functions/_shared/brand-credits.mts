@@ -33,16 +33,12 @@ const nextMonthKst = (now = Date.now()) => {
 };
 
 /**
- * opened: 데이터가 열린 브랜드(멤버십 구독자, 또는 2026-12-10부터 무료 — 입점 승인 + 판매 중 어필리에이트 상품 2개 이상).
- * 멤버십이 없어도 열려 있으면 매달(한국 시각 달력 기준) MONTHLY_CREDITS 를 채운다(이월 없음).
+ * opened: 데이터가 열린 브랜드(2026-12-10부터 — 입점 승인 + 판매 중 어필리에이트 상품 2개 이상).
+ * 열려 있으면 매달(한국 시각 달력 기준) MONTHLY_CREDITS 를 채운다(이월 없음). 아니면 처음 한 번 체험 크레딧.
  */
 export async function ensureCredits(db: any, owner: string, opened?: boolean): Promise<{ balance: number; periodEnd: string | null; member: boolean; monthly: number }> {
-  const { brandQuotaStatus } = await import("./brand-quota.mts");
-  const q = await brandQuotaStatus(owner).catch(() => null);
-  const paid = Boolean(q?.tier);
-  const grant = paid && q
-    ? { tier: String(q.tier), end: q.cycle.end, monthly: creditsForTier(q.tier) }
-    : opened ? { tier: "unlocked", end: nextMonthKst(), monthly: MONTHLY_CREDITS } : null;
+  // 2026-12-10: 멤버십을 없앴다 — 데이터가 열린 브랜드(opened)만 매달 MONTHLY_CREDITS.
+  const grant = opened ? { tier: "unlocked", end: nextMonthKst(), monthly: MONTHLY_CREDITS } : null;
   const member = Boolean(grant);
   const monthly = grant?.monthly || 0;
   const rows = (await db.sql`SELECT * FROM brand_credits WHERE owner = ${owner}`) as any[];

@@ -6,11 +6,9 @@ import { CREDIT_COSTS, MONTHLY_CREDITS, ensureCredits, listupReserve, refundCred
 import { requireSignedInUser } from "./_shared/user-auth.mts";
 import { MAX_ROUNDS, cleanPostUrl, collectDemands, demandSummary, etaSeconds } from "./_shared/discovery-listup.mts";
 import { CONTENT_CATEGORIES, CONTENT_TIERS, contentRanking, listupPosts, markWanted, prepareListupPosts, startContentsRun } from "./_shared/discovery-contents.mts";
-import { hasMembershipPlan } from "./_shared/membership-access.mts";
 import { brandUnlock } from "./_shared/brand-unlock.mts";
 import { megaStatus, startMegaDiscovery, startMegaFollowing, stopMega } from "./_shared/discovery-mega.mts";
 import { BRAND_CATEGORIES, brandPipelineStatus, brandRanking, brandTopPosts, addBrands, expandBrandSources, retryBrandDiscovery, startBrandDiscovery, startBrandSnowball, stopBrandPipeline, reingestBrands, resumeBrandPipeline, startBrandPipeline, type BrandSort } from "./_shared/discovery-brands.mts";
-import { BRAND_PLAN_TIERS } from "./_shared/membership-billing.mts";
 import { PROFILE_ACTOR, TIERS, apifyConfigured, datasetItems, getRun, startActor } from "./_shared/influencer-discovery.mts";
 import { ALL_TIER, ALL_TIER_KEYS, TIER_LIMIT } from "./_shared/discovery-score.mts";
 import { publishWeekly, rankTier, rankTierBy, saveWeeklySettings, startFill, startWeekly, weeklySettings } from "./_shared/discovery-weekly.mts";
@@ -187,13 +185,10 @@ async function authorize(req: Request): Promise<{ ok: true; username: string; br
   if (operator.ok) return { ok: true, username: operator.username, brand: false, locked: false };
   const user = await requireSignedInUser(req);
   if (user.ok && user.teamRole && user.username) {
-    // 2026-12-10: 멤버십 대신 무료 — 입점 승인 + 판매 중 어필리에이트 상품 2개 이상이면 전체 데이터가 열린다(brand-unlock).
-    // 예전 멤버십 구독자도 그대로 열어 둔다.
-    const [member, unlock] = await Promise.all([
-      hasMembershipPlan(user.username, user.teamRole === "owner" ? user.userId : null, BRAND_PLAN_TIERS).catch(() => false),
-      brandUnlock(getDatabase(), user.username),
-    ]);
-    return { ok: true, username: user.username, brand: true, locked: !(member || unlock.unlocked) };
+    // 2026-12-10: 멤버십을 없앴다 — 입점 승인 + 판매 중 어필리에이트 상품 2개 이상일 때만 전체 데이터가 열린다(brand-unlock).
+    // 예전 멤버십 · 운영자 부여 멤버십이 있어도 열지 않는다.
+    const unlock = await brandUnlock(getDatabase(), user.username);
+    return { ok: true, username: user.username, brand: true, locked: !unlock.unlocked };
   }
   return { ok: false, response: operator.response };
 }
