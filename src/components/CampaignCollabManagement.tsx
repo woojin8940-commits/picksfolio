@@ -9,7 +9,6 @@ import { authHeaders, apiService } from '../services/apiService';
 import { COLLAB_SETTLEMENT_STEP_ENABLED } from '../utils/collabNextAction';
 import { externalLinkProps } from '../utils/externalLink';
 import CampaignListupBoard from './collab/CampaignListupBoard';
-import CampaignInfluencerAdder from './collab/CampaignInfluencerAdder';
 import ListupRequestBar from './collab/ListupRequestBar';
 import PicksfolioListupSection from './collab/PicksfolioListupSection';
 import { CAMPAIGN_TOOL_MODE } from '../utils/featureFlags';
@@ -306,7 +305,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
   // 성과 / 지급)로 늘어나 한 화면에 세로로 쌓으면 아래쪽은 아무도 보지 않는다.
   const [detailTab, setDetailTab] = useState<'influencer' | 'progress' | 'insight' | 'settlement'>('influencer');
   /** 픽스폴리오 리스트업에서 선정하면 아래 인플루언서 목록을 다시 읽게 한다. */
-  const [adderVersion, setAdderVersion] = useState(0);
+  const [, setAdderVersion] = useState(0);
   // 캠페인 조건 전문. 등록한 브랜드는 이미 아는 내용이라 접어 두고, 필요할 때만 편다.
   const [showBrief, setShowBrief] = useState(false);
   // 하단 요약 바와 인사이트 탭이 읽는 협업 요약. 상세 진행 내역은 BrandCollabProgress
@@ -1340,16 +1339,7 @@ const CampaignCollabManagement: React.FC<CampaignCollabManagementProps> = ({ bus
                   onOpenProgress={mode.hasWorkroom ? () => setDetailTab('progress') : undefined}
                 />
               )}
-              {CAMPAIGN_TOOL_MODE && (
-                <CampaignInfluencerAdder
-                  key={`adder-${selectedCampaign.id}-${adderVersion}`}
-                  campaignId={selectedCampaign.id}
-                  businessUsername={selectedCampaign.business_username || ''}
-                  onNotify={notify}
-                  onOpenProgress={mode.hasWorkroom ? () => setDetailTab('progress') : undefined}
-                  onChanged={() => void fetchCollabSummary(selectedCampaign.id, true)}
-                />
-              )}
+              {/* 2026-12-10: 브랜드가 인플루언서를 직접 추가하지 않는다 — 픽스폴리오가 리스트업한 명단에서만 고른다. */}
               {mode.managerListup && !CAMPAIGN_TOOL_MODE && (
                 <CampaignListupBoard
                   key={selectedCampaign.id}

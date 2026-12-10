@@ -10,7 +10,7 @@ import {
   instagramProfileUrl,
   isExternalCreator,
 } from "./_shared/instagram-handle.mts";
-import { ensureStageLinks, isLinkStage, LINK_STAGES, rotateStageLink } from "./_shared/collab-link.mts";
+import { ensureStageLinks, LINK_STAGES } from "./_shared/collab-link.mts";
 
 /**
  * 캠페인 인플루언서 — 브랜드 · 대행사가 인스타 프로필 링크로 직접 추가한다(도구 모드).
@@ -154,7 +154,8 @@ export default async (req: Request, context?: Context) => {
             selfManaged: r.self_managed === true,
             /** 픽스폴리오 리스트업으로 선정 — 정산은 픽스폴리오가 한 번에 받는다. */
             viaListup: r.via_picksfolio_listup === true,
-            links: linksOf.get(String(r.id)) || {},
+            // 2026-12-10: 단계 링크는 운영자 화면에만 — 브랜드 응답에는 싣지 않는다.
+            links: {},
             addedAt: r.created_at,
           };
         }),
@@ -194,21 +195,18 @@ export default async (req: Request, context?: Context) => {
         return json({ success: true, count: paid.length });
       }
 
+      // 2026-12-10: 단계 링크는 운영자가 관리하고, 인플루언서는 픽스폴리오 리스트업으로만 들어온다.
       if (body?.action === "rotate_link") {
-        const collabId = String(body?.collabId || "");
-        const stage = String(body?.stage || "");
-        if (!collabId || !isLinkStage(stage)) return json({ error: "다시 만들 링크를 골라 주세요." }, 400);
-        const rows = (await db.sql`
-          SELECT id, campaign_id, self_managed FROM campaign_collabs WHERE id = ${collabId} LIMIT 1
-        `) as any[];
-        if (!rows[0]?.campaign_id) return json({ error: "협업을 찾을 수 없어요." }, 404);
-        const owned = await loadOwnedCampaign(req, db, String(rows[0].campaign_id));
-        if ("error" in owned) return owned.error;
-        if (rows[0].self_managed !== true) return json({ error: "직접 추가한 인플루언서만 링크를 만들 수 있어요." }, 403);
-        const token = await rotateStageLink(db, collabId, String(rows[0].campaign_id), stage, owned.auth.username);
-        return json({ success: true, stage, token });
+        return json({ error: "단계 링크는 픽스폴리오 담당자가 관리해요." }, 403);
       }
+      if (body?.action !== "mark_all_paid") {
+        return json({ error: "인플루언서는 픽스폴리오 리스트업에서 선정해 주세요." }, 403);
+      }
+      return json({ error: "알 수 없는 요청이에요." }, 400);
+    }
 
+    if ((req.method as string) === "__retired_add__") {
+      const body = (await req.json().catch(() => ({}))) as any;
       const campaignId = String(body?.campaignId || "");
       if (!campaignId) return json({ error: "캠페인을 골라 주세요." }, 400);
       const owned = await loadOwnedCampaign(req, db, campaignId);

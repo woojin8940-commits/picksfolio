@@ -131,8 +131,8 @@ export default async (req: Request) => {
            * 계속 감춘다. 제품 협찬형만 수락한 사람에게 브랜드가 직접 연락하는 방식이라 연다.
            */
           // 브랜드가 직접 운영하는 어필리에이트(self_managed 커머스형)도 담당자가 없으니 수락한 사람의 연락처를 연다.
-          const brandMaySeeContact = r.status === "accepted"
-            && (rewardMode === "barter" || (rewardMode === "groupbuy" && Boolean((campaign as any).self_managed)));
+          // 2026-12-10: 인플루언서 연락처는 브랜드에게 열지 않는다. 연락은 픽스폴리오 운영자가 맡는다.
+          const brandMaySeeContact = false;
           return {
             ...r,
             contact: viewerRole === "brand" && !brandMaySeeContact ? "" : r.contact,

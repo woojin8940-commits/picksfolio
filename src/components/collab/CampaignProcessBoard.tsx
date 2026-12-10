@@ -1618,7 +1618,14 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
           </div>
         ) : (
           <div className="space-y-3">
-            {shipping.filled ? (
+            {shipping.filled && role === 'brand' ? (
+              <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                <p className="text-[12px] font-black text-emerald-700">
+                  인플루언서가 배송지를 입력했습니다{shipping.savedAt ? ` · ${fmtDate(shipping.savedAt)}` : ''}
+                </p>
+                <p className="text-xs text-slate-600 font-medium mt-1 break-keep">배송지는 픽스폴리오 담당자가 보내 드리는 배송 링크에서 확인할 수 있어요.</p>
+              </div>
+            ) : shipping.filled ? (
               <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
                 <p className="text-[12px] font-black text-emerald-700 mb-1">
                   인플루언서가 배송지를 입력했습니다{shipping.savedAt ? ` · ${fmtDate(shipping.savedAt)}` : ''}
@@ -2573,8 +2580,8 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
             {isOpen && (
               <div className="px-4 pt-2 pb-4">
                 {renderStep(s.key)}
-                {/* 이 단계의 입력 링크. 인플루언서 · 고객사에게 보내면 가입 없이 이 단계를 채운다. */}
-                {selfRun && collab.stageLinks?.[s.key] && (
+                {/* 이 단계의 입력 링크 — 운영자(담당자) 화면에만. 운영자가 인플루언서 · 브랜드 담당자에게 보낸다. */}
+                {role === 'manager' && collab.selfManaged === true && collab.stageLinks?.[s.key] && (
                   <StageLinkRow
                     token={String(collab.stageLinks[s.key])}
                     stage={s.key}
@@ -2632,7 +2639,7 @@ const CampaignProcessBoard: React.FC<Props> = ({ collabId, role, detail, onRefre
         </p>
       </div>
     )}
-    {selfRun && collab.viaPicksfolioListup !== true && (
+    {role === 'manager' && collab.selfManaged === true && collab.viaPicksfolioListup !== true && (
       <PayoutPanel
         collabId={collabId}
         token={String(collab.payoutLink || '')}
