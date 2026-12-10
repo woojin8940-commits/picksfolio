@@ -5,6 +5,7 @@ import { openPostcodeSearch } from '../../utils/daumPostcode';
 import {
   PORTONE_STORE_ID,
   cardParam,
+  KAKAOPAY_LIVE,
   channelKeyFor,
   easyPayParam,
   isNiceCardConfigured,
@@ -571,8 +572,9 @@ const AffiliateShopPage: React.FC<{ code: string }> = ({ code }) => {
 
             <div className="space-y-2.5">
               <h2 className="text-sm font-black">결제 수단</h2>
-              <div className="grid grid-cols-2 gap-2">
-                {([['CARD', '신용·체크카드'], ['KAKAOPAY', '카카오페이']] as [PortOnePayMethod, string][]).map(([m, label]) => (
+              <div className={`grid gap-2 ${KAKAOPAY_LIVE ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                {/* 카카오페이 채널은 아직 포트원 테스트 채널이라 실결제가 거절된다 — 운영 채널로 바꾸면 KAKAOPAY_LIVE 를 켠다. */}
+                {((KAKAOPAY_LIVE ? [['CARD', '신용·체크카드'], ['KAKAOPAY', '카카오페이']] : [['CARD', '신용·체크카드']]) as [PortOnePayMethod, string][]).map(([m, label]) => (
                   <button key={m} onClick={() => setPayMethod(m)} className={`h-12 rounded-xl border text-sm font-bold ${payMethod === m ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 text-slate-600'}`}>{label}</button>
                 ))}
               </div>

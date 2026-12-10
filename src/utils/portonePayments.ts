@@ -24,6 +24,8 @@ import { toAsciiSafeId } from './formatters';
 
 // PortOne V2 공개 식별자 (브라우저 노출용). 클로드 / 멤버십 결제가 공유한다.
 export const PORTONE_STORE_ID = 'store-1e85edf9-8f37-490c-9419-5a1f15db9ab5';
+/** 카카오페이 채널이 운영(LIVE) 채널인지. 지금 채널은 테스트라 서버가 결제를 거절한다(portone-payment.mts) — 운영 채널 키로 바꾼 뒤 true. */
+export const KAKAOPAY_LIVE = false;
 export const PORTONE_KAKAOPAY_CHANNEL_KEY = 'channel-key-0abb70ff-069a-4a4f-9939-5e0c60298182';
 // 카드 단건결제용 나이스정보통신(신모듈) 일반결제 채널 키(MID IM0029308m). 브라우저에 공개되는
 // 식별자이며(시크릿 아님), 클로드 단건결제에서 쓴다. PortOne 실연동 승인으로 확정된
