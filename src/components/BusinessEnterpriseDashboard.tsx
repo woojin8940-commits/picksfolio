@@ -351,13 +351,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   type MenuItem = { key: BizSubView; icon: LucideIcon; label: string; short: string; badge?: number; show?: boolean };
   const menuGroups: { title?: string; items: MenuItem[] }[] = [
     { items: [{ key: 'dashboard', icon: LayoutGrid, label: '대시보드', short: '홈' }] },
-    // 2026-12-10: 어필리에이트가 수익원이자 데이터를 여는 조건이라 캠페인 관리에서 빼 따로 둔다.
-    {
-      title: '어필리에이트',
-      items: [
-        { key: 'affiliate-store', icon: Store, label: '어필리에이트', short: '어필리에이트', show: showAffiliateStore },
-      ],
-    },
     {
       title: '인플루언서 찾기',
       items: [
@@ -365,6 +358,13 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
         { key: 'content-ranking', icon: Clapperboard, label: '콘텐츠 랭킹', short: '콘텐츠' },
         { key: 'brand-status', icon: Building2, label: '광고 레퍼런스', short: '레퍼런스' },
         { key: 'ai-listup', icon: Sparkles, label: 'AI 인플루언서 리스트업', short: 'AI 리스트업' },
+      ],
+    },
+    // 2026-12-10: 어필리에이트가 수익원이자 데이터를 여는 조건이라 캠페인 관리에서 빼 따로 둔다(인플루언서 찾기와 캠페인 관리 사이).
+    {
+      title: '어필리에이트',
+      items: [
+        { key: 'affiliate-store', icon: Store, label: '어필리에이트', short: '어필리에이트', show: showAffiliateStore },
       ],
     },
     {
