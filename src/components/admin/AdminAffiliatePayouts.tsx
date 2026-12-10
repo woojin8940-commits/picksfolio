@@ -131,7 +131,7 @@ const AdminAffiliatePayouts: React.FC<{ token: string }> = ({ token }) => {
             <select value={csvDate} onChange={e => setCsvDate(e.target.value)} className="flex-1 h-9 px-2 rounded-lg border border-slate-200 text-xs font-bold">
               {dates.map(d => <option key={d} value={d}>{scheduleText(d)}</option>)}
             </select>
-            <button disabled={busy === 'transfer' || !csvDate} onClick={() => download('transfer')} className="h-9 px-3 rounded-lg bg-slate-900 text-white text-xs font-black flex items-center gap-1 disabled:opacity-50">
+            <button disabled={busy === 'transfer' || !csvDate} onClick={() => download('transfer')} className="whitespace-nowrap h-9 px-3 rounded-lg bg-slate-900 text-white text-xs font-black flex items-center gap-1 disabled:opacity-50">
               <Download className="w-3.5 h-3.5" /> 받기
             </button>
           </div>
@@ -141,7 +141,7 @@ const AdminAffiliatePayouts: React.FC<{ token: string }> = ({ token }) => {
           <p className="text-[12.5px] text-slate-500">지급 완료월 기준 인플루언서 · 실명, 주민등록번호, 지급 총액, 소득세, 지방소득세, 지급일</p>
           <div className="flex gap-2">
             <input type="month" value={csvMonth} onChange={e => setCsvMonth(e.target.value)} className="flex-1 h-9 px-2 rounded-lg border border-slate-200 text-xs font-bold" />
-            <button disabled={busy === 'withholding' || !csvMonth} onClick={() => download('withholding')} className="h-9 px-3 rounded-lg bg-slate-900 text-white text-xs font-black flex items-center gap-1 disabled:opacity-50">
+            <button disabled={busy === 'withholding' || !csvMonth} onClick={() => download('withholding')} className="whitespace-nowrap h-9 px-3 rounded-lg bg-slate-900 text-white text-xs font-black flex items-center gap-1 disabled:opacity-50">
               <Download className="w-3.5 h-3.5" /> 받기
             </button>
           </div>
@@ -156,14 +156,14 @@ const AdminAffiliatePayouts: React.FC<{ token: string }> = ({ token }) => {
               </label>
             ))}
           </div>
-          <button disabled={busy === 'mins'} onClick={saveMins} className="h-8 px-3 rounded-lg bg-slate-100 text-slate-700 text-xs font-black disabled:opacity-50">저장</button>
+          <button disabled={busy === 'mins'} onClick={saveMins} className="whitespace-nowrap h-8 px-3 rounded-lg bg-slate-100 text-slate-700 text-xs font-black disabled:opacity-50">저장</button>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex gap-1 bg-slate-100 p-1 rounded-xl">
           {(['influencer', 'brand'] as const).map(p => (
-            <button key={p} onClick={() => setParty(p)} className={`h-9 px-4 rounded-lg text-xs font-black ${party === p ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>
+            <button key={p} onClick={() => setParty(p)} className={`whitespace-nowrap h-9 px-4 rounded-lg text-xs font-black ${party === p ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>
               {p === 'brand' ? '브랜드' : '인플루언서'}
               {(data.waiting[p] || 0) > 0 && <span className="ml-1 bg-red-500 text-white text-[11px] px-1.5 rounded-full">{data.waiting[p]}</span>}
             </button>
@@ -194,17 +194,17 @@ const AdminAffiliatePayouts: React.FC<{ token: string }> = ({ token }) => {
               <PayoutRequestCard r={r} showParty loadDetails={(id, kind, cursorId) => affiliatePayoutService.adminRequestDetails(token, id, kind, cursorId)} actions={
                 <>
                   {r.partyType === 'influencer' && (
-                    <button disabled={busy === `rrn:${r.id}`} onClick={() => viewRrn(r)} className="h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 disabled:opacity-50">
+                    <button disabled={busy === `rrn:${r.id}`} onClick={() => viewRrn(r)} className="whitespace-nowrap h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 disabled:opacity-50">
                       {rrn[r.party] ? '주민번호 숨기기' : '주민번호 보기'}
                     </button>
                   )}
                   {r.partyType === 'brand' && (
-                    <button disabled={busy === `bb:${r.id}`} onClick={() => viewBankbook(r)} className="h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 disabled:opacity-50">통장 사본</button>
+                    <button disabled={busy === `bb:${r.id}`} onClick={() => viewBankbook(r)} className="whitespace-nowrap h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 disabled:opacity-50">통장 사본</button>
                   )}
                   {r.status === 'requested' && (
                     <>
-                      <button disabled={busy === r.id} onClick={() => reject(r)} className="h-8 px-3 rounded-lg border border-red-200 text-[12.5px] font-black text-red-500 disabled:opacity-50">반려</button>
-                      <button disabled={busy === r.id} onClick={() => markPaid(r)} className="h-8 px-3 rounded-lg bg-blue-600 text-white text-[12.5px] font-black disabled:opacity-50">지급 완료</button>
+                      <button disabled={busy === r.id} onClick={() => reject(r)} className="whitespace-nowrap h-8 px-3 rounded-lg border border-red-200 text-[12.5px] font-black text-red-500 disabled:opacity-50">반려</button>
+                      <button disabled={busy === r.id} onClick={() => markPaid(r)} className="whitespace-nowrap h-8 px-3 rounded-lg bg-blue-600 text-white text-[12.5px] font-black disabled:opacity-50">지급 완료</button>
                     </>
                   )}
                 </>

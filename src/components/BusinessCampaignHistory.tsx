@@ -1133,7 +1133,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                           type="button"
                           disabled={removingId === c.id}
                           onClick={() => removeFromHistory(c)}
-                          className="h-8 px-3 rounded-lg border border-red-200 text-[12.5px] font-black text-red-500 hover:bg-red-50 disabled:opacity-50 flex-shrink-0"
+                          className="whitespace-nowrap h-8 px-3 rounded-lg border border-red-200 text-[12.5px] font-black text-red-500 hover:bg-red-50 disabled:opacity-50 flex-shrink-0"
                         >
                           {removingId === c.id ? '삭제 중…' : '이력에서 삭제'}
                         </button>
@@ -1145,7 +1145,7 @@ const BusinessCampaignHistory: React.FC<BusinessCampaignHistoryProps> = ({ busin
                           type="button"
                           disabled={removingId === c.id}
                           onClick={() => removeFromHistory(c)}
-                          className="h-7 px-2.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-400 hover:border-red-200 hover:text-red-500 disabled:opacity-50"
+                          className="whitespace-nowrap h-7 px-2.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-black text-slate-400 hover:border-red-200 hover:text-red-500 disabled:opacity-50"
                         >
                           {removingId === c.id ? '삭제 중…' : '이력에서 삭제'}
                         </button>

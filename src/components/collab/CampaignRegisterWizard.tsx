@@ -1074,7 +1074,7 @@ const CampaignRegisterWizard: React.FC<CampaignRegisterWizardProps> = ({
                               type="button"
                               onClick={() => setDetailImages(prev => prev.filter((_, j) => j !== i))}
                               aria-label={`${f.name} 삭제`}
-                              className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white text-[12px] font-black"
+                              className="whitespace-nowrap absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white text-[12px] font-black"
                             >
                               ×
                             </button>

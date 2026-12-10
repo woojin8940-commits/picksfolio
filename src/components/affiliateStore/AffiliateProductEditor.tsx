@@ -490,17 +490,17 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
               <button
                 type="button"
                 onClick={() => set('imageUrls', form.imageUrls.filter((_, j) => j !== i))}
-                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center"
+                className="whitespace-nowrap absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center"
                 aria-label="이미지 삭제"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
               <div className="absolute bottom-1.5 inset-x-1.5 flex justify-between md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-                <button type="button" onClick={() => moveImage(i, -1)} className="w-6 h-6 rounded bg-white/90 text-xs font-black">‹</button>
-                <button type="button" onClick={() => recropImage(i)} className="h-6 px-1.5 rounded bg-white/90 text-[12px] font-black flex items-center gap-0.5" aria-label="노출 영역 선택">
+                <button type="button" onClick={() => moveImage(i, -1)} className="whitespace-nowrap w-6 h-6 rounded bg-white/90 text-xs font-black">‹</button>
+                <button type="button" onClick={() => recropImage(i)} className="whitespace-nowrap h-6 px-1.5 rounded bg-white/90 text-[12px] font-black flex items-center gap-0.5" aria-label="노출 영역 선택">
                   <Crop className="w-3 h-3" />영역
                 </button>
-                <button type="button" onClick={() => moveImage(i, 1)} className="w-6 h-6 rounded bg-white/90 text-xs font-black">›</button>
+                <button type="button" onClick={() => moveImage(i, 1)} className="whitespace-nowrap w-6 h-6 rounded bg-white/90 text-xs font-black">›</button>
               </div>
             </div>
           ))}
@@ -576,7 +576,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
                   setUseOptions(v);
                   if (v && form.options.length === 0) set('options', [{ name: '', stock: 0 }]);
                 }}
-                className={`h-10 px-4 rounded-lg border text-xs font-bold ${useOptions === v ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-500'}`}
+                className={`whitespace-nowrap h-10 px-4 rounded-lg border text-xs font-bold ${useOptions === v ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-500'}`}
               >
                 {v ? '옵션 사용' : '옵션 없음'}
               </button>
@@ -610,7 +610,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
                   <button
                     type="button"
                     onClick={() => set('options', form.options.filter((_, j) => j !== i))}
-                    className="w-11 h-11 shrink-0 rounded-lg border border-slate-200 text-slate-400 hover:text-red-500 flex items-center justify-center"
+                    className="whitespace-nowrap w-11 h-11 shrink-0 rounded-lg border border-slate-200 text-slate-400 hover:text-red-500 flex items-center justify-center"
                     aria-label="옵션 삭제"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -621,7 +621,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
                 <button
                   type="button"
                   onClick={() => set('options', [...form.options, { name: '', stock: 0 }])}
-                  className="h-10 px-3 rounded-lg border border-dashed border-slate-300 text-xs font-bold text-slate-500 hover:border-blue-500 hover:text-blue-600 flex items-center gap-1"
+                  className="whitespace-nowrap h-10 px-3 rounded-lg border border-dashed border-slate-300 text-xs font-bold text-slate-500 hover:border-blue-500 hover:text-blue-600 flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" /> 옵션 추가
                 </button>
@@ -644,16 +644,16 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
                 </div>
                 <p className="flex-1 text-xs font-bold text-slate-600">상세 이미지 {i + 1}</p>
                 <div className="flex gap-1">
-                  <button type="button" onClick={() => moveDetailImage(i, -1)} disabled={i === 0} className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-500 disabled:opacity-30 flex items-center justify-center" aria-label="위로">
+                  <button type="button" onClick={() => moveDetailImage(i, -1)} disabled={i === 0} className="whitespace-nowrap w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-500 disabled:opacity-30 flex items-center justify-center" aria-label="위로">
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" onClick={() => moveDetailImage(i, 1)} disabled={i === form.detailImageUrls.length - 1} className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-500 disabled:opacity-30 flex items-center justify-center" aria-label="아래로">
+                  <button type="button" onClick={() => moveDetailImage(i, 1)} disabled={i === form.detailImageUrls.length - 1} className="whitespace-nowrap w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-500 disabled:opacity-30 flex items-center justify-center" aria-label="아래로">
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => set('detailImageUrls', form.detailImageUrls.filter((_, j) => j !== i))}
-                    className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-400 hover:text-red-500 flex items-center justify-center"
+                    className="whitespace-nowrap w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-400 hover:text-red-500 flex items-center justify-center"
                     aria-label="상세 이미지 삭제"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -728,7 +728,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
                   if (o.key === 'always') { setPeriodMode(false); set('saleStartDate', ''); set('saleEndDate', ''); }
                   else { setPeriodMode(true); if (!form.saleStartDate) set('saleStartDate', kstToday()); }
                 }}
-                className={`h-9 px-4 rounded-lg text-xs font-black ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+                className={`whitespace-nowrap h-9 px-4 rounded-lg text-xs font-black ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
               >
                 {o.label}
               </button>
@@ -764,7 +764,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
                   if (o.key === 'now') { setShipDateMode(false); set('shipStartDate', ''); }
                   else setShipDateMode(true);
                 }}
-                className={`h-9 px-4 rounded-lg text-xs font-black ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+                className={`whitespace-nowrap h-9 px-4 rounded-lg text-xs font-black ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
               >
                 {o.label}
               </button>
@@ -816,7 +816,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
                 <button
                   type="button"
                   onClick={() => set('faq', form.faq.filter((_, j) => j !== i))}
-                  className="w-11 h-11 shrink-0 rounded-lg border border-slate-200 text-slate-400 hover:text-red-500 flex items-center justify-center"
+                  className="whitespace-nowrap w-11 h-11 shrink-0 rounded-lg border border-slate-200 text-slate-400 hover:text-red-500 flex items-center justify-center"
                   aria-label="질문 삭제"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -827,7 +827,7 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
               <button
                 type="button"
                 onClick={() => set('faq', [...form.faq, { q: '', a: '' }])}
-                className="h-10 px-3 rounded-lg border border-dashed border-slate-300 text-xs font-bold text-slate-500 hover:border-blue-500 hover:text-blue-600 flex items-center gap-1"
+                className="whitespace-nowrap h-10 px-3 rounded-lg border border-dashed border-slate-300 text-xs font-bold text-slate-500 hover:border-blue-500 hover:text-blue-600 flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" /> 질문 추가
               </button>
@@ -854,11 +854,11 @@ const AffiliateProductEditor: React.FC<Props> = ({ businessUsername, taxonomy, f
 
       {error && <p className="text-xs font-bold text-red-500 mb-3">{error}</p>}
       <div className="sticky bottom-20 md:bottom-4 flex justify-end gap-2 bg-[#f8fafc]/90 backdrop-blur py-3">
-        <button onClick={onClose} className="h-11 px-5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-600">취소</button>
+        <button onClick={onClose} className="whitespace-nowrap h-11 px-5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-600">취소</button>
         <button
           onClick={() => save()}
           disabled={saving || uploading || detailUploading || guideUploadCount > 0}
-          className="h-11 px-6 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50 flex items-center gap-2"
+          className="whitespace-nowrap h-11 px-6 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50 flex items-center gap-2"
         >
           {saving && <Loader2 className="w-4 h-4 animate-spin" />}
           {product ? '수정 저장' : '상품 등록'}

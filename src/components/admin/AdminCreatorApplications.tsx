@@ -241,10 +241,10 @@ const AdminCreatorApplications: React.FC<{ token: string }> = ({ token }) => {
                 {r.source === 'application' && (
                   <div className="flex items-center gap-2 pt-1">
                     {r.status !== 'approved' && (
-                      <button disabled={busy === r.username} onClick={() => review(r, 'approve')} className="h-9 flex-1 px-3 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-50">승인</button>
+                      <button disabled={busy === r.username} onClick={() => review(r, 'approve')} className="whitespace-nowrap h-9 flex-1 px-3 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-50">승인</button>
                     )}
                     {r.status !== 'rejected' && (
-                      <button disabled={busy === r.username} onClick={() => review(r, 'reject')} className="h-9 flex-1 px-3 rounded-lg border border-slate-200 text-slate-600 text-xs font-black disabled:opacity-50">{r.status === 'approved' ? '승인 취소(반려)' : '반려'}</button>
+                      <button disabled={busy === r.username} onClick={() => review(r, 'reject')} className="whitespace-nowrap h-9 flex-1 px-3 rounded-lg border border-slate-200 text-slate-600 text-xs font-black disabled:opacity-50">{r.status === 'approved' ? '승인 취소(반려)' : '반려'}</button>
                     )}
                   </div>
                 )}

@@ -156,10 +156,10 @@ const InfluencerAccountForm: React.FC<{ banks: string[]; current: InfluencerPayo
       </div>
       {error && <p className="text-xs font-bold text-red-500">{error}</p>}
       <div className="flex gap-2">
-        <button onClick={save} disabled={saving} className="h-11 px-5 rounded-xl bg-slate-900 text-white text-sm font-black disabled:opacity-50 flex items-center gap-1.5">
+        <button onClick={save} disabled={saving} className="whitespace-nowrap h-11 px-5 rounded-xl bg-slate-900 text-white text-sm font-black disabled:opacity-50 flex items-center gap-1.5">
           {saving && <Loader2 className="w-4 h-4 animate-spin" />} 저장
         </button>
-        {onCancel && <button onClick={onCancel} className="h-11 px-5 rounded-xl bg-slate-100 text-slate-600 text-sm font-black">취소</button>}
+        {onCancel && <button onClick={onCancel} className="whitespace-nowrap h-11 px-5 rounded-xl bg-slate-100 text-slate-600 text-sm font-black">취소</button>}
       </div>
     </div>
   );
@@ -242,10 +242,10 @@ const BrandAccountForm: React.FC<{
       </div>
       {error && <p className="text-xs font-bold text-red-500">{error}</p>}
       <div className="flex gap-2">
-        <button onClick={save} disabled={saving} className="h-11 px-5 rounded-xl bg-slate-900 text-white text-sm font-black disabled:opacity-50 flex items-center gap-1.5">
+        <button onClick={save} disabled={saving} className="whitespace-nowrap h-11 px-5 rounded-xl bg-slate-900 text-white text-sm font-black disabled:opacity-50 flex items-center gap-1.5">
           {saving && <Loader2 className="w-4 h-4 animate-spin" />} 저장
         </button>
-        {onCancel && <button onClick={onCancel} className="h-11 px-5 rounded-xl bg-slate-100 text-slate-600 text-sm font-black">취소</button>}
+        {onCancel && <button onClick={onCancel} className="whitespace-nowrap h-11 px-5 rounded-xl bg-slate-100 text-slate-600 text-sm font-black">취소</button>}
       </div>
     </div>
   );
@@ -547,7 +547,7 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
           <button
             onClick={request}
             disabled={!canRequest || busy === 'request'}
-            className="h-11 px-6 rounded-xl bg-blue-600 text-white text-sm font-black disabled:bg-slate-200 disabled:text-slate-400 flex items-center gap-1.5"
+            className="whitespace-nowrap h-11 px-6 rounded-xl bg-blue-600 text-white text-sm font-black disabled:bg-slate-200 disabled:text-slate-400 flex items-center gap-1.5"
           >
             {busy === 'request' && <Loader2 className="w-4 h-4 animate-spin" />}
             지급 신청{s.available > 0 ? ` (${won(s.available)})` : ''}
@@ -571,7 +571,7 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
             <Landmark className="w-5 h-5 text-blue-600" />
             <h3 className="text-sm font-black text-slate-900">정산 정보</h3>
           </div>
-          {hasAccount && !editing && <button onClick={() => setEditing(true)} className="h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600">수정</button>}
+          {hasAccount && !editing && <button onClick={() => setEditing(true)} className="whitespace-nowrap h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600">수정</button>}
         </div>
         {hasAccount && !editing ? (
           isInf ? (
@@ -616,7 +616,7 @@ const AffiliatePayouts: React.FC<{ as: PayoutParty; account?: string }> = ({ as,
           <p className="text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200 p-8 text-center">아직 지급 신청 내역이 없어요.</p>
         ) : data.requests.map(r => (
           <PayoutRequestCard key={r.id} r={r} loadDetails={(id, kind, cursorId) => affiliatePayoutService.requestDetails(as, id, kind, cursorId, account)} actions={r.status === 'requested' ? (
-            <button disabled={busy === r.id} onClick={() => cancel(r)} className="h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 disabled:opacity-50">신청 취소</button>
+            <button disabled={busy === r.id} onClick={() => cancel(r)} className="whitespace-nowrap h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 disabled:opacity-50">신청 취소</button>
           ) : undefined} />
         ))}
       </section>

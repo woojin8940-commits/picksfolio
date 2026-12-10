@@ -360,13 +360,13 @@ const PagedMediaGrid: React.FC<{
       {(start > 0 || start + MEDIA_GRID_STEP < items.length || pagination.hasMore || pagination.error) && (
         <div className="col-span-full space-y-2 pt-1">
           <div className="flex items-center justify-between gap-2">
-            <button type="button" onClick={() => setStart((n) => Math.max(0, n - MEDIA_GRID_STEP))} disabled={start === 0 || busy} aria-label="이전 게시물" title="이전 게시물" className="w-9 h-9 shrink-0 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 disabled:opacity-30">
+            <button type="button" onClick={() => setStart((n) => Math.max(0, n - MEDIA_GRID_STEP))} disabled={start === 0 || busy} aria-label="이전 게시물" title="이전 게시물" className="whitespace-nowrap w-9 h-9 shrink-0 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 disabled:opacity-30">
               <ChevronLeft size={16} />
             </button>
             <span className="text-[12.5px] font-bold text-slate-500 tabular-nums">
               {items.length ? `${start + 1}-${Math.min(start + MEDIA_GRID_STEP, items.length)} / ${items.length}${pagination.hasMore ? '+' : ''}` : '0개'}
             </span>
-            <button type="button" onClick={() => void next()} disabled={busy || (start + MEDIA_GRID_STEP >= items.length && !pagination.hasMore)} aria-label="다음 게시물" title="다음 게시물" className="w-9 h-9 shrink-0 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 disabled:opacity-30">
+            <button type="button" onClick={() => void next()} disabled={busy || (start + MEDIA_GRID_STEP >= items.length && !pagination.hasMore)} aria-label="다음 게시물" title="다음 게시물" className="whitespace-nowrap w-9 h-9 shrink-0 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 disabled:opacity-30">
               {busy ? <Loader2 size={16} className="animate-spin" /> : <ChevronRight size={16} />}
             </button>
           </div>
@@ -415,7 +415,7 @@ const FeedAllMediaModal: React.FC<{
             <span className="text-xs font-black text-slate-400">{media.length}{pagination.hasMore ? '+' : ''}개</span>
             {selecting && <span className="text-xs font-black text-pink-600">· {selectedIds.length}개 선택됨</span>}
           </h3>
-          <button type="button" onClick={onClose} className="shrink-0 w-10 h-10 -mr-1 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400" aria-label="닫기">
+          <button type="button" onClick={onClose} className="whitespace-nowrap shrink-0 w-10 h-10 -mr-1 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400" aria-label="닫기">
             <X size={20} />
           </button>
         </div>
@@ -1102,7 +1102,7 @@ const CarouselBuilder: React.FC<{
                   disabled={i === 0}
                   title="앞으로 옮기기"
                   aria-label="앞으로 옮기기"
-                  className="w-7 h-7 rounded-lg text-slate-400 hover:bg-white hover:text-slate-700 flex items-center justify-center disabled:opacity-30 disabled:hover:bg-transparent"
+                  className="whitespace-nowrap w-7 h-7 rounded-lg text-slate-400 hover:bg-white hover:text-slate-700 flex items-center justify-center disabled:opacity-30 disabled:hover:bg-transparent"
                 >
                   <ArrowUp size={13} />
                 </button>
@@ -1112,7 +1112,7 @@ const CarouselBuilder: React.FC<{
                   disabled={i === cards.length - 1}
                   title="뒤로 옮기기"
                   aria-label="뒤로 옮기기"
-                  className="w-7 h-7 rounded-lg text-slate-400 hover:bg-white hover:text-slate-700 flex items-center justify-center disabled:opacity-30 disabled:hover:bg-transparent"
+                  className="whitespace-nowrap w-7 h-7 rounded-lg text-slate-400 hover:bg-white hover:text-slate-700 flex items-center justify-center disabled:opacity-30 disabled:hover:bg-transparent"
                 >
                   <ArrowDown size={13} />
                 </button>
@@ -1122,7 +1122,7 @@ const CarouselBuilder: React.FC<{
                   disabled={cards.length >= CARD_MAX_COUNT}
                   title="카드 복제"
                   aria-label="카드 복제"
-                  className="w-7 h-7 rounded-lg text-slate-400 hover:bg-white hover:text-slate-700 flex items-center justify-center disabled:opacity-30 disabled:hover:bg-transparent"
+                  className="whitespace-nowrap w-7 h-7 rounded-lg text-slate-400 hover:bg-white hover:text-slate-700 flex items-center justify-center disabled:opacity-30 disabled:hover:bg-transparent"
                 >
                   <Copy size={13} />
                 </button>
@@ -1131,7 +1131,7 @@ const CarouselBuilder: React.FC<{
                   onClick={() => remove(c.id)}
                   title="카드 삭제"
                   aria-label="카드 삭제"
-                  className="w-7 h-7 rounded-lg text-red-400 hover:bg-red-50 flex items-center justify-center"
+                  className="whitespace-nowrap w-7 h-7 rounded-lg text-red-400 hover:bg-red-50 flex items-center justify-center"
                 >
                   <Trash2 size={13} />
                 </button>
@@ -1329,7 +1329,7 @@ const CarouselBuilder: React.FC<{
                     type="button"
                     onClick={() => setButtons(cardBtns.filter((x) => x.id !== b.id))}
                     aria-label="버튼 삭제"
-                    className="w-8 h-8 shrink-0 rounded-lg text-red-400 hover:bg-red-50 flex items-center justify-center"
+                    className="whitespace-nowrap w-8 h-8 shrink-0 rounded-lg text-red-400 hover:bg-red-50 flex items-center justify-center"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -1415,7 +1415,7 @@ const LinkButtonsEditor: React.FC<{
                   }`}
                 />
               </div>
-              <button type="button" onClick={() => onChange(buttons.filter((x) => x.id !== b.id))} className="w-8 h-8 shrink-0 rounded-lg text-red-400 hover:bg-red-50 flex items-center justify-center">
+              <button type="button" onClick={() => onChange(buttons.filter((x) => x.id !== b.id))} className="whitespace-nowrap w-8 h-8 shrink-0 rounded-lg text-red-400 hover:bg-red-50 flex items-center justify-center">
                 <Trash2 size={14} />
               </button>
             </div>
@@ -1687,7 +1687,7 @@ const FollowUpsEditor: React.FC<{
                   disabled={i === 0}
                   title="위로 옮기기"
                   aria-label="위로 옮기기"
-                  className="w-7 h-7 rounded-lg text-slate-400 hover:bg-slate-50 hover:text-slate-700 flex items-center justify-center disabled:opacity-30 disabled:hover:bg-transparent"
+                  className="whitespace-nowrap w-7 h-7 rounded-lg text-slate-400 hover:bg-slate-50 hover:text-slate-700 flex items-center justify-center disabled:opacity-30 disabled:hover:bg-transparent"
                 >
                   <ArrowUp size={13} />
                 </button>
@@ -1697,7 +1697,7 @@ const FollowUpsEditor: React.FC<{
                   disabled={i === followUps.length - 1}
                   title="아래로 옮기기"
                   aria-label="아래로 옮기기"
-                  className="w-7 h-7 rounded-lg text-slate-400 hover:bg-slate-50 hover:text-slate-700 flex items-center justify-center disabled:opacity-30 disabled:hover:bg-transparent"
+                  className="whitespace-nowrap w-7 h-7 rounded-lg text-slate-400 hover:bg-slate-50 hover:text-slate-700 flex items-center justify-center disabled:opacity-30 disabled:hover:bg-transparent"
                 >
                   <ArrowDown size={13} />
                 </button>
@@ -1706,7 +1706,7 @@ const FollowUpsEditor: React.FC<{
                   onClick={() => onChange(followUps.filter((x) => x.id !== f.id))}
                   title="메시지 삭제"
                   aria-label="메시지 삭제"
-                  className="w-7 h-7 rounded-lg text-red-400 hover:bg-red-50 flex items-center justify-center"
+                  className="whitespace-nowrap w-7 h-7 rounded-lg text-red-400 hover:bg-red-50 flex items-center justify-center"
                 >
                   <Trash2 size={13} />
                 </button>
@@ -2054,7 +2054,7 @@ const AutomationEditor: React.FC<{
             </div>
             <h3 className="text-lg md:text-xl font-black text-slate-900">자동 DM 설정</h3>
           </div>
-          <button onClick={requestClose} disabled={saving} className="shrink-0 w-11 h-11 md:w-9 md:h-9 -my-1 -mr-1 md:m-0 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400" aria-label="닫기">
+          <button onClick={requestClose} disabled={saving} className="whitespace-nowrap shrink-0 w-11 h-11 md:w-9 md:h-9 -my-1 -mr-1 md:m-0 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400" aria-label="닫기">
             <X size={20} />
           </button>
         </div>
@@ -2599,7 +2599,7 @@ const AutomationEditor: React.FC<{
                             }`}
                           />
                         </div>
-                        <button type="button" onClick={() => removeButton(b.id)} className="w-8 h-8 shrink-0 rounded-lg text-red-400 hover:bg-red-50 flex items-center justify-center">
+                        <button type="button" onClick={() => removeButton(b.id)} className="whitespace-nowrap w-8 h-8 shrink-0 rounded-lg text-red-400 hover:bg-red-50 flex items-center justify-center">
                           <Trash2 size={14} />
                         </button>
                         </div>
@@ -3739,7 +3739,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
                 disabled={mediaLoading}
                 aria-label="피드 새로고침"
                 title="피드 새로고침"
-                className="w-8 h-8 inline-flex items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50"
+                className="whitespace-nowrap w-8 h-8 inline-flex items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50"
               >
                 <RefreshCw size={14} className={mediaLoading ? 'animate-spin' : ''} />
               </button>

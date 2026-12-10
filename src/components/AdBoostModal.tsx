@@ -679,7 +679,7 @@ const AdBoostModal: React.FC<AdBoostModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 flex-shrink-0"
+            className="whitespace-nowrap w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 flex-shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

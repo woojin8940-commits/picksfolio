@@ -342,9 +342,9 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
             <div className="flex justify-between gap-3"><dt className="text-slate-400 font-bold">신청일</dt><dd className="font-bold text-slate-800 text-right">{dateText(application.createdAt)}</dd></div>
           </dl>
           {rejected ? (
-            <button onClick={() => setReapply(true)} className="mt-6 w-full h-12 rounded-xl bg-slate-900 text-white text-sm font-black">다시 신청하기</button>
+            <button onClick={() => setReapply(true)} className="whitespace-nowrap mt-6 w-full h-12 rounded-xl bg-slate-900 text-white text-sm font-black">다시 신청하기</button>
           ) : (
-            <button onClick={() => { setLoading(true); load(); }} className="mt-6 w-full h-12 rounded-xl bg-slate-100 text-slate-700 text-sm font-black flex items-center justify-center gap-2">
+            <button onClick={() => { setLoading(true); load(); }} className="whitespace-nowrap mt-6 w-full h-12 rounded-xl bg-slate-100 text-slate-700 text-sm font-black flex items-center justify-center gap-2">
               <RefreshCw className="w-4 h-4" /> 심사 상태 새로고침
             </button>
           )}
@@ -492,7 +492,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
         </div>
         <button
           onClick={() => setEditing('new')}
-          className="h-11 px-5 rounded-xl bg-blue-600 text-white text-sm font-black flex items-center gap-1.5 shadow-lg shadow-blue-600/20 w-fit"
+          className="whitespace-nowrap h-11 px-5 rounded-xl bg-blue-600 text-white text-sm font-black flex items-center gap-1.5 shadow-lg shadow-blue-600/20 w-fit"
         >
           <Plus className="w-4 h-4" /> 상품 등록
         </button>
@@ -587,15 +587,15 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
             <Package className="w-8 h-8 text-slate-300 mx-auto mb-3" />
             <p className="text-sm font-black text-slate-700">아직 등록한 상품이 없어요</p>
             <p className="text-xs text-slate-400 mt-1">첫 상품을 등록하고 인플루언서의 판매 신청을 받아 보세요.</p>
-            <button onClick={() => setEditing('new')} className="mt-5 h-10 px-5 rounded-xl bg-slate-900 text-white text-xs font-black">상품 등록하기</button>
+            <button onClick={() => setEditing('new')} className="whitespace-nowrap mt-5 h-10 px-5 rounded-xl bg-slate-900 text-white text-xs font-black">상품 등록하기</button>
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <div className="hidden md:grid grid-cols-[1fr_110px_110px_80px_90px_90px_150px] gap-3 px-5 py-3 text-[12px] font-black text-slate-400 border-b border-slate-100">
+            <div className="hidden md:grid grid-cols-[1fr_110px_100px_70px_90px_90px_200px] gap-3 px-5 py-3 text-[12px] font-black text-slate-400 border-b border-slate-100">
               <span>상품</span><span className="text-right">판매가</span><span className="text-right">수수료</span><span className="text-right">재고</span><span className="text-center">상태</span><span className="text-center">신청</span><span />
             </div>
             {products.map(p => (
-              <div key={p.id} className="grid grid-cols-1 md:grid-cols-[1fr_110px_110px_80px_90px_90px_150px] gap-3 px-4 md:px-5 py-4 border-b border-slate-50 last:border-0 items-center">
+              <div key={p.id} className="grid grid-cols-1 md:grid-cols-[1fr_110px_100px_70px_90px_90px_200px] gap-3 px-4 md:px-5 py-4 border-b border-slate-50 last:border-0 items-center">
                 <div className="flex items-center gap-3 min-w-0">
                   <img src={p.imageUrls[0]} alt="" className="w-16 h-16 md:w-12 md:h-12 rounded-xl object-cover bg-slate-100 shrink-0" />
                   <div className="min-w-0">
@@ -642,13 +642,13 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
                 </button>
                 <div className="flex gap-1.5 justify-end">
                   {(p.requestCounts?.unseen || 0) > 0 && (
-                    <button onClick={() => openProductRequests(p)} className="md:hidden h-8 px-2.5 rounded-lg bg-red-500 text-[12.5px] font-black text-white mr-auto">새 신청 {p.requestCounts?.unseen}</button>
+                    <button onClick={() => openProductRequests(p)} className="whitespace-nowrap md:hidden h-8 px-2.5 rounded-lg bg-red-500 text-[12.5px] font-black text-white mr-auto">새 신청 {p.requestCounts?.unseen}</button>
                   )}
-                  <button disabled={busyId === p.id} onClick={() => toggleSale(p)} className="h-8 px-2.5 rounded-lg border border-slate-200 text-[12.5px] font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
+                  <button disabled={busyId === p.id} onClick={() => toggleSale(p)} className="whitespace-nowrap h-8 px-2.5 rounded-lg border border-slate-200 text-[12.5px] font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
                     {p.status === 'on_sale' ? '판매중지' : '판매시작'}
                   </button>
-                  <button onClick={() => setEditing(p)} className="h-8 px-2.5 rounded-lg border border-slate-200 text-[12.5px] font-bold text-slate-600 hover:bg-slate-50">수정</button>
-                  <button disabled={busyId === p.id} onClick={() => removeProduct(p)} className="h-8 px-2.5 rounded-lg border border-slate-200 text-[12.5px] font-bold text-red-500 hover:bg-red-50 disabled:opacity-50">삭제</button>
+                  <button onClick={() => setEditing(p)} className="whitespace-nowrap h-8 px-2.5 rounded-lg border border-slate-200 text-[12.5px] font-bold text-slate-600 hover:bg-slate-50">수정</button>
+                  <button disabled={busyId === p.id} onClick={() => removeProduct(p)} className="whitespace-nowrap h-8 px-2.5 rounded-lg border border-slate-200 text-[12.5px] font-bold text-red-500 hover:bg-red-50 disabled:opacity-50">삭제</button>
                 </div>
               </div>
             ))}
@@ -659,7 +659,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
       {tab === 'products' && productHasMore && (
         <div className="flex flex-col items-center gap-2 mt-5">
           {productsMoreError && <p className="text-xs font-bold text-red-500">{productsMoreError}</p>}
-          <button disabled={productsMoreLoading} onClick={loadMoreProducts} className="h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50 flex items-center gap-2">
+          <button disabled={productsMoreLoading} onClick={loadMoreProducts} className="whitespace-nowrap h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50 flex items-center gap-2">
             {productsMoreLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {productsMoreError ? '다시 시도' : `상품 더 보기 (${products.length}/${productTotal})`}
           </button>
@@ -684,7 +684,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
         ) : requestProductsError ? (
           <div className="py-6 text-center">
             <p className="text-sm font-bold text-red-500 mb-3">{requestProductsError}</p>
-            <button onClick={() => { void loadRequestProducts(); }} className="h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
+            <button onClick={() => { void loadRequestProducts(); }} className="whitespace-nowrap h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
           </div>
         ) : requestProducts.length === 0 ? (
           <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-10 text-center">
@@ -799,7 +799,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
           ) : requestsError ? (
             <div className="py-6 text-center">
               <p className="text-sm font-bold text-red-500 mb-3">{requestsError}</p>
-              <button onClick={() => { void loadRequests(null, selectedProduct.id, requestFilter); }} className="h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
+              <button onClick={() => { void loadRequests(null, selectedProduct.id, requestFilter); }} className="whitespace-nowrap h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
             </div>
           ) : requestsLoaded && requests.length === 0 ? (
             <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-10 text-center">
@@ -837,10 +837,10 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
                     {progressSummary(r)}
                     <div className="flex items-center gap-2 pt-1 justify-end">
                       {r.status !== 'approved' && (
-                        <button disabled={busyId === r.id} onClick={() => review(r, 'approve')} className="h-9 flex-1 px-3 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-50">선정</button>
+                        <button disabled={busyId === r.id} onClick={() => review(r, 'approve')} className="whitespace-nowrap h-9 flex-1 px-3 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-50">선정</button>
                       )}
                       {r.status !== 'rejected' && r.shippingStatus !== 'info_submitted' && r.shippingStatus !== 'shipped' && r.shippingStatus !== 'declined' && (
-                        <button disabled={busyId === r.id} onClick={() => review(r, 'reject')} className="h-9 flex-1 px-3 rounded-lg border border-slate-200 text-slate-600 text-xs font-black disabled:opacity-50">반려</button>
+                        <button disabled={busyId === r.id} onClick={() => review(r, 'reject')} className="whitespace-nowrap h-9 flex-1 px-3 rounded-lg border border-slate-200 text-slate-600 text-xs font-black disabled:opacity-50">반려</button>
                       )}
                     </div>
                   </InfluencerCandidateCard>
@@ -878,7 +878,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
               {requestsHasMore && (
                 <div className="flex flex-col items-center gap-2 mt-5">
                   {requestsMoreError && <p className="text-xs font-bold text-red-500">{requestsMoreError}</p>}
-                  <button disabled={requestsLoading} onClick={loadMoreRequests} className="h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50 flex items-center gap-2">
+                  <button disabled={requestsLoading} onClick={loadMoreRequests} className="whitespace-nowrap h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50 flex items-center gap-2">
                     {requestsLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     {requestsMoreError ? '다시 시도' : `신청자 더 보기 (${requests.length})`}
                   </button>
@@ -900,11 +900,11 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
             </div>
             <DirectDealAgreement checked={agreeChecked} onChange={setAgreeChecked} />
             <div className="flex gap-2">
-              <button onClick={() => setAgreeFor(null)} className="h-11 px-5 rounded-xl bg-slate-100 text-sm font-black text-slate-600">취소</button>
+              <button onClick={() => setAgreeFor(null)} className="whitespace-nowrap h-11 px-5 rounded-xl bg-slate-100 text-sm font-black text-slate-600">취소</button>
               <button
                 disabled={!agreeChecked}
                 onClick={() => { const r = agreeFor; setAgreeFor(null); void review(r, 'approve', true); }}
-                className="flex-1 h-11 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50"
+                className="whitespace-nowrap flex-1 h-11 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50"
               >
                 동의하고 선정
               </button>

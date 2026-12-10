@@ -274,7 +274,7 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
   if (!summary && loadError) return (
     <div className="py-6 text-center">
       <p className="text-sm font-bold text-red-500 mb-3">{loadError}</p>
-      <button onClick={() => { void load(); }} className="h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
+      <button onClick={() => { void load(); }} className="whitespace-nowrap h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
     </div>
   );
 
@@ -292,28 +292,28 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
     const deliverLocked = !!o.deliverableAt && new Date(o.deliverableAt).getTime() > now;
     return (
       <div className="flex justify-end items-center gap-1.5 mt-3 flex-wrap">
-        {o.status === 'paid' && <button disabled={busy === o.id} onClick={() => quick('prepare', o)} className="h-8 px-3 rounded-lg border border-slate-200 text-slate-600 text-[12.5px] font-black">배송 준비</button>}
+        {o.status === 'paid' && <button disabled={busy === o.id} onClick={() => quick('prepare', o)} className="whitespace-nowrap h-8 px-3 rounded-lg border border-slate-200 text-slate-600 text-[12.5px] font-black">배송 준비</button>}
         {(o.status === 'paid' || o.status === 'preparing') && (
           <>
-            <button onClick={() => openDialog('cancel', o)} className="h-8 px-3 rounded-lg border border-slate-200 text-red-500 text-[12.5px] font-black">주문 취소</button>
-            <button onClick={() => openDialog('ship', o)} className="h-8 px-3 rounded-lg bg-blue-600 text-white text-[12.5px] font-black">송장 입력 · 발송</button>
+            <button onClick={() => openDialog('cancel', o)} className="whitespace-nowrap h-8 px-3 rounded-lg border border-slate-200 text-red-500 text-[12.5px] font-black">주문 취소</button>
+            <button onClick={() => openDialog('ship', o)} className="whitespace-nowrap h-8 px-3 rounded-lg bg-blue-600 text-white text-[12.5px] font-black">송장 입력 · 발송</button>
           </>
         )}
         {o.status === 'shipped' && (
           <>
-            <button onClick={() => openDialog('ship', o)} className="h-8 px-3 rounded-lg border border-slate-200 text-slate-600 text-[12.5px] font-black">송장 수정</button>
+            <button onClick={() => openDialog('ship', o)} className="whitespace-nowrap h-8 px-3 rounded-lg border border-slate-200 text-slate-600 text-[12.5px] font-black">송장 수정</button>
             {deliverLocked && <span className="text-[12px] text-slate-400">송장 입력 후 하루가 지나면 배송 완료로 바꿀 수 있어요({dt(o.deliverableAt)}부터)</span>}
-            <button disabled={busy === o.id || deliverLocked} onClick={() => quick('deliver', o)} className="h-8 px-3 rounded-lg bg-emerald-600 text-white text-[12.5px] font-black disabled:opacity-40">배송 완료</button>
+            <button disabled={busy === o.id || deliverLocked} onClick={() => quick('deliver', o)} className="whitespace-nowrap h-8 px-3 rounded-lg bg-emerald-600 text-white text-[12.5px] font-black disabled:opacity-40">배송 완료</button>
           </>
         )}
         {ret?.status === 'requested' && o.status === 'return_requested' && (
           <>
-            <button onClick={() => openDialog('reject', o)} className="h-8 px-3 rounded-lg border border-slate-200 text-slate-600 text-[12.5px] font-black">반품 거절</button>
-            <button onClick={() => openDialog('approve', o)} className="h-8 px-3 rounded-lg bg-orange-500 text-white text-[12.5px] font-black">반품 승인</button>
+            <button onClick={() => openDialog('reject', o)} className="whitespace-nowrap h-8 px-3 rounded-lg border border-slate-200 text-slate-600 text-[12.5px] font-black">반품 거절</button>
+            <button onClick={() => openDialog('approve', o)} className="whitespace-nowrap h-8 px-3 rounded-lg bg-orange-500 text-white text-[12.5px] font-black">반품 승인</button>
           </>
         )}
         {ret?.status === 'approved' && o.status === 'return_requested' && (
-          <button disabled={busy === o.id} onClick={() => openDialog('refund', o)} className="h-8 px-3 rounded-lg bg-red-500 text-white text-[12.5px] font-black">환불 처리</button>
+          <button disabled={busy === o.id} onClick={() => openDialog('refund', o)} className="whitespace-nowrap h-8 px-3 rounded-lg bg-red-500 text-white text-[12.5px] font-black">환불 처리</button>
         )}
       </div>
     );
@@ -442,15 +442,15 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
               {BRAND_ORDER_SORTS.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>
             <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
-              <button onClick={() => setDensity('compact')} className={`h-7 px-2.5 rounded-md text-[12.5px] font-black flex items-center gap-1 ${density === 'compact' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}><List className="w-3.5 h-3.5" />간단히</button>
-              <button onClick={() => setDensity('detail')} className={`h-7 px-2.5 rounded-md text-[12.5px] font-black flex items-center gap-1 ${density === 'detail' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}><Rows3 className="w-3.5 h-3.5" />자세히</button>
+              <button onClick={() => setDensity('compact')} className={`whitespace-nowrap h-7 px-2.5 rounded-md text-[12.5px] font-black flex items-center gap-1 ${density === 'compact' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}><List className="w-3.5 h-3.5" />간단히</button>
+              <button onClick={() => setDensity('detail')} className={`whitespace-nowrap h-7 px-2.5 rounded-md text-[12.5px] font-black flex items-center gap-1 ${density === 'detail' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}><Rows3 className="w-3.5 h-3.5" />자세히</button>
             </div>
             </div>
             <div className="flex gap-1.5">
-              <button disabled={exporting} onClick={() => { void exportExcel(); }} className="h-8 px-3 rounded-lg bg-white border border-slate-200 text-[12.5px] font-black text-slate-600 flex items-center gap-1.5 disabled:opacity-50">
+              <button disabled={exporting} onClick={() => { void exportExcel(); }} className="whitespace-nowrap h-8 px-3 rounded-lg bg-white border border-slate-200 text-[12.5px] font-black text-slate-600 flex items-center gap-1.5 disabled:opacity-50">
                 {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}엑셀 다운로드
               </button>
-              <button onClick={() => setBulkOpen(true)} className="h-8 px-3 rounded-lg bg-emerald-600 text-white text-[12.5px] font-black flex items-center gap-1.5">
+              <button onClick={() => setBulkOpen(true)} className="whitespace-nowrap h-8 px-3 rounded-lg bg-emerald-600 text-white text-[12.5px] font-black flex items-center gap-1.5">
                 <FileSpreadsheet className="w-3.5 h-3.5" />엑셀로 송장 일괄 등록
               </button>
             </div>
@@ -462,10 +462,10 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
             return (
               <div className="sticky top-2 z-20 mb-2 flex items-center gap-2 flex-wrap rounded-xl bg-slate-900 text-white px-3 py-2 text-[12.5px] shadow-lg">
                 <span className="font-black">{picked.length}건 선택</span>
-                <button disabled={bulkBusy || payable.length === 0} onClick={() => { void bulkPrepare(payable); }} className="h-7 px-2.5 rounded-md bg-white text-slate-900 font-black disabled:opacity-40 flex items-center gap-1">
+                <button disabled={bulkBusy || payable.length === 0} onClick={() => { void bulkPrepare(payable); }} className="whitespace-nowrap h-7 px-2.5 rounded-md bg-white text-slate-900 font-black disabled:opacity-40 flex items-center gap-1">
                   {bulkBusy && <Loader2 className="w-3 h-3 animate-spin" />}배송 준비로 변경{payable.length ? ` ${payable.length}건` : ''}
                 </button>
-                <button disabled={exporting} onClick={() => { void exportExcel(picked); }} className="h-7 px-2.5 rounded-md bg-white/10 font-black disabled:opacity-40">선택 엑셀 다운로드</button>
+                <button disabled={exporting} onClick={() => { void exportExcel(picked); }} className="whitespace-nowrap h-7 px-2.5 rounded-md bg-white/10 font-black disabled:opacity-40">선택 엑셀 다운로드</button>
                 <button onClick={() => setSelected(new Set())} className="ml-auto text-slate-300 font-bold">선택 해제</button>
               </div>
             );
@@ -616,13 +616,13 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
             <button
               disabled={moreLoading || loading}
               onClick={() => { void load(failedRequest?.cursor, failedRequest?.append ?? false); }}
-              className="h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50"
+              className="whitespace-nowrap h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50"
             >다시 시도</button>
           ) : hasMore && (
             <button
               disabled={moreLoading}
               onClick={() => { void load(nextCursor || undefined, true); }}
-              className="h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50 flex items-center gap-2"
+              className="whitespace-nowrap h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50 flex items-center gap-2"
             >
               {moreLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               더 보기
@@ -685,11 +685,11 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
             )}
             {dialogError && <p className="text-xs font-bold text-red-500 mt-2">{dialogError}</p>}
             <div className="flex gap-2 mt-4">
-              <button onClick={() => setDialog(null)} className="flex-1 h-11 rounded-xl bg-slate-100 text-sm font-bold text-slate-600">닫기</button>
+              <button onClick={() => setDialog(null)} className="whitespace-nowrap flex-1 h-11 rounded-xl bg-slate-100 text-sm font-bold text-slate-600">닫기</button>
               <button
                 onClick={submitDialog}
                 disabled={!!busy || (dialog.kind === 'ship' ? !f2.trim() : dialog.kind === 'cancel' ? !f1 : dialog.kind === 'refund' ? productAmount(dialog.order) <= 0 : false)}
-                className="flex-1 h-11 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50 flex items-center justify-center gap-2"
+                className="whitespace-nowrap flex-1 h-11 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                 확인

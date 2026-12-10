@@ -337,7 +337,7 @@ const CampaignInfluencerAdder: React.FC<Props> = ({ campaignId, businessUsername
                 type="button"
                 onClick={() => setEntries((prev) => (prev.length > 1 ? prev.filter((x) => x.key !== entry.key) : [blankEntry()]))}
                 aria-label={`${idx + 1}번째 줄 지우기`}
-                className="w-11 h-11 sm:h-auto rounded-xl border border-slate-200 text-slate-400 hover:text-slate-700 hover:border-slate-400 text-lg font-black justify-self-end sm:justify-self-auto"
+                className="whitespace-nowrap w-11 h-11 sm:h-auto rounded-xl border border-slate-200 text-slate-400 hover:text-slate-700 hover:border-slate-400 text-lg font-black justify-self-end sm:justify-self-auto"
               >
                 ×
               </button>

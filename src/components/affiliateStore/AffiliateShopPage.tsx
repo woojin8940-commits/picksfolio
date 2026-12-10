@@ -122,7 +122,7 @@ const InfoAccordion: React.FC<{ items: { key: string; title: string; body: strin
               type="button"
               onClick={() => toggle(i.key)}
               aria-expanded={isOpen}
-              className="w-full h-12 flex items-center justify-between text-[12px] font-bold tracking-wider text-slate-700"
+              className="whitespace-nowrap w-full h-12 flex items-center justify-between text-[12px] font-bold tracking-wider text-slate-700"
             >
               {i.title}
               {isOpen ? <Minus className="w-4 h-4 text-slate-500" /> : <Plus className="w-4 h-4 text-slate-500" />}
@@ -378,7 +378,7 @@ const AffiliateShopPage: React.FC<{ code: string }> = ({ code }) => {
             <div className="flex justify-between gap-3"><dt className="text-slate-400">결제 금액</dt><dd className="font-black text-slate-900">{won(done.totalAmount)}</dd></div>
           </dl>
           <a href={`/my/orders/${encodeURIComponent(done.id)}`} className="mt-6 w-full h-12 rounded-xl bg-slate-900 text-white text-sm font-black flex items-center justify-center">주문 내역 보기</a>
-          <button onClick={() => { setDone(null); setCheckout(false); }} className="mt-2 w-full h-12 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">상품 페이지로</button>
+          <button onClick={() => { setDone(null); setCheckout(false); }} className="whitespace-nowrap mt-2 w-full h-12 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">상품 페이지로</button>
         </div>
       </div>
     );
@@ -549,7 +549,7 @@ const AffiliateShopPage: React.FC<{ code: string }> = ({ code }) => {
                   onClick={postcodeFailed ? undefined : searchAddress}
                   onChange={postcodeFailed ? e => set('postcode', e.target.value.replace(/\D/g, '').slice(0, 5)) : undefined}
                 />
-                <button type="button" onClick={searchAddress} className="shrink-0 h-12 px-4 rounded-xl bg-slate-900 text-white text-sm font-black">
+                <button type="button" onClick={searchAddress} className="whitespace-nowrap shrink-0 h-12 px-4 rounded-xl bg-slate-900 text-white text-sm font-black">
                   주소 검색
                 </button>
               </div>
@@ -575,7 +575,7 @@ const AffiliateShopPage: React.FC<{ code: string }> = ({ code }) => {
               <div className={`grid gap-2 ${KAKAOPAY_LIVE ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {/* 카카오페이 채널은 아직 포트원 테스트 채널이라 실결제가 거절된다 — 운영 채널로 바꾸면 KAKAOPAY_LIVE 를 켠다. */}
                 {((KAKAOPAY_LIVE ? [['CARD', '신용·체크카드'], ['KAKAOPAY', '카카오페이']] : [['CARD', '신용·체크카드']]) as [PortOnePayMethod, string][]).map(([m, label]) => (
-                  <button key={m} onClick={() => setPayMethod(m)} className={`h-12 rounded-xl border text-sm font-bold ${payMethod === m ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 text-slate-600'}`}>{label}</button>
+                  <button key={m} onClick={() => setPayMethod(m)} className={`whitespace-nowrap h-12 rounded-xl border text-sm font-bold ${payMethod === m ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 text-slate-600'}`}>{label}</button>
                 ))}
               </div>
             </div>
@@ -658,7 +658,7 @@ const AffiliateShopPage: React.FC<{ code: string }> = ({ code }) => {
         <div className="fixed inset-0 z-[300] flex items-end md:items-center justify-center">
           <div className="absolute inset-0 bg-black/50" onClick={() => setLoginPrompt(null)} />
           <div className="relative bg-white w-full md:max-w-sm rounded-t-3xl md:rounded-3xl p-6 text-center">
-            <button onClick={() => setLoginPrompt(null)} className="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center" aria-label="닫기"><X className="w-4 h-4" /></button>
+            <button onClick={() => setLoginPrompt(null)} className="whitespace-nowrap absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center" aria-label="닫기"><X className="w-4 h-4" /></button>
             <p className="text-lg font-black text-slate-900 mt-2">
               {loginPrompt === 'checkout' ? '간편한 구매를 위해 로그인해 주세요' : '마이페이지는 로그인 후 볼 수 있어요'}
             </p>

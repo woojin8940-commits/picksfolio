@@ -1119,7 +1119,7 @@ const CollabMatchRegister: React.FC<Props> = ({ variant, applicantUsername, butt
                   {editing ? '광고 단가 등 바뀐 내용을 고치고 저장하면 접수 순서는 그대로 유지됩니다.' : copy.subtitle}
                 </p>
               </div>
-              <button onClick={closeModal} className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center shrink-0">
+              <button onClick={closeModal} className="whitespace-nowrap w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center shrink-0">
                 <svg className="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>

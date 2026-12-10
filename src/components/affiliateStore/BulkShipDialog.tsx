@@ -100,7 +100,7 @@ const BulkShipDialog: React.FC<Props> = ({ businessUsername, sort, onClose, onDo
               <p><b>2.</b> 맨 오른쪽 노란 칸에 <b>택배사 코드</b>(아래 표)와 <b>송장번호</b>를 적어요. 송장번호가 빈 줄은 건너뛰어요.</p>
               <p><b>3.</b> 파일을 올리고 확인하면 발송 처리되고, 구매자에게 발송 알림 문자가 가요.</p>
             </div>
-            <button onClick={downloadTemplate} disabled={!!busy} className="mt-3 w-full h-11 rounded-xl border border-slate-200 text-sm font-black text-slate-700 flex items-center justify-center gap-2 disabled:opacity-50">
+            <button onClick={downloadTemplate} disabled={!!busy} className="whitespace-nowrap mt-3 w-full h-11 rounded-xl border border-slate-200 text-sm font-black text-slate-700 flex items-center justify-center gap-2 disabled:opacity-50">
               {busy === 'template' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
               발송 대상 주문 엑셀 받기
             </button>
@@ -181,11 +181,11 @@ const BulkShipDialog: React.FC<Props> = ({ businessUsername, sort, onClose, onDo
               </div>
             )}
             <div className="flex gap-2 mt-4">
-              <button onClick={close} disabled={busy === 'submit'} className="flex-1 h-11 rounded-xl bg-slate-100 text-sm font-bold text-slate-600 disabled:opacity-50">닫기</button>
+              <button onClick={close} disabled={busy === 'submit'} className="whitespace-nowrap flex-1 h-11 rounded-xl bg-slate-100 text-sm font-bold text-slate-600 disabled:opacity-50">닫기</button>
               <button
                 onClick={submit}
                 disabled={!!busy || !parsed?.rows.length}
-                className="flex-1 h-11 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50 flex items-center justify-center gap-2"
+                className="whitespace-nowrap flex-1 h-11 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {busy === 'submit' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                 {parsed?.rows.length ? `${parsed.rows.length}건 발송 처리` : '발송 처리'}
@@ -211,14 +211,14 @@ const BulkShipDialog: React.FC<Props> = ({ businessUsername, sort, onClose, onDo
                 <ul className="rounded-xl bg-red-50 p-2.5 text-[12.5px] text-red-600 space-y-0.5 max-h-40 overflow-y-auto">
                   {results.failed.map(f => <li key={f.id}>{f.row}행 · {f.id}: {f.error}</li>)}
                 </ul>
-                <button onClick={() => { void downloadFailedRows(results.failed, `송장등록_실패_${stamp()}.xlsx`); }} className="w-full h-10 rounded-xl border border-slate-200 text-xs font-black text-slate-600 flex items-center justify-center gap-2">
+                <button onClick={() => { void downloadFailedRows(results.failed, `송장등록_실패_${stamp()}.xlsx`); }} className="whitespace-nowrap w-full h-10 rounded-xl border border-slate-200 text-xs font-black text-slate-600 flex items-center justify-center gap-2">
                   <Download className="w-4 h-4" /> 실패한 줄 엑셀로 받기
                 </button>
               </>
             )}
             <div className="flex gap-2">
-              <button onClick={() => { setResults(null); setParsed(null); setFile(null); }} className="flex-1 h-11 rounded-xl bg-slate-100 text-sm font-bold text-slate-600">다른 파일 올리기</button>
-              <button onClick={onClose} className="flex-1 h-11 rounded-xl bg-slate-900 text-white text-sm font-black">완료</button>
+              <button onClick={() => { setResults(null); setParsed(null); setFile(null); }} className="whitespace-nowrap flex-1 h-11 rounded-xl bg-slate-100 text-sm font-bold text-slate-600">다른 파일 올리기</button>
+              <button onClick={onClose} className="whitespace-nowrap flex-1 h-11 rounded-xl bg-slate-900 text-white text-sm font-black">완료</button>
             </div>
           </div>
         )}

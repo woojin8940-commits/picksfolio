@@ -178,7 +178,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
           {/* 달력 */}
           <div className="bg-white rounded-2xl border border-slate-100 p-3 md:p-5">
             <div className="flex items-center justify-between mb-4">
-              <button type="button" onClick={() => moveMonth(-1)} aria-label="이전 달" className="w-10 h-10 text-xl rounded-lg hover:bg-slate-100 text-slate-500 font-black">‹</button>
+              <button type="button" onClick={() => moveMonth(-1)} aria-label="이전 달" className="whitespace-nowrap w-10 h-10 text-xl rounded-lg hover:bg-slate-100 text-slate-500 font-black">‹</button>
               <div className="flex items-center gap-2">
                 <p className="text-xl font-black text-slate-900">{`${month.y}년 ${month.m + 1}월`}</p>
                 <button
@@ -189,7 +189,7 @@ const CampaignCalendar: React.FC<Props> = ({ businessUsername, onOpenProgress, o
                   오늘
                 </button>
               </div>
-              <button type="button" onClick={() => moveMonth(1)} aria-label="다음 달" className="w-10 h-10 text-xl rounded-lg hover:bg-slate-100 text-slate-500 font-black">›</button>
+              <button type="button" onClick={() => moveMonth(1)} aria-label="다음 달" className="whitespace-nowrap w-10 h-10 text-xl rounded-lg hover:bg-slate-100 text-slate-500 font-black">›</button>
             </div>
             <div className="grid grid-cols-7 gap-px bg-slate-100 rounded-xl overflow-hidden border border-slate-100">
               {WEEK.map((w, i) => (

@@ -2039,7 +2039,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                     role="switch"
                     aria-checked={!socials.hideSearchBar}
                     onClick={() => setSocials({ ...socials, hideSearchBar: !socials.hideSearchBar })}
-                    className={`relative w-11 h-6 rounded-full transition-all shrink-0 ${socials.hideSearchBar ? 'bg-slate-300' : 'bg-blue-600'}`}
+                    className={`whitespace-nowrap relative w-11 h-6 rounded-full transition-all shrink-0 ${socials.hideSearchBar ? 'bg-slate-300' : 'bg-blue-600'}`}
                     aria-label="상품명 검색바 켜기/끄기"
                   >
                     <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all ${socials.hideSearchBar ? 'left-1' : 'left-6'}`} />
@@ -2733,7 +2733,7 @@ const LinkManagement: React.FC<LinkManagementProps> = ({ userName }) => {
                               onChange={e => handleUpdateOption(product.id, opt.id, 'name', e.target.value)}
                               className="flex-1 min-w-0 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-3 text-sm font-black"
                             />
-                            <button onClick={() => handleDeleteOption(product.id, opt.id)} className="w-10 h-10 bg-white border border-red-100 text-red-400 rounded-xl flex items-center justify-center hover:text-red-500 transition-all"><Trash2 size={14} /></button>
+                            <button onClick={() => handleDeleteOption(product.id, opt.id)} className="whitespace-nowrap w-10 h-10 bg-white border border-red-100 text-red-400 rounded-xl flex items-center justify-center hover:text-red-500 transition-all"><Trash2 size={14} /></button>
                           </div>
                           <div className="flex flex-wrap gap-2">
                             {(opt.values || []).map((val, vi) => (

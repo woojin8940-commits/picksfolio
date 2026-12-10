@@ -893,7 +893,7 @@ const IconBtn: React.FC<{ label: string; disabled?: boolean; onClick: () => void
     aria-label={label}
     disabled={disabled}
     onClick={onClick}
-    className="w-7 h-7 rounded-lg bg-slate-50 text-slate-500 text-xs font-black hover:bg-slate-200 disabled:opacity-30"
+    className="whitespace-nowrap w-7 h-7 rounded-lg bg-slate-50 text-slate-500 text-xs font-black hover:bg-slate-200 disabled:opacity-30"
   >
     {children}
   </button>

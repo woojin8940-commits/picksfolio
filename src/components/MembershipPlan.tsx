@@ -818,7 +818,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
               <button
                 type="button"
                 onClick={() => { setCancelOpen(false); setError(null); }}
-                className="shrink-0 w-11 h-11 md:w-8 md:h-8 -my-1.5 -mr-2 md:my-0 md:mr-0 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-400 text-2xl md:text-xl"
+                className="whitespace-nowrap shrink-0 w-11 h-11 md:w-8 md:h-8 -my-1.5 -mr-2 md:my-0 md:mr-0 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-400 text-2xl md:text-xl"
                 aria-label="닫기"
               >
                 ×
@@ -928,7 +928,7 @@ const MembershipPlan: React.FC<MembershipPlanProps> = ({ userName, accountType =
               <button
                 type="button"
                 onClick={closeConfirm}
-                className="shrink-0 w-11 h-11 md:w-8 md:h-8 -my-1.5 -mr-2 md:my-0 md:mr-0 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-400 text-2xl md:text-xl"
+                className="whitespace-nowrap shrink-0 w-11 h-11 md:w-8 md:h-8 -my-1.5 -mr-2 md:my-0 md:mr-0 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-400 text-2xl md:text-xl"
                 aria-label="닫기"
               >
                 ×

@@ -222,7 +222,7 @@ const ManagerAffiliateRecommendPanel: React.FC<Props> = ({ onNotify }) => {
               </div>
               <button
                 onClick={() => setPicking(v => !v)}
-                className={`h-10 px-4 rounded-xl text-xs font-black flex items-center gap-1.5 shrink-0 ${picking ? 'bg-white border border-slate-200 text-slate-600' : 'bg-slate-900 text-white'}`}
+                className={`whitespace-nowrap h-10 px-4 rounded-xl text-xs font-black flex items-center gap-1.5 shrink-0 ${picking ? 'bg-white border border-slate-200 text-slate-600' : 'bg-slate-900 text-white'}`}
               >
                 {picking ? <><X className="w-3.5 h-3.5" /> 닫기</> : <><Plus className="w-3.5 h-3.5" /> 상품 추천하기</>}
               </button>
@@ -281,7 +281,7 @@ const ManagerAffiliateRecommendPanel: React.FC<Props> = ({ onNotify }) => {
                 )}
                 {productsHasMore && (
                   <div className="flex justify-center pt-3">
-                    <button disabled={productsLoading} onClick={() => { void loadProducts(productsCursor); }} className="h-9 px-5 rounded-lg border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50 flex items-center gap-1.5">
+                    <button disabled={productsLoading} onClick={() => { void loadProducts(productsCursor); }} className="whitespace-nowrap h-9 px-5 rounded-lg border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50 flex items-center gap-1.5">
                       {productsLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />} 더 보기
                     </button>
                   </div>
@@ -297,7 +297,7 @@ const ManagerAffiliateRecommendPanel: React.FC<Props> = ({ onNotify }) => {
                   <button
                     disabled={checked.size === 0 || saving}
                     onClick={submit}
-                    className="h-10 px-5 rounded-xl bg-violet-600 text-white text-xs font-black disabled:opacity-40 flex items-center justify-center gap-1.5"
+                    className="whitespace-nowrap h-10 px-5 rounded-xl bg-violet-600 text-white text-xs font-black disabled:opacity-40 flex items-center justify-center gap-1.5"
                   >
                     {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                     {checked.size > 0 ? `${checked.size}개 추천하기` : '상품을 골라 주세요'}
@@ -346,8 +346,8 @@ const ManagerAffiliateRecommendPanel: React.FC<Props> = ({ onNotify }) => {
                               className="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-[12.5px] outline-none focus:border-slate-400 resize-none"
                             />
                             <div className="flex gap-1.5">
-                              <button disabled={busyId === rec.id} onClick={() => saveNote(rec)} className="flex-1 h-7 rounded-lg bg-slate-900 text-white text-[12px] font-black disabled:opacity-50">저장</button>
-                              <button onClick={() => setEditingId('')} className="flex-1 h-7 rounded-lg border border-slate-200 text-[12px] font-black text-slate-500">취소</button>
+                              <button disabled={busyId === rec.id} onClick={() => saveNote(rec)} className="whitespace-nowrap flex-1 h-7 rounded-lg bg-slate-900 text-white text-[12px] font-black disabled:opacity-50">저장</button>
+                              <button onClick={() => setEditingId('')} className="whitespace-nowrap flex-1 h-7 rounded-lg border border-slate-200 text-[12px] font-black text-slate-500">취소</button>
                             </div>
                           </div>
                         ) : (
@@ -365,7 +365,7 @@ const ManagerAffiliateRecommendPanel: React.FC<Props> = ({ onNotify }) => {
                       <button
                         disabled={busyId === rec.id}
                         onClick={() => removeRec(rec)}
-                        className="h-9 border-t border-slate-100 text-[12.5px] font-black text-red-500 hover:bg-red-50 flex items-center justify-center gap-1 disabled:opacity-50"
+                        className="whitespace-nowrap h-9 border-t border-slate-100 text-[12.5px] font-black text-red-500 hover:bg-red-50 flex items-center justify-center gap-1 disabled:opacity-50"
                       >
                         {busyId === rec.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                         추천 빼기

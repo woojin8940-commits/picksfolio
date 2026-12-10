@@ -81,7 +81,7 @@ const MetaPageEngagementPanel: React.FC<MetaPageEngagementProps> = ({ username, 
           onClick={() => { void pagesState.refresh(); if (page) void load(); }}
           disabled={loading}
           aria-label="새로고침"
-          className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 flex-shrink-0 disabled:opacity-50"
+          className="whitespace-nowrap w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 flex-shrink-0 disabled:opacity-50"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>

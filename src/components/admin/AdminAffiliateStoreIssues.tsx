@@ -140,7 +140,7 @@ const AdminAffiliateStoreIssues: React.FC<{ token: string }> = ({ token }) => {
               await run(`manual-${refundId}`, 'admin_refund', { orderId: refundId, reason: refundReason.trim() || '운영자 환불' }, `${refundId} 주문을 전액 환불할까요? 되돌릴 수 없습니다.`);
               setRefundId(''); setRefundReason('');
             }}
-            className="h-10 px-4 rounded-lg bg-red-500 text-white text-xs font-black disabled:opacity-40"
+            className="whitespace-nowrap h-10 px-4 rounded-lg bg-red-500 text-white text-xs font-black disabled:opacity-40"
           >
             전액 환불
           </button>
