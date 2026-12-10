@@ -112,7 +112,7 @@ const Modal: React.FC<{ title: string; onClose: () => void; children: React.Reac
   <div className="fixed inset-0 z-[300] flex items-end md:items-center justify-center">
     <div className="absolute inset-0 bg-black/50" onClick={onClose} />
     <div className="relative bg-white w-full md:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl md:rounded-3xl p-6">
-      <button onClick={onClose} className="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center" aria-label="닫기"><X className="w-4 h-4" /></button>
+      <button onClick={onClose} className="whitespace-nowrap absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center" aria-label="닫기"><X className="w-4 h-4" /></button>
       <p className="text-base font-black text-slate-900 pr-8">{title}</p>
       <div className="mt-4">{children}</div>
     </div>
@@ -227,7 +227,7 @@ const OrderDetail: React.FC<{ id: string; go: (r: Route, path: string) => void }
     return (
       <div className="py-16 text-center">
         <p className="text-sm font-black text-slate-700">{error}</p>
-        <button onClick={() => go({ view: 'orders' }, '/my/orders')} className="mt-4 h-10 px-5 rounded-xl bg-slate-900 text-white text-xs font-black">주문 내역으로</button>
+        <button onClick={() => go({ view: 'orders' }, '/my/orders')} className="whitespace-nowrap mt-4 h-10 px-5 rounded-xl bg-slate-900 text-white text-xs font-black">주문 내역으로</button>
       </div>
     );
   }
@@ -277,11 +277,11 @@ const OrderDetail: React.FC<{ id: string; go: (r: Route, path: string) => void }
       {/* 구매자 신청: 주문취소(발송 전) · 반품 요청(송장 입력 후 ~ 구매확정 전). 구매확정 뒤에는 둘 다 없다. */}
       <div className="space-y-2">
         {o.canCancel && (
-          <button onClick={() => open('cancel')} className="w-full h-12 rounded-xl border border-slate-300 text-sm font-black text-slate-700">주문취소</button>
+          <button onClick={() => open('cancel')} className="whitespace-nowrap w-full h-12 rounded-xl border border-slate-300 text-sm font-black text-slate-700">주문취소</button>
         )}
         {o.canReturn && (
           <>
-            <button onClick={() => open('return')} className="w-full h-12 rounded-xl border border-slate-300 text-sm font-black text-slate-700">반품 요청</button>
+            <button onClick={() => open('return')} className="whitespace-nowrap w-full h-12 rounded-xl border border-slate-300 text-sm font-black text-slate-700">반품 요청</button>
             {o.status === 'delivered' && o.returnWindowEndsAt && (
               <p className="text-[11px] text-slate-400 text-center">반품은 {date(o.returnWindowEndsAt)}까지 요청할 수 있어요.</p>
             )}
@@ -291,7 +291,7 @@ const OrderDetail: React.FC<{ id: string; go: (r: Route, path: string) => void }
           <p className="rounded-xl bg-slate-50 p-4 text-xs font-bold text-slate-600">반품 가능 기간이 지났어요. 아래 문의하기로 판매자에게 문의해 주세요.</p>
         )}
         {o.canConfirm && (
-          <button onClick={confirm} className="w-full h-12 rounded-xl bg-slate-900 text-white text-sm font-black">구매확정</button>
+          <button onClick={confirm} className="whitespace-nowrap w-full h-12 rounded-xl bg-slate-900 text-white text-sm font-black">구매확정</button>
         )}
       </div>
 
@@ -359,7 +359,7 @@ const OrderDetail: React.FC<{ id: string; go: (r: Route, path: string) => void }
           <p className="text-xs font-bold text-slate-500 mb-2">사유를 골라 주세요</p>
           <div className="grid grid-cols-2 gap-2">
             {(modal === 'cancel' ? CANCEL_REASONS : RETURN_REASONS).map(r => (
-              <button key={r} onClick={() => setReason(r)} className={`h-11 rounded-xl border text-xs font-bold ${reason === r ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 text-slate-600'}`}>
+              <button key={r} onClick={() => setReason(r)} className={`whitespace-nowrap h-11 rounded-xl border text-xs font-bold ${reason === r ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 text-slate-600'}`}>
                 {r}{r === '기타' && modal === 'cancel' ? ' (메모)' : ''}
               </button>
             ))}
@@ -396,7 +396,7 @@ const OrderDetail: React.FC<{ id: string; go: (r: Route, path: string) => void }
           <button
             onClick={submit}
             disabled={busy || uploading || !reason || (modal === 'cancel' && reason === '기타' && !memo.trim())}
-            className="mt-4 w-full h-12 rounded-xl bg-slate-900 text-white text-sm font-black disabled:bg-slate-300 flex items-center justify-center gap-2"
+            className="whitespace-nowrap mt-4 w-full h-12 rounded-xl bg-slate-900 text-white text-sm font-black disabled:bg-slate-300 flex items-center justify-center gap-2"
           >
             {busy && <Loader2 className="w-4 h-4 animate-spin" />}
             {modal === 'cancel' ? '주문취소하기' : '반품 요청하기'}
@@ -461,7 +461,7 @@ const BuyerMyPage: React.FC = () => {
           <div className="flex items-center gap-1">
             <p className="text-xs font-black text-slate-500 mr-2">마이페이지</p>
             {signedIn && (
-              <button onClick={openNotis} className="relative w-9 h-9 rounded-full hover:bg-slate-50 flex items-center justify-center" aria-label="알림">
+              <button onClick={openNotis} className="whitespace-nowrap relative w-9 h-9 rounded-full hover:bg-slate-50 flex items-center justify-center" aria-label="알림">
                 <Bell className="w-4 h-4 text-slate-600" />
                 {unread > 0 && <span className="absolute top-1 right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-red-500 text-white text-[8px] font-black flex items-center justify-center">{unread}</span>}
               </button>

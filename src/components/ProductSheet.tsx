@@ -51,7 +51,7 @@ const ProductSheet: React.FC<ProductSheetProps> = ({ block, design, onClose, onP
             <h4 className="font-black text-[10px] uppercase tracking-[0.2em] text-blue-600 mb-1">Shop the Selection</h4>
             <h3 className="text-lg font-black tracking-tight">{block?.title}</h3>
           </div>
-          <button onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${isDark ? 'bg-white/10 text-white/40 hover:text-white' : 'bg-slate-100 text-slate-400 hover:text-slate-900'}`}>✕</button>
+          <button onClick={onClose} className={`whitespace-nowrap w-8 h-8 rounded-full flex items-center justify-center transition-colors ${isDark ? 'bg-white/10 text-white/40 hover:text-white' : 'bg-slate-100 text-slate-400 hover:text-slate-900'}`}>✕</button>
         </div>
         <div className="space-y-3 max-h-[45vh] overflow-y-auto pr-2 scrollbar-hide pb-4">
           {block?.products?.map((p) => (

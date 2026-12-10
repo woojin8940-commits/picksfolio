@@ -222,7 +222,7 @@ const AffiliateStoreApplication: React.FC<Props> = ({ businessUsername, categori
                       key={c}
                       type="button"
                       onClick={() => toggleCategory(c)}
-                      className={`h-11 rounded-xl border text-[13px] font-bold transition-all ${
+                      className={`whitespace-nowrap h-11 rounded-xl border text-[13px] font-bold transition-all ${
                         on ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
                       }`}
                     >
@@ -277,7 +277,7 @@ const AffiliateStoreApplication: React.FC<Props> = ({ businessUsername, categori
             type="button"
             onClick={() => { setError(''); setStep(s => Math.max(0, s - 1)); }}
             disabled={step === 0 || submitting}
-            className="h-11 px-5 rounded-xl bg-slate-200 text-slate-700 text-sm font-bold disabled:opacity-40"
+            className="whitespace-nowrap h-11 px-5 rounded-xl bg-slate-200 text-slate-700 text-sm font-bold disabled:opacity-40"
           >
             이전
           </button>
@@ -285,7 +285,7 @@ const AffiliateStoreApplication: React.FC<Props> = ({ businessUsername, categori
             type="button"
             onClick={next}
             disabled={!stepValid || submitting}
-            className="h-11 px-6 rounded-xl bg-slate-900 text-white text-sm font-bold disabled:bg-slate-200 disabled:text-slate-400 flex items-center gap-2"
+            className="whitespace-nowrap h-11 px-6 rounded-xl bg-slate-900 text-white text-sm font-bold disabled:bg-slate-200 disabled:text-slate-400 flex items-center gap-2"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
             {step === STEPS.length - 1 ? '입점 신청하기' : '다음'}

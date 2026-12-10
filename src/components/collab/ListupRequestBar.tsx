@@ -127,7 +127,7 @@ const ListupRequestBar: React.FC<{
           >
             {/* 머리 */}
             <div className="relative bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 px-6 pt-6 pb-5 text-white">
-              <button type="button" onClick={() => setOpen(false)} className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center" aria-label="닫기">
+              <button type="button" onClick={() => setOpen(false)} className="whitespace-nowrap absolute top-4 right-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center" aria-label="닫기">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" /></svg>
               </button>
               <p className="text-[11px] font-black tracking-[0.2em] text-white/60">PICKSFOLIO LISTUP</p>
@@ -186,7 +186,7 @@ const ListupRequestBar: React.FC<{
                         <p className="text-[15px] font-black text-slate-900 leading-tight">{t.label}</p>
                         <p className="text-[11.5px] font-bold text-slate-400">{t.range}</p>
                         <div className="mt-2.5 flex items-center justify-between rounded-full bg-white ring-1 ring-slate-200 p-1">
-                          <button type="button" onClick={() => setTier(t.key, n - 1)} disabled={n <= 0} className="w-7 h-7 rounded-full text-slate-600 hover:bg-slate-100 font-black disabled:opacity-30" aria-label={`${t.label} 줄이기`}>−</button>
+                          <button type="button" onClick={() => setTier(t.key, n - 1)} disabled={n <= 0} className="whitespace-nowrap w-7 h-7 rounded-full text-slate-600 hover:bg-slate-100 font-black disabled:opacity-30" aria-label={`${t.label} 줄이기`}>−</button>
                           <input
                             value={n ? String(n) : ''}
                             onChange={(e) => setTier(t.key, Number(e.target.value.replace(/\D/g, '')))}
@@ -194,7 +194,7 @@ const ListupRequestBar: React.FC<{
                             placeholder="0"
                             className="w-10 bg-transparent text-center text-[15px] font-black text-slate-900 placeholder:text-slate-300 outline-none"
                           />
-                          <button type="button" onClick={() => setTier(t.key, n + 1)} className="w-7 h-7 rounded-full bg-slate-900 text-white hover:bg-slate-700 font-black" aria-label={`${t.label} 늘리기`}>+</button>
+                          <button type="button" onClick={() => setTier(t.key, n + 1)} className="whitespace-nowrap w-7 h-7 rounded-full bg-slate-900 text-white hover:bg-slate-700 font-black" aria-label={`${t.label} 늘리기`}>+</button>
                         </div>
                       </div>
                     );

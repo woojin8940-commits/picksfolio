@@ -188,7 +188,7 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
     return (
       <div className="bg-white rounded-2xl border border-slate-100 p-8 text-center">
         <p className="text-sm font-bold text-red-500">{loadError}</p>
-        <button onClick={load} className="mt-3 h-9 px-4 rounded-lg bg-slate-100 text-xs font-black text-slate-600">다시 시도</button>
+        <button onClick={load} className="whitespace-nowrap mt-3 h-9 px-4 rounded-lg bg-slate-100 text-xs font-black text-slate-600">다시 시도</button>
       </div>
     );
   }
@@ -243,7 +243,7 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
         </div>
       )}
       {access.status === 'rejected' && !editing && (
-        <button onClick={() => setEditing(true)} className="mt-5 h-11 px-5 rounded-xl bg-blue-600 text-white text-sm font-black">다시 지원하기</button>
+        <button onClick={() => setEditing(true)} className="whitespace-nowrap mt-5 h-11 px-5 rounded-xl bg-blue-600 text-white text-sm font-black">다시 지원하기</button>
       )}
 
       {showForm && (
@@ -293,7 +293,7 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
                   type="button"
                   onClick={connect}
                   disabled={linking}
-                  className="mt-3 h-10 px-4 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white text-xs font-black disabled:opacity-50 inline-flex items-center gap-2"
+                  className="whitespace-nowrap mt-3 h-10 px-4 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white text-xs font-black disabled:opacity-50 inline-flex items-center gap-2"
                 >
                   {linking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Instagram className="w-4 h-4" />}
                   {ig.status === 'reauth' ? '인스타그램 다시 연동하기' : '인스타그램 연동하기'}
@@ -313,7 +313,7 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
                     type="button"
                     onClick={() => toggleCategory(c)}
                     aria-pressed={on}
-                    className={`h-8 px-3 rounded-full text-xs font-black border transition-colors ${on ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300'}`}
+                    className={`whitespace-nowrap h-8 px-3 rounded-full text-xs font-black border transition-colors ${on ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300'}`}
                   >
                     {c}
                   </button>
@@ -348,9 +348,9 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
           {sendError && <p className="text-xs font-bold text-red-500">{sendError}</p>}
           <div className="flex gap-2">
             {editing && (
-              <button onClick={() => setEditing(false)} className="h-12 px-5 rounded-xl border border-slate-200 text-sm font-black text-slate-600">취소</button>
+              <button onClick={() => setEditing(false)} className="whitespace-nowrap h-12 px-5 rounded-xl border border-slate-200 text-sm font-black text-slate-600">취소</button>
             )}
-            <button onClick={submit} disabled={sending || !igLinked || !consent || !directDeal || !Number(shortPrice) || categories.length === 0} className="flex-1 h-12 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50 flex items-center justify-center gap-2">
+            <button onClick={submit} disabled={sending || !igLinked || !consent || !directDeal || !Number(shortPrice) || categories.length === 0} className="whitespace-nowrap flex-1 h-12 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50 flex items-center justify-center gap-2">
               {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
               크리에이터 지원하기
             </button>

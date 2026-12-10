@@ -209,7 +209,7 @@ export const DmSendStatusSection: React.FC<{ userName: string; sendSpeed: number
           disabled={loading}
           aria-label="발송 현황 새로고침"
           title="발송 현황 새로고침"
-          className="w-8 h-8 inline-flex items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50"
+          className="whitespace-nowrap w-8 h-8 inline-flex items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
         </button>
@@ -736,7 +736,7 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
                     type="button"
                     onClick={() => void resume(h.igsid)}
                     disabled={resuming === h.igsid}
-                    className="shrink-0 h-8 px-2.5 rounded-lg bg-slate-100 text-slate-700 text-[12.5px] font-black hover:bg-slate-200 disabled:opacity-50"
+                    className="whitespace-nowrap shrink-0 h-8 px-2.5 rounded-lg bg-slate-100 text-slate-700 text-[12.5px] font-black hover:bg-slate-200 disabled:opacity-50"
                   >
                     {resuming === h.igsid ? <Loader2 size={12} className="animate-spin" /> : h.aiActive ? '확인 완료' : 'AI에게 다시 맡기기'}
                   </button>
@@ -790,7 +790,7 @@ export const DmAiConsultSection: React.FC<AiConsultProps> = ({
               key={t.key}
               type="button"
               onClick={() => setDraft({ ...draft, tone: t.key })}
-              className={`h-9 px-4 rounded-lg text-xs font-black ${draft.tone === t.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+              className={`whitespace-nowrap h-9 px-4 rounded-lg text-xs font-black ${draft.tone === t.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
             >
               {t.label}
             </button>

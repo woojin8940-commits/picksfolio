@@ -238,7 +238,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
                           type="button"
                           onClick={() => schedule(reduceTo ?? plan.scheduledSeats ?? plan.extraSeats)}
                           disabled={busy || reduceTo === null}
-                          className="h-10 px-4 rounded-xl font-bold text-sm border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                          className="whitespace-nowrap h-10 px-4 rounded-xl font-bold text-sm border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                         >
                           적용
                         </button>
@@ -275,7 +275,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
                     type="button"
                     onClick={createInvite}
                     disabled={busy}
-                    className="h-11 px-5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
+                    className="whitespace-nowrap h-11 px-5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
                   >
                     초대 링크 만들기
                   </button>
@@ -289,7 +289,7 @@ const BrandTeamManagement: React.FC<BrandTeamManagementProps> = ({ onOpenMembers
                   <p className="text-xs font-black text-blue-600 mb-2">초대 링크가 만들어졌어요 — 지금 복사해서 직원에게 보내 주세요</p>
                   <div className="flex flex-col md:flex-row gap-2">
                     <input readOnly value={createdLink} onFocus={(e) => e.currentTarget.select()} className="flex-1 h-10 rounded-lg border border-blue-200 bg-white px-3 text-xs font-mono text-slate-700" />
-                    <button type="button" onClick={copyLink} className="h-10 px-4 rounded-lg font-bold text-sm text-blue-600 border border-blue-200 bg-white hover:bg-blue-100">
+                    <button type="button" onClick={copyLink} className="whitespace-nowrap h-10 px-4 rounded-lg font-bold text-sm text-blue-600 border border-blue-200 bg-white hover:bg-blue-100">
                       {copied ? '복사했어요' : '링크 복사'}
                     </button>
                   </div>

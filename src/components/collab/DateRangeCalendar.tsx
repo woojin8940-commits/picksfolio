@@ -178,7 +178,7 @@ const DateRangeCalendar: React.FC<DateRangeCalendarProps> = ({ from, to, onChang
               <button
                 type="button"
                 onClick={() => shiftMonth(-1)}
-                className="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 font-black text-xs"
+                className="whitespace-nowrap w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 font-black text-xs"
               >
                 ‹
               </button>
@@ -188,7 +188,7 @@ const DateRangeCalendar: React.FC<DateRangeCalendarProps> = ({ from, to, onChang
               <button
                 type="button"
                 onClick={() => shiftMonth(1)}
-                className="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 font-black text-xs"
+                className="whitespace-nowrap w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 font-black text-xs"
               >
                 ›
               </button>
@@ -229,7 +229,7 @@ const DateRangeCalendar: React.FC<DateRangeCalendarProps> = ({ from, to, onChang
                     disabled={disabled}
                     onClick={() => pick(cell.key)}
                     onMouseEnter={() => pendingEnd && setHovered(cell.key)}
-                    className={`h-9 rounded-lg text-xs font-black transition-colors ${
+                    className={`whitespace-nowrap h-9 rounded-lg text-xs font-black transition-colors ${
                       disabled
                         ? 'text-slate-200 cursor-not-allowed'
                         : isStart || isEnd

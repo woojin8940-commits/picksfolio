@@ -224,7 +224,7 @@ const AffiliateStepBoard: React.FC<{
               브랜드에 선정되었어요! 협찬 상품을 받을 배송정보를 입력하면 협업이 진행돼요.
               <span className="block text-slate-500 mt-1">업로드 일정은 픽스폴리오 담당자가 연락드려 함께 조율해요.</span>
             </p>
-            <button type="button" onClick={onEditShipping} className="w-full h-10 rounded-lg bg-blue-600 text-white text-xs font-black hover:bg-blue-500">배송정보 입력</button>
+            <button type="button" onClick={onEditShipping} className="whitespace-nowrap w-full h-10 rounded-lg bg-blue-600 text-white text-xs font-black hover:bg-blue-500">배송정보 입력</button>
           </div>
         );
       }
@@ -261,7 +261,7 @@ const AffiliateStepBoard: React.FC<{
             </div>
             <div className="flex gap-1.5 justify-end">
               {st === 'shipped' && (
-                <button type="button" onClick={() => { setShipEditing(false); setCompany(r.trackingCompany || SHIPPING_COURIERS[0]); setNumber(r.trackingNumber || ''); }} className="h-9 px-3 rounded-lg bg-white border border-slate-200 text-[12.5px] font-bold text-slate-500">취소</button>
+                <button type="button" onClick={() => { setShipEditing(false); setCompany(r.trackingCompany || SHIPPING_COURIERS[0]); setNumber(r.trackingNumber || ''); }} className="whitespace-nowrap h-9 px-3 rounded-lg bg-white border border-slate-200 text-[12.5px] font-bold text-slate-500">취소</button>
               )}
               <button
                 type="button"
@@ -270,7 +270,7 @@ const AffiliateStepBoard: React.FC<{
                   if (!number.trim()) { setError('송장번호를 입력해 주세요.'); return; }
                   if (await run('ship', () => onShip ? onShip(company, number.trim()) : Promise.resolve())) setShipEditing(false);
                 }}
-                className="h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black disabled:opacity-50 inline-flex items-center gap-1"
+                className="whitespace-nowrap h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black disabled:opacity-50 inline-flex items-center gap-1"
               >
                 {busy === 'ship' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {st === 'shipped' ? '송장 저장' : '발송 완료'}
@@ -300,7 +300,7 @@ const AffiliateStepBoard: React.FC<{
         type="button"
         disabled={busy === 'receive'}
         onClick={() => { void run('receive', () => onConfirmReceived ? onConfirmReceived() : Promise.resolve()); }}
-        className="w-full h-10 rounded-lg bg-white border border-blue-200 text-blue-700 text-xs font-black disabled:opacity-50 inline-flex items-center justify-center gap-1 hover:bg-blue-50"
+        className="whitespace-nowrap w-full h-10 rounded-lg bg-white border border-blue-200 text-blue-700 text-xs font-black disabled:opacity-50 inline-flex items-center justify-center gap-1 hover:bg-blue-50"
       >
         {busy === 'receive' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
         상품 수령 확인
@@ -355,7 +355,7 @@ const AffiliateStepBoard: React.FC<{
         <p className="text-[12.5px] text-slate-400">파트너십 코드를 올리면 브랜드가 이 콘텐츠를 2차 광고로 돌릴 수 있어요. 인스타그램 게시물 › 파트너십 광고 코드에서 복사해 주세요.</p>
         <div className="flex justify-end gap-1.5">
           {r.contentUrl && (
-            <button type="button" onClick={() => { setContentEditing(false); setUrl(r.contentUrl || ''); setCode(r.partnershipCode || ''); setError(''); }} className="h-9 px-3 rounded-lg bg-white border border-slate-200 text-[12.5px] font-bold text-slate-500">취소</button>
+            <button type="button" onClick={() => { setContentEditing(false); setUrl(r.contentUrl || ''); setCode(r.partnershipCode || ''); setError(''); }} className="whitespace-nowrap h-9 px-3 rounded-lg bg-white border border-slate-200 text-[12.5px] font-bold text-slate-500">취소</button>
           )}
           <button
             type="button"
@@ -364,7 +364,7 @@ const AffiliateStepBoard: React.FC<{
               if (!/^https:\/\/\S+\.\S+/i.test(url.trim())) { setError('콘텐츠 링크는 https:// 로 시작하는 주소로 입력해 주세요.'); return; }
               if (await run('content', () => onSubmitContent ? onSubmitContent(url.trim(), code.trim()) : Promise.resolve())) setContentEditing(false);
             }}
-            className="h-9 px-4 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-50 inline-flex items-center gap-1"
+            className="whitespace-nowrap h-9 px-4 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-50 inline-flex items-center gap-1"
           >
             {busy === 'content' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {r.contentUrl ? '저장' : '업로드 링크 올리기'}

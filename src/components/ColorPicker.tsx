@@ -279,7 +279,7 @@ const ColorPickerPanel: React.FC<PanelProps> = ({ value, onChange, position, onR
           <button
             type="button"
             onClick={handleEyeDropper}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+            className="whitespace-nowrap flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
             aria-label="화면에서 색상 추출"
           >
             <Pipette size={16} />

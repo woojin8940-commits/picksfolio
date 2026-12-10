@@ -193,7 +193,7 @@ const AdPixelPanel: React.FC<AdPixelPanelProps> = ({ username, adAccountId, ads,
                   type="button"
                   onClick={() => setReload((n) => n + 1)}
                   aria-label="픽셀 이벤트 새로고침"
-                  className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400"
+                  className="whitespace-nowrap w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                 </button>

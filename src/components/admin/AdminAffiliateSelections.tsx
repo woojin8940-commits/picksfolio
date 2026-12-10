@@ -308,7 +308,7 @@ const AdminAffiliateSelections: React.FC<{ token: string; onNewCountChange?: (n:
                     placeholder="연락 메모 (내부용 · 상태를 바꿀 때 함께 저장)"
                     className="flex-1 h-9 px-3 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-blue-600"
                   />
-                  <button disabled={busy === r.id} onClick={() => update(r, status)} className="h-9 px-3 rounded-lg bg-slate-900 text-white text-[12.5px] font-black disabled:opacity-50">메모 저장</button>
+                  <button disabled={busy === r.id} onClick={() => update(r, status)} className="whitespace-nowrap h-9 px-3 rounded-lg bg-slate-900 text-white text-[12.5px] font-black disabled:opacity-50">메모 저장</button>
                 </div>
                 {status === 'done' && r.linkCode && (
                   <p className="mt-2 text-[12.5px] text-emerald-600 font-bold">판매 링크: /shop/{r.linkCode}</p>

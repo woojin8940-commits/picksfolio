@@ -55,7 +55,7 @@ const BrandSellerInfo: React.FC<{ businessUsername: string; application: StoreAp
       <label className="block"><span className="text-xs font-bold text-slate-700">사업장 주소 *</span><input className={`${inputCls} mt-1`} value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} maxLength={300} /></label>
       <label className="block"><span className="text-xs font-bold text-slate-700">통신판매업 신고번호 *</span><input className={`${inputCls} mt-1`} value={mailOrderNumber} onChange={e => setMailOrderNumber(e.target.value)} maxLength={60} placeholder="예: 제 2026-서울강남-0000 호" /></label>
       {msg && <p className="text-xs font-bold text-blue-600">{msg}</p>}
-      <button onClick={save} disabled={saving} className="h-11 px-6 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50 flex items-center gap-2">
+      <button onClick={save} disabled={saving} className="whitespace-nowrap h-11 px-6 rounded-xl bg-blue-600 text-white text-sm font-black disabled:opacity-50 flex items-center gap-2">
         {saving && <Loader2 className="w-4 h-4 animate-spin" />}저장
       </button>
     </div>

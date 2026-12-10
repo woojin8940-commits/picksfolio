@@ -6,7 +6,7 @@ import { PICKSFOLIO_CS_EMAIL } from '../../services/affiliateBuyerService';
 export const KakaoLoginButton: React.FC<{ onClick: () => void; className?: string; label?: string }> = ({ onClick, className = '', label = '카카오로 시작하기' }) => (
   <button
     onClick={onClick}
-    className={`w-full h-12 rounded-xl bg-[#FEE500] text-[#191919] text-sm font-black flex items-center justify-center gap-2 ${className}`}
+    className={`whitespace-nowrap w-full h-12 rounded-xl bg-[#FEE500] text-[#191919] text-sm font-black flex items-center justify-center gap-2 ${className}`}
   >
     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3C6.48 3 2 6.58 2 11c0 2.86 1.88 5.37 4.71 6.79l-.96 3.53c-.08.31.27.56.54.38l4.2-2.78c.5.05 1 .08 1.51.08 5.52 0 10-3.58 10-8S17.52 3 12 3z" /></svg>
     {label}
@@ -64,7 +64,7 @@ export const SellerInquiry: React.FC<{ inquiryUrl?: string | null; orderId?: str
         <p className="mt-1">픽스폴리오 고객센터로 문의해 주세요: <a href={`mailto:${PICKSFOLIO_CS_EMAIL}`} className="font-bold underline">{PICKSFOLIO_CS_EMAIL}</a></p>
         {orderId && (
           <p className="mt-1 flex items-center gap-1.5 flex-wrap">주문번호 <span className="font-mono break-all">{orderId}</span>
-            <button type="button" onClick={copy} className="h-6 px-2 rounded-md bg-white border border-slate-200 text-[10px] font-black flex items-center gap-1">{copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}{copied ? '복사됨' : '복사'}</button>
+            <button type="button" onClick={copy} className="whitespace-nowrap h-6 px-2 rounded-md bg-white border border-slate-200 text-[10px] font-black flex items-center gap-1">{copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}{copied ? '복사됨' : '복사'}</button>
           </p>
         )}
       </div>
@@ -83,7 +83,7 @@ export const SellerInquiry: React.FC<{ inquiryUrl?: string | null; orderId?: str
       {orderId && (
         <div className="mt-2 text-[11px] text-slate-500 leading-relaxed">
           <p>판매자 고객센터로 이동해요. 주문번호 <span className="font-mono font-bold text-slate-700 break-all">{orderId}</span>를 알려 주시면 빠르게 확인할 수 있어요.</p>
-          <button type="button" onClick={copy} className="mt-1.5 h-7 px-2.5 rounded-lg bg-slate-100 text-[11px] font-black text-slate-600 flex items-center gap-1">
+          <button type="button" onClick={copy} className="whitespace-nowrap mt-1.5 h-7 px-2.5 rounded-lg bg-slate-100 text-[11px] font-black text-slate-600 flex items-center gap-1">
             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}{copied ? '복사했어요' : '주문번호 복사'}
           </button>
         </div>

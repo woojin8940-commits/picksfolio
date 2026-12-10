@@ -77,7 +77,7 @@ const AdminBrandMembershipGrant: React.FC<{ token: string }> = ({ token }) => {
       <div className="flex items-center gap-2 flex-wrap">
         <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="브랜드 아이디 (예: inplace)" className={`${input} w-56`} />
         <button type="button" disabled={busy} onClick={async () => { setMessage(null); await call(); }}
-          className="h-9 px-3 rounded-lg bg-slate-900 text-white text-xs font-black disabled:opacity-40">조회</button>
+          className="whitespace-nowrap h-9 px-3 rounded-lg bg-slate-900 text-white text-xs font-black disabled:opacity-40">조회</button>
       </div>
       {message && <p className={`text-[12.5px] font-bold rounded-lg px-3 py-2 ${message.error ? 'text-red-600 bg-red-50' : 'text-emerald-700 bg-emerald-50'}`}>{message.text}</p>}
       {data && (
@@ -100,18 +100,18 @@ const AdminBrandMembershipGrant: React.FC<{ token: string }> = ({ token }) => {
               </select>
             </label>
             <button type="button" disabled={busy || data.paid} onClick={() => grant('brand_start')}
-              className="h-9 px-3 rounded-lg border border-blue-200 text-xs font-black text-blue-700 disabled:opacity-40">스타트 부여</button>
+              className="whitespace-nowrap h-9 px-3 rounded-lg border border-blue-200 text-xs font-black text-blue-700 disabled:opacity-40">스타트 부여</button>
             <button type="button" disabled={busy || data.paid} onClick={() => grant('brand_business')}
-              className="h-9 px-3 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-40">브랜드 부여</button>
+              className="whitespace-nowrap h-9 px-3 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-40">브랜드 부여</button>
             {data.grantedByOperator && data.tier && (
               <button type="button" disabled={busy} onClick={() => grant(null)}
-                className="h-9 px-3 rounded-lg border border-red-200 text-xs font-black text-red-600 disabled:opacity-40">부여 끄기</button>
+                className="whitespace-nowrap h-9 px-3 rounded-lg border border-red-200 text-xs font-black text-red-600 disabled:opacity-40">부여 끄기</button>
             )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[12.5px] font-black text-slate-500">별도 한도(엔터프라이즈 협의분, 등급 한도에 더함)</span>
             <input value={override.selected} onChange={(e) => setOverride((p) => ({ ...p, selected: e.target.value.replace(/\D/g, '') }))} placeholder="선정 인원" className={`${input} w-24`} />
-            <button type="button" disabled={busy} onClick={saveOverride} className="h-9 px-3 rounded-lg border border-slate-200 text-xs font-black text-slate-700 disabled:opacity-40">저장</button>
+            <button type="button" disabled={busy} onClick={saveOverride} className="whitespace-nowrap h-9 px-3 rounded-lg border border-slate-200 text-xs font-black text-slate-700 disabled:opacity-40">저장</button>
           </div>
           <p className="text-[12.5px] text-slate-400 font-medium leading-relaxed">
             결제 수단이 없는 계정은 정기결제가 청구되지 않아요. 결제로 구독 중인 계정은 등급을 바꿀 수 없고 별도 한도만 넣을 수 있어요.

@@ -334,7 +334,7 @@ const CampaignListupBoard: React.FC<CampaignListupBoardProps> = ({ campaignId, o
                       title="찜하기"
                       aria-label="찜하기"
                       aria-pressed={!!c.brandFavorite}
-                      className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-full hover:bg-slate-50 disabled:opacity-40"
+                      className="whitespace-nowrap flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-full hover:bg-slate-50 disabled:opacity-40"
                     >
                       <svg
                         viewBox="0 0 24 24"

@@ -217,7 +217,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
         <Link2 className="w-8 h-8 text-slate-300 mx-auto mb-3" />
         <p className="text-sm font-black text-slate-700">아직 선정된 상품이 없어요</p>
         <p className="text-xs text-slate-400 mt-1">상품에 판매 신청하고 브랜드가 승인하면, 여기서 내 전용 판매 링크를 받을 수 있어요.</p>
-        <button onClick={onBrowse} className="mt-4 h-10 px-5 rounded-xl bg-slate-900 text-white text-xs font-black">상품 둘러보기</button>
+        <button onClick={onBrowse} className="whitespace-nowrap mt-4 h-10 px-5 rounded-xl bg-slate-900 text-white text-xs font-black">상품 둘러보기</button>
       </div>
     );
   }
@@ -245,7 +245,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
               type="button"
               disabled={hidingId === i.id}
               onClick={() => setHidden(i, !i.hiddenAt)}
-              className={`h-8 px-3 rounded-lg border text-[12.5px] font-black flex items-center gap-1 shrink-0 disabled:opacity-50 ${i.hiddenAt ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-red-200 text-red-500 hover:bg-red-50'}`}
+              className={`whitespace-nowrap h-8 px-3 rounded-lg border text-[12.5px] font-black flex items-center gap-1 shrink-0 disabled:opacity-50 ${i.hiddenAt ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-red-200 text-red-500 hover:bg-red-50'}`}
             >
               {hidingId === i.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : i.hiddenAt ? <Undo2 className="w-3.5 h-3.5" /> : <Trash2 className="w-3.5 h-3.5" />}
               {i.hiddenAt ? '다시 표시' : '목록에서 삭제'}
@@ -293,7 +293,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
                     <a href={shopLink(i.linkCode)} target="_blank" rel="noreferrer" className="h-8 w-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-500 shrink-0" aria-label="링크 열기">
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
-                    <button onClick={() => copy(i.linkCode)} className={`h-8 px-3 rounded-lg text-[12.5px] font-black flex items-center gap-1 shrink-0 ${copied === i.linkCode ? 'bg-emerald-500 text-white' : 'bg-slate-900 text-white'}`}>
+                    <button onClick={() => copy(i.linkCode)} className={`whitespace-nowrap h-8 px-3 rounded-lg text-[12.5px] font-black flex items-center gap-1 shrink-0 ${copied === i.linkCode ? 'bg-emerald-500 text-white' : 'bg-slate-900 text-white'}`}>
                       {copied === i.linkCode ? <><Check className="w-3.5 h-3.5" /> 복사됨</> : <><Copy className="w-3.5 h-3.5" /> 링크 복사</>}
                     </button>
                   </>
@@ -380,7 +380,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
             <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-10 text-center">
               <p className="text-sm font-black text-slate-700">진행 중인 상품이 없어요</p>
               <p className="text-xs text-slate-400 mt-1">지금까지 진행한 협업은 진행 이력 탭에서 볼 수 있어요.</p>
-              <button onClick={onBrowse} className="mt-4 h-10 px-5 rounded-xl bg-slate-900 text-white text-xs font-black">상품 둘러보기</button>
+              <button onClick={onBrowse} className="whitespace-nowrap mt-4 h-10 px-5 rounded-xl bg-slate-900 text-white text-xs font-black">상품 둘러보기</button>
             </div>
           ) : (
           <>
@@ -422,7 +422,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
                     type="button"
                     disabled={hidingId === i.id}
                     onClick={() => setHidden(i, true)}
-                    className="h-9 border-t border-slate-100 text-[12.5px] font-black text-red-500 hover:bg-red-50 flex items-center justify-center gap-1 disabled:opacity-50"
+                    className="whitespace-nowrap h-9 border-t border-slate-100 text-[12.5px] font-black text-red-500 hover:bg-red-50 flex items-center justify-center gap-1 disabled:opacity-50"
                   >
                     {hidingId === i.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                     목록에서 삭제
@@ -475,7 +475,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
                         type="button"
                         disabled={hidingId === i.id}
                         onClick={() => setHidden(i, false)}
-                        className="h-8 px-2.5 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 hover:bg-slate-50 flex items-center gap-1 disabled:opacity-50"
+                        className="whitespace-nowrap h-8 px-2.5 rounded-lg border border-slate-200 text-[12.5px] font-black text-slate-600 hover:bg-slate-50 flex items-center gap-1 disabled:opacity-50"
                       >
                         {hidingId === i.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Undo2 className="w-3.5 h-3.5" />}
                         <span className="hidden sm:inline">다시 표시</span>
@@ -498,7 +498,7 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
       ) : ordersError && orders.length === 0 ? (
         <div className="py-6 text-center">
           <p className="text-sm font-bold text-red-500 mb-3">{ordersError}</p>
-          <button onClick={() => { void loadOrders(); }} className="h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
+          <button onClick={() => { void loadOrders(); }} className="whitespace-nowrap h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
         </div>
       ) : orders.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-10 text-center">
@@ -526,9 +526,9 @@ const MyAffiliate: React.FC<{ onBrowse: () => void; onOpenProduct?: (p: StorePro
         <div className="flex flex-col items-center gap-2 pt-4">
           {ordersError && <p className="text-xs font-bold text-red-500">{ordersError}</p>}
           {ordersError ? (
-            <button disabled={ordersLoading} onClick={() => { void loadOrders(ordersCursor || undefined, !!ordersCursor); }} className="h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50">다시 시도</button>
+            <button disabled={ordersLoading} onClick={() => { void loadOrders(ordersCursor || undefined, !!ordersCursor); }} className="whitespace-nowrap h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50">다시 시도</button>
           ) : (
-            <button disabled={ordersLoading} onClick={() => { void loadOrders(ordersCursor || undefined, true); }} className="h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50 flex items-center gap-2">
+            <button disabled={ordersLoading} onClick={() => { void loadOrders(ordersCursor || undefined, true); }} className="whitespace-nowrap h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 disabled:opacity-50 flex items-center gap-2">
               {ordersLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               더 보기
             </button>

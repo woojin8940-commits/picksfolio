@@ -1154,7 +1154,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   disabled={loading || files.length >= 3}
-                  className="shrink-0 w-7 h-7 md:w-8 md:h-8 rounded-lg flex items-center justify-center hover:bg-slate-100 text-slate-400 hover:text-violet-600 transition-colors disabled:opacity-40"
+                  className="whitespace-nowrap shrink-0 w-7 h-7 md:w-8 md:h-8 rounded-lg flex items-center justify-center hover:bg-slate-100 text-slate-400 hover:text-violet-600 transition-colors disabled:opacity-40"
                   title="참고 파일 첨부 (이미지 · PDF, 최대 3개)"
                 >
                   <svg className="w-4 h-4 md:w-[18px] md:h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1183,7 +1183,7 @@ const CampaignAiAssistant: React.FC<CampaignAiAssistantProps> = ({
                 <button
                   onClick={() => send(input)}
                   disabled={(!input.trim() && files.length === 0) || loading}
-                  className={`shrink-0 w-7 h-7 md:w-8 md:h-8 rounded-lg flex items-center justify-center transition-all ${
+                  className={`whitespace-nowrap shrink-0 w-7 h-7 md:w-8 md:h-8 rounded-lg flex items-center justify-center transition-all ${
                     (input.trim() || files.length > 0) && !loading
                       ? 'bg-gradient-to-br from-violet-600 to-blue-600 text-white hover:opacity-90 active:scale-95 shadow-[0_6px_14px_-5px_rgba(124,58,237,0.8)]'
                       : 'bg-slate-100 text-slate-400'

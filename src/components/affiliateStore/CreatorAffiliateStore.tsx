@@ -71,7 +71,7 @@ const SearchBox: React.FC<{ value: string; onChange: (v: string) => void; placeh
       className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 focus:outline-none focus:border-blue-600"
     />
     {value && (
-      <button onClick={() => onChange('')} className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center" aria-label="검색어 지우기">
+      <button onClick={() => onChange('')} className="whitespace-nowrap absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center" aria-label="검색어 지우기">
         <X className="w-3.5 h-3.5" />
       </button>
     )}
@@ -88,7 +88,7 @@ const Empty: React.FC<{ title: string; desc?: string; icon?: React.ReactNode }> 
 
 const MoreButton: React.FC<{ loading: boolean; onClick: () => void; label?: string }> = ({ loading, onClick, label }) => (
   <div className="flex justify-center mt-6">
-    <button onClick={onClick} disabled={loading} className="h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 hover:bg-slate-50 disabled:opacity-50 flex items-center gap-2">
+    <button onClick={onClick} disabled={loading} className="whitespace-nowrap h-10 px-6 rounded-xl bg-white border border-slate-200 text-xs font-black text-slate-600 hover:bg-slate-50 disabled:opacity-50 flex items-center gap-2">
       {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
       {label || '더 보기'}
     </button>
@@ -340,7 +340,7 @@ const ProductDetailPage: React.FC<DetailProps> = ({
       <div className="w-full min-h-[60vh]">
         <div className="sticky top-0 z-20 bg-white/85 backdrop-blur-lg border-b border-slate-100 rounded-2xl">
           <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-            <button onClick={onBack} className="flex items-center justify-center w-8 h-8 rounded-full hover:bg-slate-100 transition-colors" aria-label="목록으로">
+            <button onClick={onBack} className="whitespace-nowrap flex items-center justify-center w-8 h-8 rounded-full hover:bg-slate-100 transition-colors" aria-label="목록으로">
               <ArrowLeft className="w-5 h-5 text-slate-700" />
             </button>
             <h3 className="text-sm font-black text-slate-900 truncate flex-1">{detail.name}</h3>
@@ -348,7 +348,7 @@ const ProductDetailPage: React.FC<DetailProps> = ({
         </div>
         <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3 text-center">
           {loading ? <Loader2 className="w-6 h-6 animate-spin text-slate-400" /> : <p className="text-sm font-bold text-red-500">{loadError}</p>}
-          {loadError && <button onClick={onRetry} className="h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>}
+          {loadError && <button onClick={onRetry} className="whitespace-nowrap h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>}
         </div>
       </div>
     );
@@ -359,7 +359,7 @@ const ProductDetailPage: React.FC<DetailProps> = ({
       {/* 상단 바 */}
       <div className="sticky top-0 z-20 bg-white/85 backdrop-blur-lg border-b border-slate-100 rounded-2xl">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-          <button onClick={onBack} className="flex items-center justify-center w-8 h-8 rounded-full hover:bg-slate-100 transition-colors" aria-label="목록으로">
+          <button onClick={onBack} className="whitespace-nowrap flex items-center justify-center w-8 h-8 rounded-full hover:bg-slate-100 transition-colors" aria-label="목록으로">
             <ArrowLeft className="w-5 h-5 text-slate-700" />
           </button>
           <h3 className="text-sm font-black text-slate-900 truncate flex-1">{detail.name}</h3>
@@ -401,14 +401,14 @@ const ProductDetailPage: React.FC<DetailProps> = ({
               <>
                 <button
                   onClick={() => setImageIndex(i => (i - 1 + images.length) % images.length)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 shadow flex items-center justify-center"
+                  className="whitespace-nowrap absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 shadow flex items-center justify-center"
                   aria-label="이전 이미지"
                 >
                   <ChevronLeft className="w-5 h-5 text-slate-700" />
                 </button>
                 <button
                   onClick={() => setImageIndex(i => (i + 1) % images.length)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 shadow flex items-center justify-center"
+                  className="whitespace-nowrap absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 shadow flex items-center justify-center"
                   aria-label="다음 이미지"
                 >
                   <ChevronRight className="w-5 h-5 text-slate-700" />
@@ -588,7 +588,7 @@ const ProductDetailPage: React.FC<DetailProps> = ({
       {!request && stopped && detail.saleState && (
         <div className="sticky bottom-0 z-20 bg-white/95 backdrop-blur border-t border-slate-100">
           <div className="max-w-3xl mx-auto px-4 py-3">
-            <button disabled className="w-full h-12 rounded-xl bg-slate-200 text-slate-500 text-sm font-black">{SALE_STATE_LABEL[detail.saleState]}된 상품</button>
+            <button disabled className="whitespace-nowrap w-full h-12 rounded-xl bg-slate-200 text-slate-500 text-sm font-black">{SALE_STATE_LABEL[detail.saleState]}된 상품</button>
           </div>
         </div>
       )}
@@ -597,7 +597,7 @@ const ProductDetailPage: React.FC<DetailProps> = ({
           <div className="max-w-3xl mx-auto px-4 py-3">
             <button
               onClick={onApply}
-              className="w-full h-12 rounded-xl bg-blue-600 text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20"
+              className="whitespace-nowrap w-full h-12 rounded-xl bg-blue-600 text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20"
             >
               지원하기
             </button>
@@ -710,7 +710,7 @@ const ApplySheet: React.FC<ApplySheetProps> = ({
               type="button"
               onClick={onClose}
               aria-label="닫기"
-              className="shrink-0 w-11 h-11 md:w-9 md:h-9 -mt-1.5 -mr-2 md:mt-0 md:mr-0 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400"
+              className="whitespace-nowrap shrink-0 w-11 h-11 md:w-9 md:h-9 -mt-1.5 -mr-2 md:mt-0 md:mr-0 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1110,12 +1110,12 @@ const AffiliateStoreBody: React.FC<CreatorAffiliateStoreProps & { mode: StoreMod
         ) : mineError && mineRequests.length === 0 ? (
           <div className="py-6 text-center">
             <p className="text-sm font-bold text-red-500 mb-3">{mineError}</p>
-            <button onClick={() => { void loadMineRequests(); }} className="h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
+            <button onClick={() => { void loadMineRequests(); }} className="whitespace-nowrap h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
           </div>
         ) : mineRequests.length === 0 ? (
           <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-10 text-center">
             <p className="text-sm font-black text-slate-700">아직 신청한 상품이 없어요</p>
-            <button onClick={() => switchTab('products')} className="mt-4 h-10 px-5 rounded-xl bg-slate-900 text-white text-xs font-black">상품 둘러보기</button>
+            <button onClick={() => switchTab('products')} className="whitespace-nowrap mt-4 h-10 px-5 rounded-xl bg-slate-900 text-white text-xs font-black">상품 둘러보기</button>
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -1168,7 +1168,7 @@ const AffiliateStoreBody: React.FC<CreatorAffiliateStoreProps & { mode: StoreMod
                   )}
                   {r.status === 'pending' && <button onClick={() => cancel(r)} className="text-[12.5px] font-bold text-slate-400 hover:text-red-500">신청 취소</button>}
                   {r.status === 'approved' && r.shippingStatus === 'awaiting_info' && (
-                    <button onClick={() => setShippingFor(r)} className="h-8 px-3 rounded-lg bg-blue-600 text-white text-[12.5px] font-black">배송정보 입력</button>
+                    <button onClick={() => setShippingFor(r)} className="whitespace-nowrap h-8 px-3 rounded-lg bg-blue-600 text-white text-[12.5px] font-black">배송정보 입력</button>
                   )}
                   {r.status === 'approved' && r.shippingStatus === 'info_submitted' && (
                     <button onClick={() => setShippingFor(r)} className="text-[12.5px] font-bold text-slate-500 hover:text-blue-600">배송정보 수정</button>

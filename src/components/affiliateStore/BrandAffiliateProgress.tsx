@@ -121,7 +121,7 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
     return (
       <div className="py-6 text-center">
         <p className="text-sm font-bold text-red-500 mb-3">{error}</p>
-        <button onClick={() => { void load(); }} className="h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
+        <button onClick={() => { void load(); }} className="whitespace-nowrap h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
       </div>
     );
   }
@@ -368,7 +368,7 @@ export const AffiliateSalesBoard: React.FC<{ businessUsername: string; productId
     return (
       <div className="py-6 text-center">
         <p className="text-sm font-bold text-red-500 mb-3">{error}</p>
-        <button onClick={() => { void load(); }} className="h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
+        <button onClick={() => { void load(); }} className="whitespace-nowrap h-9 px-4 rounded-lg bg-slate-900 text-white text-xs font-black">다시 시도</button>
       </div>
     );
   }

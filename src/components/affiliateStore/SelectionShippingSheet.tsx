@@ -92,7 +92,7 @@ const SelectionShippingSheet: React.FC<Props> = ({ request, onClose, onDone }) =
               </h3>
               <p className="text-xs text-slate-400 font-medium mt-1 truncate">{request.brandName} · {request.productName}</p>
             </div>
-            <button type="button" onClick={onClose} aria-label="닫기" className="shrink-0 w-10 h-10 -mt-1 -mr-2 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400">
+            <button type="button" onClick={onClose} aria-label="닫기" className="whitespace-nowrap shrink-0 w-10 h-10 -mt-1 -mr-2 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -123,7 +123,7 @@ const SelectionShippingSheet: React.FC<Props> = ({ request, onClose, onDone }) =
               onClick={postcodeFailed ? undefined : searchAddress}
               onChange={postcodeFailed ? e => set('postcode', e.target.value.replace(/\D/g, '').slice(0, 5)) : undefined}
             />
-            <button type="button" onClick={searchAddress} className="shrink-0 h-11 px-4 rounded-xl bg-slate-900 text-white text-sm font-black">주소 검색</button>
+            <button type="button" onClick={searchAddress} className="whitespace-nowrap shrink-0 h-11 px-4 rounded-xl bg-slate-900 text-white text-sm font-black">주소 검색</button>
           </div>
           <input
             className={`${inputCls} ${postcodeFailed ? '' : 'cursor-pointer bg-slate-50'}`}

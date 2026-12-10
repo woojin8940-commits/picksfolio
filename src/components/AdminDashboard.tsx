@@ -375,7 +375,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 type="button"
                 aria-label={t('common.close', '닫기', 'Close')}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="shrink-0 w-11 h-11 -mr-1.5 flex items-center justify-center rounded-full text-slate-400 hover:bg-white/5 hover:text-white"
+                className="whitespace-nowrap shrink-0 w-11 h-11 -mr-1.5 flex items-center justify-center rounded-full text-slate-400 hover:bg-white/5 hover:text-white"
               >
                 ✕
               </button>

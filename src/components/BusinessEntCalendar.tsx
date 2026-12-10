@@ -477,13 +477,13 @@ const BusinessEntCalendar: React.FC<BusinessEntCalendarProps> = ({ businessUsern
             {/* Month Navigation */}
             <div className="flex flex-col gap-3 p-5 md:p-8 border-b border-slate-100">
               <div className="flex items-center justify-between">
-                <button onClick={prevMonth} className="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition-all">
+                <button onClick={prevMonth} className="whitespace-nowrap w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition-all">
                   <svg className="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
                   </svg>
                 </button>
                 <h3 className="text-xl md:text-2xl font-black text-slate-900">{year}년 {month + 1}월</h3>
-                <button onClick={nextMonth} className="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition-all">
+                <button onClick={nextMonth} className="whitespace-nowrap w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition-all">
                   <svg className="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
                   </svg>

@@ -63,7 +63,7 @@ const AdminHikerProbe: React.FC<{ token: string }> = ({ token }) => {
         <div className="flex flex-wrap gap-2">
           {ACTIONS.map((a) => (
             <button key={a.key} type="button" onClick={() => setAction(a.key)}
-              className={`h-8 px-3 rounded-lg text-xs font-bold border ${action === a.key ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}`}>
+              className={`whitespace-nowrap h-8 px-3 rounded-lg text-xs font-bold border ${action === a.key ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}`}>
               {a.label}
             </button>
           ))}
@@ -72,7 +72,7 @@ const AdminHikerProbe: React.FC<{ token: string }> = ({ token }) => {
           <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !busy) run(); }}
             placeholder={current.hint} className="h-9 flex-1 max-w-xs rounded-lg border border-slate-200 px-3 text-sm" />
           <button type="button" disabled={busy} onClick={run}
-            className="h-9 px-4 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-40">
+            className="whitespace-nowrap h-9 px-4 rounded-lg bg-blue-600 text-white text-xs font-black disabled:opacity-40">
             {busy ? '불러오는 중…' : `불러오기 (HikerAPI ${current.cost} 과금)`}
           </button>
         </div>
