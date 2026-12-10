@@ -623,7 +623,7 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
                         <div className="flex gap-1.5">{ret.photoUrls.map(u => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="" className="w-14 h-14 rounded-lg object-cover" /></a>)}</div>
                       )}
                       {ret.status === 'approved' && <p className="text-slate-600">주문 배송지({o.recipientName} · {o.address1} {o.address2})로 상품을 회수한 뒤 "환불 처리"를 눌러 주세요.</p>}
-                      {ret.status === 'refunded' && <p className="text-slate-600">환불 {won(ret.refundAmount || o.refundAmount || 0)}{(ret.shippingDeduction || 0) > 0 ? ` · 배송비 ${won(ret.shippingDeduction || 0)} 환불 안 함(PG 수수료 뺀 금액 정산)` : ''} · {dt(ret.refundedAt)}</p>}
+                      {ret.status === 'refunded' && <p className="text-slate-600">환불 {won(ret.refundAmount || o.refundAmount || 0)} · {dt(ret.refundedAt)}</p>}
                       {ret.status === 'rejected' && <p className="text-red-500">반품 거절{ret.rejectReason ? ` · 사유: ${ret.rejectReason}` : ''} · {dt(ret.decidedAt)}</p>}
                       {ret.status === 'approved' && <p className="text-[12.5px] text-slate-400">승인한 반품은 거절로 바꿀 수 없어요. 회수에 문제가 있으면 구매자에게 직접 연락하거나 픽스폴리오 고객센터로 문의해 주세요.</p>}
                     </div>
@@ -706,12 +706,11 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
             {dialog.kind === 'refund' && (
               <div className="mt-4 space-y-2 text-xs">
                 <p className="text-slate-600">반품 사유: <b>{dialog.order.returnRequest?.reason}</b></p>
-                <p className="text-sm text-slate-700 leading-relaxed">상품 금액 {won(productAmount(dialog.order))}을 환불해요. 배송비는 환불되지 않고 카드 수수료({dialog.order.pgRate ?? 4}%)를 뺀 금액이 정산돼요. 필요하면 구매자와 직접 협의해 주세요.</p>
+                <p className="text-sm text-slate-700 leading-relaxed">구매자에게 {won(productAmount(dialog.order))}이 환불돼요.</p>
                 <div className="rounded-xl bg-slate-50 p-3 flex justify-between font-black">
-                  <span>환불 금액(상품 금액)</span>
+                  <span>환불 금액</span>
                   <span className="text-slate-900">{won(productAmount(dialog.order))}</span>
                 </div>
-                <p className="text-[12.5px] text-slate-400">인플루언서 수수료 · 이용료는 0원이 되고, 환불하지 않은 배송비에서 PG 수수료만 빼고 정산돼요.</p>
                 <p className="text-[12.5px] text-slate-400">상품 회수를 마친 뒤 눌러 주세요. 결제가 바로 취소(환불)되고 재고가 복구됩니다.</p>
               </div>
             )}
