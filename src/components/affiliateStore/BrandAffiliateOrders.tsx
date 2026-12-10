@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, Download, FileSpreadsheet, List, Loader2, Rows3, RotateCcw, Truck } from 'lucide-react';
+import { ChevronDown, Download, FileSpreadsheet, List, Loader2, Rows3, RotateCcw, Truck } from 'lucide-react';
 import BulkShipDialog from './BulkShipDialog';
 import { downloadOrdersExcel } from './orderExcel';
 import {
@@ -101,7 +101,7 @@ interface Props {
 
 const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCounts }) => {
   const [orders, setOrders] = useState<StoreOrder[]>([]);
-  const [notifications, setNotifications] = useState<StoreNotification[]>([]);
+  const [, setNotifications] = useState<StoreNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [summary, setSummary] = useState<BrandOpsSummary | null>(null);
@@ -116,7 +116,6 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
   const [f1, setF1] = useState('');
   const [f2, setF2] = useState('');
   const [dialogError, setDialogError] = useState('');
-  const [notiOpen, setNotiOpen] = useState(false);
   const [sort, setSortState] = useState<BrandOrderSort>(readSort);
   const setSort = (v: BrandOrderSort) => {
     setSortState(v);
@@ -271,18 +270,6 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
     setDialog(null);
   };
 
-  const openNotis = async () => {
-    setNotiOpen(o => !o);
-    if (notifications.some(n => !n.read_at)) {
-      const res = await affiliateStoreService.orderAction(businessUsername, 'read_notifications', {});
-      if (!res.error) {
-        const readAt = new Date().toISOString();
-        setNotifications(prev => prev.map(n => n.read_at ? n : { ...n, read_at: readAt }));
-        if (summary) applySummary({ ...summary, opsCounts: { ...summary.opsCounts, unread: 0 } });
-      }
-    }
-  };
-
   if (!summary && loading) return <div className="py-16 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div>;
   if (!summary && loadError) return (
     <div className="py-6 text-center">
@@ -291,7 +278,6 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
     </div>
   );
 
-  const unread = summary?.opsCounts.unread ?? notifications.filter(n => !n.read_at).length;
   // 목록은 서버가 고른 필터로 걸러서 준다.
   const visible = orders;
   const visibleClaims = orders;
@@ -430,23 +416,6 @@ const BrandAffiliateOrders: React.FC<Props> = ({ businessUsername, view, onCount
             })}
           </div>
         )}
-        <div className="relative">
-          <button onClick={openNotis} className="relative w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center" aria-label="알림">
-            <Bell className="w-4 h-4 text-slate-600" />
-            {unread > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[11px] font-black flex items-center justify-center">{unread}</span>}
-          </button>
-          {notiOpen && (
-            <div className="absolute right-0 top-12 w-72 max-h-80 overflow-y-auto bg-white rounded-2xl border border-slate-100 shadow-xl z-30 divide-y divide-slate-50">
-              {notifications.length === 0 ? <p className="p-4 text-xs text-slate-400">알림이 없어요</p> : notifications.map(n => (
-                <div key={n.id} className="p-3">
-                  <p className={`text-xs ${n.read_at ? 'text-slate-600' : 'font-black text-slate-900'}`}>{n.title}</p>
-                  {n.body && <p className="text-[12.5px] text-slate-500 mt-0.5">{n.body}</p>}
-                  <p className="text-[12px] text-slate-300 mt-0.5">{dt(n.created_at)}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
 
       {view === 'orders' && (
