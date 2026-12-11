@@ -4,6 +4,7 @@ import SiteHeader from './components/SiteHeader';
 import HomeLanding from './components/HomeLanding';
 import ErrorBoundary from './components/ErrorBoundary';
 import AuthLoadingScreen from './components/AuthLoadingScreen';
+import CreatorDashboardGate from './components/CreatorDashboardGate';
 import Footer from './components/Footer';
 import { supabase, withTimeout, safeFetchProfile } from './services/supabase';
 // 탭마다 계정 슬롯을 나눠, 일반 유저 · 비즈니스 · 운영자를 동시에 열어 두고 써도
@@ -1678,7 +1679,9 @@ const App: React.FC = () => {
     // 크리에이터 지원서에서 시작한 연동(?creator_apply)은 지원서가 있던 화면으로 되돌린다.
     // 작성 중이던 지원서는 CreatorApplicationGate 가 되살린다. ig_connected 분기보다 먼저 본다.
     if (params.get('creator_apply')) {
-      applySubView(params.get('from') === 'affiliate-store' ? 'affiliate-store' : 'dm-automation');
+      const from = params.get('from');
+      // 대시보드 입구(승인 전 지원서)에서 시작한 연동은 대시보드 첫 화면으로 돌아간다.
+      applySubView(from === 'affiliate-store' ? 'affiliate-store' : from === 'dashboard' ? 'dashboard' : 'dm-automation');
       return;
     }
     // 어필리에이트 지원하기에서 시작한 연동(?ig_affiliate)은 그 화면으로 되돌린다.
@@ -2280,6 +2283,8 @@ const App: React.FC = () => {
         {/* 대시보드 화면 코드를 받아오는 동안에도 같은 로딩 화면을 유지한다. 기본
             fallback(RouteFallback)은 배경이 없어서, 여기서만 body 색인 검정이 한 번
             비쳤다 — 로그인 한 번에 화면이 검정·흰색으로 깜빡이던 마지막 단계다. */}
+        {/* 새 크리에이터는 운영자 승인 뒤에 대시보드를 쓴다. 승인 전에는 지원서 화면만 보인다. */}
+        <CreatorDashboardGate userName={userName} onLogout={handleLogout} bypass={isPlatformManager}>
         <LazyRoute fallback={<AuthLoadingScreen />}>
         <AdminDashboard
         userName={userName}
@@ -2321,6 +2326,7 @@ const App: React.FC = () => {
         ) : null}
       </AdminDashboard>
         </LazyRoute>
+        </CreatorDashboardGate>
       </>
     );
   }
