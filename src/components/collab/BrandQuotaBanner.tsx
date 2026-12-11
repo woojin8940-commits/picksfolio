@@ -59,7 +59,7 @@ const BrandQuotaBanner: React.FC<{ quota?: BrandQuota | null; viewer: 'manager' 
   if (!quota.tier) {
     text = viewer === 'manager'
       ? '이 브랜드는 무료로 이용 중이에요. 캠페인 진행은 그대로 할 수 있어요.'
-      : '캠페인은 무료로 진행할 수 있어요. 랭킹 · AI 리스트업은 어필리에이트 상품 2개를 판매 등록하면 열려요.';
+      : '캠페인은 무료로 진행할 수 있어요. 랭킹 · AI 리스트업은 입점 승인을 받으면 열려요.';
   } else if (quota.pastDue) {
     text = viewer === 'manager'
       ? '이 브랜드는 정기결제가 실패한 상태예요. 결제가 다시 될 때까지 리스트업과 진행 확정이 막힙니다.'

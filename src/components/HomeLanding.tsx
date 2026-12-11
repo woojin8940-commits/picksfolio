@@ -315,7 +315,7 @@ const HomeLanding: React.FC<Props> = ({ onBrandSignup, onCreatorSignup }) => {
             </h2>
             <p className="mt-3 flex items-center gap-2 text-[15px] text-white/65">
               <Lock className="h-4 w-4" />
-              {tx('무료로 가입하고 어필리에이트 상품 2개를 등록하면 랭킹 속 인플루언서와 콘텐츠를 모두 볼 수 있어요.', 'Join free and list two affiliate products to see who is behind every ranking.')}
+              {tx('무료로 가입하고 승인을 받으면 랭킹 속 인플루언서와 콘텐츠를 모두 볼 수 있어요.', 'Join free and, once approved, see who is behind every ranking.')}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">

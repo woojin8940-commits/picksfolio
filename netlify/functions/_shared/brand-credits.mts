@@ -33,7 +33,7 @@ const nextMonthKst = (now = Date.now()) => {
 };
 
 /**
- * opened: 데이터가 열린 브랜드(2026-12-10부터 — 입점 승인 + 판매 중 어필리에이트 상품 2개 이상).
+ * opened: 데이터가 열린 브랜드(2026-12-11부터 — 입점 · 가입 승인).
  * 열려 있으면 매달(한국 시각 달력 기준) MONTHLY_CREDITS 를 채운다(이월 없음). 아니면 처음 한 번 체험 크레딧.
  */
 export async function ensureCredits(db: any, owner: string, opened?: boolean): Promise<{ balance: number; periodEnd: string | null; member: boolean; monthly: number }> {

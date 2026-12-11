@@ -251,7 +251,7 @@ const BusinessSignupPage: React.FC<BusinessSignupPageProps> = ({ onNavigateHome,
       }
 
       if (result.success) {
-        alert('비즈니스 회원가입이 완료되었습니다. 로그인해주세요.');
+        alert('가입 신청이 완료되었어요. 운영자가 확인한 뒤 승인되면 로그인할 수 있어요.');
         onSignupSuccess();
       } else {
         alert(result.error || '회원가입에 실패했습니다.');
