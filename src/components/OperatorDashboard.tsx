@@ -27,6 +27,7 @@ import ContentRanking from './ContentRanking';
 import AdminEnterpriseInquiries from './admin/AdminEnterpriseInquiries';
 import AdminBrandMembershipGrant from './admin/AdminBrandMembershipGrant';
 import AdminHikerProbe from './admin/AdminHikerProbe';
+import AdminBrandContacts from './admin/AdminBrandContacts';
 import AdminAffiliateStoreApplications from './admin/AdminAffiliateStoreApplications';
 import AdminAffiliateStoreIssues from './admin/AdminAffiliateStoreIssues';
 import AdminAffiliatePayouts from './admin/AdminAffiliatePayouts';
@@ -1037,6 +1038,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
                   body="해시태그 · 키워드 · 비슷한 계정 · 프로필을 HikerAPI 로 몇 번만 불러서, 무엇을 얼마나 주는지와 우리 DB에 없는 새 계정 수를 봅니다. 해시태그는 같은 해시태그의 최근 Apify 수집과도 비교해요. 누를 때마다 HikerAPI 가 1~2회 과금됩니다."
                 />
                 <AdminHikerProbe token={adminToken} />
+                <AdminBrandContacts token={adminToken} />
               </div>
             )
             : <EmptyTabState message="아직 데이터가 없습니다." subMessage="관리자 인증이 완료되면 쓸 수 있어요." />
