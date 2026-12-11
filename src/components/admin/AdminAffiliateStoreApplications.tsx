@@ -121,7 +121,7 @@ const AdminAffiliateStoreApplications: React.FC<{ token: string }> = ({ token })
                 </div>
                 <div className="bg-slate-50 rounded-xl p-3 space-y-1">
                   <p className="text-[12px] font-black text-slate-400">브랜드</p>
-                  <a href={r.channelUrl} target="_blank" rel="noreferrer" className="block font-bold text-blue-600 truncate">{r.channelUrl}</a>
+                  {r.channelUrl ? <a href={r.channelUrl} target="_blank" rel="noopener noreferrer" className="block font-bold text-blue-600 truncate">{r.channelUrl}</a> : <p className="text-slate-400">사이트 미등록</p>}
                   <p className="text-slate-600 truncate">문의 링크 {r.inquiryUrl ? <a href={r.inquiryUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 font-bold">{r.inquiryUrl}</a> : '미등록'}</p>
                   <div className="flex flex-wrap gap-1">
                     {r.categories.map(c => <span key={c} className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[12px] font-bold text-slate-600">{c}</span>)}
