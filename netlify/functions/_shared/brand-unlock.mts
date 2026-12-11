@@ -1,16 +1,15 @@
 import { kstToday } from "./affiliate-sale-period.mts";
 
 /**
- * 브랜드 무료 이용 조건(2026-12-10).
+ * 브랜드 무료 이용 조건.
  *
- * 멤버십(구독)을 없애고, 브랜드는 무료로 쓴다. 대신
- *   1. 어필리에이트 입점 신청을 운영자가 승인해야 대시보드를 쓸 수 있고(approved),
- *   2. 판매 중인 어필리에이트 상품이 UNLOCK_PRODUCTS 개 이상이어야
- *      인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업의 전체 데이터가 열린다(unlocked).
- * 판매 중 = 삭제 안 됨 + status 'on_sale' + 오늘이 판매 기간 안. 상품을 내리면 다시 잠긴다.
+ * 멤버십(구독)을 없애고(2026-12-10), 브랜드는 무료로 쓴다.
+ * 2026-12-11부터 상품 등록 조건을 없앴다 — 가입(입점 신청)을 운영자가 승인하면(approved)
+ * 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업의 전체 데이터가 바로 열린다(unlocked).
+ * 새 가입은 승인 전에는 로그인도 못 한다(business-auth). onSale 은 안내용으로만 남긴다.
  * 조회가 실패하면 잠근다(fail-closed).
  */
-export const UNLOCK_PRODUCTS = 2;
+export const UNLOCK_PRODUCTS = 0;
 
 export type BrandUnlock = { status: string; approved: boolean; onSale: number; unlocked: boolean; need: number };
 
@@ -31,7 +30,7 @@ export async function brandUnlock(db: any, username: string): Promise<BrandUnloc
     const status = String(rows[0]?.status || "");
     const onSale = Number(rows[0]?.on_sale || 0);
     const approved = status === "approved";
-    return { status, approved, onSale, unlocked: approved && onSale >= UNLOCK_PRODUCTS, need: UNLOCK_PRODUCTS };
+    return { status, approved, onSale, unlocked: approved, need: UNLOCK_PRODUCTS };
   } catch (e) {
     console.warn("[brand-unlock] lookup failed:", (e as Error)?.message);
     return locked;

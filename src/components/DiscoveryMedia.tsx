@@ -130,9 +130,9 @@ export const TeaserMore: React.FC<{ hidden: number; unit: string; onUpgrade?: ()
       ))}
     </div>
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/60 px-4 text-center">
-      <p className="text-sm font-semibold text-slate-900">{hidden > 0 ? `어필리에이트 상품 2개를 판매 등록하면 나머지 ${hidden}${unit}와 정확한 수치가 열려요` : '어필리에이트 상품 2개를 판매 등록하면 누구인지와 정확한 수치가 열려요'}</p>
+      <p className="text-sm font-semibold text-slate-900">{hidden > 0 ? `입점 승인을 받으면 나머지 ${hidden}${unit}와 정확한 수치가 열려요` : '입점 승인을 받으면 누구인지와 정확한 수치가 열려요'}</p>
       {onUpgrade && (
-        <button type="button" onClick={onUpgrade} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500">상품 등록하러 가기</button>
+        <button type="button" onClick={onUpgrade} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500">입점 신청하러 가기</button>
       )}
     </div>
   </div>
@@ -142,7 +142,7 @@ export const TeaserMore: React.FC<{ hidden: number; unit: string; onUpgrade?: ()
 export const LockedName: React.FC<{ className?: string }> = ({ className = '' }) => (
   <span className={`inline-flex items-center gap-1.5 ${className}`}>
     <span className="h-3.5 w-24 rounded bg-slate-200" aria-hidden />
-    <span className="text-xs font-medium text-slate-400">상품 등록 후 공개</span>
+    <span className="text-xs font-medium text-slate-400">승인 후 공개</span>
   </span>
 );
 
@@ -152,30 +152,30 @@ export const LockBanner: React.FC<{ onUpgrade?: () => void; what?: string }> = (
       <Lock className="h-4 w-4" />
     </span>
     <p className="flex-1 text-sm text-slate-700">
-      지금은 상위 일부만 모자이크와 대략 수치로 보여 드려요. <b className="font-semibold text-slate-900">어필리에이트 상품 2개를 판매 등록하면 {what}가 누구인지, 정확한 수치와 전체 순위</b>까지 무료로 볼 수 있어요.
+      지금은 상위 일부만 모자이크와 대략 수치로 보여 드려요. <b className="font-semibold text-slate-900">입점 승인을 받으면 {what}가 누구인지, 정확한 수치와 전체 순위</b>까지 무료로 볼 수 있어요.
     </p>
     {onUpgrade && (
       <button type="button" onClick={onUpgrade} className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500">
-        상품 등록하러 가기
+        입점 신청하러 가기
       </button>
     )}
   </div>
 );
 
 
-/** 랭킹은 데이터가 열린 브랜드만(판매 중 어필리에이트 상품 2개 이상) — 그 전에는 목록 대신 이 안내를 보여 준다. */
+/** 랭킹은 데이터가 열린 브랜드만(입점 · 가입 승인) — 그 전에는 목록 대신 이 안내를 보여 준다. */
 export const RankingPaywall: React.FC<{ onUpgrade?: () => void; what: string }> = ({ onUpgrade, what }) => (
   <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
     <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
       <Lock className="h-5 w-5" />
     </span>
-    <p className="mt-4 text-lg font-semibold text-slate-900">{`${what}은 어필리에이트 상품 2개를 판매 등록하면 무료로 열려요`}</p>
+    <p className="mt-4 text-lg font-semibold text-slate-900">{`${what}은 입점 승인을 받으면 무료로 열려요`}</p>
     <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-500">
-판매 중인 어필리에이트 상품이 2개 이상이면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스와 AI 리스트업을 모두 무료로 쓸 수 있어요. 캠페인 등록 · 진행 · 이력 · 광고 현황은 지금도 이용할 수 있어요.
+입점 신청을 운영자가 승인하면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스와 AI 리스트업을 모두 무료로 쓸 수 있어요. 캠페인 등록 · 진행 · 이력 · 광고 현황은 지금도 이용할 수 있어요.
     </p>
     {onUpgrade && (
       <button type="button" onClick={onUpgrade} className="mt-5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-500">
-        상품 등록하러 가기
+        입점 신청하러 가기
       </button>
     )}
   </div>

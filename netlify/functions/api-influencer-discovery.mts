@@ -185,7 +185,7 @@ async function authorize(req: Request): Promise<{ ok: true; username: string; br
   if (operator.ok) return { ok: true, username: operator.username, brand: false, locked: false };
   const user = await requireSignedInUser(req);
   if (user.ok && user.teamRole && user.username) {
-    // 2026-12-10: 멤버십을 없앴다 — 입점 승인 + 판매 중 어필리에이트 상품 2개 이상일 때만 전체 데이터가 열린다(brand-unlock).
+    // 2026-12-10: 멤버십을 없앴다 — 입점(가입) 승인을 받으면 전체 데이터가 열린다(brand-unlock, 2026-12-11 상품 조건 삭제).
     // 예전 멤버십 · 운영자 부여 멤버십이 있어도 열지 않는다.
     const unlock = await brandUnlock(getDatabase(), user.username);
     return { ok: true, username: user.username, brand: true, locked: !unlock.unlocked };

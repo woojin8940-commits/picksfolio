@@ -41,6 +41,44 @@ async function usernameHasLeftovers(username: string): Promise<boolean | null> {
   }
 }
 
+/**
+ * 가입 승인(2026-12-11). 비즈니스 가입은 운영자가 승인해야 로그인할 수 있다.
+ * 승인 기록은 어필리에이트 입점 신청서(affiliate_store_applications)를 같이 쓴다 — 가입할 때
+ * 'pending' 으로 만들고, 운영 콘솔의 입점 신청 화면에서 승인한다.
+ * 신청서가 아예 없는 계정은 이 규칙 전에 가입한 계정이라 그대로 들어온다(대시보드에서 입점 신청).
+ * 조회가 실패하면 들여보내지 않는다(fail-closed).
+ */
+async function signupApprovalBlock(username: string): Promise<string | null> {
+  try {
+    const { getDatabase } = await import("@picks/netlify-database");
+    const rows = (await getDatabase().sql`
+      SELECT status FROM affiliate_store_applications WHERE business_username = ${username} LIMIT 1
+    `) as any[];
+    const status = String(rows[0]?.status || "");
+    if (!rows[0] || status === "approved") return null;
+    if (status === "rejected") return "가입이 승인되지 않았어요. 자세한 내용은 픽스폴리오(woojin8940@inplace-ad.com)로 문의해 주세요.";
+    return "가입 승인을 기다리고 있어요. 운영자가 확인한 뒤 승인되면 로그인할 수 있어요.";
+  } catch (e) {
+    console.error("[business-auth] approval lookup failed:", (e as Error)?.message);
+    return "가입 승인 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  }
+}
+
+/** 가입할 때 승인 대기 신청서를 만든다. 판매자 정보(대표자 · 통신판매업 등)는 승인 뒤 대시보드에서 채운다. */
+async function createPendingApplication(username: string, f: { company: string; businessNumber: string; contactName: string; contactPhone: string; contactEmail: string }) {
+  const { getDatabase } = await import("@picks/netlify-database");
+  const id = `asa_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
+  await getDatabase().sql`
+    INSERT INTO affiliate_store_applications
+      (id, business_username, business_name, business_number, brand_name, channel_url, categories,
+       contact_name, contact_phone, contact_email, status)
+    VALUES
+      (${id}, ${username}, ${f.company}, ${f.businessNumber}, ${f.company}, '', '[]'::jsonb,
+       ${f.contactName}, ${f.contactPhone}, ${f.contactEmail}, 'pending')
+    ON CONFLICT (business_username) DO NOTHING
+  `;
+}
+
 export default async (req: Request) => {
   if (req.method !== "POST") {
     return Response.json({ error: "Method not allowed" }, { status: 405 });
@@ -124,6 +162,8 @@ export default async (req: Request) => {
               error: "회사의 멤버십 좌석이 없어 지금은 로그인할 수 없어요. 회사 관리자에게 좌석을 확인해 달라고 요청해 주세요.",
             });
           }
+          const memberBlock = await signupApprovalBlock(team.company);
+          if (memberBlock) return Response.json({ success: false, error: memberBlock });
           const { data: companyProfile } = await supabase
             .from("profiles")
             .select("username, full_name")
@@ -148,6 +188,11 @@ export default async (req: Request) => {
             error: "회사 팀에서 나간 직원 계정이에요. 다시 들어가려면 회사 관리자에게 새 초대 링크를 받아 주세요.",
           });
         }
+      }
+
+      if (profileRole === "operator") {
+        const block = await signupApprovalBlock(String(profile.username || "").trim().toLowerCase());
+        if (block) return Response.json({ success: false, error: block });
       }
 
       return Response.json({
@@ -263,11 +308,26 @@ export default async (req: Request) => {
           return Response.json({ success: false, error: "회원정보를 저장하지 못했습니다. 다시 시도해 주세요." });
         }
         await attachAuthPhone(supabase, authData.user.id, cleanContactPhone);
+        // 승인 대기 신청서가 없으면 승인 없이 로그인되므로(예전 계정 취급), 만들지 못하면 가입을 되돌린다.
+        try {
+          await createPendingApplication(cleanUsername, {
+            company: String(company_name).trim().slice(0, 100),
+            businessNumber: String(business_number).replace(/\D/g, ""),
+            contactName: String(contact_person).trim().slice(0, 50),
+            contactPhone: cleanContactPhone,
+            contactEmail: cleanContactEmail,
+          });
+        } catch (e) {
+          console.error("[business-auth] pending application failed:", (e as Error)?.message);
+          await supabase.from("profiles").delete().eq("id", authData.user.id);
+          await supabase.auth.admin.deleteUser(authData.user.id).catch(() => {});
+          return Response.json({ success: false, error: "가입 신청을 저장하지 못했습니다. 다시 시도해 주세요." });
+        }
       }
 
       await consumePhoneVerification(phoneVerification.id);
 
-      return Response.json({ success: true, username: cleanUsername });
+      return Response.json({ success: true, username: cleanUsername, pending_approval: true });
     }
 
     if (action === "profile") {

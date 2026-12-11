@@ -108,7 +108,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   const showAffiliateStore = canSeeAffiliateStore(cleanUsername);
   /**
    * 무료 이용 상태(2026-12-10, 멤버십 대신): 메뉴는 모두 열려 있고, 랭킹 · 광고 레퍼런스 · AI 리스트업은
-   * 멤버십 결제 전처럼 모자이크로 보인다. 입점 승인 + 판매 중 어필리에이트 상품 2개 이상이면 전체가 열린다
+   * 멤버십 결제 전처럼 모자이크로 보인다. 입점(가입) 승인을 받으면 전체가 열린다
    * (서버 _shared/brand-unlock.mts). 여기서는 어필리에이트 화면 위 진행 안내에만 쓴다.
    */
   const [access, setAccess] = useState<{ approved: boolean; onSale: number; unlocked: boolean; need: number; status: string } | null>(null);
@@ -379,7 +379,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   const footerMenu: MenuItem[] = [
     // 팀원 관리는 없앴다(2026-12-10, 멤버십과 함께).
     { key: 'team', icon: Users, label: '팀원 관리', short: '팀원', show: false },
-    // 멤버십은 없앴다(2026-12-10) — 브랜드는 무료, 데이터는 어필리에이트 상품 2개 판매 등록으로 열린다.
+    // 멤버십은 없앴다(2026-12-10) — 브랜드는 무료, 데이터는 가입 승인으로 열린다(2026-12-11).
     { key: 'membership', icon: Gem, label: '멤버십 플랜', short: '멤버십', show: false },
   ];
   const visible = (m: MenuItem) => m.show !== false;
@@ -487,13 +487,9 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
         <>
           {access && !access.unlocked && (
             <div className="mx-4 mt-4 md:mx-10 md:mt-6 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3.5 text-sm text-slate-700">
-              {!access.approved ? (
-                access.status === 'pending'
-                  ? <><b className="font-semibold text-slate-900">입점 신청을 검토하고 있어요.</b> 승인 후 판매 상품을 {access.need}개 이상 등록하면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업 전체 데이터가 무료로 열려요.</>
-                  : <><b className="font-semibold text-slate-900">픽스폴리오는 무료예요.</b> 아래에서 어필리에이트 입점 신청을 하고, 승인 후 판매 상품을 {access.need}개 이상 등록하면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업 전체 데이터가 열려요.</>
-              ) : (
-                <><b className="font-semibold text-slate-900">판매 중인 상품 {access.onSale} / {access.need}개</b> — {access.need - access.onSale}개만 더 판매 등록하면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업 전체 데이터가 무료로 열려요.</>
-              )}
+              {access.status === 'pending'
+                ? <><b className="font-semibold text-slate-900">입점 신청을 검토하고 있어요.</b> 승인되면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업 전체 데이터가 바로 열려요.</>
+                : <><b className="font-semibold text-slate-900">픽스폴리오는 무료예요.</b> 아래에서 어필리에이트 입점 신청을 하고 승인되면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업 전체 데이터가 열려요.</>}
             </div>
           )}
           <LazyRoute>
