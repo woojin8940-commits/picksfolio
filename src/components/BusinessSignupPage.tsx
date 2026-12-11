@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, AtSign, Building2, Check, Lock, Mail, Phone, User, X } from 'lucide-react';
+import { ArrowRight, AtSign, Building2, Check, Globe, Lock, Mail, Phone, User, X } from 'lucide-react';
 import { digitsOnly, formatPhoneInput } from '../utils/formatters';
 import { checkUsername, prefetchUsername } from '../utils/usernameCheck';
 
@@ -24,6 +24,7 @@ type IdCheck = {
 const BusinessSignupPage: React.FC<BusinessSignupPageProps> = ({ onNavigateHome, onNavigateLogin, onSignupSuccess }) => {
   const [companyName, setCompanyName] = useState('');
   const [businessNumber, setBusinessNumber] = useState('');
+  const [brandSite, setBrandSite] = useState('');
   const [isBizVerifying, setIsBizVerifying] = useState(false);
   const [isBizVerified, setIsBizVerified] = useState(false);
   const [bizVerifyMsg, setBizVerifyMsg] = useState('');
@@ -216,8 +217,13 @@ const BusinessSignupPage: React.FC<BusinessSignupPageProps> = ({ onNavigateHome,
       alert('휴대폰 인증을 완료해 주세요.');
       return;
     }
-    if (!companyName || !businessNumber || !contactPerson || !contactEmail) {
+    if (!companyName || !businessNumber || !contactPerson || !contactEmail || !brandSite.trim()) {
       alert('모든 필수 항목을 입력해 주세요.');
+      return;
+    }
+    const site = /^https?:\/\//i.test(brandSite.trim()) ? brandSite.trim() : `https://${brandSite.trim()}`;
+    if (!/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(site)) {
+      alert('브랜드 사이트 주소를 정확히 입력해 주세요. 예: www.brand.com');
       return;
     }
     if (!isBizVerified) {
@@ -233,6 +239,7 @@ const BusinessSignupPage: React.FC<BusinessSignupPageProps> = ({ onNavigateHome,
         body: JSON.stringify({
           action: 'signup',
           company_name: companyName.trim(),
+          brand_site: site,
           business_number: businessNumber.trim(),
           business_verified: true,
           contact_person: contactPerson.trim(),
@@ -317,6 +324,24 @@ const BusinessSignupPage: React.FC<BusinessSignupPageProps> = ({ onNavigateHome,
                   required
                 />
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className={labelClass}>브랜드 사이트 주소 *</label>
+              <div className={fieldShell}>
+                <Globe size={16} className="text-[#98A0BC] shrink-0" strokeWidth={2.5} />
+                <input
+                  type="text"
+                  inputMode="url"
+                  value={brandSite}
+                  onChange={(e) => setBrandSite(e.target.value)}
+                  className={fieldInput}
+                  placeholder="자사몰 또는 브랜드 홈페이지 (예: www.brand.com)"
+                  maxLength={500}
+                  required
+                />
+              </div>
+              <p className="text-[11.5px] text-[#98A0BC] font-medium ml-1">가입 승인 때 브랜드를 확인하는 데 써요.</p>
             </div>
 
             <div className="space-y-1.5">

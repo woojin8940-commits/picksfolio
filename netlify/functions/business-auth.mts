@@ -64,17 +64,17 @@ async function signupApprovalBlock(username: string): Promise<string | null> {
   }
 }
 
-/** 가입할 때 승인 대기 신청서를 만든다. 판매자 정보(대표자 · 통신판매업 등)는 승인 뒤 대시보드에서 채운다. */
-async function createPendingApplication(username: string, f: { company: string; businessNumber: string; contactName: string; contactPhone: string; contactEmail: string }) {
+/** 가입할 때 승인 대기 신청서를 만든다. 브랜드 사이트는 대표 판매 채널 · 고객 문의 링크로 같이 넣고, 나머지 판매자 정보(대표자 · 통신판매업 등)는 승인 뒤 대시보드에서 채운다. */
+async function createPendingApplication(username: string, f: { company: string; businessNumber: string; brandSite: string; contactName: string; contactPhone: string; contactEmail: string }) {
   const { getDatabase } = await import("@picks/netlify-database");
   const id = `asa_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
   await getDatabase().sql`
     INSERT INTO affiliate_store_applications
       (id, business_username, business_name, business_number, brand_name, channel_url, categories,
-       contact_name, contact_phone, contact_email, status)
+       contact_name, contact_phone, contact_email, inquiry_url, status)
     VALUES
-      (${id}, ${username}, ${f.company}, ${f.businessNumber}, ${f.company}, '', '[]'::jsonb,
-       ${f.contactName}, ${f.contactPhone}, ${f.contactEmail}, 'pending')
+      (${id}, ${username}, ${f.company}, ${f.businessNumber}, ${f.company}, ${f.brandSite}, '[]'::jsonb,
+       ${f.contactName}, ${f.contactPhone}, ${f.contactEmail}, ${/^https:\/\//i.test(f.brandSite) ? f.brandSite : ""}, 'pending')
     ON CONFLICT (business_username) DO NOTHING
   `;
 }
@@ -215,6 +215,12 @@ export default async (req: Request) => {
 
       const cleanUsername = String(username).trim().toLowerCase();
       const cleanContactEmail = String(contact_email).trim().toLowerCase();
+      // 브랜드 사이트(자사몰 · 홈페이지) — 가입 승인 때 운영자가 브랜드를 확인한다. 입점 신청서의 대표 판매 채널로 들어간다.
+      const rawSite = String(body.brand_site || "").trim().slice(0, 500);
+      const brandSite = rawSite && !/^https?:\/\//i.test(rawSite) ? `https://${rawSite}` : rawSite;
+      if (!/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(brandSite)) {
+        return Response.json({ success: false, error: "브랜드 사이트 주소를 정확히 입력해 주세요." });
+      }
       // 비즈니스 아이디도 같은 profiles.username 칸에 저장되므로(=같은 주소
       // 공간이다) 크리에이터 가입과 같은 규칙을 쓴다.
       const usernameRules = checkUsernameRules(cleanUsername);
@@ -313,6 +319,7 @@ export default async (req: Request) => {
           await createPendingApplication(cleanUsername, {
             company: String(company_name).trim().slice(0, 100),
             businessNumber: String(business_number).replace(/\D/g, ""),
+            brandSite,
             contactName: String(contact_person).trim().slice(0, 50),
             contactPhone: cleanContactPhone,
             contactEmail: cleanContactEmail,
