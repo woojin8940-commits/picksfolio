@@ -29,7 +29,6 @@ const BusinessCampaignHistory = lazyWithRetry(() => import('./BusinessCampaignHi
 // 메타 Marketing API 에서 읽는다.
 const BusinessAdStatus = lazyWithRetry(() => import('./BusinessAdStatus'));
 import { CAMPAIGN_MENUS_VISIBLE, canSeeAffiliateStore } from '../utils/featureFlags';
-import { affiliateStoreService } from '../services/affiliateStoreService';
 // 어필리에이트 스토어(ZVZO 방식) — 입점 신청 → 운영자 승인 → 상품 등록. 공개 여부는 utils/featureFlags.ts 에서 정한다.
 const BrandAffiliateStore = lazyWithRetry(() => import('./affiliateStore/BrandAffiliateStore'));
 
@@ -106,16 +105,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     if (!signal.aborted) setCollabUnread(unreadTotal);
   }, 120000, !!cleanUsername && currentSubView !== 'campaign-collab', cleanUsername, 4000);
   const showAffiliateStore = canSeeAffiliateStore(cleanUsername);
-  /**
-   * 무료 이용 상태(2026-12-10, 멤버십 대신): 메뉴는 모두 열려 있고, 랭킹 · 광고 레퍼런스 · AI 리스트업은
-   * 멤버십 결제 전처럼 모자이크로 보인다. 입점(가입) 승인을 받으면 전체가 열린다
-   * (서버 _shared/brand-unlock.mts). 여기서는 어필리에이트 화면 위 진행 안내에만 쓴다.
-   */
-  const [access, setAccess] = useState<{ approved: boolean; onSale: number; unlocked: boolean; need: number; status: string } | null>(null);
-  useVisiblePolling(async signal => {
-    const r = await affiliateStoreService.getBrandAccess(businessUsername);
-    if (!signal.aborted && !(r as any).error) setAccess(r as any);
-  }, currentSubView === 'affiliate-store' ? 8000 : 60000, !!cleanUsername, `${cleanUsername}:${currentSubView}`); // 어필리에이트 화면에서는 상품 등록 · 판매 상태 변경이 바로 반영되게 자주 묻는다.
+  // 데이터 열림 안내 배너는 없앴다(2026-12-11) — 새 가입은 승인 후에만 로그인하고, 승인되면 데이터가 다 열린다.
   /** 캠페인 이력에서 볼 이력. 캠페인과 어필리에이트가 둘 다 열려 있으면 탭으로 고른다. */
   const [historySource, setHistorySource] = useState<'campaign' | 'affiliate'>(CAMPAIGN_MENUS_VISIBLE ? 'campaign' : 'affiliate');
   // 볼 수 없는 계정이면 예전에 저장된 탭으로도 들어가지 못하게 한다.
@@ -485,13 +475,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     case 'affiliate-store':
       subComponent = !showAffiliateStore ? null : (
         <>
-          {access && !access.unlocked && (
-            <div className="mx-4 mt-4 md:mx-10 md:mt-6 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3.5 text-sm text-slate-700">
-              {access.status === 'pending'
-                ? <><b className="font-semibold text-slate-900">입점 신청을 검토하고 있어요.</b> 승인되면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업 전체 데이터가 바로 열려요.</>
-                : <><b className="font-semibold text-slate-900">픽스폴리오는 무료예요.</b> 아래에서 어필리에이트 입점 신청을 하고 승인되면 인플루언서 · 콘텐츠 랭킹, 광고 레퍼런스, AI 리스트업 전체 데이터가 열려요.</>}
-            </div>
-          )}
           <LazyRoute>
             <BrandAffiliateStore businessUsername={businessUsername} />
           </LazyRoute>
