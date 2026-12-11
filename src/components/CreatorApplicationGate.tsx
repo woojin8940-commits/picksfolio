@@ -46,7 +46,7 @@ interface Props {
   /** 로그인한 사람의 아이디. 인스타그램 연동을 시작하고 연동 상태를 읽는 데 쓴다. */
   userName: string;
   /** 연동을 마치고 돌아올 화면. App 이 이 값으로 같은 화면을 다시 연다. */
-  returnView: 'dm-automation' | 'affiliate-store';
+  returnView: 'dm-automation' | 'affiliate-store' | 'dashboard';
   /** 승인된 사람에게 보여 줄 화면. 없으면 승인 시 아무것도 그리지 않는다. */
   children?: React.ReactNode;
   /** 승인 상태를 읽었을 때 알린다. */
