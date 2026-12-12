@@ -51,6 +51,7 @@ function contactOf(u: any, username: string) {
     isBusiness: u?.is_business === true || u?.is_professional_account === true,
     email: (publicEmail || bioEmail || "").toLowerCase(),
     website: Array.from(new Set(links)).slice(0, 3),
+    bio: bio.replace(/\s+/g, " ").slice(0, 160),
   };
 }
 
