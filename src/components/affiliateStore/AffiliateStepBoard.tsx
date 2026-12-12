@@ -10,12 +10,9 @@ import { copyText } from '../../utils/clipboard';
 /**
  * 어필리에이트 진행 단계 — 캠페인 진행사항(CampaignProcessBoard)과 같은 모양의 한 화면.
  *
- *   1. 제품 배송   인플루언서가 배송지를 적고, 브랜드가 보내고 송장을 입력한다
- *
- * 예전에는 2단계(업로드 링크 · 파트너십 코드)가 있었지만 인플루언서 입력을 줄이려고 뺐다.
- * DB 칸(content_url · partnership_code)과 예전에 올라온 값은 그대로 남아 있다.
- *
- * 업로드 일정은 단계로 두지 않는다 — 선정 뒤 운영 담당자가 브랜드 · 인플루언서 사이에서 직접 조율한다.
+ *   1. 제품 배송        인플루언서가 배송지를 적고, 브랜드가 보내고 송장을 입력한다
+ *   2. 콘텐츠 업로드    인플루언서가 콘텐츠를 올린 뒤 링크 · 브랜디드 콘텐츠 파트너십 코드를 입력한다
+ *                       (업로드 마감 = 수령일 + 10일. 2026-12-12 다시 연다)
  *
  * 브랜드(진행관리)와 인플루언서(MY 어필리에이트)가 같은 컴포넌트를 쓴다 — 같은 단계를
  * 같은 이름 · 같은 순서로 본다. 맨 위 줄은 "지금 내가 할 일"이거나 "누구를 기다리는 중인지"다.
@@ -61,6 +58,16 @@ const korDate = (iso?: string | null) => {
   return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일`;
 };
 
+/** 마감까지 남은 날(오늘 마감 = D-day, 지나면 '지남'). */
+export const dDay = (iso?: string | null) => {
+  if (!iso) return '';
+  const end = new Date(iso);
+  if (Number.isNaN(end.getTime())) return '';
+  const day = (d: Date) => Math.floor((d.getTime() + 9 * 3600 * 1000) / 86400000); // 한국 날짜 기준
+  const left = day(end) - day(new Date());
+  return left > 0 ? ` (D-${left})` : left === 0 ? ' (D-day)' : ` (${-left}일 지남)`;
+};
+
 /** 이 협업의 단계 상태. 보드(칸 배치)와 상세가 같은 계산을 쓴다. */
 export function affiliateSteps(r: StoreRequest, role: Role): StepState[] {
   const st = r.shippingStatus || '';
@@ -88,7 +95,7 @@ export function affiliateSteps(r: StoreRequest, role: Role): StepState[] {
             ? isInf ? '배송정보 제출 완료 · 브랜드 발송 대기' : '배송지가 들어왔어요 · 송장 입력 대기'
             : isInf ? '협찬 상품을 받을 배송정보를 입력해 주세요' : '인플루언서 배송정보 입력 대기',
     todo: isInf
-      ? '협찬 상품을 받을 배송정보를 입력해 주세요. 업로드 일정은 픽스폴리오 담당자가 연락드려 조율해요.'
+      ? '협찬 상품을 받을 배송정보를 입력해 주세요. 상품을 받은 뒤 10일 안에 콘텐츠를 올리고 링크와 파트너십 코드를 입력하면 돼요.'
       : '배송지를 확인하고 협찬 상품을 보낸 뒤 송장번호를 입력해 주세요.',
     waitingNote: st === 'awaiting_info'
       ? '인플루언서가 배송정보를 입력하면 배송지가 여기에 나와요.'
@@ -96,9 +103,10 @@ export function affiliateSteps(r: StoreRequest, role: Role): StepState[] {
   };
 
   const contentDone = !!r.contentUrl && !!r.partnershipCode;
+  const deadline = r.uploadDeadline ? `업로드 마감 ${korDate(r.uploadDeadline)}${dDay(r.uploadDeadline)}` : '';
   const content: StepState = {
     key: 'content',
-    title: '업로드 링크 · 파트너십 코드',
+    title: '콘텐츠 업로드',
     done: contentDone,
     submitted: false,
     current: shipDone && !contentDone && !declined,
@@ -109,15 +117,14 @@ export function affiliateSteps(r: StoreRequest, role: Role): StepState[] {
       ? `업로드 완료 · 파트너십 코드 ${r.partnershipCode}`
       : r.contentUrl
         ? '링크 업로드 완료 · 파트너십 코드 미입력'
-        : '아직 업로드 전',
+        : shipDone ? (deadline || '상품 수령 뒤 업로드') : '협찬 상품 발송 뒤 업로드',
     todo: r.contentUrl
       ? '파트너십 코드를 입력해 주세요. 코드가 있어야 브랜드가 이 콘텐츠를 2차 광고로 돌릴 수 있어요.'
-      : '콘텐츠를 업로드한 뒤 콘텐츠 링크와 브랜디드 콘텐츠 파트너십 코드를 올려 주세요.',
-    waitingNote: '인플루언서가 콘텐츠를 업로드하면 링크와 파트너십 코드가 여기에 나와요. 캠페인 이력에서 2차 광고로 돌릴 수 있어요.',
+      : `콘텐츠를 업로드한 뒤 콘텐츠 링크와 브랜디드 콘텐츠 파트너십 코드를 올려 주세요.${deadline ? ` (${deadline})` : ''}`,
+    waitingNote: `인플루언서가 콘텐츠를 업로드하면 링크와 파트너십 코드가 여기에 나와요.${deadline ? ` ${deadline}.` : ''}`,
   };
 
-  void content; // 업로드 링크 · 파트너십 코드 단계는 더 이상 보여 주지 않는다.
-  return [shipping];
+  return [shipping, content];
 }
 
 const Section: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -222,7 +229,7 @@ const AffiliateStepBoard: React.FC<{
           <div className="space-y-2.5">
             <p className="rounded-lg bg-blue-50 px-3 py-2.5 text-xs font-bold text-blue-700 leading-relaxed">
               브랜드에 선정되었어요! 협찬 상품을 받을 배송정보를 입력하면 협업이 진행돼요.
-              <span className="block text-slate-500 mt-1">업로드 일정은 픽스폴리오 담당자가 연락드려 함께 조율해요.</span>
+              <span className="block text-slate-500 mt-1">상품을 받은 뒤 10일 안에 콘텐츠를 올리고, 콘텐츠 업로드 단계에 링크와 파트너십 코드를 입력해 주세요.</span>
             </p>
             <button type="button" onClick={onEditShipping} className="whitespace-nowrap w-full h-10 rounded-lg bg-blue-600 text-white text-xs font-black hover:bg-blue-500">배송정보 입력</button>
           </div>

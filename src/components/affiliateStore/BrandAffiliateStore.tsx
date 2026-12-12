@@ -696,7 +696,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
           <div className="space-y-2.5">
             <div className="rounded-2xl bg-blue-50 border border-blue-100 px-4 py-3 text-xs text-blue-700 font-bold">
               진행 중인 어필리에이트예요. 상품을 누르면 지원 · 선정 인플루언서(한 화면) · 진행 단계(배송 현황) · 판매 현황을 볼 수 있어요.
-              선정하면 인플루언서가 배송정보를 입력하고, 협찬 상품을 보내 송장번호를 입력하면 전용 판매 링크가 열려요. 업로드 일정은 픽스폴리오 담당자가 양쪽과 조율해요.
+              선정하면 인플루언서가 배송정보를 입력하고, 협찬 상품을 보내 송장번호를 입력하면 전용 판매 링크가 열려요. 인플루언서는 상품을 받은 뒤 10일 안에 콘텐츠를 올리고 링크와 파트너십 코드를 입력해요. 진행 상황은 진행관리에서 볼 수 있어요.
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
               {requestProducts.map(p => {
