@@ -106,7 +106,7 @@ const SelectionShippingSheet: React.FC<Props> = ({ request, onClose, onDone }) =
           <div className="flex gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3">
             <CalendarClock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div className="text-xs leading-relaxed text-amber-800">
-              <p className="font-black">업로드 일정은 픽스폴리오 담당자가 연락드려 함께 조율해요.</p>
+              <p className="font-black">상품을 받은 뒤 10일 안에 콘텐츠를 올리고, MY 어필리에이트 › 콘텐츠 업로드 단계에 링크와 파트너십 코드를 입력해 주세요.</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">

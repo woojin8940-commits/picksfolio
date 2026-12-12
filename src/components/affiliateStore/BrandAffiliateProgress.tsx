@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, CheckCircle2, Loader2, Truck, Users } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Loader2, Truck, Upload, Users } from 'lucide-react';
 import {
   affiliateStoreService,
   won,
@@ -10,21 +10,21 @@ import {
 } from '../../services/affiliateStoreService';
 import { formatPhone } from '../../utils/formatters';
 import { csvCell } from '../../utils/csv';
-import AffiliateStepBoard, { type AffiliateStepKey } from './AffiliateStepBoard';
+import AffiliateStepBoard, { dDay, type AffiliateStepKey } from './AffiliateStepBoard';
 
 /**
  * 브랜드 어필리에이트 › 진행관리 › 상품 › 진행 단계 · 판매 현황.
  *
  * 진행 단계는 캠페인 진행사항 보드와 같은 모양이다 — 단계를 가로로 늘어놓은 칸에 인플루언서 카드가 들어가고,
  * 카드를 누르면 그 사람의 진행 단계(AffiliateStepBoard)가 그 단계가 펼쳐진 채로 열린다.
- * 어필리에이트 단계는 제품 배송 하나다(+ 발송 완료 칸). 업로드 일정은 운영 담당자가 양쪽 사이에서 조율한다.
- *   배송 현황      인플루언서가 입력한 배송지 → 브랜드가 협찬 상품을 보내고 송장번호 입력
- * 업로드 링크 · 파트너십 코드 입력 단계는 인플루언서 입력을 줄이려고 뺐다.
+ * 어필리에이트 단계는 제품 배송 → 콘텐츠 업로드 두 개다(+ 완료 칸).
+ *   제품 배송      인플루언서가 입력한 배송지 → 브랜드가 협찬 상품을 보내고 송장번호 입력
+ *   콘텐츠 업로드  수령 뒤 10일 안에 인플루언서가 콘텐츠 링크 · 파트너십 코드 입력(마감 D-day 표시)
  *
  * 판매 현황은 이 상품이 픽스폴리오(인플루언서 전용 링크)를 통해 얼마나 팔렸는지와 인플루언서별 판매.
  */
 
-type ColumnKey = 'shipping' | 'done';
+type ColumnKey = 'shipping' | 'content' | 'done';
 
 type Column = {
   key: ColumnKey;
@@ -38,15 +38,17 @@ type Column = {
 /** 보드의 칸 — 캠페인 진행사항 보드와 같은 모양. 마지막 칸은 세 단계를 다 지난 사람이 서는 자리다. */
 const COLUMNS: Column[] = [
   { key: 'shipping', title: '제품 배송', focus: 'shipping', reviewLabel: '발송 처리', emptyLabel: '배송을 기다리는 인플루언서가 없습니다.', icon: <Truck className="w-4 h-4" /> },
-  { key: 'done', title: '발송 완료', focus: 'shipping', emptyLabel: '협찬 상품을 보내고 송장번호를 입력하면 이 칸으로 넘어옵니다.', icon: <CheckCircle2 className="w-4 h-4" /> },
+  { key: 'content', title: '콘텐츠 업로드', focus: 'content', emptyLabel: '협찬 상품을 보내면 이 칸에서 업로드 마감과 업로드 여부를 볼 수 있어요.', icon: <Upload className="w-4 h-4" /> },
+  { key: 'done', title: '완료', focus: 'content', emptyLabel: '인플루언서가 콘텐츠 링크와 파트너십 코드를 올리면 이 칸으로 넘어옵니다.', icon: <CheckCircle2 className="w-4 h-4" /> },
 ];
-const ORDER: ColumnKey[] = ['shipping', 'done'];
+const ORDER: ColumnKey[] = ['shipping', 'content', 'done'];
 
 /** 이 협업이 지금 서 있는 칸. */
 const columnOf = (r: StoreRequest): ColumnKey => {
   const st = r.shippingStatus || '';
   if (st === 'awaiting_info' || st === 'info_submitted') return 'shipping';
-  return 'done';
+  if (r.contentUrl && r.partnershipCode) return 'done';
+  return 'content';
 };
 
 const korDate = (iso?: string | null) => {
@@ -179,8 +181,8 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
   }
 
   const shipWaiting = active.filter(r => r.shippingStatus === 'info_submitted');
-  // 업로드 링크 단계를 없앴으므로, 협찬 상품을 보내 판매 링크가 열린 인원을 보여 준다.
   const shippedCount = active.filter(r => r.shippingStatus === 'shipped' || !r.shippingStatus).length;
+  const uploadedCount = active.filter(r => !!r.contentUrl).length;
   const downloadAddresses = () => {
     if (shipWaiting.length === 0) return;
     const lines = [
@@ -210,6 +212,8 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
         <p className="text-base md:text-lg font-black text-slate-900">진행 중 인플루언서 {active.length}명</p>
         <span className="text-slate-300 font-black">·</span>
         <p className="text-base md:text-lg font-black text-slate-900">발송 완료 {shippedCount}명</p>
+        <span className="text-slate-300 font-black">·</span>
+        <p className="text-base md:text-lg font-black text-slate-900">업로드 {uploadedCount}명</p>
         {shipWaiting.length > 0 && (
           <span className="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[12.5px] font-black">확인 필요 {shipWaiting.length}건</span>
         )}
@@ -220,7 +224,7 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
         )}
       </div>
       <p className="px-1 text-xs text-slate-400 font-medium">
-        업로드 일정은 픽스폴리오 담당자가 브랜드 · 인플루언서와 조율해요. 카드를 누르면 그 인플루언서의 진행 단계가 열려요.
+        인플루언서는 상품을 받은 뒤 10일 안에 콘텐츠를 올리고 링크와 파트너십 코드를 입력해요. 카드를 누르면 그 인플루언서의 진행 단계가 열려요.
       </p>
 
       <div className="-mx-1 overflow-x-auto pb-2">
@@ -245,7 +249,11 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
                   const frame = 'border-slate-200/70';
                   const working = column.key === 'shipping'
                     ? (r.shippingStatus === 'awaiting_info' ? '배송정보 입력 대기' : '발송 대기')
-                    : r.deliveredAt ? '상품 수령 완료 · 판매 링크 오픈' : '판매 링크 오픈';
+                    : column.key === 'content'
+                      ? r.contentUrl
+                        ? '링크 업로드 · 파트너십 코드 미입력'
+                        : r.uploadDeadline ? `업로드 마감 ${korDate(r.uploadDeadline)}${dDay(r.uploadDeadline)}` : '상품 수령 대기'
+                      : '링크 · 파트너십 코드 입력 완료';
                   return (
                     <div key={r.id} className={`rounded-xl border bg-white ${frame}`}>
                       <button type="button" onClick={() => setDetail({ id: r.id, focus: column.focus })} className="w-full text-left px-2.5 pt-2.5 pb-2">
@@ -260,9 +268,11 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
                           </div>
                         </div>
                         <div className="mt-2 flex items-center gap-1.5">
-                          {column.key === 'done' ? (
+                          {column.key !== 'shipping' ? (
                             <p className="text-[12.5px] font-bold text-slate-500 truncate">
-                              {r.shippedAt ? `발송 ${korDate(r.shippedAt)}${r.trackingCompany ? ` · ${r.trackingCompany}` : ''}` : '발송 완료'}
+                              {column.key === 'done' && r.contentSubmittedAt
+                                ? `업로드 ${korDate(r.contentSubmittedAt)}`
+                                : r.shippedAt ? `발송 ${korDate(r.shippedAt)}${r.trackingCompany ? ` · ${r.trackingCompany}` : ''}` : '발송 완료'}
                             </p>
                           ) : (
                             <p className="text-[12.5px] font-bold text-slate-400 truncate">
@@ -278,7 +288,7 @@ export const AffiliateProgressBoard: React.FC<{ businessUsername: string; produc
                           </button>
                         </div>
                       ) : (
-                        <p className="px-2.5 pb-2.5 text-[12.5px] font-bold text-slate-400 truncate">{working}</p>
+                        <p className={`px-2.5 pb-2.5 text-[12.5px] font-bold truncate ${/지남\)$/.test(working) ? 'text-red-500' : 'text-slate-400'}`}>{working}</p>
                       )}
                       {review && r.shipping && (
                         <div className="mx-2 mb-2 rounded-lg bg-emerald-50/70 border border-emerald-100 px-2.5 py-2">
