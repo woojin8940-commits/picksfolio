@@ -36,7 +36,7 @@ import AdminSalesLinks from './admin/AdminSalesLinks';
 import AdminCommerceCampaigns from './admin/AdminCommerceCampaigns';
 import AdminAffiliateTodo from './admin/AdminAffiliateTodo';
 import { isTestProposal } from '../utils/testData';
-import { CAMPAIGN_MENUS_VISIBLE } from '../utils/featureFlags';
+import { AFFILIATE_MENUS_VISIBLE, CAMPAIGN_MENUS_VISIBLE } from '../utils/featureFlags';
 
 /**
  * 운영자 대시보드 — 지금 돌아가는 서비스 중심으로 탭을 묶는다. 2026-11-29부터는 어필리에이트가
@@ -57,11 +57,14 @@ import { CAMPAIGN_MENUS_VISIBLE } from '../utils/featureFlags';
 const CAMPAIGN_MENUS_HIDDEN = !CAMPAIGN_MENUS_VISIBLE;
 /** 마진 기반 순수익 카드(멤버십 / 캠페인 마진 / AI). 마진이 없는 동안 숨긴다. */
 const REVENUE_CARDS_VISIBLE = false;
-const HIDDEN_TABS = new Set<string>(
-  CAMPAIGN_MENUS_HIDDEN
-    ? ['campaigns', 'listup', 'collabs', 'commerce', 'directory', 'settlement']
-    : ['commerce', 'settlement', 'affiliate-store', 'affiliate-selections', 'affiliate-issues', 'affiliate-payouts'],
-);
+// 2026-12-12: 캠페인 · 어필리에이트를 각자 플래그로 숨긴다. 둘 다 켜져 있으면 둘 다 보인다
+// (전에는 캠페인을 켜면 어필리에이트 탭이 같이 빠져 브랜드 입점 신청이 보이지 않았다).
+const HIDDEN_TABS = new Set<string>([
+  'commerce',
+  'settlement',
+  ...(CAMPAIGN_MENUS_HIDDEN ? ['campaigns', 'listup', 'collabs', 'directory'] : []),
+  ...(AFFILIATE_MENUS_VISIBLE ? [] : ['affiliate-store', 'affiliate-selections', 'affiliate-issues', 'affiliate-payouts']),
+]);
 
 type OperatorTab =
   | 'overview'
@@ -156,6 +159,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
   // with `credentials: 'same-origin'`. Sub-panels and apiService calls work
   // off that cookie, so we only need a flag to know auth is ready.
   const [adminToken, setAdminToken] = useState<string>('');
+  const [pendingStoreApplications, setPendingStoreApplications] = useState(0);
   // 커머스 캠페인에서 브랜드가 새로 선정한 지원자 수. 탭 배지로 알린다.
   const [newCommerceSelections, setNewCommerceSelections] = useState(0);
   // 어필리에이트: 브랜드가 새로 선정했는데 운영자가 아직 확인하지 않은 협업 수. 탭 배지로 알린다.
@@ -319,6 +323,19 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
     return () => { alive = false; window.clearInterval(timer); };
   }, [adminToken]);
 
+  // 브랜드 입점 심사 대기 배지. 승인해야 브랜드가 메뉴를 쓸 수 있으므로 화면을 열 때 세고 5분마다 다시 센다.
+  useEffect(() => {
+    if (!adminToken || HIDDEN_TABS.has('affiliate-store')) return;
+    let alive = true;
+    const load = async () => {
+      const res = await affiliateStoreService.listApplications(adminToken);
+      if (alive && !res.error) setPendingStoreApplications((res.applications || []).filter((a) => a.status === 'pending').length);
+    };
+    void load();
+    const timer = window.setInterval(() => { void load(); }, 5 * 60 * 1000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [adminToken, activeTab]);
+
   const handleLogout = async () => {
     try { await logout(); } catch { /* ignore */ }
     sessionRemove('picks_admin_token');
@@ -406,7 +423,7 @@ const OperatorDashboard: React.FC<OperatorDashboardProps> = ({ onLogout }) => {
       tabs: [
         // 어필리에이트가 주 서비스인 동안에는 크리에이터 승인이 이 흐름의 1번이다.
         ...(CAMPAIGN_MENUS_HIDDEN ? [{ key: 'creator-applications' as OperatorTab, label: '1. 크리에이터 명단' }] : []),
-        { key: 'affiliate-store', label: '2. 브랜드 입점 신청' },
+        { key: 'affiliate-store', label: '2. 브랜드 입점 신청', badge: pendingStoreApplications },
         { key: 'affiliate-selections', label: '3. 협업 조율', badge: newAffiliateSelections },
         { key: 'affiliate-issues', label: '4. 취소·반품' },
         { key: 'affiliate-payouts', label: '5. 정산 지급' },
