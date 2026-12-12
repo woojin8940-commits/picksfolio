@@ -1,3 +1,4 @@
+import { getStore } from "@netlify/blobs";
 import type { Config } from "@netlify/functions";
 import { requireOperator } from "./_shared/manager-auth.mts";
 import { HikerError, extract, hikerConfigured, hikerGet } from "./_shared/hikerapi.mts";
@@ -53,7 +54,19 @@ function contactOf(u: any, username: string) {
   };
 }
 
+// 임시: 수집 결과를 작업 환경으로 옮기는 1회용 보관함. 운영자가 넣고(POST stash), 무작위 키로 한 번만 꺼낸다(GET ?k=).
+const stash = () => getStore({ name: "brand-contacts-stash", consistency: "strong" });
+const STASH_KEY = /^[A-Za-z0-9]{32,64}$/;
+
 export default async (req: Request) => {
+  if (req.method === "GET") {
+    const k = new URL(req.url).searchParams.get("k") || "";
+    if (!STASH_KEY.test(k)) return err("not found", 404);
+    const v = await stash().get(k);
+    if (v == null) return err("not found", 404);
+    await stash().delete(k);
+    return new Response(v, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  }
   const operator = await requireOperator(req);
   if (!operator.ok) return operator.response;
   if (req.method !== "POST") return err("Method not allowed", 405);
@@ -94,6 +107,14 @@ export default async (req: Request) => {
           category: u.category || "",
         })),
       });
+    }
+
+    if (action === "stash") {
+      const k = String(body?.k || "");
+      const text = typeof body?.text === "string" ? body.text : "";
+      if (!STASH_KEY.test(k) || !text || text.length > 4_000_000) return err("k / text 확인");
+      await stash().set(k, text);
+      return Response.json({ success: true, size: text.length });
     }
 
     if (action === "profiles") {
