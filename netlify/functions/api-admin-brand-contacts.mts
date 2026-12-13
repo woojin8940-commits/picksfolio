@@ -126,7 +126,21 @@ export default async (req: Request) => {
         try {
           const json = await hikerGet("/v2/user/by/username", { username }, 20000);
           const u = findUser(json, username);
-          return u ? contactOf(u, username) : { username, error: "없음" };
+          if (!u) return { username, error: "없음" };
+          const row: Record<string, unknown> = contactOf(u, username);
+          // media: true 면 최근 게시물 12개 중 릴스 개수도 센다(릴스 위주 계정 고르기용).
+          const pk = u?.pk ?? u?.pk_id ?? u?.id;
+          if (body?.media && pk && !u?.is_private) {
+            try {
+              const { rawMedias } = await import("./_shared/hiker-collect.mts");
+              const ms = rawMedias(await hikerGet("/g2/user/medias", { user_id: String(pk) }, 20000)).slice(0, 12);
+              row.recent = ms.length;
+              row.reels = ms.filter((m: any) => m.product_type === "clips" || m.media_type === 2 || m.is_video === true).length;
+              const ts = ms.map((m: any) => Number(m.taken_at || m.taken_at_timestamp || 0)).filter(Boolean);
+              row.lastPostAt = ts.length ? new Date(Math.max(...ts) * 1000).toISOString() : null;
+            } catch { row.reels = null; }
+          }
+          return row;
         } catch (e) {
           return { username, error: e instanceof HikerError ? e.message.slice(0, 60) : "실패" };
         }
