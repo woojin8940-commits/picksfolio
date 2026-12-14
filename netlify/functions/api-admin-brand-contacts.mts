@@ -138,6 +138,31 @@ export default async (req: Request) => {
               row.reels = ms.filter((m: any) => m.product_type === "clips" || m.media_type === 2 || m.is_video === true).length;
               const ts = ms.map((m: any) => Number(m.taken_at || m.taken_at_timestamp || 0)).filter(Boolean);
               row.lastPostAt = ts.length ? new Date(Math.max(...ts) * 1000).toISOString() : null;
+              // sponsors: true 면 '유료 광고' 게시물의 브랜드 계정과, 게시물에 태그·언급된 계정을 모은다.
+              if (body?.sponsors) {
+                const paid = new Set<string>();
+                const tagged = new Map<string, number>();
+                const add = (m: Map<string, number>, v: unknown) => {
+                  const n = clean(v).toLowerCase();
+                  if (n && n !== username) m.set(n, (m.get(n) || 0) + 1);
+                };
+                for (const m of ms as any[]) {
+                  const isPaid = !!(m.is_paid_partnership || (Array.isArray(m.sponsor_tags) && m.sponsor_tags.length));
+                  for (const s of Array.isArray(m.sponsor_tags) ? m.sponsor_tags : []) {
+                    const n = clean(s?.sponsor?.username || s?.username).toLowerCase();
+                    if (n) paid.add(n);
+                  }
+                  if (isPaid) {
+                    for (const t of m?.usertags?.in || []) { const n = clean(t?.user?.username).toLowerCase(); if (n && n !== username) paid.add(n); }
+                    for (const c of m?.coauthor_producers || []) { const n = clean(c?.username).toLowerCase(); if (n && n !== username) paid.add(n); }
+                  }
+                  for (const t of m?.usertags?.in || []) add(tagged, t?.user?.username);
+                  const cap = String(m?.caption?.text ?? m?.caption_text ?? "");
+                  for (const mm of cap.matchAll(/@([A-Za-z0-9._]{2,30})/g)) add(tagged, mm[1]);
+                }
+                row.paid = [...paid].slice(0, 20);
+                row.tagged = [...tagged.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([n]) => n);
+              }
             } catch { row.reels = null; }
           }
           return row;
