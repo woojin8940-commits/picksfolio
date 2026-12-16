@@ -7,7 +7,7 @@ import { colors, spacing } from '@/theme';
 
 type Props = {
   openWeb: (path: string) => void;
-  openTab: (tab: 'products' | 'agent' | 'payout') => void;
+  openTab: (tab: 'products' | 'dm' | 'agent' | 'payout') => void;
 };
 
 function greeting(): string {

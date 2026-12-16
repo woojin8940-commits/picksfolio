@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import WebShell, { type WebShellHandle } from '@/components/WebShell';
 import AgentScreen from '@/screens/AgentScreen';
+import DmScreen from '@/screens/DmScreen';
 import HomeScreen from '@/screens/HomeScreen';
 import PayoutScreen from '@/screens/PayoutScreen';
 import ProductsScreen from '@/screens/ProductsScreen';
@@ -14,16 +15,17 @@ import { colors } from '@/theme';
  * 앱 첫 화면.
  *
  * 로그인 · 결제 · 계정 연동 같은 기존 기능은 웹(WebShell)이 그대로 맡는다. 크리에이터로 로그인하면
- * 자주 쓰는 화면(홈 · 상품 · AI 매니저 · 정산)을 네이티브로 보여 주고, 나머지는 "전체" 탭의 웹 화면에서 쓴다.
+ * 자주 쓰는 화면(홈 · 상품 · 자동 DM · AI 매니저 · 정산)을 네이티브로 보여 주고, 나머지는 "전체" 탭의 웹 화면에서 쓴다.
  * 브랜드 계정이나 로그인 전에는 지금처럼 웹 화면만 보인다.
  *
  * WebShell 은 항상 마운트해 둔다. 로그인 세션과 토큰 갱신이 웹에 있어서, 숨겨 둔 채로도 살아 있어야 한다.
  */
-type Tab = 'home' | 'products' | 'agent' | 'payout' | 'web';
+type Tab = 'home' | 'products' | 'dm' | 'agent' | 'payout' | 'web';
 
 const TABS: { key: Tab; label: string; icon: keyof typeof Ionicons.glyphMap; active: keyof typeof Ionicons.glyphMap }[] = [
   { key: 'home', label: '홈', icon: 'home-outline', active: 'home' },
   { key: 'products', label: '상품', icon: 'pricetags-outline', active: 'pricetags' },
+  { key: 'dm', label: '자동DM', icon: 'paper-plane-outline', active: 'paper-plane' },
   { key: 'agent', label: '매니저', icon: 'chatbubble-ellipses-outline', active: 'chatbubble-ellipses' },
   { key: 'payout', label: '정산', icon: 'wallet-outline', active: 'wallet' },
   { key: 'web', label: '전체', icon: 'grid-outline', active: 'grid' },
@@ -72,9 +74,12 @@ export default function App() {
             <View style={[styles.fill, tab !== 'home' && styles.gone]}>
               <HomeScreen openWeb={openWeb} openTab={setTab} />
             </View>
-            {/* 상품 · 매니저 · 정산은 처음 열 때 불러오고, 다시 열면 보던 화면을 그대로 둔다. */}
+            {/* 상품 · 자동 DM · 매니저 · 정산은 처음 열 때 불러오고, 다시 열면 보던 화면을 그대로 둔다. */}
             <Lazy active={tab === 'products'}>
               <ProductsScreen openWeb={openWeb} />
+            </Lazy>
+            <Lazy active={tab === 'dm'}>
+              <DmScreen openWeb={openWeb} />
             </Lazy>
             <Lazy active={tab === 'agent'}>
               <AgentScreen />
