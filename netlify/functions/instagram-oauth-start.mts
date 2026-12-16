@@ -2,6 +2,7 @@ import type { Config, Context } from "@netlify/functions";
 import { requireAccountOwner } from "./_shared/user-auth.mts";
 import { issueSignedState, sanitizeReturnPath } from "./_shared/oauth-state.mts";
 import { REQUIRED_SCOPES } from "./_shared/instagram-scopes.mts";
+import { MAX_DM_ACCOUNTS, dmSlotName } from "./_shared/dm-slots.mts";
 
 /**
  * 인스타그램 계정 연동 시작 (OAuth authorize URL 발급).
@@ -78,8 +79,21 @@ export default async (req: Request, _context: Context) => {
   // 쓴다). 배포 직후 캐시된 옛 화면이 보내올 수 있어 받아 주기만 한다.
   const isCollab = String(body?.purpose || "") === "collab";
 
+  // 자동 디엠 두 번째 계정을 붙이는 연동인지. 1번이면 지금까지와 똑같다.
+  // 서명된 state 에 자리 이름(`<사용자명>~2`)을 싣고, 콜백은 그 자리에만 저장한다.
+  const requestedSlot = body?.dmSlot == null ? 1 : Number(body.dmSlot);
+  if (!Number.isInteger(requestedSlot) || requestedSlot < 1 || requestedSlot > MAX_DM_ACCOUNTS) {
+    return Response.json({ error: `자동 디엠 계정은 ${MAX_DM_ACCOUNTS}개까지 연동할 수 있어요.` }, { status: 400 });
+  }
+  if (requestedSlot >= 2 && isCollab) {
+    return Response.json({ error: "두 번째 계정은 자동 디엠에서만 연동할 수 있어요." }, { status: 400 });
+  }
+  const stateName = dmSlotName(username, requestedSlot);
+
   // 인스타그램 로그인 화면을 매번 새로 띄울지. 보관함 선택과는 별개다.
-  const forceReauth = body?.forceReauth === true || isCollab;
+  // 두 번째 계정은 늘 새로 로그인한다 — 브라우저에 남은 세션(대개 1번 계정)으로 조용히
+  // 통과하면 같은 계정이 두 자리에 붙으려다 콜백에서 막힌다.
+  const forceReauth = body?.forceReauth === true || isCollab || requestedSlot >= 2;
 
   const appId = process.env.INSTAGRAM_APP_ID;
   if (!appId) {
@@ -90,7 +104,7 @@ export default async (req: Request, _context: Context) => {
   }
 
   const issued = await issueSignedState(
-    username,
+    stateName,
     auth.userId,
     sanitizeReturnPath(body?.returnTo),
     isCollab ? "collab" : undefined,

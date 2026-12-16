@@ -391,6 +391,24 @@ export interface MetaAdsDiagnosisPayload {
   tokenExpiresAt?: string;
 }
 
+/** 자동 디엠 계정 하나의 요약(`/api/dm-accounts`). */
+export interface DmAccountSummary {
+  /** 1 또는 2. */
+  slot: number;
+  /** API 에 넘기는 계정 자리 이름. 1번은 사용자명, 2번은 `<사용자명>~2`. */
+  name: string;
+  igUsername: string;
+  connected: boolean;
+  needsReauth: boolean;
+  automationCount: number;
+  activeCount: number;
+}
+
+export interface DmAccountsResponse {
+  max: number;
+  accounts: DmAccountSummary[];
+}
+
 export interface AuthHeaderOptions {
   /**
    * 이 요청이 다루는 계정. 비즈니스 계정이면 그 계정 토큰으로 보낸다.
@@ -400,7 +418,8 @@ export interface AuthHeaderOptions {
 }
 
 function isBusinessRequest(opts: AuthHeaderOptions): boolean {
-  const requested = normalizeAccount(opts.account);
+  // 자동 디엠 두 번째 계정(`<사용자명>~2`)은 같은 사람의 요청이다. 토큰은 원래 계정 것을 쓴다.
+  const requested = normalizeAccount(opts.account).replace(/~\d+$/, '');
   const storedBusiness = normalizeAccount(readLocal(BIZ_SESSION_KEY));
   if (!storedBusiness) return false;
 
@@ -4050,6 +4069,27 @@ export const apiService = {
   // 삼키면 안 된다 — 특히 자격(entitled)을 false 로 내려 버리면, 프로 플랜을 결제한
   // 사용자가 네트워크가 한 번 흔들린 것만으로 "프로 전용 기능입니다" 안내를 보게 된다.
   // 실패는 loadError 로 분명히 알리고, 자격 여부는 모른다는 뜻으로 그대로 둔다.
+  /**
+   * 자동 디엠에 붙인 계정 목록(최대 2개). 화면 맨 위 계정 전환 바가 쓴다.
+   * 읽지 못하면 null — 화면은 1번 계정만 보여 준다(지금까지와 같다).
+   */
+  async getDmAccounts(username: string): Promise<DmAccountsResponse | null> {
+    try {
+      const account = { account: username };
+      const res = await authedGet(
+        `/api/dm-accounts/${encodeURIComponent(username.toLowerCase())}`,
+        () => authHeadersWithTimeout({}, account),
+        { business: isBusinessRequest(account) },
+      );
+      if (!res.ok) return null;
+      const data = (await res.json().catch(() => null)) as DmAccountsResponse | null;
+      if (!data || !Array.isArray(data.accounts)) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  },
+
   async getDmAutomation(username: string): Promise<DmAutomationSettings> {
     const key = normalizeAccount(username);
     const fallback = (): DmAutomationSettings => ({
@@ -4601,7 +4641,8 @@ export const apiService = {
   async instagramConnectUrl(
     username: string,
     returnTo?: string,
-    opts?: { forceReauth?: boolean },
+    /** dmSlot: 자동 디엠 몇 번째 계정을 붙이는지(기본 1). 2번은 서버가 로그인 화면을 새로 띄운다. */
+    opts?: { forceReauth?: boolean; dmSlot?: number },
   ): Promise<{ url?: string; error?: string }> {
     try {
       const res = await fetch('/api/instagram/oauth/start', {
@@ -4611,6 +4652,7 @@ export const apiService = {
           username: username.toLowerCase(),
           returnTo,
           forceReauth: opts?.forceReauth === true,
+          ...(opts?.dmSlot && opts.dmSlot >= 2 ? { dmSlot: opts.dmSlot } : {}),
         }),
       });
       const data = await res.json().catch(() => ({} as any));

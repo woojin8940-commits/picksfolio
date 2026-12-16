@@ -95,6 +95,9 @@ export default async () => {
       for (const blob of blobs) {
         const username = blob.key.slice(source.prefix.length).toLowerCase();
         if (!username) continue;
+        // 자동 디엠 두 번째 계정(`<사용자명>~2`)은 프로필 지표의 주인이 아니다. 기록하면
+        // 없는 사용자명으로 팔로워 기록이 쌓이거나 1번 계정 숫자를 덮어쓴다.
+        if (username.includes("~")) continue;
         const known = links.get(username);
         if (!known && links.size >= MAX_ACCOUNTS) continue;
         const link = (await store.get(blob.key, { type: "json" })) as MetaLink | null;

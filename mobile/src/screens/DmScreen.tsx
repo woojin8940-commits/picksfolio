@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { Button, Card, Loading, Notice, Pill, Screen, SectionTitle, Stat, styles } from '@/components/ui';
 import { api, ApiError } from '@/services/api';
 import { getSession } from '@/services/session';
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 /** 웹 편집 화면과 같은 자동화 문서. 켜고 끌 때는 받은 그대로 enabled 만 바꿔 보낸다. */
 type Automation = {
@@ -33,7 +33,19 @@ type DmSettings = {
 
 type Stats = { sentToday: number; sentHour: number; pending: number; scheduled: number };
 
+/** 자동 DM 에 붙인 인스타그램 계정(최대 2개). `name` 이 API 에 넘기는 계정 자리 이름이다. */
+type DmAccount = {
+  slot: number;
+  name: string;
+  igUsername: string;
+  connected: boolean;
+  automationCount: number;
+  activeCount: number;
+};
+
 const DM_WEB = '/admin?tab=dm';
+/** 웹 자동 DM 화면을 그 계정으로 연다. 2번 계정은 주소에 계정 번호를 붙인다. */
+const dmWeb = (slot: number) => (slot >= 2 ? `${DM_WEB}&dmAccount=${slot}` : DM_WEB);
 
 function triggerOf(a: Automation): string {
   const words = a.commentMatch === 'keyword' && a.keywords?.length ? `'${a.keywords.slice(0, 3).join("', '")}' 댓글` : '모든 댓글';
@@ -49,8 +61,35 @@ export default function DmScreen({ openWeb }: { openWeb: (path: string) => void 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState<string>('');
+  const [accounts, setAccounts] = useState<DmAccount[]>([]);
+  const [slot, setSlot] = useState(1);
 
-  const path = `/api/dm-automation/${encodeURIComponent(getSession().username)}`;
+  const base = getSession().username.toLowerCase();
+  // 2번 계정은 `<사용자명>~2` 자리로 따로 저장된다. 계정을 바꾸면 아래 내용이 통째로 바뀐다.
+  const current = accounts.find((a) => a.slot === slot);
+  const slotName = current?.name || base;
+  const path = `/api/dm-automation/${encodeURIComponent(slotName)}`;
+  const web = dmWeb(slot);
+  // 1번 계정을 연동한 뒤에만 두 번째 계정을 붙일 수 있다. 연동은 웹 화면(인스타그램 로그인)에서 한다.
+  const canAdd = accounts.length === 1 && Boolean(accounts[0]?.connected);
+
+  const loadAccounts = useCallback(async () => {
+    try {
+      const res = await api<{ accounts: DmAccount[] }>(`/api/dm-accounts/${encodeURIComponent(base)}`);
+      const list = Array.isArray(res.accounts) ? res.accounts : [];
+      setAccounts(list);
+      // 보고 있던 2번 계정이 없어졌으면(끊고 자동화도 지움) 1번으로 돌아간다.
+      setSlot((s) => (list.some((a) => a.slot === s) ? s : 1));
+    } catch {
+      // 목록을 못 읽으면 1번 계정만 보여 준다(지금까지와 같다).
+      setAccounts([]);
+      setSlot(1);
+    }
+  }, [base]);
+
+  useEffect(() => {
+    void loadAccounts();
+  }, [loadAccounts]);
 
   const load = useCallback(async (asRefresh = false) => {
     if (asRefresh) setRefreshing(true);
@@ -72,6 +111,9 @@ export default function DmScreen({ openWeb }: { openWeb: (path: string) => void 
   }, [path]);
 
   useEffect(() => {
+    // 계정을 바꾸면 이전 계정 내용이 잠깐이라도 남지 않게 비우고 새로 받는다.
+    setData(null);
+    setStats(null);
     void load();
   }, [load]);
 
@@ -85,18 +127,85 @@ export default function DmScreen({ openWeb }: { openWeb: (path: string) => void 
         body: JSON.stringify({ action: 'upsertAutomation', automation: { ...a, enabled } }),
       });
       setData((d) => (d ? { ...d, automations: res.automations || d.automations } : d));
+      // 계정 전환 바의 "켜짐" 숫자도 맞춘다.
+      if (accounts.length > 1) void loadAccounts();
     } catch (e) {
       setData((d) => (d ? { ...d, automations: d.automations.map((x) => (x.id === a.id ? { ...x, enabled: a.enabled } : x)) } : d));
       Alert.alert('저장하지 못했어요', (e as ApiError)?.message || '잠시 후 다시 시도해 주세요.');
     } finally {
       setSaving('');
     }
-  }, [path]);
+  }, [path, accounts.length, loadAccounts]);
 
   const active = data?.automations.filter((a) => a.enabled).length || 0;
 
   return (
-    <Screen title="자동 DM" subtitle="댓글이 달리면 링크를 DM으로 바로 보내요." refreshing={refreshing} onRefresh={() => load(true)}>
+    <Screen
+      title="자동 DM"
+      subtitle="댓글이 달리면 링크를 DM으로 바로 보내요."
+      refreshing={refreshing}
+      onRefresh={() => {
+        void loadAccounts();
+        void load(true);
+      }}
+    >
+      {accounts.length > 1 || canAdd ? (
+        <View style={{ gap: spacing.sm }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+            {accounts.map((a) => {
+              const on = a.slot === slot;
+              return (
+                <Pressable
+                  key={a.slot}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setSlot(a.slot)}
+                  style={{
+                    minWidth: 140,
+                    paddingVertical: spacing.sm,
+                    paddingHorizontal: spacing.md,
+                    borderRadius: radius.md,
+                    borderWidth: 1.5,
+                    borderColor: on ? colors.accent : colors.border,
+                    backgroundColor: on ? colors.accentSoft : colors.surface,
+                  }}
+                >
+                  <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }} numberOfLines={1}>
+                    {`${a.igUsername ? `@${a.igUsername}` : `${a.slot}번 계정`}${on ? ' ✓' : ''}`}
+                  </Text>
+                  <Text style={{ color: a.connected ? colors.textMuted : colors.danger, fontSize: 12, marginTop: 2 }}>
+                    {a.connected ? (a.activeCount > 0 ? `자동화 ${a.activeCount}개 켜짐` : '켜진 자동화 없음') : '연동 끊김'}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            {canAdd ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => openWeb(dmWeb(2))}
+                style={{
+                  paddingVertical: spacing.sm,
+                  paddingHorizontal: spacing.md,
+                  borderRadius: radius.md,
+                  borderWidth: 1.5,
+                  borderStyle: 'dashed',
+                  borderColor: colors.border,
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>+ 계정 추가</Text>
+                <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>최대 2개</Text>
+              </Pressable>
+            ) : null}
+          </ScrollView>
+          {accounts.length > 1 ? (
+          <Text style={[styles.muted, { fontSize: 12 }]}>
+            {`${current?.igUsername ? `@${current.igUsername}` : `${slot}번 계정`}의 자동 DM이에요. 자동화는 계정마다 따로 운영돼요.`}
+          </Text>
+          ) : null}
+        </View>
+      ) : null}
+
       {loading && !data ? <Loading /> : null}
       {error ? <Notice title="자동 DM 설정을 불러오지 못했어요" body={error} action="다시 시도" onAction={() => load()} /> : null}
 
@@ -105,7 +214,7 @@ export default function DmScreen({ openWeb }: { openWeb: (path: string) => void 
           title="인스타그램 계정을 연동해 주세요"
           body="연동하면 댓글을 남긴 팔로워에게 판매 링크를 자동으로 보내요. 연동은 인스타그램 로그인 화면에서 진행돼요."
           action="연동하러 가기"
-          onAction={() => openWeb(DM_WEB)}
+          onAction={() => openWeb(web)}
         />
       ) : null}
 
@@ -114,7 +223,7 @@ export default function DmScreen({ openWeb }: { openWeb: (path: string) => void 
       ) : null}
 
       {data && data.connected && !data.entitled && !data.dmAccess?.suspended ? (
-        <Notice title="자동 DM을 쓰려면 이용 등록이 필요해요" body="전체 메뉴의 자동 DM 화면에서 안내를 확인해 주세요." action="안내 보기" onAction={() => openWeb(DM_WEB)} />
+        <Notice title="자동 DM을 쓰려면 이용 등록이 필요해요" body="전체 메뉴의 자동 DM 화면에서 안내를 확인해 주세요." action="안내 보기" onAction={() => openWeb(web)} />
       ) : null}
 
       {data?.connected ? (
@@ -131,12 +240,12 @@ export default function DmScreen({ openWeb }: { openWeb: (path: string) => void 
             </View>
           </Card>
 
-          <SectionTitle action="새로 만들기" onAction={() => openWeb(DM_WEB)}>{`자동화 ${data.automations.length}개 · 켜짐 ${active}개`}</SectionTitle>
+          <SectionTitle action="새로 만들기" onAction={() => openWeb(web)}>{`자동화 ${data.automations.length}개 · 켜짐 ${active}개`}</SectionTitle>
           {data.automations.length === 0 ? (
             <Card>
               <Text style={styles.muted}>아직 만든 자동화가 없어요. "'정보' 댓글 남기면 링크 보내기"부터 만들어 보세요.</Text>
               <View style={{ marginTop: spacing.md }}>
-                <Button label="자동화 만들기" onPress={() => openWeb(DM_WEB)} />
+                <Button label="자동화 만들기" onPress={() => openWeb(web)} />
               </View>
             </Card>
           ) : (
@@ -158,7 +267,7 @@ export default function DmScreen({ openWeb }: { openWeb: (path: string) => void 
                     trackColor={{ true: colors.accent, false: colors.surfaceElevated }}
                   />
                 </View>
-                <Text onPress={() => openWeb(DM_WEB)} style={{ color: colors.accentSecondary, fontSize: 13, marginTop: spacing.sm, fontWeight: '600' }}>
+                <Text onPress={() => openWeb(web)} style={{ color: colors.accentSecondary, fontSize: 13, marginTop: spacing.sm, fontWeight: '600' }}>
                   수정하기
                 </Text>
               </Card>

@@ -35,7 +35,7 @@ import {
 } from "./_shared/instagram-webhook-subscribe.mts";
 import { indexDmAccount } from "./_shared/dm-webhook-index.mts";
 import { linkFeatureOff, type MetaLink } from "./_shared/instagram-metrics.mts";
-import { requireAccountOwner } from "./_shared/user-auth.mts";
+import { requireDmOwner } from "./_shared/dm-slots.mts";
 import {
   DM_SEND_SPEED_DEFAULT,
   DM_SEND_SPEED_MAX,
@@ -749,14 +749,18 @@ async function healWebhookSubscription(
 }
 
 const handle = async (req: Request, context: Context) => {
-  const username = context.params.username?.toLowerCase();
-  if (!username) {
+  const requested = context.params.username?.toLowerCase();
+  if (!requested) {
     return Response.json({ error: "Missing username" }, { status: 400 });
   }
 
-  // 본인(또는 관리자)만 자기 자동화를 보고 고칠 수 있다.
-  const auth = await requireAccountOwner(req, username);
+  // 본인(또는 관리자)만 자기 자동화를 보고 고칠 수 있다. 두 번째 계정(`<사용자명>~2`)은
+  // 원래 사용자명의 주인인지 본다. 아래 `username` 은 자리 이름이라, 설정 문서 · 발송 기록 ·
+  // 예약이 모두 계정마다 따로 저장된다.
+  const auth = await requireDmOwner(req, requested);
   if (!auth.ok) return auth.response;
+  const username = auth.name;
+  const extraSlot = auth.slot >= 2;
 
   // 자동화 편집 직후 댓글이 달려도 웹훅이 이전 문구를 읽지 않도록 최신 설정을 보장한다.
   const store = getStore({ name: STORE_NAME, consistency: "strong" });
@@ -776,7 +780,9 @@ const handle = async (req: Request, context: Context) => {
     // 인사이트(또는 캠페인 등록) 화면에서 이미 계정을 붙여 뒀다면 그 연동을 그대로
     // 쓴다. 같은 계정에 같은 동의 화면을 두 번 지나게 할 이유가 없다. 자동 디엠에
     // 쓸 수 있는 토큰이 이미 있으면 아무 일도 일어나지 않는다.
-    const linked = await adoptSharedInstagramLink(username, stored);
+    // 두 번째 계정은 이 화면에서 직접 붙인 계정만 쓴다. 인사이트 · 캠페인 연동은 1번 계정의
+    // 것이라, 옮겨 적으면 두 자리에 같은 계정이 들어간다.
+    const linked = extraSlot ? stored : await adoptSharedInstagramLink(username, stored);
     // 구독이 빠져 있으면 여기서 다시 건다. 화면에 경고를 띄우는 대신이다.
     // 위에서 옮겨 적은 연동에는 구독이 없으므로, 여기서 처음 걸린다.
     const data = dmOff ? linked : await healWebhookSubscription(username, key, linked);
