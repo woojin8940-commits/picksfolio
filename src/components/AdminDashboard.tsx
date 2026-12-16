@@ -14,6 +14,10 @@ import { useLanguage } from '../contexts/LanguageContext';
 import ErrorBoundary from './ErrorBoundary';
 import { useCloseOnBack } from '../hooks/useCloseOnBack';
 import AffiliateHomeSummary from './affiliateStore/AffiliateHomeSummary';
+import {
+  BarChart3, CalendarDays, ChevronRight, ExternalLink, Handshake, Inbox, LayoutGrid, Link2, LogOut,
+  Megaphone, Menu, Plus, Send, ShoppingBag, Store, X, type LucideIcon,
+} from 'lucide-react';
 
 interface AdminDashboardProps {
   userName: string;
@@ -213,420 +217,333 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         : []
       );
 
-  return (
-    <div className={`flex flex-col md:flex-row min-h-screen bg-[#f8fafc] text-slate-800 md:pb-0 pb-20`}>
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-60 bg-[#0b1221] text-white fixed h-full flex-col p-6 z-50">
-        <div
-          className="text-xl font-black text-blue-500 tracking-tighter mb-8 cursor-pointer hover:scale-105 transition-transform"
-          onClick={onNavigateDashboard}
-        >
-          PICKSFOLIO
-        </div>
-        
-        <nav className="flex-1 space-y-1">
-          <NavItem 
-            icon="🏠" 
-            label={t('nav.dashboard', '대시보드', 'Dashboard')} 
-            active={currentSubView === 'dashboard'} 
-            onClick={onNavigateDashboard}
-          />
-          <NavItem
-            icon="🔗"
-            label={t('nav.links', '링크 관리', 'Links')}
-            active={currentSubView === 'links'}
-            onClick={onNavigateLinks}
-            onMouseEnter={() => prefetchLinkData(userName)}
-          />
-          <NavItem
-            icon="📩"
-            label={t('nav.dmAutomation', 'DM 자동화', 'DM Automation')}
-            active={currentSubView === 'dm-automation'}
-            onClick={onNavigateDmAutomation}
-          />
-          <NavItem
-            icon="📊"
-            label={t('nav.insights', '인사이트', 'Insights')}
-            active={currentSubView === 'insights'}
-            onClick={onNavigateInsights}
-          />
-          <div className="my-3 border-t border-white/10" />
-          {onNavigateMyCollabs && (
-            <NavItem
-              icon="📢"
-              label={t('nav.myCampaigns', 'MY 캠페인', 'My Campaigns')}
-              active={currentSubView === 'my-collabs'}
-              onClick={onNavigateMyCollabs}
-              badge={collabUnread}
-            />
-          )}
-          {onNavigateCampaigns && !onNavigateAffiliateStore && (
-            <NavItem
-              icon="🛍️"
-              label={t('nav.affiliateBrowse', '어필리에이트', 'Affiliate')}
-              active={currentSubView === 'campaigns'}
-              onClick={onNavigateCampaigns}
-            />
-          )}
-          {onNavigateAffiliateStore && (
-            <NavItem
-              icon="🏬"
-              label={t('nav.affiliateStore', '어필리에이트', 'Affiliate')}
-              active={currentSubView === 'affiliate-store'}
-              onClick={onNavigateAffiliateStore}
-            />
-          )}
-          {onNavigateMyAffiliate && (
-            <NavItem
-              icon="🤝"
-              label={t('nav.myAffiliate', 'MY 어필리에이트', 'My Affiliate')}
-              active={currentSubView === 'my-affiliate'}
-              onClick={onNavigateMyAffiliate}
-            />
-          )}
-          <NavItem
-            icon="📨"
-            label={t('nav.inbox', '비즈니스 수신함', 'Inbox')}
-            active={currentSubView === 'business'}
-            onClick={onNavigateBusiness}
-          />
-          <NavItem
-            icon="🗓️"
-            label={t('nav.openSchedule', '오픈 일정', 'Open Schedule')}
-            active={currentSubView === 'open-schedule'}
-            onClick={onNavigateOpenSchedule}
-          />
-        </nav>
+  /**
+   * 메뉴 구성(사이드바 · 서랍 · 아래 막대 공용). 브랜드 대시보드(BusinessEnterpriseDashboard)와
+   * 같은 모양 — 남색 사이드바, 선 아이콘, 묶음 제목 — 으로 맞춘다. 메뉴 하나를 고치면
+   * 세 자리가 함께 바뀌도록 목록은 여기 한 곳에만 둔다.
+   */
+  type MenuItem = {
+    key: AdminDashboardProps['currentSubView'];
+    icon: LucideIcon;
+    label: string;
+    short: string;
+    onClick?: () => void;
+    onIntent?: () => void;
+    badge?: number;
+  };
+  const menuGroups: { title?: string; items: MenuItem[] }[] = [
+    { items: [{ key: 'dashboard', icon: LayoutGrid, label: t('nav.dashboard', '대시보드', 'Dashboard'), short: t('nav.home', '홈', 'Home'), onClick: onNavigateDashboard }] },
+    {
+      title: t('nav.groupChannel', '내 채널', 'My Channel'),
+      items: [
+        { key: 'links', icon: Link2, label: t('nav.links', '링크 관리', 'Links'), short: t('nav.manage', '관리', 'Manage'), onClick: onNavigateLinks, onIntent: () => prefetchLinkData(userName) },
+        { key: 'dm-automation', icon: Send, label: t('nav.dmAutomation', 'DM 자동화', 'DM Automation'), short: t('nav.barDm', '자동DM', 'DM'), onClick: onNavigateDmAutomation },
+        { key: 'insights', icon: BarChart3, label: t('nav.insights', '인사이트', 'Insights'), short: t('nav.insights', '인사이트', 'Insights'), onClick: onNavigateInsights },
+      ],
+    },
+    {
+      title: t('nav.groupWork', '캠페인 · 어필리에이트', 'Campaigns · Affiliate'),
+      items: [
+        ...(onNavigateMyCollabs ? [{ key: 'my-collabs' as const, icon: Megaphone, label: t('nav.myCampaigns', 'MY 캠페인', 'My Campaigns'), short: t('nav.barMyCampaigns', 'MY캠페인', 'Campaigns'), onClick: onNavigateMyCollabs, badge: collabUnread }] : []),
+        ...(onNavigateCampaigns && !onNavigateAffiliateStore ? [{ key: 'campaigns' as const, icon: ShoppingBag, label: t('nav.affiliateBrowse', '어필리에이트', 'Affiliate'), short: t('nav.barAffiliate', '어필리에이트', 'Affiliate'), onClick: onNavigateCampaigns }] : []),
+        ...(onNavigateAffiliateStore ? [{ key: 'affiliate-store' as const, icon: Store, label: t('nav.affiliateStore', '어필리에이트', 'Affiliate'), short: t('nav.affiliateStore', '어필리에이트', 'Affiliate'), onClick: onNavigateAffiliateStore }] : []),
+        ...(onNavigateMyAffiliate ? [{ key: 'my-affiliate' as const, icon: Handshake, label: t('nav.myAffiliate', 'MY 어필리에이트', 'My Affiliate'), short: t('nav.barMyAffiliate', 'MY어필', 'My Affiliate'), onClick: onNavigateMyAffiliate }] : []),
+      ],
+    },
+    {
+      title: t('nav.groupBrand', '브랜드 소통', 'Brands'),
+      items: [
+        { key: 'business', icon: Inbox, label: t('nav.inbox', '비즈니스 수신함', 'Inbox'), short: t('nav.barInbox', '수신함', 'Inbox'), onClick: onNavigateBusiness },
+        { key: 'open-schedule', icon: CalendarDays, label: t('nav.openSchedule', '오픈 일정', 'Open Schedule'), short: t('nav.barSchedule', '오픈일정', 'Schedule'), onClick: onNavigateOpenSchedule },
+      ],
+    },
+  ];
+  const allMenu = menuGroups.flatMap((g) => g.items);
 
-        <div className="mt-auto pt-6 border-t border-white/5 space-y-2">
+  const go = (m: MenuItem) => {
+    m.onClick?.();
+    setIsMobileMenuOpen(false);
+  };
+
+  // 함수로 부른다(<SidebarBody /> 로 두면 매번 새 컴포넌트가 되어 서랍이 깜빡인다).
+  const sidebarBody = (inDrawer: boolean) => (
+    <>
+      <div className={`h-16 shrink-0 flex items-center justify-between px-5 border-b border-white/[0.06] ${inDrawer ? 'pt-[env(safe-area-inset-top,0px)] box-content' : ''}`}>
+        <button type="button" onClick={() => go(allMenu[0])} className="text-[19px] font-black tracking-tight text-white">
+          PICKSFOLIO<span className="text-blue-400">.</span>
+        </button>
+        {inDrawer && (
           <button
             type="button"
-            onClick={() => {
-              console.log('Logout button clicked');
-              onLogout();
-            }}
-            className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-400 font-bold hover:bg-white/5 hover:text-white transition-all text-sm cursor-pointer"
+            aria-label={t('common.close', '닫기', 'Close')}
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="w-10 h-10 -mr-2 flex items-center justify-center rounded-full text-slate-400 hover:bg-white/5 hover:text-white"
           >
-            <span>👤</span>
-            <span>{t('nav.logout', '로그아웃', 'Log Out')}</span>
+            <X className="h-5 w-5" />
           </button>
+        )}
+      </div>
+      <div className="px-4 pt-4">
+        <div className="flex items-center gap-2.5 rounded-lg bg-white/[0.06] px-3 py-2.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-500 text-xs font-bold text-white uppercase">{(userName || 'P').slice(0, 1)}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{userName}</span>
         </div>
+      </div>
+      <nav className="flex-1 overflow-y-auto px-3 py-4">
+        {menuGroups.filter((g) => g.items.length > 0).map((g, gi) => (
+          <div key={gi} className={gi ? 'mt-5' : ''}>
+            {g.title && <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wide text-slate-500">{g.title}</p>}
+            <div className="space-y-0.5">
+              {g.items.map((m) => (
+                <NavItem key={m.key} icon={m.icon} label={m.label} badge={m.badge} active={currentSubView === m.key} onClick={() => go(m)} onIntent={m.onIntent} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+      <div className="border-t border-white/[0.06] px-3 py-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] space-y-0.5">
+        <NavItem icon={LogOut} label={t('nav.logout', '로그아웃', 'Log Out')} onClick={onLogout} />
+      </div>
+    </>
+  );
+
+  return (
+    <div className="flex flex-col md:flex-row min-h-screen bg-[#F7F8FA] text-slate-800 md:pb-0 pb-16">
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:flex w-60 bg-[#0F1B33] fixed h-full flex-col z-50">
+        {sidebarBody(false)}
       </aside>
 
       {/* Mobile Bottom Navigation
 
-          예전에는 네 칸 + '더보기' 였고, 나머지 일곱 메뉴는 '더보기'를 눌러 열리는
-          서랍 안에만 있었다. 그래서 협업 캠페인 · 타임라인처럼 매일 쓰는 자리도
-          두 번 눌러야 닿았고, 메뉴가 거기 있다는 것 자체를 모르는 사람이 있었다.
-          이제 메뉴를 전부 한 줄에 늘어놓고 옆으로 넘겨 보게 한다 — 브랜드
-          대시보드(BusinessEnterpriseDashboard)의 아래 막대와 같은 방식이다.
-          안 읽은 표시도 '더보기'에 합쳐 두지 않고 각자 자기 칸에 붙는다.
-
-          서랍은 그대로 남는다. 대시보드 머리말의 햄버거 버튼으로 열리고, 긴 이름과
-          로그아웃이 그 안에 있다. */}
-      <nav className="md:hidden fixed bottom-0 left-0 w-full bg-[#0b1221] text-white z-[100] border-t border-white/10 fixed-bottom-nav">
+          메뉴를 전부 한 줄에 늘어놓고 옆으로 넘겨 보게 한다 — 브랜드 대시보드의 아래 막대와
+          같은 모양(흰 바탕 · 선 아이콘 · 켜진 칸은 파란색)이다. 안 읽은 표시는 각자 자기 칸에
+          붙는다. 긴 이름과 로그아웃은 홈 머리말의 메뉴 버튼으로 여는 서랍에 있다. */}
+      <nav className="md:hidden fixed bottom-0 left-0 w-full bg-white z-[100] border-t border-slate-200 fixed-bottom-nav">
         <div className="relative">
           <div
             ref={mobileNavRowRef}
-            className="flex overflow-x-auto scrollbar-hide overscroll-x-contain px-1 py-2 gap-0.5"
+            className="flex overflow-x-auto scrollbar-hide overscroll-x-contain px-1 py-1.5"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
           >
-            <MobileNavItem icon="🏠" label={t('nav.home', '홈', 'Home')} active={currentSubView === 'dashboard'} onClick={() => { onNavigateDashboard(); setIsMobileMenuOpen(false); }} />
-            <MobileNavItem
-              icon="🔗"
-              label={t('nav.manage', '관리', 'Manage')}
-              active={currentSubView === 'links'}
-              onClick={() => { onNavigateLinks(); setIsMobileMenuOpen(false); }}
-              onMouseEnter={() => prefetchLinkData(userName)}
-            />
-            <MobileNavItem icon="📩" label={t('nav.barDm', '자동DM', 'DM')} active={currentSubView === 'dm-automation'} onClick={() => { onNavigateDmAutomation(); setIsMobileMenuOpen(false); }} />
-            <MobileNavItem icon="📊" label={t('nav.insights', '인사이트', 'Insights')} active={currentSubView === 'insights'} onClick={() => { onNavigateInsights(); setIsMobileMenuOpen(false); }} />
-            {onNavigateMyCollabs && (
-              <MobileNavItem icon="📢" label={t('nav.barMyCampaigns', 'MY캠페인', 'Campaigns')} active={currentSubView === 'my-collabs'} onClick={() => { onNavigateMyCollabs(); setIsMobileMenuOpen(false); }} badge={collabUnread} />
-            )}
-            {onNavigateCampaigns && !onNavigateAffiliateStore && (
-              <MobileNavItem icon="🛍️" label={t('nav.barAffiliate', '어필리에이트', 'Affiliate')} active={currentSubView === 'campaigns'} onClick={() => { onNavigateCampaigns(); setIsMobileMenuOpen(false); }} />
-            )}
-            {onNavigateAffiliateStore && (
-              <MobileNavItem icon="🏬" label={t('nav.affiliateStore', '어필리에이트', 'Affiliate')} active={currentSubView === 'affiliate-store'} onClick={() => { onNavigateAffiliateStore(); setIsMobileMenuOpen(false); }} />
-            )}
-            {onNavigateMyAffiliate && (
-              <MobileNavItem icon="🤝" label={t('nav.barMyAffiliate', 'MY어필', 'My Affiliate')} active={currentSubView === 'my-affiliate'} onClick={() => { onNavigateMyAffiliate(); setIsMobileMenuOpen(false); }} />
-            )}
-            <MobileNavItem icon="📨" label={t('nav.barInbox', '수신함', 'Inbox')} active={currentSubView === 'business'} onClick={() => { onNavigateBusiness(); setIsMobileMenuOpen(false); }} />
-            <MobileNavItem icon="🗓️" label={t('nav.barSchedule', '오픈일정', 'Schedule')} active={currentSubView === 'open-schedule'} onClick={() => { onNavigateOpenSchedule(); setIsMobileMenuOpen(false); }} />
+            {allMenu.map((m) => (
+              <MobileNavItem key={m.key} icon={m.icon} label={m.short} badge={m.badge} active={currentSubView === m.key} onClick={() => go(m)} onIntent={m.onIntent} />
+            ))}
           </div>
-          {/* 오른쪽 끝을 흐리게 덮어 "여기서 끝이 아니다" 를 보여 준다. 잘린 칸이
-              배경색으로 사라지면 막대가 딱 맞게 찬 것처럼 보여서 넘겨 볼 생각을
-              하지 않는다. 손가락은 이 위를 그냥 지나가야 하므로 눌리지 않게 둔다. */}
-          <div className="pointer-events-none absolute top-0 right-0 h-full w-8 bg-gradient-to-l from-[#0b1221] to-transparent" />
+          {/* 오른쪽 끝을 흐리게 덮어 "여기서 끝이 아니다" 를 보여 준다. */}
+          <div className="pointer-events-none absolute top-0 right-0 h-full w-8 bg-gradient-to-l from-white to-transparent" />
         </div>
       </nav>
 
       {/* Mobile Sidebar Drawer */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-[200] animate-in fade-in duration-300">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)}></div>
-          <aside className="absolute left-0 top-0 w-72 max-w-[85vw] h-full bg-[#0b1221] text-white p-6 pt-[calc(env(safe-area-inset-top,0px)+1.5rem)] flex flex-col animate-in slide-in-from-left duration-300 overflow-y-auto overscroll-contain">
-            <div className="flex items-center justify-between mb-8">
-              <div className="text-2xl font-black text-blue-500 tracking-tighter" onClick={() => { onNavigateDashboard(); setIsMobileMenuOpen(false); }}>
-                PICKSFOLIO
-              </div>
-              <button
-                type="button"
-                aria-label={t('common.close', '닫기', 'Close')}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="whitespace-nowrap shrink-0 w-11 h-11 -mr-1.5 flex items-center justify-center rounded-full text-slate-400 hover:bg-white/5 hover:text-white"
-              >
-                ✕
-              </button>
-            </div>
-            <nav className="flex-1 space-y-1">
-              <NavItem icon="🏠" label={t('nav.dashboard', '대시보드', 'Dashboard')} active={currentSubView === 'dashboard'} onClick={() => { onNavigateDashboard(); setIsMobileMenuOpen(false); }} />
-              <NavItem
-                icon="🔗"
-                label={t('nav.links', '링크 관리', 'Links')}
-                active={currentSubView === 'links'}
-                onClick={() => { onNavigateLinks(); setIsMobileMenuOpen(false); }}
-                onMouseEnter={() => prefetchLinkData(userName)}
-              />
-              <NavItem icon="📩" label={t('nav.dmAutomation', 'DM 자동화', 'DM Automation')} active={currentSubView === 'dm-automation'} onClick={() => { onNavigateDmAutomation(); setIsMobileMenuOpen(false); }} />
-              <NavItem icon="📊" label={t('nav.insights', '인사이트', 'Insights')} active={currentSubView === 'insights'} onClick={() => { onNavigateInsights(); setIsMobileMenuOpen(false); }} />
-              <div className="my-2 border-t border-white/10" />
-              {onNavigateMyCollabs && (
-                <NavItem icon="📢" label={t('nav.myCampaigns', 'MY 캠페인', 'My Campaigns')} active={currentSubView === 'my-collabs'} onClick={() => { onNavigateMyCollabs(); setIsMobileMenuOpen(false); }} badge={collabUnread} />
-              )}
-              {onNavigateCampaigns && !onNavigateAffiliateStore && (
-                <NavItem icon="🛍️" label={t('nav.affiliateBrowse', '어필리에이트', 'Affiliate')} active={currentSubView === 'campaigns'} onClick={() => { onNavigateCampaigns(); setIsMobileMenuOpen(false); }} />
-              )}
-              {onNavigateAffiliateStore && (
-                <NavItem icon="🏬" label={t('nav.affiliateStore', '어필리에이트', 'Affiliate')} active={currentSubView === 'affiliate-store'} onClick={() => { onNavigateAffiliateStore(); setIsMobileMenuOpen(false); }} />
-              )}
-              {onNavigateMyAffiliate && (
-                <NavItem icon="🤝" label={t('nav.myAffiliate', 'MY 어필리에이트', 'My Affiliate')} active={currentSubView === 'my-affiliate'} onClick={() => { onNavigateMyAffiliate(); setIsMobileMenuOpen(false); }} />
-              )}
-              <NavItem icon="📨" label={t('nav.inbox', '비즈니스 수신함', 'Inbox')} active={currentSubView === 'business'} onClick={() => { onNavigateBusiness(); setIsMobileMenuOpen(false); }} />
-              <NavItem icon="🗓️" label={t('nav.openSchedule', '오픈 일정', 'Open Schedule')} active={currentSubView === 'open-schedule'} onClick={() => { onNavigateOpenSchedule(); setIsMobileMenuOpen(false); }} />
-            </nav>
-            <div className="mt-auto pt-6 border-t border-white/5 space-y-2">
-              <button
-                type="button"
-                onClick={() => {
-                  console.log('Mobile logout button clicked');
-                  onLogout();
-                }}
-                className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-400 font-bold hover:bg-white/5 hover:text-white transition-all text-sm cursor-pointer"
-              >
-                <span>👤</span>
-                <span>{t('nav.logout', '로그아웃', 'Log Out')}</span>
-              </button>
-            </div>
+        <div className="md:hidden fixed inset-0 z-[200] animate-in fade-in duration-200">
+          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setIsMobileMenuOpen(false)} />
+          <aside className="absolute left-0 top-0 w-72 max-w-[85vw] h-full bg-[#0F1B33] flex flex-col animate-in slide-in-from-left duration-200 overflow-y-auto overscroll-contain">
+            {sidebarBody(true)}
           </aside>
         </div>
       )}
 
       {/* Content Area */}
-      <div className={`flex-1 md:ml-60 w-full min-h-screen pb-[calc(72px+env(safe-area-inset-bottom,0px))] md:pb-0`}>
+      <div className="flex-1 md:ml-60 w-full min-h-screen pb-[calc(64px+env(safe-area-inset-bottom,0px))] md:pb-0">
         {children || (
           <ErrorBoundary>
-            <main className="p-4 md:p-14 w-full animate-in fade-in duration-500">
-            <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6 md:mb-10">
-              <div className="flex items-center justify-between w-full md:w-auto">
-                <h2 className="text-base md:text-3xl font-black text-slate-900 whitespace-nowrap">
-                  {t('dash.welcome', '반가워요,', 'Welcome,')} <span className="text-blue-600">{userName}</span>{t('dash.welcomeSuffix', '님!', '!')}
-                </h2>
-                <button
-                  onClick={() => setIsMobileMenuOpen(true)}
-                  className="p-1.5 text-slate-900 md:hidden"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-                <div className="flex items-center gap-2 bg-white px-3 py-1.5 md:px-4 md:py-2 rounded-xl border border-slate-100 shadow-sm">
-                  <span className="hidden md:inline text-[12px] font-black text-slate-400 uppercase tracking-widest">{t('dash.period', '기간', 'Period')}</span>
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="bg-transparent border-none font-bold text-[12px] md:text-sm focus:outline-none text-slate-700 w-[100px] md:w-auto"
-                  />
-                  <span className="text-slate-300 font-bold text-xs">~</span>
-                  <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="bg-transparent border-none font-bold text-[12px] md:text-sm focus:outline-none text-slate-700 w-[100px] md:w-auto"
-                  />
+            <main className="w-full animate-in fade-in duration-300">
+              {/* 머리줄 — 브랜드 대시보드와 같은 흰 띠. */}
+              <div className="h-14 md:h-16 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 md:px-10">
+                <h1 className="text-[15px] md:text-base font-semibold text-slate-900">{t('nav.dashboard', '대시보드', 'Dashboard')}</h1>
+                <div className="flex items-center gap-2">
+                  {/* 흰 머리줄이다. 어두운 배경용 판을 쓰면 고르지 않은 쪽 글씨가 묻힌다. */}
+                  <LanguageSwitcher variant="dashboard" />
+                  <button onClick={() => setIsMobileMenuOpen(true)} className="p-1.5 text-slate-700 md:hidden" aria-label={t('nav.menu', '메뉴', 'Menu')}>
+                    <Menu className="h-5 w-5" />
+                  </button>
                 </div>
-                <button
-                  onClick={onViewMyPage}
-                  className="bg-slate-900 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-xl font-black text-[12px] md:text-sm hover:bg-slate-800 transition-all shadow-lg flex items-center gap-2"
-                >
-                  <span className="hidden md:inline">{t('nav.myPage', '내 페이지 보기', 'View My Page')}</span>
-                  <span className="md:hidden">{t('nav.myLink', '내 링크', 'My Link')}</span>
-                  <svg className="w-3 h-3 md:w-4 md:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-                </button>
-                {/* 종이색 대시보드 헤더다. 어두운 배경용 판을 쓰면 고르지 않은
-                    쪽 글씨(흰색)가 배경에 묻혀 영어로 바꿀 자리가 안 보인다. */}
-                <LanguageSwitcher variant="dashboard" />
               </div>
-            </header>
 
-            <div>
-
-            {/* Stats Row */}
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5 mb-6 md:mb-8">
-              <StatCard
-                label={t('dash.visitors', '방문자 수', 'Visitors')}
-                value={stats.visitors.toLocaleString()}
-                trend={startDate === endDate && startDate === todayInSeoul() ? t('dash.realtime', '실시간', 'Real-time') : undefined}
-              />
-              <StatCard
-                label={t('dash.engagementLabel', '참여율', 'Engagement Rate')}
-                value={`${stats.engagementRate}%`}
-                trend={startDate === endDate && startDate === todayInSeoul() ? t('dash.realtime', '실시간', 'Real-time') : undefined}
-              />
-
-              <div className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm col-span-2 lg:col-span-1">
-                <p className="text-slate-400 text-[11px] md:text-xs font-black uppercase tracking-widest mb-3">{t('dash.top3', '클릭 TOP 3', 'Top 3 Clicks')}</p>
-                {displayTopItems.length === 0 ? (
-                  <p className="text-xs text-slate-300 font-bold">{t('dash.collecting', '데이터 수집 중', 'Collecting data...')}</p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {displayTopItems.map((item) => (
-                      <div key={item.rank} className="flex items-center gap-2.5">
-                        <span className={`text-xs font-black w-4 ${item.rank === 1 ? 'text-blue-600' : 'text-slate-300'}`}>{item.rank}</span>
-                        <p className="text-xs font-bold text-slate-900 truncate flex-1">{item.name}</p>
-                        <span className="text-[12px] font-bold text-slate-400">{item.clicks}</span>
+              <div className="w-full max-w-[1680px] px-4 py-6 md:px-8 md:py-8">
+                {/* 인사 + 기간 · 내 페이지 */}
+                <section className="relative overflow-hidden rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50/60 p-5 md:p-6">
+                  <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-blue-200/30 blur-3xl" />
+                  <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-lg md:text-xl font-semibold text-slate-900 truncate">
+                        {t('dash.welcome', '반가워요,', 'Welcome,')} <span className="text-blue-600">{userName}</span>{t('dash.welcomeSuffix', '님!', '!')}
+                      </p>
+                      <p className="mt-1 text-sm text-slate-500">{t('dash.welcomeSub', '오늘 내 페이지 반응과 할 일을 한눈에 확인하세요.', "See today's page activity and to-dos at a glance.")}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                        <span className="hidden md:inline text-xs font-medium text-slate-400">{t('dash.period', '기간', 'Period')}</span>
+                        <input
+                          type="date"
+                          value={startDate}
+                          onChange={(e) => setStartDate(e.target.value)}
+                          className="bg-transparent border-none text-[12px] md:text-sm font-medium focus:outline-none text-slate-700 w-[116px] md:w-auto"
+                        />
+                        <span className="text-slate-300 text-xs">~</span>
+                        <input
+                          type="date"
+                          value={endDate}
+                          onChange={(e) => setEndDate(e.target.value)}
+                          className="bg-transparent border-none text-[12px] md:text-sm font-medium focus:outline-none text-slate-700 w-[116px] md:w-auto"
+                        />
                       </div>
-                    ))}
+                      <button
+                        onClick={onViewMyPage}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-[13px] md:text-sm font-semibold text-white hover:bg-blue-700"
+                      >
+                        <span className="hidden md:inline">{t('nav.myPage', '내 페이지 보기', 'View My Page')}</span>
+                        <span className="md:hidden">{t('nav.myLink', '내 링크', 'My Link')}</span>
+                        <ExternalLink className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Stats Row */}
+                <div className="mt-4 grid grid-cols-2 lg:grid-cols-3 gap-3">
+                  <StatCard
+                    label={t('dash.visitors', '방문자 수', 'Visitors')}
+                    value={stats.visitors.toLocaleString()}
+                    trend={startDate === endDate && startDate === todayInSeoul() ? t('dash.realtime', '실시간', 'Real-time') : undefined}
+                  />
+                  <StatCard
+                    label={t('dash.engagementLabel', '참여율', 'Engagement Rate')}
+                    value={`${stats.engagementRate}%`}
+                    trend={startDate === endDate && startDate === todayInSeoul() ? t('dash.realtime', '실시간', 'Real-time') : undefined}
+                  />
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 md:p-5 col-span-2 lg:col-span-1">
+                    <p className="text-xs md:text-[13px] font-medium text-slate-500 mb-3">{t('dash.top3', '클릭 TOP 3', 'Top 3 Clicks')}</p>
+                    {displayTopItems.length === 0 ? (
+                      <p className="text-xs text-slate-400">{t('dash.collecting', '데이터 수집 중', 'Collecting data...')}</p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {displayTopItems.map((item) => (
+                          <div key={item.rank} className="flex items-center gap-2.5">
+                            <span className={`text-xs font-semibold w-4 ${item.rank === 1 ? 'text-blue-600' : 'text-slate-400'}`}>{item.rank}</span>
+                            <p className="text-[13px] font-medium text-slate-800 truncate flex-1">{item.name}</p>
+                            <span className="text-xs text-slate-400">{item.clicks}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* CTA */}
+                <button
+                  onClick={onNavigateLinks}
+                  className="mt-4 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-3 md:py-3.5 text-sm md:text-[15px] font-semibold text-white hover:bg-blue-700 active:scale-[0.99] transition"
+                >
+                  <Plus className="h-4 w-4" /> {t('dash.addPostLinkPlain', '새로운 포스트 & 링크 등록', 'Add New Post & Link')}
+                </button>
+
+                {/* 바로가기 — 브랜드 대시보드와 같은 한 줄 카드 */}
+                <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  {allMenu.filter((m) => m.key !== 'dashboard').map((m) => (
+                    <button
+                      key={m.key}
+                      type="button"
+                      onClick={() => go(m)}
+                      onPointerEnter={m.onIntent}
+                      className="group relative flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-left transition hover:border-blue-300"
+                    >
+                      <m.icon className="h-5 w-5 shrink-0 text-slate-500 group-hover:text-blue-600" strokeWidth={1.8} />
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800">{m.label}</span>
+                      {m.badge ? <span className="bg-blue-600 text-white text-[11px] font-semibold min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full">{m.badge > 99 ? '99+' : m.badge}</span> : <ChevronRight className="h-4 w-4 text-slate-300" />}
+                    </button>
+                  ))}
+                </div>
+
+                {/* AI Trend */}
+                <section className="mt-8">
+                  <AITrendAnalysis userName={userName} embedded />
+                </section>
+
+                {/* 어필리에이트 요약 · 할 일 */}
+                {(onNavigateAffiliateStore || onNavigateMyAffiliate) && (
+                  <div className="mt-6">
+                    <AffiliateHomeSummary onBrowse={onNavigateAffiliateStore} onMyAffiliate={onNavigateMyAffiliate} />
                   </div>
                 )}
+
+                {/* Data Overview */}
+                <div className="mt-8 mb-2">
+                  <h2 className="text-base md:text-lg font-semibold text-slate-900 mb-3">{t('dash.dataOverview', '내 데이터 현황', 'My Data Overview')}</h2>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <DataCard icon={Link2} label={t('dash.productBlocks', '상품 블록', 'Product Blocks')} count={previewBlocks.length} onClick={onNavigateLinks} />
+                    <DataCard icon={CalendarDays} label={t('nav.openSchedule', '오픈 일정', 'Open Schedule')} count={previewSchedule.filter((s: any) => s.isActive).length} onClick={onNavigateOpenSchedule} />
+                  </div>
+                </div>
               </div>
-            </div>
-
-            {/* CTA */}
-            <button
-              onClick={onNavigateLinks}
-              className="w-full bg-blue-600 text-white py-3 md:py-5 rounded-2xl font-black text-xs md:text-lg mb-6 md:mb-8 shadow-[0_8px_30px_rgba(124,58,237,0.25)] hover:bg-blue-500 transition-all active:scale-[0.99]"
-            >
-              {t('dash.addPostLink', '+ 새로운 포스트 & 링크 등록', '+ Add New Post & Link')}
-            </button>
-
-            {/* AI Trend */}
-            <section className="mb-6 md:mb-8">
-              <AITrendAnalysis userName={userName} embedded />
-            </section>
-
-            {/* 어필리에이트 — 예전 캠페인 지원 · 협업 캠페인 자리. 둘러보기 버튼 + MY 어필리에이트 요약 · 할 일. */}
-            {(onNavigateAffiliateStore || onNavigateMyAffiliate) && (
-              <AffiliateHomeSummary onBrowse={onNavigateAffiliateStore} onMyAffiliate={onNavigateMyAffiliate} />
-            )}
-
-            {/* Quick Access Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-8">
-              {onNavigateMyCollabs && <QuickCard icon="📢" label={t('nav.myCampaigns', 'MY 캠페인', 'My Campaigns')} onClick={onNavigateMyCollabs} badge={collabUnread} />}
-              {onNavigateMyAffiliate && <QuickCard icon="🤝" label={t('nav.myAffiliate', 'MY 어필리에이트', 'My Affiliate')} onClick={onNavigateMyAffiliate} />}
-              <QuickCard icon="🔗" label={t('nav.links', '링크 관리', 'Links')} onClick={onNavigateLinks} />
-              <QuickCard icon="📨" label={t('nav.inbox', '비즈니스 수신함', 'Inbox')} onClick={onNavigateBusiness} />
-            </div>
-
-            {/* Data Overview */}
-            <div className="mb-6 md:mb-8">
-              <h4 className="text-sm md:text-lg font-black text-slate-900 mb-3 md:mb-4">{t('dash.dataOverview', '내 데이터 현황', 'My Data Overview')}</h4>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4">
-                <DataCard icon="🔗" label={t('dash.productBlocks', '상품 블록', 'Product Blocks')} count={previewBlocks.length} onClick={onNavigateLinks} />
-                <DataCard icon="🗓️" label={t('nav.openSchedule', '오픈 일정', 'Open Schedule')} count={previewSchedule.filter((s: any) => s.isActive).length} onClick={onNavigateOpenSchedule} />
-              </div>
-            </div>
-            </div>
-          </main>
-        </ErrorBoundary>
+            </main>
+          </ErrorBoundary>
         )}
       </div>
     </div>
   );
 };
 
-/* 아래 막대의 칸 하나.
-
-   격자 한 칸이던 자리가 가로로 넘기는 줄의 한 칸이 됐다. 그래서 두 가지가 바뀐다.
-   칸은 내용만큼만 넓히고 줄어들지 않게 두고(flex-shrink-0), 이름은 한 줄로 못
-   박는다(whitespace-nowrap) — 접히면 칸 높이가 저마다 달라져 막대가 울퉁불퉁해진다.
-   min-w 는 '홈' 처럼 짧은 이름도 손가락이 닿을 만한 너비를 갖게 하는 바닥값이다.
-
+/* 아래 막대의 칸 하나 — 브랜드 대시보드와 같은 모양(선 아이콘 · 켜진 칸은 파란색).
+   칸은 내용만큼만 넓히고 줄어들지 않게 두고, 이름은 한 줄로 못 박는다.
    data-nav-active 는 막대를 켜진 칸 쪽으로 끌어올 때 그 칸을 찾는 표식이다. */
-const MobileNavItem: React.FC<{ icon: string; label: string; active?: boolean; onClick?: () => void; onMouseEnter?: () => void; badge?: number }> = ({ icon, label, active, onClick, onMouseEnter, badge }) => (
+const MobileNavItem: React.FC<{ icon: LucideIcon; label: string; active?: boolean; onClick?: () => void; onIntent?: () => void; badge?: number }> = ({ icon: Icon, label, active, onClick, onIntent, badge }) => (
   <button
+    type="button"
     onClick={onClick}
-    onMouseEnter={onMouseEnter}
+    onPointerDown={onIntent}
+    onFocus={onIntent}
     data-nav-active={active ? 'true' : undefined}
-    className={`flex flex-col items-center justify-center flex-shrink-0 min-w-[56px] px-2 py-1.5 rounded-xl transition-all min-h-[44px] relative ${active ? 'text-blue-400 bg-white/5' : 'text-slate-500'}`}
+    className={`relative flex flex-col items-center justify-center gap-0.5 px-1 py-1 min-w-[56px] min-h-[44px] flex-shrink-0 ${active ? 'text-blue-600' : 'text-slate-400'}`}
   >
-    <span className="text-lg leading-none mb-0.5 relative">
-      {icon}
-      {badge != null && badge > 0 && (
-        <span className="absolute -top-1.5 -right-2.5 bg-red-500 text-white text-[10px] font-bold min-w-[14px] h-[14px] flex items-center justify-center px-0.5 rounded-full">{badge > 99 ? '99+' : badge}</span>
-      )}
-    </span>
-    <span className="text-[12.5px] font-black tracking-tighter leading-tight text-center whitespace-nowrap">{label}</span>
+    <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.8} />
+    {badge != null && badge > 0 && (
+      <span className="absolute top-0 right-2 bg-blue-600 text-white text-[10px] font-semibold min-w-[15px] h-[15px] flex items-center justify-center px-0.5 rounded-full">{badge > 99 ? '99+' : badge}</span>
+    )}
+    <span className={`text-[10px] whitespace-nowrap ${active ? 'font-semibold' : 'font-medium'}`}>{label}</span>
   </button>
 );
 
-const NavItem: React.FC<{ icon: string; label: string; active?: boolean; onClick?: () => void; onMouseEnter?: () => void; badge?: number }> = ({ icon, label, active, onClick, onMouseEnter, badge }) => (
+/** 사이드바 메뉴 한 줄. 선 아이콘 · 보통 굵기 — 브랜드 대시보드와 같다. */
+const NavItem: React.FC<{ icon: LucideIcon; label: string; active?: boolean; onClick?: () => void; onIntent?: () => void; badge?: number }> = ({ icon: Icon, label, active, onClick, onIntent, badge }) => (
   <button
+    type="button"
     onClick={onClick}
-    onMouseEnter={onMouseEnter}
-    className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-black text-sm transition-all text-left relative group ${
-      active
-      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-900/40'
-      : 'text-slate-400 hover:bg-white/5 hover:text-white'
+    onPointerEnter={onIntent}
+    onFocus={onIntent}
+    className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[14px] transition-colors text-left ${
+      active ? 'bg-white/10 text-white font-semibold' : 'text-slate-400 font-medium hover:bg-white/5 hover:text-white'
     }`}
   >
-    {active && (
-      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-white rounded-r-full"></div>
-    )}
-    <span className="text-base">{icon}</span>
-    <span className="flex-1">{label}</span>
+    {active && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-blue-400" />}
+    <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={active ? 2.2 : 1.8} />
+    <span className="flex-1 truncate">{label}</span>
     {badge != null && badge > 0 && (
-      <span className="bg-red-500 text-white text-[12px] font-bold min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full">{badge > 99 ? '99+' : badge}</span>
+      <span className="bg-blue-600 text-white text-[11px] font-semibold min-w-[20px] h-5 flex items-center justify-center px-1.5 rounded-full">{badge > 99 ? '99+' : badge}</span>
     )}
   </button>
 );
 
 const StatCard: React.FC<{ id?: string; label: string; value: string; trend?: string }> = ({ id, label, value, trend }) => (
-  <div id={id} className="bg-white p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm">
-    <p className="text-slate-400 text-[11px] md:text-xs font-black uppercase tracking-widest mb-2 md:mb-3">{label}</p>
+  <div id={id} className="rounded-xl border border-slate-200 bg-white p-4 md:p-5">
+    <p className="text-xs md:text-[13px] font-medium text-slate-500 mb-2">{label}</p>
     <div className="flex items-end gap-2">
-      <span className="text-xl md:text-3xl font-black text-slate-900">{value}</span>
-      {trend && <span className="text-[12px] md:text-sm font-black text-blue-600 mb-0.5">{trend}</span>}
+      <span className="text-xl md:text-[28px] leading-none font-bold text-slate-900">{value}</span>
+      {trend && <span className="text-[11px] md:text-xs font-semibold text-blue-600 mb-0.5">{trend}</span>}
     </div>
   </div>
 );
 
-const QuickCard: React.FC<{ icon: string; label: string; onClick?: () => void; badge?: number }> = ({ icon, label, onClick, badge }) => (
-  <button
-    onClick={onClick}
-    className="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm hover:border-blue-300 hover:shadow-md transition-all text-left group relative"
-  >
-    {/* 홈에서도 같은 표시를 붙인다. 메뉴에만 있으면 홈에 머무는 사람은 새 피드백이
-        온 것을 모른다. */}
-    {badge != null && badge > 0 && (
-      <span className="absolute top-2 right-2 bg-red-500 text-white text-[12px] font-bold min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full">{badge > 99 ? '99+' : badge}</span>
-    )}
-    <span className="text-xl md:text-2xl block mb-2 group-hover:scale-110 transition-transform">{icon}</span>
-    <p className="text-xs md:text-sm font-black text-slate-900">{label}</p>
-  </button>
-);
-
-const DataCard: React.FC<{ icon: string; label: string; count: number; onClick?: () => void }> = ({ icon, label, count, onClick }) => {
+const DataCard: React.FC<{ icon: LucideIcon; label: string; count: number; onClick?: () => void }> = ({ icon: Icon, label, count, onClick }) => {
   const { t } = useLanguage();
   return (
-    <div onClick={onClick} className="bg-white p-3 md:p-5 rounded-xl md:rounded-2xl border border-slate-100 shadow-sm cursor-pointer hover:border-blue-300 transition-all">
-      <span className="text-base md:text-xl block mb-1">{icon}</span>
-      <p className="text-slate-400 text-[11px] md:text-[12px] font-black uppercase tracking-widest mb-0.5">{label}</p>
-      <p className="text-lg md:text-xl font-black text-slate-900">{count}<span className="text-xs text-slate-400 ml-1">{t('common.items', '개', 'items')}</span></p>
-    </div>
+    <button type="button" onClick={onClick} className="group rounded-xl border border-slate-200 bg-white p-4 md:p-5 text-left transition hover:border-blue-300">
+      <Icon className="h-5 w-5 text-slate-500 group-hover:text-blue-600 mb-2" strokeWidth={1.8} />
+      <p className="text-xs md:text-[13px] font-medium text-slate-500 mb-0.5">{label}</p>
+      <p className="text-lg md:text-xl font-bold text-slate-900">{count}<span className="text-xs font-medium text-slate-400 ml-1">{t('common.items', '개', 'items')}</span></p>
+    </button>
   );
 };
 

@@ -114,13 +114,13 @@ const AITrendAnalysis: React.FC<AITrendAnalysisProps> = ({ embedded = false }) =
 
   return (
     <div className={embedded ? 'animate-in fade-in duration-500' : 'p-4 md:p-14 max-w-6xl mx-auto animate-in fade-in duration-500'}>
-      <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-10">
+      <header className={`flex flex-col md:flex-row justify-between items-start md:items-center gap-4 ${embedded ? 'mb-3' : 'mb-10'}`}>
         <div>
-          <h2 className="text-lg md:text-3xl font-black text-slate-900 mb-1 md:mb-2 flex items-center gap-2 md:gap-3">
-            {language === 'en' ? 'AI Trend Analysis' : 'AI 트렌드 분석'} <Sparkles className="text-blue-600 w-5 h-5 md:w-6 md:h-6" />
+          <h2 className={embedded ? 'text-base md:text-lg font-semibold text-slate-900 mb-0.5 flex items-center gap-2' : 'text-lg md:text-3xl font-black text-slate-900 mb-1 md:mb-2 flex items-center gap-2 md:gap-3'}>
+            {language === 'en' ? 'AI Trend Analysis' : 'AI 트렌드 분석'} <Sparkles className={embedded ? "text-blue-600 w-4 h-4" : "text-blue-600 w-5 h-5 md:w-6 md:h-6"} />
           </h2>
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-slate-500 font-medium text-[12px] md:text-base">
+            <p className={embedded ? 'text-xs text-slate-400' : 'text-slate-500 font-medium text-[12px] md:text-base'}>
               {language === 'en' ? 'Analyze top keyword trends by category.' : '카테고리별 인기 키워드 트렌드를 분석합니다.'}
             </p>
             <span className="flex items-center gap-1 bg-blue-100 text-blue-700 text-[12px] font-bold px-2 py-0.5 rounded-full">
@@ -137,11 +137,11 @@ const AITrendAnalysis: React.FC<AITrendAnalysisProps> = ({ embedded = false }) =
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 md:gap-5">
         {loading ? (
-          <div className="col-span-2 lg:col-span-3 bg-white p-4 md:p-8 rounded-2xl md:rounded-[1.75rem] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] md:shadow-[0_6px_24px_rgba(15,23,42,0.06)] text-[12.5px] text-slate-400 font-bold py-4 text-center">
+          <div className="col-span-2 lg:col-span-3 bg-white p-4 md:p-8 rounded-xl border border-slate-200 text-[12.5px] text-slate-400 font-bold py-4 text-center">
             {language === 'en' ? 'Loading category data...' : '카테고리 데이터를 불러오는 중...'}
           </div>
         ) : categories.length === 0 ? (
-          <div className="col-span-2 lg:col-span-3 bg-white p-4 md:p-8 rounded-2xl md:rounded-[1.75rem] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] md:shadow-[0_6px_24px_rgba(15,23,42,0.06)] text-[12.5px] text-slate-400 font-bold py-4 text-center">
+          <div className="col-span-2 lg:col-span-3 bg-white p-4 md:p-8 rounded-xl border border-slate-200 text-[12.5px] text-slate-400 font-bold py-4 text-center">
             {language === 'en' ? 'Trend data not collected yet. Updated daily at 2 PM.' : '트렌드 데이터가 아직 수집되지 않았습니다. 매일 오후 2시에 업데이트됩니다.'}
           </div>
         ) : null}
@@ -149,7 +149,7 @@ const AITrendAnalysis: React.FC<AITrendAnalysisProps> = ({ embedded = false }) =
           const accent = CATEGORY_ACCENTS[cat.cid] ?? DEFAULT_ACCENT;
           const label = language === 'en' ? (CATEGORY_ENGLISH_NAMES[cat.cid] || cat.label) : cat.label;
           return (
-            <div className="bg-white p-2.5 md:p-6 rounded-2xl md:rounded-[1.75rem] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] md:shadow-[0_6px_24px_rgba(15,23,42,0.06)] transition-shadow hover:shadow-[0_10px_32px_rgba(15,23,42,0.09)]" key={cat.cid}>
+            <div className="bg-white p-2.5 md:p-6 rounded-xl border border-slate-200 transition-colors hover:border-blue-300" key={cat.cid}>
               <div className="flex items-center justify-between gap-1.5 mb-2.5 md:mb-4">
                 <h4 className="font-black text-slate-900 flex items-center gap-1.5 md:gap-2.5 text-[12.5px] md:text-sm min-w-0">
                   <span className={`shrink-0 grid place-items-center w-5 h-5 md:w-7 md:h-7 rounded-lg md:rounded-xl ${accent.tile}`}>

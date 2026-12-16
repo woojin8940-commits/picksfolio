@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Handshake, Store } from 'lucide-react';
 import { affiliateStoreService, won, type MyAffiliateItem } from '../../services/affiliateStoreService';
 import { dDay } from './AffiliateStepBoard';
 
@@ -42,34 +42,37 @@ const AffiliateHomeSummary: React.FC<Props> = ({ onBrowse, onMyAffiliate }) => {
     .slice(0, 3);
 
   return (
-    <section className="mb-6 md:mb-8 space-y-3">
+    <section className="space-y-3">
       {onBrowse && (
         <button
           onClick={onBrowse}
-          className="w-full bg-gradient-to-r from-indigo-600 via-blue-600 to-pink-500 text-white py-4 md:py-5 rounded-2xl font-black text-sm md:text-lg shadow-[0_8px_30px_rgba(124,58,237,0.25)] hover:shadow-[0_12px_40px_rgba(124,58,237,0.35)] transition-all active:scale-[0.99] flex items-center justify-center gap-3"
+          className="group w-full flex items-center gap-3 rounded-xl border border-blue-200 bg-white px-4 py-3.5 md:py-4 text-left transition hover:border-blue-400"
         >
-          <span className="text-xl">🏬</span>
-          어필리에이트 상품 둘러보기
-          <ChevronRight className="w-4 h-4 md:w-5 md:h-5" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white"><Store className="h-[18px] w-[18px]" strokeWidth={2} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm md:text-[15px] font-semibold text-slate-900">어필리에이트 상품 둘러보기</span>
+            <span className="block text-xs text-slate-500 truncate">브랜드가 올린 상품을 고르고 판매 신청해 보세요.</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-blue-600" />
         </button>
       )}
 
       {awaitingShipping > 0 && onMyAffiliate && (
         <button
           onClick={onMyAffiliate}
-          className="w-full flex items-center justify-between gap-3 rounded-2xl bg-blue-600 text-white px-4 py-3.5 text-left shadow-lg shadow-blue-600/20"
+          className="w-full flex items-center justify-between gap-3 rounded-xl bg-blue-600 text-white px-4 py-3.5 text-left hover:bg-blue-700"
         >
-          <span className="text-sm font-black">브랜드에 선정된 어필리에이트가 {awaitingShipping}건 있어요! 배송정보를 입력해 협업을 시작하세요.</span>
+          <span className="text-sm font-semibold">브랜드에 선정된 어필리에이트가 {awaitingShipping}건 있어요! 배송정보를 입력해 협업을 시작하세요.</span>
           <ChevronRight className="w-4 h-4 shrink-0" />
         </button>
       )}
 
       {items && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 md:p-6">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 md:p-5">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-sm md:text-lg font-black text-slate-900">🤝 MY 어필리에이트</h4>
+            <h4 className="flex items-center gap-2 text-base md:text-lg font-semibold text-slate-900"><Handshake className="h-5 w-5 text-slate-500" strokeWidth={1.8} /> MY 어필리에이트</h4>
             {onMyAffiliate && (
-              <button onClick={onMyAffiliate} className="text-xs font-black text-blue-600 flex items-center gap-0.5">
+              <button onClick={onMyAffiliate} className="text-xs font-medium text-slate-500 hover:text-slate-900 flex items-center gap-0.5">
                 전체 보기 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             )}
@@ -80,9 +83,9 @@ const AffiliateHomeSummary: React.FC<Props> = ({ onBrowse, onMyAffiliate }) => {
               ['판매액', won(totals.sales)],
               ['수수료', won(totals.commission)],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-xl bg-slate-50 p-3">
-                <p className="text-[12px] font-black text-slate-400">{label}</p>
-                <p className={`text-sm md:text-lg font-black ${label === '수수료' ? 'text-blue-600' : 'text-slate-900'}`}>{value}</p>
+              <div key={label} className="rounded-lg bg-slate-50 p-3">
+                <p className="text-xs font-medium text-slate-500">{label}</p>
+                <p className={`text-sm md:text-lg font-bold ${label === '수수료' ? 'text-blue-600' : 'text-slate-900'}`}>{value}</p>
               </div>
             ))}
           </div>
@@ -97,10 +100,10 @@ const AffiliateHomeSummary: React.FC<Props> = ({ onBrowse, onMyAffiliate }) => {
                   <button key={i.id} onClick={onMyAffiliate} className="w-full flex items-center gap-3 py-2.5 text-left">
                     {i.productImage && <img src={i.productImage} alt="" className="w-10 h-10 rounded-lg object-cover bg-slate-100 shrink-0" />}
                     <div className="flex-1 min-w-0">
-                      <p className="text-[12px] font-bold text-slate-400 truncate">{i.brandName}</p>
-                      <p className="text-xs font-black text-slate-900 truncate">{i.productName}</p>
+                      <p className="text-xs text-slate-400 truncate">{i.brandName}</p>
+                      <p className="text-[13px] font-medium text-slate-900 truncate">{i.productName}</p>
                     </div>
-                    <span className="shrink-0 px-1.5 py-0.5 rounded text-[12px] font-black bg-slate-100 text-slate-600">{s}</span>
+                    <span className="shrink-0 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600">{s}</span>
                   </button>
                 );
               })}
