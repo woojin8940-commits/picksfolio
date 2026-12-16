@@ -17,6 +17,7 @@ hand-off, 결제 앱 전환, 권한, 뒤로가기, 새로고침) are handled by 
 
 - 홈: 오늘 브리핑(최근 24시간 판매 · 할 일 · 정산 가능 금액 · 판매 중인 상품) — `/api/creator-agent?scope=briefing`
 - 상품: 신청할 수 있는 어필리에이트 상품 — `/api/affiliate-store?scope=creator`
+- 자동DM: 인스타 연동 상태 · 오늘 발송 수 · 자동화 켜고 끄기(만들기 · 수정은 웹) — `/api/dm-automation/:username`
 - 매니저: AI 매니저 대화 — `POST /api/creator-agent`
 - 정산: 지급 가능 금액 · 신청 내역 · 최근 판매 — `/api/affiliate-payouts?as=influencer`
 - 전체: 기존 웹 대시보드 전체(신청 · 배송정보 · 계좌 등록 · 지급 신청 · DM 자동화 등)
