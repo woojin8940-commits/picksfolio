@@ -5,9 +5,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { colors } from '@/theme';
 
 /**
- * Root layout. The app is a single full-screen WebView shell over the PICKS
- * Folio mobile web app, so there is no native navigation beyond the entry
- * screen and the not-found fallback.
+ * Root layout. The entry screen keeps the web app (WebShell) mounted for login,
+ * payments and every existing feature, and — for signed-in creators — shows the
+ * native 홈 · 상품 · 매니저 · 정산 tabs on top of it (see app/index.tsx).
  */
 export default function RootLayout() {
   return (

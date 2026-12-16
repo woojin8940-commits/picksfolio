@@ -1510,6 +1510,36 @@ const App: React.FC = () => {
     return () => { cancelled = true; };
   }, [isLoggedIn, userName, isBusinessLoggedIn, businessUsername]);
 
+  // 앱(네이티브 셸)의 크리에이터 화면(홈 · 상품 · AI 매니저 · 정산)은 웹의 로그인 세션으로 API 를 부른다.
+  // 로그인 · 로그아웃 · 토큰 갱신 때마다 지금 세션을 앱에 넘기고, 앱이 새 토큰을 달라고 하면
+  // (window.PicksFolioWeb.postSession) 다시 넘긴다. 웹 브라우저에서는 setSession 이 없어 아무 일도 하지 않는다.
+  useEffect(() => {
+    const native = (window as unknown as {
+      PicksFolioNative?: { setSession?: (username: string, userType: string, accessToken: string) => void };
+    }).PicksFolioNative;
+    if (!native || typeof native.setSession !== 'function') return;
+    const post = async () => {
+      if (isBusinessLoggedIn) {
+        native.setSession!(businessUsername.replace(/^biz\//, ''), 'business', '');
+        return;
+      }
+      if (!isLoggedIn || !userName) {
+        native.setSession!('', '', '');
+        return;
+      }
+      const accessToken = (await supabase?.auth.getSession())?.data.session?.access_token || '';
+      native.setSession!(userName, 'influencer', accessToken);
+    };
+    (window as unknown as { PicksFolioWeb?: { postSession: () => void } }).PicksFolioWeb = {
+      postSession: () => { void post().catch(() => {}); },
+    };
+    void post().catch(() => {});
+    const sub = supabase?.auth.onAuthStateChange((event) => {
+      if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN' || event === 'SIGNED_OUT') void post().catch(() => {});
+    });
+    return () => { sub?.data.subscription.unsubscribe(); };
+  }, [isLoggedIn, userName, isBusinessLoggedIn, businessUsername]);
+
   /**
    * 담당자 라우팅 — 배정된 계정은 담당자 대시보드로만 들어간다.
    *
@@ -1668,6 +1698,9 @@ const App: React.FC = () => {
     if (requestedSubView) {
       const collabId = params.get('collab');
       if (requestedSubView === 'my-collabs' && collabId) setCollabFocusId(collabId);
+      // 앱의 네이티브 화면이 어필리에이트 안의 탭(정산 등)으로 바로 보낼 때 쓴다(?tab=affiliate&aff=payouts).
+      const aff = params.get('aff');
+      if (aff === 'products' || aff === 'brands' || aff === 'my' || aff === 'mine' || aff === 'payouts') setAffiliateTab(aff);
       applySubView(requestedSubView);
       return;
     }

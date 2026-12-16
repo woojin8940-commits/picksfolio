@@ -10,6 +10,20 @@ WebView so every feature — Kakao/이메일 로그인, 결제, 캠페인, 정�
 duplicated native logic to drift out of sync. Native-only concerns (KakaoTalk
 hand-off, 결제 앱 전환, 권한, 뒤로가기, 새로고침) are handled by the shell.
 
+## 크리에이터 네이티브 화면
+
+크리에이터로 로그인하면 웹이 브리지(`PicksFolioNative.setSession`)로 로그인 계정과 토큰을
+넘겨주고, 앱은 아래 탭을 네이티브로 보여 준다. 로그인 전이나 브랜드 계정은 지금처럼 웹 화면만 보인다.
+
+- 홈: 오늘 브리핑(최근 24시간 판매 · 할 일 · 정산 가능 금액 · 판매 중인 상품) — `/api/creator-agent?scope=briefing`
+- 상품: 신청할 수 있는 어필리에이트 상품 — `/api/affiliate-store?scope=creator`
+- 매니저: AI 매니저 대화 — `POST /api/creator-agent`
+- 정산: 지급 가능 금액 · 신청 내역 · 최근 판매 — `/api/affiliate-payouts?as=influencer`
+- 전체: 기존 웹 대시보드 전체(신청 · 배송정보 · 계좌 등록 · 지급 신청 · DM 자동화 등)
+
+WebShell 은 숨겨진 채로도 항상 마운트되어 세션과 토큰 갱신을 유지한다. 토큰은 메모리에만 두고,
+401 이 나면 `window.PicksFolioWeb.postSession()` 으로 새 토큰을 받아 한 번 더 부른다.
+
 ## Stack
 
 - Expo SDK 52 / React Native 0.76
