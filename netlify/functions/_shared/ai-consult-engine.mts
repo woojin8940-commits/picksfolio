@@ -1,5 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import { getDatabase } from "@picks/netlify-database";
+import { dmBaseOf } from "./dm-slots.mts";
 import { sendDmMessages } from "./instagram-dm.mts";
 import { claimIfNew, noteSentText, release, wasSentByUs } from "./dm-send-registry.mts";
 import { appendDmLog } from "./dm-automation-log.mts";
@@ -213,7 +214,7 @@ export async function loadActiveProducts(username: string): Promise<ConsultProdu
     FROM affiliate_store_requests r
     JOIN affiliate_store_products p ON p.id = r.product_id
     LEFT JOIN affiliate_store_applications a ON a.business_username = p.business_username
-    WHERE r.influencer_username = ${username}
+    WHERE r.influencer_username = ${dmBaseOf(username)}
       AND r.status = 'approved'
       AND r.creator_hidden_at IS NULL
       AND r.link_code IS NOT NULL
@@ -627,7 +628,7 @@ async function lookupOrders(ctx: ConsultCtx, t: ConsultThread, last4: string, ev
   const rows = (await db.sql`
     SELECT product_name, option_name, quantity, status, tracking_company, tracking_number
     FROM affiliate_store_orders
-    WHERE influencer_username = ${ctx.username}
+    WHERE influencer_username = ${dmBaseOf(ctx.username)}
       AND status <> 'pending_payment'
       AND regexp_replace(buyer_name, '\\s', '', 'g') = ${name}
       AND right(regexp_replace(buyer_phone, '\\D', '', 'g'), 4) = ${last4}

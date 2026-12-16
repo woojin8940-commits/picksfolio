@@ -1,5 +1,6 @@
 import { createHash, randomInt } from "node:crypto";
 import { getDatabase } from "@picks/netlify-database";
+import { dmSlotNames } from "./dm-slots.mts";
 import { mutateBlobJSON } from "./blob-write.mts";
 
 /**
@@ -263,12 +264,15 @@ async function carryOverAccountData(input: {
   }
 
   try {
-    await mutateBlobJSON<Record<string, any>>("dm-automation", `dm_${username}`, (current) => {
-      if (!current) return null;
-      const owner = String(current.ownerAuthUserId || "");
-      if (owner && owner !== fromUserId) return null;
-      return { ...current, ownerAuthUserId: toUserId };
-    });
+    // 자동 디엠 두 번째 계정(`<사용자명>~2`) 설정도 같은 주인이다.
+    for (const slotName of dmSlotNames(username)) {
+      await mutateBlobJSON<Record<string, any>>("dm-automation", `dm_${slotName}`, (current) => {
+        if (!current) return null;
+        const owner = String(current.ownerAuthUserId || "");
+        if (owner && owner !== fromUserId) return null;
+        return { ...current, ownerAuthUserId: toUserId };
+      });
+    }
   } catch (e) {
     console.error("[legacy-username] dm settings carry-over failed:", (e as Error)?.message);
   }
@@ -404,10 +408,12 @@ export async function claimOrphanUsername(input: {
   }
 
   try {
-    await mutateBlobJSON<Record<string, any>>("dm-automation", `dm_${username}`, (current) => {
-      if (!current) return null;
-      return { ...current, ownerAuthUserId: toUserId };
-    });
+    for (const slotName of dmSlotNames(username)) {
+      await mutateBlobJSON<Record<string, any>>("dm-automation", `dm_${slotName}`, (current) => {
+        if (!current) return null;
+        return { ...current, ownerAuthUserId: toUserId };
+      });
+    }
   } catch (e) {
     console.error("[legacy-username] orphan dm settings carry-over failed:", (e as Error)?.message);
   }

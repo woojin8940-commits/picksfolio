@@ -9,7 +9,7 @@ import { fetchAllowed } from "./_shared/allowed-fetch.mts";
 import { checkRateLimit, clientIp } from "./_shared/rate-limit.mts";
 import { getSupabaseServer } from "./_shared/supabase.mts";
 import { DIRECT_UPLOAD_BUCKET, directUploadPath } from "./_shared/upload-media.mts";
-import { requireAccountOwner } from "./_shared/user-auth.mts";
+import { requireDmOwner } from "./_shared/dm-slots.mts";
 
 /**
  * 인스타그램 피드 사진을 캐러셀 카드 이미지로 복사한다.
@@ -83,7 +83,7 @@ export default async (req: Request, context: Context) => {
   if (!username) return bad("Missing username");
 
   // 본인(또는 관리자)만 자기 계정의 카드 이미지를 만들 수 있다.
-  const auth = await requireAccountOwner(req, username);
+  const auth = await requireDmOwner(req, username);
   if (!auth.ok) return auth.response;
 
   // 디엠 자동화와 같은 자격을 요구한다. 카드 이미지는 그 기능의 일부다.

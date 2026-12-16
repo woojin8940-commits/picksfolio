@@ -31,7 +31,7 @@ import {
   publicReplyKey,
   release,
 } from "./_shared/dm-send-registry.mts";
-import { requireAccountOwner } from "./_shared/user-auth.mts";
+import { requireDmOwner } from "./_shared/dm-slots.mts";
 import { withDmSendDeadline } from "./_shared/dm-send-budget.mts";
 import { getDmContact, withinDmWindow } from "./_shared/dm-contacts.mts";
 import { queueRemainingDmMessages } from "./_shared/dm-schedule-store.mts";
@@ -215,7 +215,7 @@ const handleSend = async (req: Request) => {
   }
 
   // 본문의 username 을 그대로 믿으면 남의 계정으로 DM 을 쏠 수 있다. 토큰으로 확인한다.
-  const auth = await requireAccountOwner(req, username);
+  const auth = await requireDmOwner(req, username);
   if (!auth.ok) return auth.response;
 
   const store = getStore({ name: "dm-automation", consistency: "strong" });

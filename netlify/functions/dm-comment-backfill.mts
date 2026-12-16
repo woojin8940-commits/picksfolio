@@ -2,7 +2,7 @@ import { getStore } from "@netlify/blobs";
 import type { Config, Context } from "@netlify/functions";
 import { dmAutomationAllowed } from "./_shared/dm-automation-access.mts";
 import { graphHostFor, INSTAGRAM_GRAPH_VERSION, linkFeatureOff, type MetaLink } from "./_shared/instagram-metrics.mts";
-import { requireAccountOwner } from "./_shared/user-auth.mts";
+import { requireDmOwner } from "./_shared/dm-slots.mts";
 import { processWebhookPayload } from "./instagram-webhook.mts";
 
 const GRAPH_VERSION = INSTAGRAM_GRAPH_VERSION;
@@ -70,7 +70,7 @@ export default async (req: Request, context: Context) => {
   const username = String(context.params.username || "").toLowerCase();
   if (!username) return new Response(null, { status: 400 });
 
-  const auth = await requireAccountOwner(req, username);
+  const auth = await requireDmOwner(req, username);
   if (!auth.ok) return auth.response;
   const body = await req.json().catch(() => ({})) as Record<string, unknown>;
   const ruleId = String(body.ruleId || "");

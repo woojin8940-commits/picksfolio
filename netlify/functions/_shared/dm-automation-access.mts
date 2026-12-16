@@ -20,6 +20,7 @@
  */
 
 import { membershipPlanState } from './membership-access.mts'
+import { dmBaseOf } from './dm-slots.mts'
 import { readInfluencerDmAccess } from './dm-access-control.mts'
 import { readCreatorAccess, type CreatorStatus } from './creator-access.mts'
 import { findProfileByUsername } from './user-auth.mts'
@@ -93,7 +94,8 @@ export const dmAutomationStatus = async (
   authUserId?: string | null,
   options: { fresh?: boolean } = {},
 ): Promise<DmAutomationStatus> => {
-  const clean = String(username || '').toLowerCase().replace(/^biz\//, '')
+  // 자동 디엠 두 번째 계정(`<사용자명>~2`)은 원래 사용자명의 자격을 그대로 따른다.
+  const clean = dmBaseOf(username).replace(/^biz\//, '')
   if (!clean) return { allowed: false, accountType: 'influencer' }
 
   const cacheKey = `${clean}|${authUserId || ''}`

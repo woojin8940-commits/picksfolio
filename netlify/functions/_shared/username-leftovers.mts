@@ -19,6 +19,8 @@ export async function usernameHasBlobLeftovers(username: string): Promise<boolea
     getStore("seller-verification").getMetadata(`seller_${clean}`),
     getStore("seller-verification").getMetadata(clean),
     getStore("dm-automation").getMetadata(`dm_${clean}`),
+    // 자동 디엠 두 번째 계정 설정이 남아 있어도 그 이름의 자동화다.
+    getStore("dm-automation").getMetadata(`dm_${clean}~2`),
     getStore("collab-instagram").getMetadata(`ig_${clean}`),
   ]);
   return found.some(Boolean);

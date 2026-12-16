@@ -9,6 +9,7 @@ import {
 import {
   apiService, DmAutomationSettings, DmAutomationItem, DmMessageButton, DmCarouselCard, DmFollowUp,
   DmAiConsultSettings, DmDirectSettings, DmFaqSettings, InstagramMedia, DM_CARD_IMAGE_MAX_MB,
+  DmAccountSummary,
 } from '../services/apiService';
 import { isNativeApp } from '../utils/appEnv';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -31,6 +32,22 @@ interface DmAutomationProps {
    * 본다. 해제 안내에 남의 기능을 적어 두면 브랜드는 무엇이 멈추는지 알 수 없다.
    */
   isBusiness?: boolean;
+}
+
+/** 계정 하나(자동 디엠 1번 · 2번 계정 중 하나)의 화면. `userName` 은 그 계정 자리 이름이다. */
+interface DmAutomationPanelProps extends DmAutomationProps {
+  /** 로그인한 사용자명. 2번 계정 화면에서는 `userName`(자리 이름)과 다르다. */
+  baseUserName: string;
+  /** 몇 번째 계정인지(1 또는 2). */
+  slot: number;
+  /** 화면 맨 위 계정 전환 바. 계정을 하나만 쓰면서 추가할 수 없을 때는 없다. */
+  accountBar?: React.ReactNode;
+  /** 계정이 두 개일 때 — 자동화 편집 화면에 어느 계정 게시물인지 적는다. */
+  multiAccount?: boolean;
+  /** 연동 · 해제 뒤 전환 바의 계정 목록을 다시 받게 알린다. */
+  onAccountsChanged?: () => void;
+  /** 이 계정의 지금 상태(아이디 · 켜진 자동화 수). 전환 바가 서버를 다시 묻지 않고 맞춘다. */
+  onLiveState?: (state: { igUsername: string; connected: boolean; activeCount: number; automationCount: number }) => void;
 }
 
 const genId = (p: string) => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -1813,6 +1830,8 @@ const AutomationEditor: React.FC<{
   /** 로그인 계정(업로드 저장 경로에 쓴다). 인스타그램 계정명과 다를 수 있다. */
   userName: string;
   igUsername: string;
+  /** 계정을 두 개 쓰는 사람에게 이 자동화가 어느 계정 게시물에 걸리는지 보여 준다. */
+  showAccount?: boolean;
   media: InstagramMedia[];
   pagination: MediaPagination;
   mediaLoading: boolean;
@@ -1823,7 +1842,7 @@ const AutomationEditor: React.FC<{
   onSave: (a: DmAutomationItem) => void;
   saving: boolean;
   saveError: string;
-}> = ({ initial, restored, onReopenSaved, userName, igUsername, media, pagination, mediaLoading, mediaError, onRetryMedia, onClose, onSave, saving, saveError }) => {
+}> = ({ initial, restored, onReopenSaved, userName, igUsername, showAccount = false, media, pagination, mediaLoading, mediaError, onRetryMedia, onClose, onSave, saving, saveError }) => {
   const [draft, setDraft] = useState<DmAutomationItem>(initial);
   const [keywordInput, setKeywordInput] = useState(() => restored?.keywordInput || '');
 
@@ -2052,7 +2071,12 @@ const AutomationEditor: React.FC<{
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400 flex items-center justify-center text-white">
               <Sparkles size={17} />
             </div>
-            <h3 className="text-lg md:text-xl font-black text-slate-900">자동 DM 설정</h3>
+            <div className="min-w-0">
+              <h3 className="text-lg md:text-xl font-black text-slate-900">자동 DM 설정</h3>
+              {showAccount && igUsername && (
+                <p className="text-[12px] md:text-xs font-bold text-pink-600 truncate">@{igUsername} 게시물에 적용돼요</p>
+              )}
+            </div>
           </div>
           <button onClick={requestClose} disabled={saving} className="whitespace-nowrap shrink-0 w-11 h-11 md:w-9 md:h-9 -my-1 -mr-1 md:m-0 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400" aria-label="닫기">
             <X size={20} />
@@ -2776,7 +2800,9 @@ function takeConnectPending(): boolean {
   }
 }
 
-const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = false }) => {
+const DmAutomationPanel: React.FC<DmAutomationPanelProps> = ({
+  userName, isBusiness = false, baseUserName, slot, accountBar, multiAccount = false, onAccountsChanged, onLiveState,
+}) => {
   const { t } = useLanguage();
   const cachedSettings = useMemo(() => readJson<DmAutomationSettings>(dmSettingsCacheKey(userName)), [userName]);
   const cachedMedia = useMemo(() => {
@@ -3084,6 +3110,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
       // 연동 직후 바로 연동된 화면을 보여주고, 최신 정보를 다시 불러온다.
       setConnected(true);
       load();
+      onAccountsChanged?.();
       params.delete('ig_connected');
     } else if (params.get('ig_error')) {
       setBanner({
@@ -3094,6 +3121,8 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
             ? '연동 시간이 지나 연동하지 않았어요. 연동하기를 다시 눌러 처음부터 진행해 주세요.'
           : ['access_denied', 'user_denied'].includes(params.get('ig_error') || '')
             ? '인스타그램 동의 화면에서 취소해 연동하지 않았어요. 다시 연동하면서 마지막 화면의 "허용"까지 눌러 주세요.'
+          : params.get('ig_error') === 'dm_account_in_other_slot'
+            ? '이미 다른 자리에 연동된 인스타그램 계정이에요. 인스타그램에서 다른 계정으로 로그인한 뒤 다시 연동해 주세요.'
           : params.get('ig_error') === 'not_professional_account'
             ? '개인 계정이나 비공개 계정은 연동할 수 없어요. 인스타그램 앱의 설정 → 계정 유형 및 도구에서 프로페셔널 계정(크리에이터 또는 비즈니스)으로 전환한 뒤 다시 연동해 주세요.'
           : params.get('ig_error') === 'missing_permissions'
@@ -3170,10 +3199,11 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
     // 동의를 마치면 연동을 시작한 화면으로 돌아온다. 콜백의 기본 복귀 경로(/admin)는
     // 인플루언서 대시보드라, 브랜드(/business-admin)가 거기로 떨어지면 자동 DM 화면이
     // 아닌 곳에서 연동 결과를 잃는다.
-    const result = await apiService.instagramConnectUrl(
-      userName,
-      isBusiness ? '/business-admin?tab=dm' : undefined,
-    );
+    // 2번 계정은 연동을 마치고 돌아왔을 때 그 계정 화면이 다시 열리도록 복귀 주소에 적는다.
+    const returnTo = slot >= 2
+      ? (isBusiness ? `/business-admin?tab=dm&dmAccount=${slot}` : `/admin?dmAccount=${slot}`)
+      : (isBusiness ? '/business-admin?tab=dm' : undefined);
+    const result = await apiService.instagramConnectUrl(baseUserName, returnTo, { dmSlot: slot });
     if (!result.url) {
       setBanner({ type: 'err', text: result.error || '연동을 시작하지 못했습니다.' });
       return;
@@ -3202,12 +3232,29 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
 
+  // 전환 바의 "자동화 N개 켜짐" 이 이 화면에서 바꾼 값을 곧바로 따라가게 한다.
+  const liveActive = automations.filter((a) => a.enabled).length;
+  useEffect(() => {
+    if (!loaded) return;
+    onLiveState?.({ igUsername, connected, activeCount: liveActive, automationCount: automations.length });
+    /* eslint-disable-next-line */
+  }, [loaded, igUsername, connected, liveActive, automations.length]);
+
   const disconnect = async () => {
     // 해제는 토큰을 지우지 않고 기능 표시만 끈다. 그래서 무엇이 멈추고 무엇이
     // 남는지가 화면마다 다르다 — 자동 디엠 해제는 인사이트까지 함께 끈다. 브랜드의
     // 캠페인 콘텐츠 성과는 해제 뒤에도 같은 연동으로 계속 조회된다(서버
     // _shared/tagged-media 의 loadBrandLink).
-    const notice = isBusiness
+    const activeCount = automations.filter((a) => a.enabled).length;
+    const notice = slot >= 2
+      ? `@${igUsername || '이 계정'} 연동을 해제할까요?\n\n` +
+        (activeCount > 0 ? `켜져 있는 자동화 ${activeCount}개가 멈춰요. ` : '') +
+        '자동화와 문구는 보관되고, 1번 계정의 자동 DM은 그대로 돌아가요.'
+      : multiAccount
+        ? `@${igUsername || '1번 계정'} 연동을 해제할까요?\n\n` +
+          (activeCount > 0 ? `켜져 있는 자동화 ${activeCount}개가 멈춰요. ` : '') +
+          '자동화는 보관되고, 인사이트도 함께 해제됩니다. 2번 계정의 자동 DM은 그대로 돌아가요.'
+      : isBusiness
       ? '인스타그램 계정 연동을 해제할까요?\n\n' +
         '자동화는 보관되지만 자동 DM 발송이 중단되고, 인사이트도 함께 해제됩니다.\n' +
         '캠페인 이력의 콘텐츠 성과는 그대로 볼 수 있습니다.'
@@ -3240,6 +3287,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
         localStorage.removeItem(dmMediaCacheKey(userName));
       } catch {}
       setBanner({ type: 'ok', text: '연동이 해제되었습니다.' });
+      onAccountsChanged?.();
     }
   };
 
@@ -3426,6 +3474,8 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
   if (!loaded && loadFailed) {
     return (
       <div className="p-4 md:p-14 w-full max-w-2xl mx-auto">
+        {/* 이 계정만 못 불러온 경우에도 다른 계정으로 옮겨 갈 수 있게 전환 바는 남긴다. */}
+        {accountBar}
         <div className="rounded-3xl border-2 border-dashed border-slate-200 bg-slate-50 p-8 md:p-10 text-center">
           <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="w-6 h-6 text-slate-400" />
@@ -3453,8 +3503,11 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
 
   if (!loaded) {
     return (
-      <div className="flex items-center justify-center min-h-[40vh]">
-        <Loader2 className="w-7 h-7 text-pink-500 animate-spin" />
+      <div className="p-4 md:p-14 w-full max-w-5xl mx-auto">
+        {accountBar}
+        <div className="flex items-center justify-center min-h-[40vh]">
+          <Loader2 className="w-7 h-7 text-pink-500 animate-spin" />
+        </div>
       </div>
     );
   }
@@ -3480,6 +3533,8 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
           </span>
         )}
       </header>
+
+      {accountBar}
 
       {/* 배너 */}
       {banner && (
@@ -3516,7 +3571,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
       {/* 새로 가입한 인플루언서는 크리에이터 승인을 받아야 자동 디엠이 열린다(기존 계정은 그대로). */}
       {!entitled && !isBusiness && dmAccess?.creatorRequired && (
         <section className="mb-6">
-          <CreatorApplicationGate feature="자동 디엠" userName={userName} returnView="dm-automation" />
+          <CreatorApplicationGate feature="자동 디엠" userName={baseUserName} returnView="dm-automation" />
         </section>
       )}
 
@@ -3584,7 +3639,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
                   <div className="mt-4 max-w-sm">
                     <CollabMatchRegister
                       variant="influencer"
-                      applicantUsername={userName}
+                      applicantUsername={baseUserName}
                       returnView="dm-automation"
                       onRegisteredChange={() => load()}
                     />
@@ -4135,6 +4190,7 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
           onReopenSaved={restoredInput && automations.some((x) => x.id === editing.id) ? reopenSaved : undefined}
           userName={userName}
           igUsername={igUsername}
+          showAccount={multiAccount}
           media={media}
           pagination={pagination}
           mediaLoading={mediaLoading}
@@ -4161,6 +4217,213 @@ const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = fals
         media={media}
       />
     </div>
+  );
+};
+
+/** 마지막으로 보던 자동 디엠 계정 번호. 다시 들어왔을 때 같은 계정이 열린다. */
+const dmSlotPrefKey = (username: string) => `picks_dm_slot_${username.toLowerCase()}`;
+const MAX_DM_ACCOUNTS = 2;
+const dmSlotName = (base: string, slot: number) => (slot >= 2 ? `${base}~${slot}` : base);
+
+function readInitialSlot(base: string): number {
+  // 연동을 마치고 돌아온 주소(`?dmAccount=2`)가 먼저다. 그 화면이 연동 결과를 보여 준다.
+  try {
+    const fromUrl = Number(new URLSearchParams(window.location.search).get('dmAccount') || 0);
+    if (Number.isInteger(fromUrl) && fromUrl >= 1 && fromUrl <= MAX_DM_ACCOUNTS) return fromUrl;
+  } catch { /* 주소를 읽지 못하면 아래로 */ }
+  try {
+    const saved = Number(localStorage.getItem(dmSlotPrefKey(base)) || 0);
+    if (Number.isInteger(saved) && saved >= 1 && saved <= MAX_DM_ACCOUNTS) return saved;
+  } catch { /* 사생활 보호 모드 */ }
+  return 1;
+}
+
+/**
+ * 자동 디엠 화면. 인스타그램 계정을 두 개까지 붙여 계정마다 따로 운영한다.
+ *
+ * 맨 위 전환 바에서 계정을 고르면 그 아래가 통째로 그 계정 화면이 된다 — 자동화 ·
+ * FAQ · 질문 버튼 · 발송 속도 · 발송 현황이 모두 계정마다 따로 저장되고, 새 자동화도
+ * 지금 고른 계정 게시물에만 걸린다. 두 계정 내용이 한 화면에 섞이지 않게, 계정을 바꾸면
+ * 아래 화면을 새로 그린다.
+ *
+ * 1번 계정은 지금까지의 연동 그대로다. 인사이트 · 캠페인 화면은 1번 계정만 쓴다.
+ */
+const DmAutomation: React.FC<DmAutomationProps> = ({ userName, isBusiness = false }) => {
+  const base = userName.toLowerCase();
+  const [slot, setSlot] = useState<number>(() => readInitialSlot(base));
+  const [accounts, setAccounts] = useState<DmAccountSummary[] | null>(null);
+  /** "+ 계정 추가" 를 눌러 아직 연동하지 않은 빈 자리를 열어 둔 경우. */
+  // 연동하다 실패하고 돌아온 2번 자리는 아직 목록에 없다. 그 자리를 열어 둬야 실패 안내가 보인다.
+  const [addingSlot, setAddingSlot] = useState<number | null>(() => {
+    const initial = readInitialSlot(base);
+    try {
+      return initial >= 2 && new URLSearchParams(window.location.search).has('dmAccount') ? initial : null;
+    } catch {
+      return null;
+    }
+  });
+  const [live, setLive] = useState<Record<number, { igUsername: string; connected: boolean; activeCount: number; automationCount: number }>>({});
+  const accountsRequest = useRef(0);
+
+  const loadAccounts = React.useCallback(async () => {
+    const request = ++accountsRequest.current;
+    const data = await apiService.getDmAccounts(base);
+    if (request !== accountsRequest.current) return;
+    // 목록을 못 읽으면 1번 계정만 있는 것으로 본다(지금까지와 같은 화면).
+    setAccounts(data?.accounts?.length ? data.accounts : [{
+      slot: 1, name: base, igUsername: '', connected: false, needsReauth: false, automationCount: 0, activeCount: 0,
+    }]);
+  }, [base]);
+
+  // 다른 사용자로 바뀌면 처음부터 다시 고른다(첫 그리기는 위 초기값이 이미 맞다).
+  const seenBase = useRef(base);
+  useEffect(() => {
+    if (seenBase.current !== base) {
+      seenBase.current = base;
+      setAccounts(null);
+      setLive({});
+      setAddingSlot(null);
+      setSlot(readInitialSlot(base));
+    }
+    void loadAccounts();
+  }, [base, loadAccounts]);
+
+  // 복귀 주소의 계정 번호는 한 번 읽고 지운다. 남겨 두면 새로고침할 때마다 그 계정으로 돌아간다.
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (!params.has('dmAccount')) return;
+      params.delete('dmAccount');
+      const qs = params.toString();
+      window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+    } catch { /* 주소를 고치지 못해도 화면은 그대로 쓴다 */ }
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem(dmSlotPrefKey(base), String(slot)); } catch { /* 사생활 보호 모드 */ }
+  }, [base, slot]);
+
+  // 목록을 받은 뒤 고른 자리가 없으면(끊고 자동화도 지운 2번 계정 등) 1번으로 돌아간다.
+  // 방금 "+ 계정 추가" 로 연 빈 자리는 연동 전이라 목록에 없어도 그대로 둔다.
+  useEffect(() => {
+    if (!accounts) return;
+    if (slot === 1 || addingSlot === slot) return;
+    if (!accounts.some((a) => a.slot === slot)) setSlot(1);
+  }, [accounts, slot, addingSlot]);
+
+  const handleLive = React.useCallback((state: { igUsername: string; connected: boolean; activeCount: number; automationCount: number }) => {
+    setLive((prev) => {
+      const cur = prev[slot];
+      if (cur && cur.igUsername === state.igUsername && cur.connected === state.connected &&
+        cur.activeCount === state.activeCount && cur.automationCount === state.automationCount) return prev;
+      return { ...prev, [slot]: state };
+    });
+    // 빈 자리에서 연동을 마치면 이제 목록에 있는 계정이다.
+    if (state.connected && addingSlot === slot) setAddingSlot(null);
+  }, [slot, addingSlot]);
+
+  const shown: DmAccountSummary[] = useMemo(() => {
+    const list = [...(accounts || [])];
+    if (addingSlot && !list.some((a) => a.slot === addingSlot)) {
+      list.push({
+        slot: addingSlot, name: dmSlotName(base, addingSlot), igUsername: '', connected: false,
+        needsReauth: false, automationCount: 0, activeCount: 0,
+      });
+    }
+    return list
+      .map((a) => (live[a.slot] ? { ...a, ...live[a.slot] } : a))
+      .sort((a, b) => a.slot - b.slot);
+  }, [accounts, addingSlot, live, base]);
+
+  const first = shown.find((a) => a.slot === 1);
+  const nextFree = [2].find((n) => n <= MAX_DM_ACCOUNTS && !shown.some((a) => a.slot === n));
+  // 1번 계정을 붙여 둔 뒤에만 계정을 더 붙일 수 있다. 처음 쓰는 사람에게는 지금 화면 그대로다.
+  const canAdd = Boolean(accounts) && Boolean(first?.connected) && nextFree != null;
+  const multi = shown.length > 1;
+  const current = shown.find((a) => a.slot === slot);
+
+  const select = (next: number) => {
+    if (next === slot) return;
+    // 아직 연동하지 않은 빈 자리를 두고 다른 계정으로 가면 그 자리는 접는다.
+    if (addingSlot && addingSlot !== next && !(accounts || []).some((a) => a.slot === addingSlot)) setAddingSlot(null);
+    setSlot(next);
+  };
+
+  const addAccount = () => {
+    if (nextFree == null) return;
+    setAddingSlot(nextFree);
+    setSlot(nextFree);
+  };
+
+  const label = (a: DmAccountSummary) => (a.igUsername ? `@${a.igUsername}` : `${a.slot}번 계정`);
+  const status = (a: DmAccountSummary) =>
+    !a.connected
+      ? (a.slot >= 2 && a.automationCount === 0 ? '연동 전' : '연동 끊김')
+      : a.activeCount > 0 ? `자동화 ${a.activeCount}개 켜짐` : '켜진 자동화 없음';
+
+  const accountBar = (multi || canAdd) ? (
+    <section className="mb-5 md:mb-6" aria-label="자동 DM 계정">
+      <div className="flex items-stretch gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="tablist">
+        {shown.map((a) => {
+          const active = a.slot === slot;
+          return (
+            <button
+              key={a.slot}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => select(a.slot)}
+              className={`shrink-0 min-w-[9.5rem] max-w-[15rem] text-left rounded-2xl border-2 px-3.5 py-2.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 ${
+                active ? 'border-pink-500 bg-pink-50' : 'border-slate-200 bg-white hover:border-slate-300'
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <span className={`truncate text-sm font-black ${active ? 'text-pink-700' : 'text-slate-800'}`}>{label(a)}</span>
+                {active && <Check size={14} className="shrink-0 text-pink-600" />}
+              </span>
+              <span className={`mt-0.5 flex items-center gap-1 text-[11.5px] font-bold ${a.connected ? 'text-slate-500' : 'text-amber-600'}`}>
+                <span className={`inline-block w-1.5 h-1.5 rounded-full ${a.connected && a.activeCount > 0 ? 'bg-green-500' : a.connected ? 'bg-slate-300' : 'bg-amber-500'}`} />
+                {status(a)}
+              </span>
+            </button>
+          );
+        })}
+        {canAdd && (
+          <button
+            type="button"
+            onClick={addAccount}
+            className="shrink-0 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-3.5 py-2.5 text-left text-slate-600 hover:border-pink-400 hover:text-pink-600 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400"
+          >
+            <span className="flex items-center gap-1 text-sm font-black"><Plus size={15} /> 계정 추가</span>
+            <span className="mt-0.5 block text-[11.5px] font-bold text-slate-400">최대 {MAX_DM_ACCOUNTS}개</span>
+          </button>
+        )}
+      </div>
+      {multi && current && (
+        <p className="mt-2 text-[12px] md:text-[13px] font-medium text-slate-500 leading-relaxed">
+          <span className="font-black text-slate-800">{label(current)}</span>의 자동 DM이에요. 자동화 · FAQ · 질문 버튼 · 발송 속도는 계정마다 따로 저장되고, 새 자동화는 이 계정 게시물에만 걸려요.
+        </p>
+      )}
+      {current && current.slot >= 2 && !current.connected && current.automationCount === 0 && (
+        <p className="mt-2 text-[12px] md:text-[13px] font-medium text-slate-500 leading-relaxed">
+          아래에서 추가할 인스타그램 계정으로 로그인해 연동해 주세요. 지금 연동된 {label(first || shown[0])}과 다른 계정이어야 해요.
+        </p>
+      )}
+    </section>
+  ) : undefined;
+
+  return (
+    <DmAutomationPanel
+      key={dmSlotName(base, slot)}
+      userName={dmSlotName(base, slot)}
+      baseUserName={base}
+      slot={slot}
+      isBusiness={isBusiness}
+      accountBar={accountBar}
+      multiAccount={multi}
+      onAccountsChanged={() => void loadAccounts()}
+      onLiveState={handleLive}
+    />
   );
 };
 

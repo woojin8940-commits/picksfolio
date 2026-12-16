@@ -1,5 +1,5 @@
 import type { Config, Context } from "@netlify/functions";
-import { requireAccountOwner } from "./_shared/user-auth.mts";
+import { requireDmOwner } from "./_shared/dm-slots.mts";
 import { markSharedLinkNeedsReauth, resolveSharedLink } from "./_shared/instagram-metrics.mts";
 import {
   collectFeed,
@@ -43,7 +43,7 @@ export default async (req: Request, context: Context) => {
   }
 
   // 남의 계정 피드를 들여다볼 수 없게 본인 확인을 먼저 한다.
-  const auth = await requireAccountOwner(req, username);
+  const auth = await requireDmOwner(req, username);
   if (!auth.ok) return auth.response;
 
   const url = new URL(req.url);

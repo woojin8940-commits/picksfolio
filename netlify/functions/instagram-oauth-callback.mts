@@ -6,6 +6,8 @@ import { REQUIRED_SCOPES, parseInstagramTokenResponse } from "./_shared/instagra
 import { syncChannelFromMeta } from "./_shared/instagram-metrics.mts";
 import { warmFeedCache } from "./_shared/instagram-feed.mts";
 import { mutateBlobJSON } from "./_shared/blob-write.mts";
+import { dmBaseOf, dmSlotNames, dmSlotOf } from "./_shared/dm-slots.mts";
+import { getStore } from "@netlify/blobs";
 
 /**
  * 인스타그램 계정 연동 콜백.
@@ -69,6 +71,24 @@ async function fetchAccountType(token: string): Promise<string | null> {
   }
 }
 
+/**
+ * 이 인스타그램 계정이 같은 사용자의 다른 자동 디엠 자리에 이미 붙어 있는지.
+ * 직접 끊어 둔 자리(`featuresOff` 에 dm)는 비어 있는 것으로 본다.
+ */
+async function igAccountInOtherDmSlot(name: string, igUserId: string): Promise<boolean> {
+  const base = dmBaseOf(name);
+  const others = dmSlotNames(base).filter((slotName) => slotName !== name.toLowerCase());
+  if (others.length === 0) return false;
+  const store = getStore({ name: "dm-automation", consistency: "strong" });
+  for (const other of others) {
+    const doc = (await store.get(`dm_${other}`, { type: "json" }).catch(() => null)) as DmSettings | null;
+    if (!doc?.accessToken) continue;
+    if (Array.isArray((doc as any).featuresOff) && (doc as any).featuresOff.includes("dm")) continue;
+    if ([doc.igUserId, doc.igAccountId].map((v) => String(v || "")).includes(igUserId)) return true;
+  }
+  return false;
+}
+
 export default async (req: Request, _context: Context) => {
   const url = new URL(req.url);
   const origin = url.origin;
@@ -112,6 +132,10 @@ export default async (req: Request, _context: Context) => {
   returnPath = sanitizeReturnPath(verified.payload.r) || returnPath;
   // 캠페인 등록 화면에서 시작한 연동인지. 아래 저장 위치가 이 값으로 갈린다.
   const isCollab = verified.payload.p === "collab";
+  // 자동 디엠 몇 번째 계정 자리인지(`<사용자명>~2` 면 2번). 1번은 지금까지와 똑같다.
+  const dmSlot = dmSlotOf(username);
+  if (!dmSlot || (dmSlot >= 2 && isCollab)) return fail("bad_state");
+  const extraSlot = dmSlot >= 2;
   const appId = process.env.INSTAGRAM_APP_ID;
   const appSecret = process.env.INSTAGRAM_APP_SECRET;
   if (!appId || !appSecret) return fail("missing_app_config");
@@ -221,6 +245,12 @@ export default async (req: Request, _context: Context) => {
     }
     if (!igUserId) return fail("profile_fetch_failed");
 
+    // 같은 인스타그램 계정을 자동 디엠 두 자리에 함께 붙이지 않는다. 붙이면 댓글 하나에
+    // 두 자리의 자동화가 함께 걸려 어느 쪽 문구가 나갈지 사람이 알 수 없게 된다.
+    if (!isCollab && (await igAccountInOtherDmSlot(username, igUserId))) {
+      return fail("dm_account_in_other_slot");
+    }
+
     // 4) 보관함에 저장
     //
     // 캠페인 연동은 방금 로그인한 계정 하나만 담는다. 지난 연동 정보를 물려받으면
@@ -317,6 +347,12 @@ export default async (req: Request, _context: Context) => {
     // 실패해도 연동은 성공이다 — 화면이 직접 받아오는 길이 그대로 남아 있다.
     if (!isCollab) {
       await warmFeedCache(username, next);
+    }
+
+    // 두 번째 계정은 자동 디엠 전용이다. 인사이트 · 브랜드 매칭받기가 보는 채널 지표는
+    // 1번 계정 것이라, 여기서 덮어쓰면 프로필의 팔로워 수가 다른 계정 숫자로 바뀐다.
+    if (extraSlot) {
+      return redirectBack({ ig_connected: "1" });
     }
 
     // 동의한 순간 팔로워·팔로잉과 최근 릴스 평균 조회수를 한 번 받아 둔다.

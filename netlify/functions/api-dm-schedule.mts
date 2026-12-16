@@ -18,7 +18,7 @@ import {
 } from "./_shared/dm-schedule-store.mts";
 import type { DmScheduledJob } from "./_shared/dm-schedule-store.mts";
 import { normalizeLinkUrl } from "./_shared/instagram-dm.mts";
-import { requireAccountOwner } from "./_shared/user-auth.mts";
+import { requireDmOwner } from "./_shared/dm-slots.mts";
 
 /**
  * 예약 DM (특정 날짜·시간에 미리 정해 둔 DM 을 보내기).
@@ -70,7 +70,7 @@ export default async (req: Request, context: Context) => {
   const username = context.params.username?.toLowerCase();
   if (!username) return Response.json({ error: "Missing username" }, { status: 400 });
 
-  const auth = await requireAccountOwner(req, username);
+  const auth = await requireDmOwner(req, username);
   if (!auth.ok) return auth.response;
 
   if (req.method === "GET") {
