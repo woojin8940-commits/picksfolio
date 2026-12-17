@@ -46,7 +46,11 @@ async function loadPayout() {
     api<PayoutData>('/api/affiliate-payouts?as=influencer'),
     api<{ orders: Order[] }>('/api/affiliate-store?scope=my-affiliate-orders').catch(() => ({ orders: [] as Order[] })),
   ]);
-  return { payout, orders: orders.orders || [] };
+  // 빠진 칸이 있어도 화면이 깨지지 않게 기본값을 채운다.
+  const pd: any = payout && typeof payout === 'object' ? payout : {};
+  const summary = { available: 0, pending: 0, requested: 0, paid: 0, ...(pd.summary || {}) };
+  const safePayout = { ...pd, summary, requests: Array.isArray(pd.requests) ? pd.requests : [] } as PayoutData;
+  return { payout: safePayout, orders: Array.isArray(orders?.orders) ? orders.orders : [] };
 }
 
 export default function PayoutScreen({ openWeb }: { openWeb: (path: string) => void }) {
