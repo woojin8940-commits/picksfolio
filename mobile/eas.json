@@ -30,7 +30,7 @@
         "ENABLE_BITCODE": "NO"
       },
       "ios": {
-        "image": "latest"
+        "image": "macos-sequoia-15.6-xcode-26.2"
       }
     }
   },
