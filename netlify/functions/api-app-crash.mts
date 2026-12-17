@@ -1,6 +1,6 @@
 import type { Config } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
-import { requireAdmin } from "./_shared/user-auth.mts";
+import { requireAdmin } from "./_shared/admin-auth.mts";
 
 /**
  * 앱(iOS · Android) 오류 기록.
