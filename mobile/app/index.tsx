@@ -9,6 +9,8 @@ import DmScreen from '@/screens/DmScreen';
 import HomeScreen from '@/screens/HomeScreen';
 import PayoutScreen from '@/screens/PayoutScreen';
 import ProductsScreen from '@/screens/ProductsScreen';
+import { clearApiCache } from '@/services/api';
+import { prefetchCreatorTabs } from '@/services/prefetch';
 import { getSession, isSessionKnown, subscribeSession, type Session } from '@/services/session';
 import { colors } from '@/theme';
 
@@ -47,6 +49,7 @@ export default function App() {
       subscribeSession((s, k) => {
         if (lastUser.current !== s.username) {
           lastUser.current = s.username;
+          clearApiCache();
           setMountKey((n) => n + 1);
           setTab('home');
         }
@@ -57,6 +60,11 @@ export default function App() {
   );
 
   const native = known && session.userType === 'influencer' && !!session.username && !!session.accessToken;
+
+  // 로그인하자마자 탭 내용을 미리 받아 둔다. 탭을 눌렀을 때 기다리지 않게.
+  useEffect(() => {
+    if (native) prefetchCreatorTabs(session.username);
+  }, [native, session.username]);
 
   const openWeb = useCallback((path: string) => {
     webRef.current?.navigateTo(path);
@@ -105,8 +113,8 @@ export default function App() {
               const on = tab === t.key;
               return (
                 <Pressable key={t.key} onPress={() => setTab(t.key)} style={styles.tabItem} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-                  <Ionicons name={on ? t.active : t.icon} size={22} color={on ? colors.text : colors.textFaint} />
-                  <Text style={[styles.tabLabel, { color: on ? colors.text : colors.textFaint }]}>{t.label}</Text>
+                  <Ionicons name={on ? t.active : t.icon} size={22} color={on ? colors.accent : colors.textFaint} />
+                  <Text style={[styles.tabLabel, { color: on ? colors.accent : colors.textFaint }]}>{t.label}</Text>
                 </Pressable>
               );
             })}
@@ -138,7 +146,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     flexDirection: 'row',
-    backgroundColor: 'rgba(15,17,23,0.97)',
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: colors.border,
     paddingTop: 8,

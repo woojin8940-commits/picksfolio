@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Card, Loading, Notice, Pill, Screen, styles } from '@/components/ui';
-import { api, ApiError, won } from '@/services/api';
+import { api, ApiError, peek, won } from '@/services/api';
 import { colors, radius, spacing } from '@/theme';
 
 type Product = {
@@ -28,33 +28,45 @@ function statusLabel(s?: StatusRow): { label: string; tone: 'accent' | 'success'
   return null;
 }
 
+export function productsPath(category: string, query: string) {
+  const params = new URLSearchParams({ scope: 'creator' });
+  if (category !== '전체') params.set('category', category);
+  if (query) params.set('q', query);
+  return `/api/affiliate-store?${params.toString()}`;
+}
+
+export const statusPath = (list: { id: string }[]) =>
+  `/api/affiliate-store?scope=my-request-status&ids=${encodeURIComponent(list.map((p) => p.id).join(','))}`;
+
 export default function ProductsScreen({ openWeb }: { openWeb: (path: string) => void }) {
   const [category, setCategory] = useState('전체');
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
-  const [products, setProducts] = useState<Product[]>([]);
-  const [total, setTotal] = useState(0);
-  const [statuses, setStatuses] = useState<Record<string, StatusRow>>({});
-  const [loading, setLoading] = useState(true);
+  // 첫 화면(전체 · 검색 없음)은 미리 받아 둔 목록이 있으면 바로 보여 준다.
+  const first = peek<{ products: Product[]; total?: number }>(productsPath('전체', ''));
+  const firstList = first?.products || [];
+  const firstStatus = firstList.length ? peek<{ requests: StatusRow[] }>(statusPath(firstList)) : undefined;
+  const [products, setProducts] = useState<Product[]>(firstList);
+  const [total, setTotal] = useState(first?.total ?? firstList.length);
+  const [statuses, setStatuses] = useState<Record<string, StatusRow>>(() =>
+    Object.fromEntries((firstStatus?.requests || []).map((r) => [r.productId, r])),
+  );
+  const [loading, setLoading] = useState(!first);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<{ message: string; code: string } | null>(null);
 
   const load = useCallback(async (asRefresh = false) => {
+    const listPath = productsPath(category, query);
     if (asRefresh) setRefreshing(true);
-    else setLoading(true);
+    else if (!peek(listPath)) setLoading(true);
     try {
-      const params = new URLSearchParams({ scope: 'creator' });
-      if (category !== '전체') params.set('category', category);
-      if (query) params.set('q', query);
-      const res = await api<{ products: Product[]; total?: number }>(`/api/affiliate-store?${params.toString()}`);
+      const res = await api<{ products: Product[]; total?: number }>(listPath);
       const list = res.products || [];
       setProducts(list);
       setTotal(res.total ?? list.length);
       setError(null);
       if (list.length) {
-        const st = await api<{ requests: StatusRow[] }>(
-          `/api/affiliate-store?scope=my-request-status&ids=${encodeURIComponent(list.map((p) => p.id).join(','))}`,
-        ).catch(() => ({ requests: [] as StatusRow[] }));
+        const st = await api<{ requests: StatusRow[] }>(statusPath(list)).catch(() => ({ requests: [] as StatusRow[] }));
         setStatuses(Object.fromEntries((st.requests || []).map((r) => [r.productId, r])));
       } else {
         setStatuses({});
@@ -106,7 +118,7 @@ export default function ProductsScreen({ openWeb }: { openWeb: (path: string) =>
               borderColor: c === category ? colors.accent : colors.border,
             }}
           >
-            <Text style={{ color: colors.text, fontWeight: '600', fontSize: 13 }}>{c}</Text>
+            <Text style={{ color: c === category ? colors.onAccent : colors.text, fontWeight: '600', fontSize: 13 }}>{c}</Text>
           </Pressable>
         ))}
       </ScrollView>

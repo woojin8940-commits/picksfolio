@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { Button, Card, Loading, Notice, Pill, Screen, SectionTitle, Stat, styles } from '@/components/ui';
-import { api, ApiError } from '@/services/api';
+import { api, ApiError, peek } from '@/services/api';
 import { getSession } from '@/services/session';
 import { colors, radius, spacing } from '@/theme';
 
@@ -54,28 +54,41 @@ function triggerOf(a: Automation): string {
   return `${where} · ${words}${who}`;
 }
 
+export const dmPath = (slotName: string) => `/api/dm-automation/${encodeURIComponent(slotName)}`;
+export const dmAccountsPath = (base: string) => `/api/dm-accounts/${encodeURIComponent(base)}`;
+
+/** 빠진 칸이 있어도 화면이 깨지지 않게 목록은 늘 배열로 둔다. */
+function normalizeDm(raw: DmSettings | null | undefined): DmSettings | null {
+  if (!raw) return null;
+  return { ...raw, automations: Array.isArray(raw.automations) ? raw.automations : [] } as DmSettings;
+}
+
 export default function DmScreen({ openWeb }: { openWeb: (path: string) => void }) {
-  const [data, setData] = useState<DmSettings | null>(null);
+  const base = getSession().username.toLowerCase();
+  // 미리 받아 둔 내용이 있으면 바로 보여 주고 뒤에서 새로 받는다.
+  const [data, setData] = useState<DmSettings | null>(() => normalizeDm(peek<DmSettings>(dmPath(base))));
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !peek(dmPath(base)));
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState<string>('');
-  const [accounts, setAccounts] = useState<DmAccount[]>([]);
+  const [accounts, setAccounts] = useState<DmAccount[]>(() => {
+    const cached = peek<{ accounts: DmAccount[] }>(dmAccountsPath(base));
+    return Array.isArray(cached?.accounts) ? cached.accounts : [];
+  });
   const [slot, setSlot] = useState(1);
 
-  const base = getSession().username.toLowerCase();
   // 2번 계정은 `<사용자명>~2` 자리로 따로 저장된다. 계정을 바꾸면 아래 내용이 통째로 바뀐다.
   const current = accounts.find((a) => a.slot === slot);
   const slotName = current?.name || base;
-  const path = `/api/dm-automation/${encodeURIComponent(slotName)}`;
+  const path = dmPath(slotName);
   const web = dmWeb(slot);
   // 1번 계정을 연동한 뒤에만 두 번째 계정을 붙일 수 있다. 연동은 웹 화면(인스타그램 로그인)에서 한다.
   const canAdd = accounts.length === 1 && Boolean(accounts[0]?.connected);
 
   const loadAccounts = useCallback(async () => {
     try {
-      const res = await api<{ accounts: DmAccount[] }>(`/api/dm-accounts/${encodeURIComponent(base)}`);
+      const res = await api<{ accounts: DmAccount[] }>(dmAccountsPath(base));
       const list = Array.isArray(res.accounts) ? res.accounts : [];
       setAccounts(list);
       // 보고 있던 2번 계정이 없어졌으면(끊고 자동화도 지움) 1번으로 돌아간다.
@@ -93,11 +106,9 @@ export default function DmScreen({ openWeb }: { openWeb: (path: string) => void 
 
   const load = useCallback(async (asRefresh = false) => {
     if (asRefresh) setRefreshing(true);
-    else setLoading(true);
+    else if (!peek(path)) setLoading(true);
     try {
-      const raw = await api<DmSettings>(path);
-      // 빠진 칸이 있어도 화면이 깨지지 않게 목록은 늘 배열로 둔다.
-      const settings = { ...(raw || ({} as DmSettings)), automations: Array.isArray(raw?.automations) ? raw.automations : [] } as DmSettings;
+      const settings = normalizeDm(await api<DmSettings>(path)) as DmSettings;
       setData(settings);
       setError('');
       if (settings.connected) {
@@ -113,8 +124,8 @@ export default function DmScreen({ openWeb }: { openWeb: (path: string) => void 
   }, [path]);
 
   useEffect(() => {
-    // 계정을 바꾸면 이전 계정 내용이 잠깐이라도 남지 않게 비우고 새로 받는다.
-    setData(null);
+    // 계정을 바꾸면 이전 계정 내용이 잠깐이라도 남지 않게 바꾸고(받아 둔 게 있으면 그것으로) 새로 받는다.
+    setData(normalizeDm(peek<DmSettings>(path)));
     setStats(null);
     void load();
   }, [load]);
