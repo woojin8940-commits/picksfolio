@@ -59,7 +59,9 @@ export default function App() {
     [],
   );
 
-  const native = known && session.userType === 'influencer' && !!session.username && !!session.accessToken;
+  // 2026-12-18: 앱은 웹 화면으로만 보여 준다(네이티브 탭 끔). 다시 켜려면 NATIVE_TABS 를 true 로.
+  const NATIVE_TABS = false;
+  const native = NATIVE_TABS && known && session.userType === 'influencer' && !!session.username && !!session.accessToken;
 
   // 로그인하자마자 탭 내용을 미리 받아 둔다. 탭을 눌렀을 때 기다리지 않게.
   useEffect(() => {
