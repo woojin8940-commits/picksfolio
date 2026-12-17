@@ -42,7 +42,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
         </Text>
         <View style={styles.row}>
           <Pressable onPress={this.retry} style={[styles.btn, styles.primary]} accessibilityRole="button">
-            <Text style={styles.btnText}>다시 시도</Text>
+            <Text style={[styles.btnText, { color: colors.onAccent }]}>다시 시도</Text>
           </Pressable>
           {this.props.onOpenWeb ? (
             <Pressable onPress={this.props.onOpenWeb} style={styles.btn} accessibilityRole="button">

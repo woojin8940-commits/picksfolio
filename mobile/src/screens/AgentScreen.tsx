@@ -76,7 +76,7 @@ export default function AgentScreen() {
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
           renderItem={({ item }) => (
             <View style={[s.bubble, item.role === 'user' ? s.mine : s.theirs]}>
-              <Text style={s.bubbleText}>{item.content}</Text>
+              <Text style={[s.bubbleText, item.role === 'user' && { color: colors.onAccent }]}>{item.content}</Text>
             </View>
           )}
           ListFooterComponent={
@@ -153,6 +153,6 @@ const s = StyleSheet.create({
     fontSize: 15,
   },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  sendText: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  sendText: { color: colors.onAccent, fontSize: 20, fontWeight: '800' },
   disclaimer: { color: colors.textFaint, fontSize: 11, textAlign: 'center', paddingHorizontal: spacing.lg, paddingTop: 6, paddingBottom: 84 },
 });

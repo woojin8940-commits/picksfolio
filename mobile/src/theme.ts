@@ -1,22 +1,22 @@
 /**
- * PICKS Folio design tokens — mirror the web product 1:1: a near-black canvas,
- * pure-white type and the blue brand accent (#2563EB). These values are lifted
- * straight from the web app's CSS theme (src/index.css) so the native shell and
- * the website are visually identical; there is no separate native palette.
+ * PICKS Folio design tokens — 웹 대시보드(인플루언서 · 브랜드)와 같은 밝은 테마.
+ * 연회색 배경(#F7F8FA), 흰 카드, 회색 테두리, 진한 남색 글자, 파란 포인트(#2563EB).
  */
 export const colors = {
-  background: '#050507', // --color-background / --color-midnight
-  surface: '#0f1117', // --color-surface
-  surfaceElevated: '#1e1e2e', // --color-surface-light
-  border: 'rgba(255,255,255,0.10)', // web uses border-white/10 throughout
-  text: '#ffffff',
-  textMuted: '#94A3B8', // slate-400
-  textFaint: '#64748B', // slate-500
-  accent: '#2563EB', // --color-blue-primary (web brand blue)
-  accentSecondary: '#3B82F6', // --color-blue-secondary
-  accentSoft: 'rgba(37, 99, 235, 0.14)',
-  success: '#22C55E', // green-500
-  danger: '#EF4444', // red-500 (live / stop)
+  background: '#F7F8FA', // 웹 대시보드 배경
+  surface: '#FFFFFF', // 카드
+  surfaceElevated: '#F1F5F9', // 보조 버튼 · 칩 (slate-100)
+  border: '#E5E7EB', // gray-200
+  text: '#0F172A', // slate-900
+  textMuted: '#64748B', // slate-500
+  textFaint: '#94A3B8', // slate-400
+  navy: '#0F1B33', // 웹 사이드바 남색
+  accent: '#2563EB', // 브랜드 파랑
+  accentSecondary: '#2563EB',
+  accentSoft: '#EFF6FF', // blue-50
+  onAccent: '#FFFFFF', // 파란 바탕 위 글자
+  success: '#16A34A',
+  danger: '#DC2626',
 } as const;
 
 export const spacing = {

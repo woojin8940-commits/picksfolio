@@ -15,5 +15,5 @@ export const config = {
   webUrl: WEB_URL,
   brandName: 'PICKS Folio',
   /** Background shown behind the WebView (matches the web app canvas). */
-  backgroundColor: '#050507',
+  backgroundColor: '#F7F8FA',
 } as const;

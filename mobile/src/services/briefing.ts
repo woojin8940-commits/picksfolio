@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError } from '@/services/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, ApiError, peek } from '@/services/api';
 
 export type Todo = { kind: string; title: string; detail: string; dueAt: string | null; requestId: string; urgent: boolean };
 
@@ -37,15 +37,24 @@ export type Briefing = {
 };
 
 /** 화면에서 쓰는 공통 불러오기 상태. code 가 CREATOR_APPROVAL_REQUIRED 면 승인 전 계정이다. */
-export function useLoad<T>(loader: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null);
+export function useLoad<T>(loader: () => Promise<T>, cached?: () => T | undefined) {
+  // 미리 받아 둔 내용이 있으면 로딩 없이 바로 보여 주고, 뒤에서 조용히 새로 받는다.
+  const [data, setData] = useState<T | null>(() => {
+    try {
+      return cached?.() ?? null;
+    } catch {
+      return null;
+    }
+  });
   const [error, setError] = useState<{ message: string; code: string } | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(data === null);
   const [refreshing, setRefreshing] = useState(false);
+  const hasData = useRef(data !== null);
+  hasData.current = data !== null;
 
   const run = useCallback(async (asRefresh: boolean) => {
     if (asRefresh) setRefreshing(true);
-    else setLoading(true);
+    else if (!hasData.current) setLoading(true);
     try {
       setData(await loader());
       setError(null);
@@ -86,4 +95,9 @@ function normalizeBriefing(raw: any): Briefing {
   };
 }
 
-export const loadBriefing = async () => normalizeBriefing(await api<Briefing>('/api/creator-agent?scope=briefing'));
+export const BRIEFING_PATH = '/api/creator-agent?scope=briefing';
+export const loadBriefing = async () => normalizeBriefing(await api<Briefing>(BRIEFING_PATH));
+export const cachedBriefing = () => {
+  const raw = peek<Briefing>(BRIEFING_PATH);
+  return raw ? normalizeBriefing(raw) : undefined;
+};

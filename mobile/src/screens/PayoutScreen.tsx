@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { Button, Card, Loading, Notice, Pill, Screen, SectionTitle, Stat, styles } from '@/components/ui';
-import { api, won } from '@/services/api';
+import { api, peek, won } from '@/services/api';
 import { useLoad } from '@/services/briefing';
 import { colors, spacing } from '@/theme';
 
@@ -41,20 +41,32 @@ const COMMISSION_LABEL: Record<string, string> = {
 
 const day = (iso?: string | null) => (iso ? String(iso).slice(0, 10).replace(/-/g, '.') : '');
 
-async function loadPayout() {
-  const [payout, orders] = await Promise.all([
-    api<PayoutData>('/api/affiliate-payouts?as=influencer'),
-    api<{ orders: Order[] }>('/api/affiliate-store?scope=my-affiliate-orders').catch(() => ({ orders: [] as Order[] })),
-  ]);
+export const PAYOUT_PATH = '/api/affiliate-payouts?as=influencer';
+export const ORDERS_PATH = '/api/affiliate-store?scope=my-affiliate-orders';
+
+function shapePayout(payout: any, orders: any) {
   // 빠진 칸이 있어도 화면이 깨지지 않게 기본값을 채운다.
   const pd: any = payout && typeof payout === 'object' ? payout : {};
   const summary = { available: 0, pending: 0, requested: 0, paid: 0, ...(pd.summary || {}) };
   const safePayout = { ...pd, summary, requests: Array.isArray(pd.requests) ? pd.requests : [] } as PayoutData;
-  return { payout: safePayout, orders: Array.isArray(orders?.orders) ? orders.orders : [] };
+  return { payout: safePayout, orders: Array.isArray(orders?.orders) ? (orders.orders as Order[]) : [] };
+}
+
+async function loadPayout() {
+  const [payout, orders] = await Promise.all([
+    api<PayoutData>(PAYOUT_PATH),
+    api<{ orders: Order[] }>(ORDERS_PATH).catch(() => ({ orders: [] as Order[] })),
+  ]);
+  return shapePayout(payout, orders);
+}
+
+function cachedPayout() {
+  const payout = peek<PayoutData>(PAYOUT_PATH);
+  return payout ? shapePayout(payout, peek(ORDERS_PATH)) : undefined;
 }
 
 export default function PayoutScreen({ openWeb }: { openWeb: (path: string) => void }) {
-  const { data, error, loading, refreshing, refresh } = useLoad(loadPayout);
+  const { data, error, loading, refreshing, refresh } = useLoad(loadPayout, cachedPayout);
   const p = data?.payout;
   const canRequest = !!p && p.summary.available >= (p.minAmount || 0) && p.summary.available > 0;
 

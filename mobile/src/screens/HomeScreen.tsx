@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { Card, Loading, Notice, Pill, Screen, SectionTitle, Stat, styles } from '@/components/ui';
 import { won } from '@/services/api';
-import { loadBriefing, useLoad } from '@/services/briefing';
+import { cachedBriefing, loadBriefing, useLoad } from '@/services/briefing';
 import { colors, spacing } from '@/theme';
 
 type Props = {
@@ -18,7 +18,7 @@ function greeting(): string {
 }
 
 export default function HomeScreen({ openWeb, openTab }: Props) {
-  const { data, error, loading, refreshing, refresh } = useLoad(loadBriefing);
+  const { data, error, loading, refreshing, refresh } = useLoad(loadBriefing, cachedBriefing);
 
   return (
     <Screen title={greeting()} subtitle={data ? `${data.username}님의 오늘 브리핑이에요.` : '오늘 브리핑을 불러오고 있어요.'} refreshing={refreshing} onRefresh={refresh}>

@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(15,17,23,0.78)',
+    backgroundColor: 'rgba(255,255,255,0.92)',
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
@@ -551,5 +551,5 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   retryPressed: { opacity: 0.85 },
-  retryText: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  retryText: { color: colors.onAccent, fontSize: 16, fontWeight: '600' },
 });

@@ -5,13 +5,13 @@
     "scheme": "picksfolio",
     "version": "1.0.1",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
-    "backgroundColor": "#050507",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F7F8FA",
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#050507"
+      "backgroundColor": "#F7F8FA"
     },
     "assetBundlePatterns": [
       "**/*"
