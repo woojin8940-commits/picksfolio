@@ -95,7 +95,9 @@ export default function DmScreen({ openWeb }: { openWeb: (path: string) => void 
     if (asRefresh) setRefreshing(true);
     else setLoading(true);
     try {
-      const settings = await api<DmSettings>(path);
+      const raw = await api<DmSettings>(path);
+      // 빠진 칸이 있어도 화면이 깨지지 않게 목록은 늘 배열로 둔다.
+      const settings = { ...(raw || ({} as DmSettings)), automations: Array.isArray(raw?.automations) ? raw.automations : [] } as DmSettings;
       setData(settings);
       setError('');
       if (settings.connected) {

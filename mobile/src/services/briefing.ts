@@ -66,4 +66,24 @@ export function useLoad<T>(loader: () => Promise<T>) {
   return { data, error, loading, refreshing, refresh: () => run(true), reload: () => run(false) };
 }
 
-export const loadBriefing = () => api<Briefing>('/api/creator-agent?scope=briefing');
+/** 서버 응답에 빠진 칸이 있어도 화면이 깨지지 않게 기본값을 채운다. */
+function normalizeBriefing(raw: any): Briefing {
+  const b = raw && typeof raw === 'object' ? raw : {};
+  const n = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  return {
+    username: String(b.username || ''),
+    todos: Array.isArray(b.todos) ? b.todos : [],
+    today: { orders: n(b.today?.orders), commission: n(b.today?.commission) },
+    totals: {
+      clicks: n(b.totals?.clicks), orders: n(b.totals?.orders), sales: n(b.totals?.sales),
+      commission: n(b.totals?.commission), pending: n(b.totals?.pending), confirmed: n(b.totals?.confirmed),
+      cancelled: n(b.totals?.cancelled),
+    },
+    liveCount: n(b.liveCount),
+    topProduct: b.topProduct && typeof b.topProduct === 'object' ? b.topProduct : null,
+    payout: b.payout && typeof b.payout === 'object' ? b.payout : null,
+    selling: Array.isArray(b.selling) ? b.selling : [],
+  };
+}
+
+export const loadBriefing = async () => normalizeBriefing(await api<Briefing>('/api/creator-agent?scope=briefing'));

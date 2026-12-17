@@ -2,7 +2,12 @@ import React from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import ErrorBoundary from '@/components/ErrorBoundary';
+import { installGlobalCrashReporter } from '@/services/crashReport';
 import { colors } from '@/theme';
+
+// 앱이 뜨자마자 오류 기록기를 단다. 렌더 밖에서 난 오류도 서버에 남는다.
+installGlobalCrashReporter();
 
 /**
  * Root layout. The entry screen keeps the web app (WebShell) mounted for login,
@@ -12,6 +17,7 @@ import { colors } from '@/theme';
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
+      <ErrorBoundary where="root">
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -21,6 +27,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" />
       </Stack>
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import WebShell, { type WebShellHandle } from '@/components/WebShell';
 import AgentScreen from '@/screens/AgentScreen';
 import DmScreen from '@/screens/DmScreen';
@@ -72,20 +73,30 @@ export default function App() {
         <>
           <View key={mountKey} style={[styles.screens, showWeb && styles.hidden]} pointerEvents={showWeb ? 'none' : 'auto'}>
             <View style={[styles.fill, tab !== 'home' && styles.gone]}>
-              <HomeScreen openWeb={openWeb} openTab={setTab} />
+              <ErrorBoundary where="home" onOpenWeb={() => setTab('web')}>
+                <HomeScreen openWeb={openWeb} openTab={setTab} />
+              </ErrorBoundary>
             </View>
             {/* 상품 · 자동 DM · 매니저 · 정산은 처음 열 때 불러오고, 다시 열면 보던 화면을 그대로 둔다. */}
             <Lazy active={tab === 'products'}>
-              <ProductsScreen openWeb={openWeb} />
+              <ErrorBoundary where="products" onOpenWeb={() => setTab('web')}>
+                <ProductsScreen openWeb={openWeb} />
+              </ErrorBoundary>
             </Lazy>
             <Lazy active={tab === 'dm'}>
-              <DmScreen openWeb={openWeb} />
+              <ErrorBoundary where="dm" onOpenWeb={() => setTab('web')}>
+                <DmScreen openWeb={openWeb} />
+              </ErrorBoundary>
             </Lazy>
             <Lazy active={tab === 'agent'}>
-              <AgentScreen />
+              <ErrorBoundary where="agent" onOpenWeb={() => setTab('web')}>
+                <AgentScreen />
+              </ErrorBoundary>
             </Lazy>
             <Lazy active={tab === 'payout'}>
-              <PayoutScreen openWeb={openWeb} />
+              <ErrorBoundary where="payout" onOpenWeb={() => setTab('web')}>
+                <PayoutScreen openWeb={openWeb} />
+              </ErrorBoundary>
             </Lazy>
           </View>
 
