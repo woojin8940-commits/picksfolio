@@ -5,6 +5,7 @@ import './index.css';
 import App from './App';
 import SalesLinkPage from './components/SalesLinkPage';
 import ErrorBoundary from './components/ErrorBoundary';
+import InAppBrowserNotice from './components/InAppBrowserNotice';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { lazyWithRetry, LazyRoute } from './utils/lazyRoute';
 import { completeKakaoSdkLogin, isKakaoSdkCallback } from './utils/kakaoLogin';
@@ -90,6 +91,8 @@ const renderMain = () =>
       <ErrorBoundary fallback={RootFallback}>
         <LanguageProvider>
           <App />
+          {/* 인스타 · 카카오톡 앱 안에서 가입 · 로그인 화면을 열면 바깥 브라우저로 넘긴다. */}
+          <InAppBrowserNotice />
         </LanguageProvider>
       </ErrorBoundary>
     </React.StrictMode>
