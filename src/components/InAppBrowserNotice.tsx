@@ -33,7 +33,9 @@ const InAppBrowserNotice: React.FC = () => {
 
   if (hidden || !isEscapableInApp() || !isAccountPath(path)) return null;
 
-  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  const ua = navigator.userAgent || '';
+  const isIos = /iPhone|iPad|iPod/i.test(ua);
+  const isInstagram = /Instagram/i.test(ua);
   const href = externalBrowserUrl();
   const copy = async () => {
     try {
@@ -45,10 +47,15 @@ const InAppBrowserNotice: React.FC = () => {
   };
 
   return (
-    <div className="fixed top-0 inset-x-0 z-[200] bg-slate-900 text-white px-4 py-3 pt-[calc(12px+env(safe-area-inset-top,0px))] shadow-lg">
+    <div className="fixed top-0 inset-x-0 z-[2147483000] bg-slate-900 text-white px-4 py-3 pt-[calc(12px+env(safe-area-inset-top,0px))] shadow-lg">
       <p className="text-[13px] font-bold leading-snug">
         앱 안 브라우저에서는 글자 입력이 안 될 수 있어요. {isIos ? '사파리' : '크롬'}에서 열어 주세요.
       </p>
+      {isInstagram && (
+        <p className="mt-1 text-[12px] text-white/80 leading-snug">
+          오른쪽 위 <b className="text-white">···</b> 버튼 → <b className="text-white">외부 브라우저에서 열기</b>를 눌러 주세요.
+        </p>
+      )}
       <div className="mt-2 flex gap-2">
         {href && (
           <a href={href} className="h-9 px-4 rounded-lg bg-white text-slate-900 text-xs font-black inline-flex items-center">

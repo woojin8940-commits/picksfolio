@@ -50,7 +50,9 @@ export function externalBrowserUrl(url: string = window.location.href): string {
     const noScheme = url.replace(/^https?:\/\//i, '');
     return `intent://${noScheme}#Intent;scheme=https;S.browser_fallback_url=${encodeURIComponent(url)};end`;
   }
-  if (p === 'ios') return `x-safari-${url}`;
+  // 인스타그램 iOS 는 x-safari- 주소를 막는다(눌러도 반응 없음, 2026-12 확인).
+  // 그때는 빈 값을 줘서 안내 문구로 ··· 메뉴를 쓰게 한다.
+  if (p === 'ios') return /Instagram/i.test(ua) ? '' : `x-safari-${url}`;
   return '';
 }
 
