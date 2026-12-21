@@ -251,11 +251,11 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <label className="block">
               <span className="text-xs font-black text-slate-700">이름 *</span>
-              <input value={name} onChange={e => setName(e.target.value)} maxLength={50} className="mt-1 w-full h-11 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600" placeholder="홍길동" />
+              <input value={name} onChange={e => setName(e.target.value)} maxLength={50} className="mt-1 w-full h-11 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 bg-white text-slate-900 placeholder:text-slate-400 placeholder:[-webkit-text-fill-color:#94a3b8] [-webkit-text-fill-color:#0f172a] [color-scheme:light]" placeholder="홍길동" />
             </label>
             <label className="block">
               <span className="text-xs font-black text-slate-700">연락처 *</span>
-              <input value={contact} onChange={e => setContact(e.target.value)} maxLength={20} inputMode="tel" className="mt-1 w-full h-11 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600" placeholder="010-0000-0000" />
+              <input value={contact} onChange={e => setContact(e.target.value)} maxLength={20} inputMode="tel" className="mt-1 w-full h-11 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 bg-white text-slate-900 placeholder:text-slate-400 placeholder:[-webkit-text-fill-color:#94a3b8] [-webkit-text-fill-color:#0f172a] [color-scheme:light]" placeholder="010-0000-0000" />
             </label>
           </div>
           <div className="block">
@@ -329,7 +329,7 @@ const CreatorApplicationGate: React.FC<Props> = ({ feature, userName, returnView
                 value={shortPrice ? formatNumberWithCommas(shortPrice) : ''}
                 onChange={e => setShortPrice(e.target.value.replace(/[^0-9]/g, '').slice(0, 10))}
                 inputMode="numeric"
-                className="w-full h-11 pl-3.5 pr-10 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600"
+                className="w-full h-11 pl-3.5 pr-10 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 bg-white text-slate-900 placeholder:text-slate-400 placeholder:[-webkit-text-fill-color:#94a3b8] [-webkit-text-fill-color:#0f172a] [color-scheme:light]"
                 placeholder="500,000"
               />
               <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">원</span>
