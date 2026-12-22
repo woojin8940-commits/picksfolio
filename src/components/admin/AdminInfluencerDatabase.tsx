@@ -7,6 +7,7 @@ import { instagramPostUrl } from '../../utils/instagramPostUrl';
 /**
  * 인플루언서 DB — 우리에게 누가 있는지 한 표로 정리해 둔다.
  *
+ * (기본은 카드 보기 — 최근 릴스 3개를 크게 보며 고를 수 있게. 아래는 표 보기의 이유다.)
  * 카드 그리드로 두면 한 화면에 여섯 명이 들어오고, 팔로워가 비슷한 계정을 나란히
  * 비교할 수 없다. 이 화면의 일은 "고르기"가 아니라 "정리해 두고 찾기"이므로 표가 맞다.
  * 대신 정렬을 열 제목에 붙여, 팔로워순·상승세순·참여율순으로 관점을 바꿀 수 있게 했다.
@@ -70,6 +71,15 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
   const [sortKey, setSortKey] = useState<SortKey>('followers');
   const [openUser, setOpenUser] = useState('');
   const [onlyConnected, setOnlyConnected] = useState(false);
+  // 보기 방식. 카드는 최근 릴스를 크게 보며 고를 때, 표는 숫자를 나란히 비교할 때 쓴다.
+  // 운영자가 고른 방식은 다음에 열 때도 그대로 둔다.
+  const [view, setView] = useState<'card' | 'table'>(() => {
+    try { return localStorage.getItem('picks_influencer_db_view') === 'table' ? 'table' : 'card'; } catch { return 'card'; }
+  });
+  const changeView = (v: 'card' | 'table') => {
+    setView(v);
+    try { localStorage.setItem('picks_influencer_db_view', v); } catch { /* 저장 실패는 무시 */ }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -204,6 +214,19 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
             >
               지표 있는 계정만
             </button>
+            <div className="flex items-center bg-slate-100 rounded-lg p-0.5 ml-1">
+              {([['card', '카드'], ['table', '표']] as const).map(([k, label]) => (
+                <button
+                  key={k}
+                  onClick={() => changeView(k)}
+                  className={`px-2.5 py-1.5 rounded-md text-[12px] font-black ${
+                    view === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-[12px] font-black text-slate-400 uppercase tracking-widest">정렬</span>
@@ -264,6 +287,95 @@ const AdminInfluencerDatabase: React.FC<Props> = ({ token }) => {
         <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center">
           <p className="text-sm font-black text-slate-500">해당하는 인플루언서가 없습니다.</p>
           <p className="text-[12.5px] font-bold text-slate-400 mt-1">검색어를 바꾸거나 카테고리를 풀어 보세요.</p>
+        </div>
+      ) : view === 'card' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {visible.map(p => {
+            const source = SOURCE_BADGE[p.metricsSource || 'none'] || SOURCE_BADGE.none;
+            const grade = p.insight ? insightGrade(p.insight.score) : null;
+            const reels = (p.recentReels || []).slice(0, 3);
+            return (
+              <div
+                key={p.username}
+                onClick={() => setOpenUser(p.username)}
+                className="bg-white rounded-2xl border border-slate-100 p-3 cursor-pointer hover:border-slate-300 hover:shadow-sm transition"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[13.5px] font-black text-slate-900 truncate">@{p.instagramHandle || p.username}</p>
+                    <p className="text-[12px] font-bold text-slate-400 truncate">{p.name || `@${p.username}`}</p>
+                  </div>
+                  {p.insight && grade ? (
+                    <span className={`shrink-0 px-1.5 py-0.5 rounded text-[12px] font-black ${grade.cls}`}>
+                      {p.insight.score} {grade.label}
+                    </span>
+                  ) : (
+                    <span className="shrink-0 text-[12px] font-bold text-slate-300">집계 전</span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-4 gap-1.5 mt-2.5">
+                  {[
+                    { k: '팔로워', v: compact(p.followers) },
+                    { k: '평균 조회', v: compact(p.avgViews) },
+                    { k: '참여율', v: p.engagementRate ? `${p.engagementRate}%` : '—' },
+                    { k: '진행', v: `${p.runningCollabs || 0}건` },
+                  ].map(item => (
+                    <div key={item.k} className="bg-slate-50 rounded-lg px-2 py-1.5">
+                      <p className="text-[10.5px] font-black text-slate-400">{item.k}</p>
+                      <p className="text-[13px] font-black text-slate-900">{item.v}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 mt-2.5">
+                  {[0, 1, 2].map(i => {
+                    const r = reels[i];
+                    const thumb = r?.thumbnailUrl ? (
+                      <img src={r.thumbnailUrl} alt="" loading="lazy" className="w-full aspect-[9/16] object-cover rounded-lg bg-slate-100" />
+                    ) : (
+                      <div className="w-full aspect-[9/16] rounded-lg bg-slate-100 flex items-center justify-center">
+                        <span className="text-[11px] font-bold text-slate-300">{r ? '영상' : '없음'}</span>
+                      </div>
+                    );
+                    return (
+                      <div key={r?.id || i} className="relative">
+                        {r?.permalink ? (
+                          <a
+                            href={instagramPostUrl(r.permalink)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="block hover:opacity-85"
+                          >
+                            {thumb}
+                          </a>
+                        ) : thumb}
+                        {r && (
+                          <span className="absolute left-1 bottom-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10.5px] font-black">
+                            ▶ {compact(r.views)}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 mt-2.5">
+                  <div className="flex flex-wrap gap-1 min-w-0">
+                    {(p.categoryTags || []).slice(0, 3).map((tag: string) => (
+                      <span key={tag} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[11px] font-black">{tag}</span>
+                    ))}
+                    <span className={`px-1.5 py-0.5 rounded text-[11px] font-black ${source.cls}`}>{source.label}</span>
+                  </div>
+                  <div className="shrink-0 flex items-center gap-1">
+                    <span className="text-[11px] font-bold text-slate-400">릴스 동향</span>
+                    <TrendBadge percent={p.reelTrendPercent} />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
