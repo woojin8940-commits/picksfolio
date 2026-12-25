@@ -79,15 +79,22 @@ export default async (req: Request, context: Context) => {
   const q = String(url.searchParams.get("q") || "").trim();
   const like = `%${q}%`;
   const category = String(url.searchParams.get("category") || "").trim();
-  const catLike = `%${category}%`;
 
   try {
-    const [channelRows, dirRows, collabRows] = await Promise.all([
+    /*
+     * 카테고리 필터는 SQL 이 아니라 아래에서 사람을 한 명으로 겹친 뒤에 건다.
+     *
+     * 카테고리는 세 곳에 적힌다 — 채널 지표, 협업 등록서, 크리에이터 지원서. 지금
+     * 새로 들어오는 인플루언서는 지원서에서만 카테고리를 고르고, 채널 지표의
+     * categories 는 비어 있다. 표마다 SQL 로 거르면 "뷰티"를 고른 순간 그 사람의
+     * 채널 행(팔로워·릴스)이 빠지고 지원서 행만 남아, 지표 없는 빈 카드가 된다.
+     * 그래서 표는 검색어로만 거르고, 카테고리는 합친 태그로 마지막에 거른다.
+     */
+    const [channelRows, dirRows, collabRows, appRows] = await Promise.all([
       db.sql`
         SELECT * FROM creator_channels
         WHERE (${q} = '' OR username ILIKE ${like} OR instagram_handle ILIKE ${like}
                OR categories ILIKE ${like} OR intro ILIKE ${like})
-          AND (${category} = '' OR categories ILIKE ${catLike})
         ORDER BY followers DESC
         LIMIT 400
       `,
@@ -109,7 +116,6 @@ export default async (req: Request, context: Context) => {
         ) latest
         WHERE (${q} = '' OR applicant_username ILIKE ${like} OR name ILIKE ${like}
                OR category ILIKE ${like})
-          AND (${category} = '' OR category ILIKE ${catLike})
         ORDER BY followers DESC NULLS LAST
         LIMIT 400
       `,
@@ -123,6 +129,19 @@ export default async (req: Request, context: Context) => {
         FROM campaign_collabs
         GROUP BY LOWER(creator_username)
       `,
+
+      // 크리에이터 지원서. 지금 가입하는 인플루언서가 카테고리를 고르는 곳이 여기다.
+      // 반려된 지원서는 명부에 올리지 않는다. 표가 아직 없는 환경(마이그레이션 전)에서도
+      // 명부는 떠야 하므로 실패는 빈 목록으로 둔다.
+      db.sql`
+        SELECT username, name, contact, instagram_url, short_price, categories
+        FROM creator_applications
+        WHERE COALESCE(username, '') <> ''
+          AND COALESCE(status, '') <> 'rejected'
+          AND (${q} = '' OR username ILIKE ${like} OR name ILIKE ${like}
+               OR categories ILIKE ${like})
+        LIMIT 400
+      `.catch(() => [] as any[]),
     ]);
 
     const collabMap = new Map<string, any>();
@@ -163,6 +182,7 @@ export default async (req: Request, context: Context) => {
            */
           channelCategories: "",
           directoryCategories: "",
+          applicationCategories: "",
           categoryTags: [] as string[],
           adPrice: "",
           postPrice: "",
@@ -192,6 +212,19 @@ export default async (req: Request, context: Context) => {
       item.note = row.note || "";
       item.contact = row.contact || "";
       item.followers = Number(row.followers || 0) || item.followers;
+    }
+
+    // 지원서는 등록서보다 새 경로다. 이름·연락처·단가는 비어 있는 칸만 채우고,
+    // 카테고리는 따로 모아 아래에서 합집합으로 태그에 넣는다.
+    for (const row of appRows as any[]) {
+      const item = touch(row.username);
+      if (!item) continue;
+      item.name = item.name || row.name || "";
+      item.instagramUrl = item.instagramUrl || row.instagram_url || "";
+      item.contact = item.contact || row.contact || "";
+      item.shortPrice = item.shortPrice || (row.short_price ? String(row.short_price) : "");
+      item.applicationCategories = row.categories || "";
+      if (!item.categories) item.categories = row.categories || "";
     }
 
     for (const row of channelRows as any[]) {
@@ -226,18 +259,23 @@ export default async (req: Request, context: Context) => {
       item.channelCategories = shaped.categories || item.channelCategories;
     }
 
-    const list = Array.from(people.values()).map((p) => {
+    const allPeople = Array.from(people.values()).map((p) => {
       const stat = collabMap.get(p.username);
       p.categoryTags = Array.from(
         new Set([
           ...splitCategories(p.channelCategories),
           ...splitCategories(p.directoryCategories),
+          ...splitCategories(p.applicationCategories),
         ]),
       );
       p.runningCollabs = Number(stat?.running || 0);
       p.completedCollabs = Number(stat?.completed || 0);
       return p;
     });
+
+    const list = category
+      ? allPeople.filter((p) => p.categoryTags.some((t: string) => t.includes(category)))
+      : allPeople;
 
     list.sort((a, b) => (b.followers || 0) - (a.followers || 0));
 
@@ -282,6 +320,14 @@ export default async (req: Request, context: Context) => {
      * 계정 이름을 겹치는 방법도 목록과 같아야 한다. SQL 의 LOWER 만으로는 'biz/'
      * 접두어가 붙은 계정이 다른 사람으로 남으므로 JS 의 norm 을 한 번 더 통과시킨다.
      */
+    // 지원서 표가 없는 환경에서도 집계가 깨지지 않게 지원서 카테고리는 따로 읽는다.
+    const appCatRows = (await db.sql`
+      SELECT username AS person, categories AS tags
+      FROM creator_applications
+      WHERE COALESCE(username, '') <> '' AND COALESCE(categories, '') <> ''
+        AND COALESCE(status, '') <> 'rejected'
+    `.catch(() => [])) as any[];
+
     const catRows = (await db.sql`
       SELECT username AS person, categories AS tags
       FROM creator_channels
@@ -299,7 +345,7 @@ export default async (req: Request, context: Context) => {
     `) as any[];
 
     const tagsByPerson = new Map<string, Set<string>>();
-    for (const row of catRows) {
+    for (const row of [...catRows, ...appCatRows]) {
       const key = norm(row.person);
       if (!key) continue;
       let set = tagsByPerson.get(key);
