@@ -224,19 +224,6 @@ export default async (req: Request, context: Context) => {
       item.followers = Number(row.followers || 0) || item.followers;
     }
 
-    // 지원서는 등록서보다 새 경로다. 이름·연락처·단가는 비어 있는 칸만 채우고,
-    // 카테고리는 따로 모아 아래에서 합집합으로 태그에 넣는다.
-    for (const row of appRows as any[]) {
-      const item = touch(row.username);
-      if (!item) continue;
-      item.name = item.name || row.name || "";
-      item.instagramUrl = item.instagramUrl || row.instagram_url || "";
-      item.contact = item.contact || row.contact || "";
-      item.shortPrice = item.shortPrice || (row.short_price ? String(row.short_price) : "");
-      item.applicationCategories = row.categories || "";
-      if (!item.categories) item.categories = row.categories || "";
-    }
-
     for (const row of channelRows as any[]) {
       const item = touch(row.username);
       if (!item) continue;
@@ -267,6 +254,25 @@ export default async (req: Request, context: Context) => {
       item.intro = shaped.intro;
       item.categories = shaped.categories || item.categories;
       item.channelCategories = shaped.categories || item.channelCategories;
+    }
+
+    // 지원서는 등록서보다 새 경로다. 이름·연락처·단가는 비어 있는 칸만 채우고,
+    // 카테고리는 따로 모아 아래에서 합집합으로 태그에 넣는다.
+    //
+    // 지원서만으로는 명부에 사람을 새로 올리지 않는다. 지원서 표에는 승인 상태를
+    // 담으려고 자동으로 만든 빈 행(카테고리·채널 없음)도 있어서, 그걸 올리면 지표도
+    // 카테고리도 없는 빈 카드가 수십 장 생긴다. 채널 지표나 등록서로 이미 명부에
+    // 있는 사람에게만 붙인다.
+    for (const row of appRows as any[]) {
+      const key = norm(row.username);
+      if (!key || !people.has(key)) continue;
+      const item = people.get(key);
+      item.name = item.name || row.name || "";
+      item.instagramUrl = item.instagramUrl || row.instagram_url || "";
+      item.contact = item.contact || row.contact || "";
+      item.shortPrice = item.shortPrice || (row.short_price ? String(row.short_price) : "");
+      item.applicationCategories = row.categories || "";
+      if (!item.categories) item.categories = row.categories || "";
     }
 
     const allPeople = Array.from(people.values()).map((p) => {
@@ -355,7 +361,9 @@ export default async (req: Request, context: Context) => {
     `) as any[];
 
     const tagsByPerson = new Map<string, Set<string>>();
-    for (const row of [...catRows, ...appCatRows]) {
+    // 지원서 카테고리는 명부에 있는 사람 것만 센다(위 목록과 같은 기준).
+    const appCatInList = appCatRows.filter((row) => people.has(norm(row.person)));
+    for (const row of [...catRows, ...appCatInList]) {
       const key = norm(row.person);
       if (!key) continue;
       let set = tagsByPerson.get(key);
