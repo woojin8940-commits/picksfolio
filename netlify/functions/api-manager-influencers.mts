@@ -41,6 +41,16 @@ const splitCategories = (raw: unknown): string[] =>
     .map((c) => c.trim())
     .filter((c) => c.length > 0 && c.length <= 20);
 
+/** 없을 수도 있는 표를 읽는다. 실패하면(표가 없거나 마이그레이션 전) 빈 목록. */
+const safeRows = async (run: () => unknown): Promise<any[]> => {
+  try {
+    const rows = await run();
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+};
+
 const average = (values: number[]): number => {
   const valid = values.filter((v) => Number.isFinite(v) && v >= 0);
   if (!valid.length) return 0;
@@ -133,7 +143,7 @@ export default async (req: Request, context: Context) => {
       // 크리에이터 지원서. 지금 가입하는 인플루언서가 카테고리를 고르는 곳이 여기다.
       // 반려된 지원서는 명부에 올리지 않는다. 표가 아직 없는 환경(마이그레이션 전)에서도
       // 명부는 떠야 하므로 실패는 빈 목록으로 둔다.
-      db.sql`
+      safeRows(() => db.sql`
         SELECT username, name, contact, instagram_url, short_price, categories
         FROM creator_applications
         WHERE COALESCE(username, '') <> ''
@@ -141,7 +151,7 @@ export default async (req: Request, context: Context) => {
           AND (${q} = '' OR username ILIKE ${like} OR name ILIKE ${like}
                OR categories ILIKE ${like})
         LIMIT 400
-      `.catch(() => [] as any[]),
+      `),
     ]);
 
     const collabMap = new Map<string, any>();
@@ -321,12 +331,12 @@ export default async (req: Request, context: Context) => {
      * 접두어가 붙은 계정이 다른 사람으로 남으므로 JS 의 norm 을 한 번 더 통과시킨다.
      */
     // 지원서 표가 없는 환경에서도 집계가 깨지지 않게 지원서 카테고리는 따로 읽는다.
-    const appCatRows = (await db.sql`
+    const appCatRows = (await safeRows(() => db.sql`
       SELECT username AS person, categories AS tags
       FROM creator_applications
       WHERE COALESCE(username, '') <> '' AND COALESCE(categories, '') <> ''
         AND COALESCE(status, '') <> 'rejected'
-    `.catch(() => [])) as any[];
+    `)) as any[];
 
     const catRows = (await db.sql`
       SELECT username AS person, categories AS tags
