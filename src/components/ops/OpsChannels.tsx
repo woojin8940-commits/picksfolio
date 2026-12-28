@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { CONNECT_FOCUS_KEY } from './ChannelConnectBar';
 import { CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { OpsPage, Card, PrimaryButton, GhostButton } from './OpsShell';
 import { opsApi, agoLabel, type OpsChannelState, type OpsChannelKey } from '../../services/opsApi';
@@ -95,6 +96,25 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
       .finally(() => setLoading(false));
   }, [username]);
   useEffect(load, [load]);
+
+  // 통합 매출 · CS 화면의 "연결하기"로 들어오면 그 채널 칸으로 바로 데려가 입력란에 커서를 둔다.
+  useEffect(() => {
+    if (loading || !channels.length) return;
+    let k = '';
+    try { k = sessionStorage.getItem(CONNECT_FOCUS_KEY) || ''; sessionStorage.removeItem(CONNECT_FOCUS_KEY); } catch { k = ''; }
+    if (!ORDER.includes(k as OpsChannelKey)) return;
+    const c = channels.find((x) => x.channel === k);
+    if (c?.connected && c.status === 'needs_reauth') {
+      setEditing((cur) => ({ ...cur, [k]: true }));
+      if (k === 'cafe24') set('cafe24', c.loginHint || '');
+    }
+    window.setTimeout(() => {
+      const sec = document.getElementById(`ch-${k}`)?.closest('section');
+      if (!sec) return;
+      sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      sec.querySelector<HTMLInputElement>('input:not([type=checkbox])')?.focus({ preventScroll: true });
+    }, 80);
+  }, [loading, channels]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const byKey = (k: OpsChannelKey) => channels.find((c) => c.channel === k);
   const set = (k: string, v: string) => setValues((cur) => ({ ...cur, [k]: v }));
