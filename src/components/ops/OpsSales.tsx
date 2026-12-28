@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { OpsPage, Card, Stat, PrimaryButton } from './OpsShell';
-import { opsApi, won, agoLabel, CHANNEL_LABEL, METHOD_LABEL, type OpsSales, type OpsChannelState, type OpsChannelKey } from '../../services/opsApi';
+import { opsApi, won, agoLabel, SALES_LABEL, METHOD_LABEL, type OpsSales, type OpsChannelState } from '../../services/opsApi';
 
 /** 통합 매출 — 연결된 채널의 매출 · 수수료 · 실수령액과 상품별 합계. 수집 로봇이 채운 값을 읽는다. */
 const OpsSalesView: React.FC<{ username: string; onConnect: () => void; onOpenMenu: () => void }> = ({ username, onConnect, onOpenMenu }) => {
@@ -23,12 +23,27 @@ const OpsSalesView: React.FC<{ username: string; onConnect: () => void; onOpenMe
   }, [username, days]);
 
   const connected = channels.filter((c) => c.connected);
-  const rows = connected.map((c) => {
-    const s = sales?.channels.find((x) => x.channel === c.channel);
-    return { ...c, gross: s?.gross ?? 0, fee: s?.fee ?? 0, refund: s?.refund ?? 0, net: s?.net ?? 0 };
+  const cafe24Conn = channels.find((c) => c.channel === 'cafe24' && c.connected);
+  // 직접 연결한 채널 + 카페24 마켓플러스로 들어온 마켓 채널(직접 연결 전이어도 매출이 있으면 보여 준다).
+  const ORDER = ['cafe24', 'musinsa', 'ably', 'zigzag', 'etc'];
+  const keys = [...new Set([...connected.map((c) => c.channel as string), ...(sales?.channels || []).map((x) => x.channel as string)])]
+    .sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  const rows = keys.map((k) => {
+    const conn = connected.find((c) => c.channel === k);
+    const s = sales?.channels.find((x) => x.channel === k);
+    return {
+      channel: k,
+      label: conn?.label || SALES_LABEL[k] || k,
+      methodText: conn ? METHOD_LABEL[conn.method] : '카페24 마켓플러스로 들어온 주문',
+      viaCafe24: !conn,
+      status: conn?.status || cafe24Conn?.status || 'active',
+      lastCollectedAt: conn?.lastCollectedAt ?? cafe24Conn?.lastCollectedAt ?? null,
+      gross: s?.gross ?? 0, fee: s?.fee ?? 0, refund: s?.refund ?? 0, net: s?.net ?? 0,
+    };
   });
   const sum = (k: 'gross' | 'fee' | 'refund' | 'net') => rows.reduce((a, r) => a + r[k], 0);
-  const productChannels = connected.map((c) => c.channel as OpsChannelKey);
+  const productChannels = keys;
+  const hasMarketViaCafe24 = rows.some((r) => r.viaCafe24);
 
   const dayToggle = (
     <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
@@ -44,10 +59,10 @@ const OpsSalesView: React.FC<{ username: string; onConnect: () => void; onOpenMe
         <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> 불러오는 중</div>
       ) : error ? (
         <Card><p className="text-sm text-red-600">{error}</p></Card>
-      ) : connected.length === 0 ? (
+      ) : rows.length === 0 ? (
         <Card className="flex flex-col items-start gap-3">
           <h2 className="text-lg font-semibold text-slate-900">아직 연결된 판매 채널이 없어요</h2>
-          <p className="text-sm text-slate-500">무신사 · 에이블리 · 지그재그를 한 번만 연결하면, 매일 새벽 자동으로 매출을 모아 여기서 한 번에 보여 드려요. 매번 로그인하거나 엑셀을 올릴 필요가 없어요.</p>
+          <p className="text-sm text-slate-500">카페24 자사몰을 연결하면 매출을 자동으로 모아요. 카페24 마켓플러스로 무신사 · 에이블리 · 지그재그에 같이 팔고 있다면 그 매출도 채널별로 나눠 보여 드려요.</p>
           <PrimaryButton onClick={onConnect}>채널 연결하기 <ArrowRight className="h-4 w-4" /></PrimaryButton>
         </Card>
       ) : (
@@ -55,7 +70,7 @@ const OpsSalesView: React.FC<{ username: string; onConnect: () => void; onOpenMe
           <div className="grid gap-3 sm:grid-cols-3">
             <Stat label={`최근 ${days}일 총매출`} value={won(sum('gross'))} />
             <Stat label="수수료 · 환불" value={won(sum('fee') + sum('refund'))} note="채널마다 수수료가 달라요" />
-            <Stat label="실제로 남는 돈 (실수령액)" value={won(sum('net'))} note="로그인 · 엑셀 없이 매일 자동 수집" tone="dark" />
+            <Stat label="실제로 남는 돈 (실수령액)" value={won(sum('net'))} note={hasMarketViaCafe24 ? '마켓 수수료는 아직 빼지 않은 금액이에요' : '로그인 · 엑셀 없이 자동 수집'} tone="dark" />
           </div>
 
           <Card>
@@ -77,7 +92,7 @@ const OpsSalesView: React.FC<{ username: string; onConnect: () => void; onOpenMe
                   {rows.map((r) => (
                     <tr key={r.channel} className="border-b border-slate-100">
                       <th scope="row" className="py-3 pr-3 text-left font-semibold text-slate-900">{r.label}</th>
-                      <td className="py-3 pr-3 text-slate-600">{METHOD_LABEL[r.method]}</td>
+                      <td className="py-3 pr-3 text-slate-600">{r.methodText}</td>
                       <td className="py-3 pr-3 text-right">{r.gross.toLocaleString('ko-KR')}</td>
                       <td className="py-3 pr-3 text-right">{r.fee.toLocaleString('ko-KR')}</td>
                       <td className="py-3 pr-3 text-right">{r.refund.toLocaleString('ko-KR')}</td>
@@ -112,7 +127,7 @@ const OpsSalesView: React.FC<{ username: string; onConnect: () => void; onOpenMe
                   <thead>
                     <tr className="border-b border-slate-200 text-left text-xs font-semibold text-slate-500">
                       <th scope="col" className="py-2.5 pr-3">상품</th>
-                      {productChannels.map((c) => <th key={c} scope="col" className="py-2.5 pr-3 text-right">{CHANNEL_LABEL[c]}</th>)}
+                      {productChannels.map((c) => <th key={c} scope="col" className="py-2.5 pr-3 text-right">{SALES_LABEL[c] || c}</th>)}
                       <th scope="col" className="py-2.5 text-right">합계</th>
                     </tr>
                   </thead>

@@ -3,10 +3,14 @@ import type { Config, Context } from "@netlify/functions";
 import { requireAccountOwner } from "./_shared/user-auth.mts";
 import { checkRateLimit } from "./_shared/rate-limit.mts";
 import { canUseOpsRoom, isOpsChannel, OPS_CHANNELS, type OpsChannel } from "./_shared/ops-room.mts";
-import { encryptOpsSecret, maskLogin, OpsCryptoError, opsKeyConfigured } from "./_shared/ops-credentials.mts";
+import { encryptOpsSecret, OpsCryptoError, opsKeyConfigured } from "./_shared/ops-credentials.mts";
 import { claudeConfigured, higgsfieldConfigured } from "./_shared/ops-ai.mts";
-import { enqueueJob } from "./_shared/ops-jobs.mts";
-import { cafe24Ready, cleanMallId, disconnectCafe24, issueState, mallTakenByOther } from "./_shared/ops-cafe24.mts";
+import { enqueueJob, splitPastedInquiries } from "./_shared/ops-jobs.mts";
+import {
+  Cafe24ApiError, cafe24Ready, cleanMallId, connectionForBusiness, disconnectCafe24, fetchCafe24Product, hasCsScope,
+  issueState, listCafe24Products, mallTakenByOther,
+} from "./_shared/ops-cafe24.mts";
+import { createHash } from "node:crypto";
 
 /**
  * 쇼핑몰 운영실(브랜드 대시보드 "운영" 메뉴) API.
@@ -41,7 +45,7 @@ export default async (req: Request, context: Context) => {
   if (resource === "channels") {
     if (req.method === "GET") {
       const rows = (await db.sql`
-        SELECT channel, method, login_hint, status, consent_at, last_collected_at, last_error_code, updated_at
+        SELECT channel, method, login_hint, status, consent_at, last_collected_at, last_error_code, meta, updated_at
         FROM ops_channel_connections
         WHERE business_username = ${username}
       `) as Record<string, unknown>[];
@@ -59,6 +63,8 @@ export default async (req: Request, context: Context) => {
           loginHint: row ? String(row.login_hint || "") : "",
           lastCollectedAt: row?.last_collected_at ?? null,
           lastErrorCode: row ? String(row.last_error_code || "") : "",
+          secretKey: !!def.secretKey,
+          orderPlaces: (row?.meta as { orderPlaces?: Record<string, number> } | undefined)?.orderPlaces || null,
         };
       });
       return Response.json({ channels });
@@ -83,20 +89,12 @@ export default async (req: Request, context: Context) => {
       if (def.method === "oauth") return bad("카페24는 쇼핑몰 아이디를 넣고 카페24 화면에서 연결해 주세요.");
       if (body.consent !== true) return bad("매출 조회에 동의해 주세요.");
 
-      let secret: string;
-      let hint = "";
-      if (def.method === "login") {
-        const login = clip(body.login, 200);
-        const password = String(body.password ?? "").slice(0, 200);
-        if (!login || !password) return bad("아이디와 비밀번호를 모두 입력해 주세요.");
-        secret = JSON.stringify({ login, password });
-        hint = maskLogin(login);
-      } else {
-        const apiKey = clip(body.apiKey, 500);
-        if (!apiKey) return bad("API 키를 입력해 주세요.");
-        secret = JSON.stringify({ apiKey });
-        hint = "API 키";
-      }
+      const apiKey = clip(body.apiKey, 500);
+      const secretKey = clip(body.secretKey, 500);
+      if (!apiKey) return bad("API 키를 입력해 주세요.");
+      if (def.secretKey && !secretKey) return bad("Secret Key 도 입력해 주세요.");
+      const secret = JSON.stringify(def.secretKey ? { apiKey, secretKey } : { apiKey });
+      const hint = "API 키 저장됨";
 
       let enc: string;
       try {
@@ -269,7 +267,8 @@ export default async (req: Request, context: Context) => {
     if (body.consent !== true) return bad("매출 조회에 동의해 주세요.");
     if (await mallTakenByOther(db, username, mallId)) return bad("이미 다른 브랜드 계정에 연결된 쇼핑몰이에요.", 409);
     const issued = await issueState(db, username, mallId);
-    const url = `/api/ops-cafe24/start?mall_id=${encodeURIComponent(mallId)}&state=${encodeURIComponent(issued.state)}`;
+    const cs = body.withCs === true ? "&cs=1" : "";
+    const url = `/api/ops-cafe24/start?mall_id=${encodeURIComponent(mallId)}&state=${encodeURIComponent(issued.state)}${cs}`;
     return Response.json({ url }, { headers: { "Set-Cookie": issued.cookie, "Cache-Control": "no-store" } });
   }
 
@@ -315,10 +314,23 @@ export default async (req: Request, context: Context) => {
         return Response.json({ ok: true, jobIds: ids }, { status: 202 });
       }
       if (kind === "cs") {
+        const channel = String(body.channel || "");
+        if (!["musinsa", "ably", "zigzag", "cafe24"].includes(channel)) return bad("어느 채널 문의인지 골라 주세요.");
         const text = clip(body.text, 8000);
         if (text.length < 5) return bad("고객 문의를 붙여 넣어 주세요.");
-        const id = await enqueueJob(db, username, "cs", { text });
-        return Response.json({ ok: true, jobIds: [id] }, { status: 202 });
+        const ids: number[] = [];
+        for (const part of splitPastedInquiries(text)) {
+          const ext = `paste:${createHash("sha256").update(part).digest("hex").slice(0, 24)}`;
+          const r = (await db.sql`
+            INSERT INTO ops_cs_inquiries (business_username, channel, external_id, body, asked_at)
+            VALUES (${username}, ${channel}, ${ext}, ${part}, NOW())
+            ON CONFLICT (business_username, channel, external_id) DO UPDATE SET updated_at = NOW()
+            RETURNING id
+          `) as Record<string, unknown>[];
+          if (r[0]) ids.push(Number(r[0].id));
+        }
+        const id = await enqueueJob(db, username, "cs", { ids });
+        return Response.json({ ok: true, jobIds: [id], count: ids.length }, { status: 202 });
       }
       if (kind === "studio_images") {
         if (!higgsfieldConfigured()) return bad("이미지 생성 연결이 아직 준비되지 않았어요. 운영자에게 알려 주세요.", 503);
@@ -396,23 +408,137 @@ export default async (req: Request, context: Context) => {
     return bad("Method not allowed", 405);
   }
 
-  // ── 등록한 상품 ──────────────────────────────────────────
+  // ── 콘텐츠에 쓸 상품(카페24에서 불러온 상품 · 직접 올린 샘플) ─────────
   if (resource === "products") {
+    if (req.method === "GET") {
+      const r = (await db.sql`
+        SELECT id, source_url, name, data, status, created_at FROM ops_products
+        WHERE business_username = ${username} ORDER BY updated_at DESC LIMIT 50
+      `) as Record<string, unknown>[];
+      return Response.json({
+        products: r.map((p) => ({
+          id: Number(p.id),
+          sourceUrl: String(p.source_url || ""),
+          name: String(p.name || ""),
+          data: p.data || {},
+          status: String(p.status),
+          createdAt: p.created_at ?? null,
+        })),
+      });
+    }
+    if (req.method === "POST") {
+      const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+      let source = "";
+      let name = "";
+      let data: Record<string, unknown> = {};
+      if (body.source === "cafe24") {
+        try {
+          const p = await fetchCafe24Product(db, username, String(body.productNo || ""));
+          if (!p.images.length) return bad("이 상품에는 사진이 없어요. 카페24에 상품 사진을 먼저 올려 주세요.");
+          source = `cafe24:${p.mallId}:${p.productNo}`;
+          name = p.name;
+          data = { name: p.name, price: p.price, images: p.images, description: [p.summary, p.description].filter(Boolean).join("\n").slice(0, 4000), origin: "cafe24" };
+        } catch (e) {
+          return bad(e instanceof Cafe24ApiError && e.reconnect ? "카페24 연결을 다시 해 주세요." : "카페24 상품을 불러오지 못했어요.", 502);
+        }
+      } else if (body.source === "sample") {
+        name = clip(body.name, 120);
+        const images = (Array.isArray(body.images) ? body.images : []).map((u) => clip(u, 600))
+          .filter((u) => /^\/api\/images\/[A-Za-z0-9._\-/]+$/.test(u) && !u.includes("..")).slice(0, 3);
+        if (!name) return bad("상품 이름을 적어 주세요.");
+        if (!images.length) return bad("샘플 사진을 1장 이상 올려 주세요.");
+        source = `sample:${Date.now()}`;
+        data = {
+          name, images, origin: "sample",
+          material: clip(body.material, 200), fit: clip(body.fit, 200),
+          colors: clip(body.colors, 200).split(/[,·/]/).map((c) => c.trim()).filter(Boolean).slice(0, 12),
+          sizeTable: clip(body.sizes, 600).split(/\n/).map((l) => l.trim()).filter(Boolean).slice(0, 12)
+            .map((l) => { const [size, ...rest] = l.split(/[:：]/); return { size: size.trim().slice(0, 30), detail: rest.join(":").trim().slice(0, 200) }; }),
+        };
+      } else {
+        return bad("상품을 골라 주세요.");
+      }
+      const existing = (await db.sql`
+        SELECT id FROM ops_products WHERE business_username = ${username} AND source_url = ${source} LIMIT 1
+      `) as Record<string, unknown>[];
+      let id: number;
+      if (existing[0]) {
+        id = Number(existing[0].id);
+        await db.sql`
+          UPDATE ops_products SET name = ${name}, data = ${JSON.stringify(data)}::jsonb, status = 'approved', updated_at = NOW()
+          WHERE id = ${id}
+        `;
+      } else {
+        const ins = (await db.sql`
+          INSERT INTO ops_products (business_username, source_url, name, data, status)
+          VALUES (${username}, ${source}, ${name}, ${JSON.stringify(data)}::jsonb, 'approved')
+          RETURNING id
+        `) as Record<string, unknown>[];
+        id = Number(ins[0]?.id);
+      }
+      return Response.json({ ok: true, id });
+    }
+    return bad("Method not allowed", 405);
+  }
+
+  if (resource === "cafe24-products") {
     if (req.method !== "GET") return bad("Method not allowed", 405);
-    const r = (await db.sql`
-      SELECT id, source_url, name, data, status, created_at FROM ops_products
-      WHERE business_username = ${username} ORDER BY created_at DESC LIMIT 50
-    `) as Record<string, unknown>[];
-    return Response.json({
-      products: r.map((p) => ({
-        id: Number(p.id),
-        sourceUrl: String(p.source_url || ""),
-        name: String(p.name || ""),
-        data: p.data || {},
-        status: String(p.status),
-        createdAt: p.created_at ?? null,
-      })),
-    });
+    const sp = new URL(req.url).searchParams;
+    try {
+      const r = await listCafe24Products(db, username, clip(sp.get("q"), 50), Number(sp.get("offset") || 0) || 0);
+      return Response.json(r);
+    } catch (e) {
+      if (e instanceof Cafe24ApiError && e.reconnect) return Response.json({ products: [], connected: false });
+      return bad("카페24 상품을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", 502);
+    }
+  }
+
+  // ── CS 모아보기 ──────────────────────────────────────────
+  if (resource === "cs") {
+    if (req.method === "GET") {
+      const sp = new URL(req.url).searchParams;
+      const done = sp.get("status") === "done";
+      const r = (done
+        ? await db.sql`
+            SELECT id, channel, product_name, title, body, asked_at, type, draft, needs_owner, status FROM ops_cs_inquiries
+            WHERE business_username = ${username} AND status = 'done' ORDER BY updated_at DESC LIMIT 50`
+        : await db.sql`
+            SELECT id, channel, product_name, title, body, asked_at, type, draft, needs_owner, status FROM ops_cs_inquiries
+            WHERE business_username = ${username} AND status <> 'done'
+            ORDER BY needs_owner DESC, asked_at DESC NULLS LAST LIMIT 200`) as Record<string, unknown>[];
+      const conn = await connectionForBusiness(db, username).catch(() => null);
+      return Response.json({
+        inquiries: r.map((x) => ({
+          id: Number(x.id), channel: String(x.channel), productName: String(x.product_name || ""),
+          title: String(x.title || ""), body: String(x.body || ""), askedAt: x.asked_at ?? null,
+          type: String(x.type || ""), draft: String(x.draft || ""), needsOwner: x.needs_owner === true, status: String(x.status),
+        })),
+        cafe24: { connected: !!conn, csOn: hasCsScope(conn), mallId: conn?.mallId || "" },
+      });
+    }
+    if (req.method === "POST") {
+      const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+      const id = Number(body.id);
+      if (body.action === "refresh") {
+        const jobId = await enqueueJob(db, username, "cafe24_cs", {});
+        return Response.json({ ok: true, jobIds: [jobId] }, { status: 202 });
+      }
+      if (!Number.isInteger(id) || id <= 0) return bad("문의를 골라 주세요.");
+      if (body.action === "done" || body.action === "reopen") {
+        await db.sql`
+          UPDATE ops_cs_inquiries SET status = ${body.action === "done" ? "done" : "drafted"}, updated_at = NOW()
+          WHERE id = ${id} AND business_username = ${username}
+        `;
+        return Response.json({ ok: true });
+      }
+      if (body.action === "redraft") {
+        if (!claudeConfigured()) return bad("AI 연결이 아직 준비되지 않았어요.", 503);
+        const jobId = await enqueueJob(db, username, "cs", { ids: [id] });
+        return Response.json({ ok: true, jobIds: [jobId] }, { status: 202 });
+      }
+      return bad("할 일을 골라 주세요.");
+    }
+    return bad("Method not allowed", 405);
   }
 
   // ── 아침 브리핑 ──────────────────────────────────────────

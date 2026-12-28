@@ -17,7 +17,7 @@ export default async (req: Request) => {
   if (!stateMatchesBrowser(req, state) || !(await peekState(db, state, mallId))) {
     return redirectTo(opsConnectUrl({ cafe24_error: "state_invalid" }));
   }
-  return redirectTo(authorizeUrl(mallId, state));
+  return redirectTo(authorizeUrl(mallId, state, url.searchParams.get("cs") === "1"));
 };
 
 export const config: Config = { path: "/api/ops-cafe24/start" };

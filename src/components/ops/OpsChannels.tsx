@@ -15,6 +15,18 @@ const CAFE24_ERROR: Record<string, string> = {
   token_failed: '카페24 연결을 마치지 못했어요. 잠시 후 다시 시도해 주세요.',
 };
 
+const KEY_GUIDE: Partial<Record<OpsChannelKey, string>> = {
+  musinsa: '무신사 파트너센터 → My menu → 업체정보 → API 연동 정보 → API 인증키 (마스터 계정으로 로그인)',
+  ably: '에이블리 셀러스 → 셀러 정보 → 기본정보 → 계정 정보 → API Token (셀러스 입점만 가능)',
+  zigzag: '카카오스타일 파트너센터에서 매장별로 발급한 Access Key · Secret Key',
+};
+
+const NOT_READY_NOTE: Partial<Record<OpsChannelKey, string>> = {
+  musinsa: '무신사 API 직접 연결을 준비 중이에요. 카페24 마켓플러스로 무신사에 팔고 있다면, 카페24 연결만으로 무신사 매출도 보여요.',
+  ably: '에이블리 API 직접 연결을 준비 중이에요. 카페24 마켓플러스로 에이블리에 팔고 있다면, 카페24 연결만으로 에이블리 매출도 보여요.',
+  zigzag: '지그재그 API 연동을 준비 중이에요. 카페24 마켓플러스로 지그재그에 팔고 있다면, 카페24 연결만으로 지그재그 매출도 보여요.',
+};
+
 const STATUS_TEXT: Record<OpsChannelState['status'], string> = {
   none: '연결 전',
   pending: '연결됨 · 첫 수집 대기',
@@ -25,7 +37,8 @@ const STATUS_TEXT: Record<OpsChannelState['status'], string> = {
 };
 
 /**
- * 채널 연결 — 무신사 · 에이블리는 판매자 로그인, 지그재그는 파트너센터 API 키를 한 번만 받는다.
+ * 채널 연결 — 카페24는 동의 화면(OAuth), 무신사 · 에이블리 · 지그재그는 판매자 API 키로 연결한다.
+ * 판매자 아이디 · 비밀번호는 받지 않는다. 세 곳의 직접 연결은 API 협의가 끝날 때까지 "준비 중"이다.
  * 비밀 값은 서버에서 암호화해 저장하고, 화면은 다시 받지 않는다(가린 아이디만 보인다).
  */
 const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ username, onOpenMenu }) => {
@@ -33,8 +46,7 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<OpsChannelKey | null>(null);
-  const [login, setLogin] = useState('');
-  const [password, setPassword] = useState('');
+  const [secretKey, setSecretKey] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [consent, setConsent] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -66,7 +78,7 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
   useEffect(load, [load]);
 
   const startConnect = (c: OpsChannelKey) => {
-    setOpen(c); setLogin(''); setPassword(''); setApiKey(''); setMallId(''); setConsent(false); setFormError('');
+    setOpen(c); setSecretKey(''); setApiKey(''); setMallId(''); setConsent(false); setFormError('');
   };
   const current = channels.find((c) => c.channel === open);
 
@@ -86,10 +98,8 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
       return;
     }
     try {
-      await opsApi.connect(username, current.method === 'login'
-        ? { channel: current.channel, login, password, consent }
-        : { channel: current.channel, apiKey, consent });
-      setPassword(''); setApiKey(''); setOpen(null);
+      await opsApi.connect(username, { channel: current.channel, apiKey, secretKey: current.secretKey ? secretKey : undefined, consent });
+      setSecretKey(''); setApiKey(''); setOpen(null);
       load();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : '연결하지 못했어요.');
@@ -103,7 +113,7 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
   };
 
   return (
-    <OpsPage title="채널 연결" onOpenMenu={onOpenMenu} sub="처음 한 번만 연결하면, 그다음부터는 매일 새벽 자동으로 매출을 가져와요.">
+    <OpsPage title="채널 연결" onOpenMenu={onOpenMenu} sub="처음 한 번만 연결하면, 그다음부터는 3시간마다 자동으로 매출을 가져와요.">
       {banner && (
         <div role={banner.tone === 'error' ? 'alert' : 'status'} className={`rounded-xl px-4 py-3 text-sm ${banner.tone === 'ok' ? 'bg-blue-50 text-blue-900' : 'bg-red-50 text-red-900'}`}>{banner.text}</div>
       )}
@@ -121,9 +131,15 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
                   {c.connected && c.loginHint ? ` · ${c.loginHint}` : ''}
                   {c.connected ? ` · 마지막 수집 ${agoLabel(c.lastCollectedAt)}` : ''}
                 </p>
+                {!c.ready && <p className="mt-1 text-xs leading-relaxed text-slate-500">{NOT_READY_NOTE[c.channel]}</p>}
+                {c.channel === 'cafe24' && c.orderPlaces && Object.keys(c.orderPlaces).length > 0 && (
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                    최근 들어온 주문 경로: {Object.entries(c.orderPlaces).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}건`).join(' · ')}
+                  </p>
+                )}
               </div>
               {!c.ready ? (
-                <span className="text-xs font-medium text-slate-400">준비 중</span>
+                <span className="text-xs font-medium text-slate-400">직접 연결 준비 중</span>
               ) : c.connected ? (
                 <div className="flex items-center gap-2">
                   <span className={`text-xs font-semibold ${c.status === 'needs_reauth' || c.status === 'error' ? 'text-amber-700' : 'text-blue-700'}`}>{STATUS_TEXT[c.status]}</span>
@@ -147,23 +163,20 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
                   <input value={mallId} onChange={(e) => setMallId(e.target.value)} autoComplete="off" placeholder="예: mystore (mystore.cafe24.com 의 앞부분)" className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none placeholder:text-slate-400 focus:border-blue-500" />
                   <span className="text-xs font-normal text-slate-500">연결하기를 누르면 카페24 로그인 · 동의 화면으로 이동해요. 비밀번호는 픽스폴리오에 남지 않아요.</span>
                 </label>
-              ) : current.method === 'login' ? (
+              ) : (
                 <>
                   <label className="flex flex-col gap-1.5 text-sm font-semibold text-slate-800">
-                    {current.label} 판매자 아이디
-                    <input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="off" className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none focus:border-blue-500" />
+                    {current.secretKey ? 'Access Key' : 'API 키'}
+                    <input value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="off" className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none focus:border-blue-500" />
+                    <span className="text-xs font-normal text-slate-500">{KEY_GUIDE[current.channel]}</span>
                   </label>
-                  <label className="flex flex-col gap-1.5 text-sm font-semibold text-slate-800">
-                    비밀번호
-                    <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none focus:border-blue-500" />
-                  </label>
+                  {current.secretKey && (
+                    <label className="flex flex-col gap-1.5 text-sm font-semibold text-slate-800">
+                      Secret Key
+                      <input type="password" value={secretKey} onChange={(e) => setSecretKey(e.target.value)} autoComplete="new-password" className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none focus:border-blue-500" />
+                    </label>
+                  )}
                 </>
-              ) : (
-                <label className="flex flex-col gap-1.5 text-sm font-semibold text-slate-800">
-                  파트너센터 API 키 (Access Key)
-                  <input value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="off" className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none focus:border-blue-500" />
-                  <span className="text-xs font-normal text-slate-500">파트너센터 → 스토어 정보 관리 → 상품/주문 API → 인증키 발급</span>
-                </label>
               )}
               <label className="flex items-start gap-2.5 text-sm leading-relaxed text-slate-700">
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4" />
@@ -171,14 +184,14 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
               </label>
               {formError && <p className="text-sm text-red-600">{formError}</p>}
               <div className="flex gap-2">
-                <PrimaryButton type="submit" disabled={saving || !consent || (current.method === 'oauth' ? !mallId.trim() : current.method === 'login' ? !login || !password : !apiKey)}>
+                <PrimaryButton type="submit" disabled={saving || !consent || (current.method === 'oauth' ? !mallId.trim() : !apiKey || (!!current.secretKey && !secretKey))}>
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null} 연결하기
                 </PrimaryButton>
                 <GhostButton type="button" onClick={() => setOpen(null)}>취소</GhostButton>
               </div>
               <p className="flex items-start gap-1.5 text-xs leading-relaxed text-slate-500">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                입력한 정보는 암호화해서 보관하고, 연결을 해제하면 바로 삭제돼요. 2단계 인증이나 보안문자가 필요하면 수집을 멈추고 다시 연결을 안내해요.
+                입력한 키는 암호화해서 보관하고, 연결을 해제하면 바로 삭제돼요. 판매자 아이디 · 비밀번호는 받지 않아요.
               </p>
             </form>
           </Card>
@@ -186,8 +199,8 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
           <Card>
             <h2 className="text-base font-semibold text-slate-900">어떻게 연결되나요?</h2>
             <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
-              <li><b className="text-slate-900">무신사 · 에이블리</b> — 판매자 아이디와 비밀번호를 한 번 입력해요.</li>
-              <li><b className="text-slate-900">지그재그</b> — 파트너센터에서 발급한 API 키를 붙여 넣어요.</li>
+              <li><b className="text-slate-900">무신사 · 에이블리</b> — 판매자센터에서 발급한 API 키로 연결해요. 직접 연결은 준비 중이고, 지금은 카페24 마켓플러스로 들어온 주문이 보여요.</li>
+              <li><b className="text-slate-900">지그재그</b> — 파트너센터에서 발급한 Access Key · Secret Key 로 연결해요(준비 중).</li>
               <li><b className="text-slate-900">카페24 자사몰</b> — 쇼핑몰 아이디를 넣고 카페24 화면에서 동의만 하면 돼요. 3시간마다 자동으로 매출을 가져와요.</li>
             </ul>
           </Card>
