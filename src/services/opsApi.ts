@@ -1,4 +1,4 @@
-import { authHeaders, fetchWithTimeout } from './apiService';
+import { apiService, authHeaders, fetchWithTimeout } from './apiService';
 
 /** 쇼핑몰 운영실 API(netlify/functions/api-business-ops.mts). */
 
@@ -44,7 +44,7 @@ async function call<T>(username: string, path: string, init: RequestInit = {}): 
   return data as T;
 }
 
-export type OpsJobKind = 'product' | 'cs' | 'briefing' | 'studio_images' | 'studio_video';
+export type OpsJobKind = 'product' | 'cs' | 'briefing' | 'studio_images' | 'studio_video' | 'cafe24_collect' | 'cafe24_cs';
 
 export interface OpsJob {
   id: number;
@@ -57,6 +57,8 @@ export interface OpsJob {
 
 export interface OpsProductData {
   name: string;
+  origin: 'cafe24' | 'sample' | string;
+  price: number;
   material: string;
   fit: string;
   colors: string[];
@@ -99,19 +101,51 @@ export interface OpsTask {
   decidedAt: string | null;
 }
 
+export interface Cafe24ProductSummary { productNo: string; name: string; price: number; image: string; display: boolean }
+
+export type OpsCsChannel = 'cafe24' | 'musinsa' | 'ably' | 'zigzag';
+
+export interface OpsInquiry {
+  id: number;
+  channel: OpsCsChannel;
+  productName: string;
+  title: string;
+  body: string;
+  askedAt: string | null;
+  type: string;
+  draft: string;
+  needsOwner: boolean;
+  status: 'new' | 'drafted' | 'done';
+}
+
 export const opsApi = {
   channels: (u: string) => call<{ channels: OpsChannelState[] }>(u, '/channels'),
   connect: (u: string, body: { channel: OpsChannelKey; login?: string; password?: string; apiKey?: string; consent: boolean }) =>
     call<{ ok: true }>(u, '/channels', { method: 'POST', body: JSON.stringify(body) }),
   disconnect: (u: string, channel: OpsChannelKey) =>
     call<{ ok: true }>(u, `/channels?channel=${channel}`, { method: 'DELETE' }),
-  cafe24Connect: (u: string, mallId: string) =>
-    call<{ url: string }>(u, '/cafe24-connect', { method: 'POST', body: JSON.stringify({ mallId, consent: true }) }),
+  cafe24Connect: (u: string, mallId: string, withCs = false) =>
+    call<{ url: string }>(u, '/cafe24-connect', { method: 'POST', body: JSON.stringify({ mallId, consent: true, withCs }) }),
+  cafe24Products: (u: string, q = '', offset = 0) =>
+    call<{ products: Cafe24ProductSummary[]; mallId?: string; connected?: boolean }>(u, `/cafe24-products?q=${encodeURIComponent(q)}&offset=${offset}`),
+  importCafe24Product: (u: string, productNo: string) =>
+    call<{ ok: true; id: number }>(u, '/products', { method: 'POST', body: JSON.stringify({ source: 'cafe24', productNo }) }),
+  createSample: (u: string, body: { name: string; images: string[]; material?: string; fit?: string; colors?: string; sizes?: string }) =>
+    call<{ ok: true; id: number }>(u, '/products', { method: 'POST', body: JSON.stringify({ source: 'sample', ...body }) }),
+  uploadImage: async (u: string, file: File) => {
+    const url = await apiService.uploadImage(`biz/${u.replace(/^biz\//, '')}`, file, file.name);
+    if (!url) throw new Error('사진을 올리지 못했어요. 5MB 이하 JPG · PNG 로 다시 시도해 주세요.');
+    return url;
+  },
+  cs: (u: string, status: 'open' | 'done' = 'open') =>
+    call<{ inquiries: OpsInquiry[]; cafe24: { connected: boolean; csOn: boolean; mallId: string } }>(u, `/cs?status=${status}`),
+  csAction: (u: string, action: 'done' | 'reopen' | 'redraft' | 'refresh', id?: number) =>
+    call<{ ok: true; jobIds?: number[] }>(u, '/cs', { method: 'POST', body: JSON.stringify({ action, id }) }),
   sales: (u: string, days: number) => call<OpsSales>(u, `/sales?days=${days}`),
   memory: (u: string) => call<{ memory: OpsBrandMemory | null }>(u, '/memory'),
   saveMemory: (u: string, m: OpsBrandMemory) =>
     call<{ ok: true }>(u, '/memory', { method: 'PUT', body: JSON.stringify(m) }),
-  startJob: (u: string, body: { kind: 'product'; urls: string[] } | { kind: 'cs'; text: string } | { kind: 'studio_images'; productId: number; looks?: number; styling?: string }) =>
+  startJob: (u: string, body: { kind: 'product'; urls: string[] } | { kind: 'cs'; channel: OpsCsChannel; text: string } | { kind: 'studio_images'; productId: number; looks?: number; styling?: string }) =>
     call<{ ok: true; jobIds: number[] }>(u, '/jobs', { method: 'POST', body: JSON.stringify(body) }),
   job: (u: string, id: number) => call<{ job: OpsJob }>(u, `/jobs?id=${id}`),
   activeJobs: (u: string) => call<{ jobs: OpsJob[] }>(u, '/jobs'),
@@ -125,8 +159,10 @@ export const opsApi = {
 
 export const JOB_LABEL: Record<OpsJobKind, string> = {
   product: '상품 분석',
-  cs: 'CS 답변 초안',
+  cs: 'CS 답변 초안 쓰기',
   briefing: '아침 브리핑',
+  cafe24_collect: '카페24 매출 가져오기',
+  cafe24_cs: '카페24 문의 가져오기',
   studio_images: '모델컷 생성',
   studio_video: '릴스 생성',
 };

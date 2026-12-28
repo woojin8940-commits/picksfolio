@@ -1,108 +1,229 @@
-import React, { useState } from 'react';
-import { Copy, Loader2 } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Copy, Loader2, RefreshCw } from 'lucide-react';
 import { OpsPage, Card, PrimaryButton, GhostButton, JobStrip } from './OpsShell';
 import { useOpsQueue } from './useOpsData';
-import { opsApi, JOB_LABEL, agoLabel, type OpsTask } from '../../services/opsApi';
+import { opsApi, JOB_LABEL, agoLabel, CHANNEL_LABEL, type OpsCsChannel, type OpsInquiry } from '../../services/opsApi';
 
 /**
- * CS 답변 — 채널 관리자 화면에서 문의를 복사해 붙여 넣으면 AI 가 하나씩 나눠 유형을 분류하고
- * 답변 초안을 쓴다. 브랜드 기억(말투 · 정책)과 등록한 상품 정보만 쓰고, 모르는 사실은
- * [확인 필요]로 남긴다. 환불 · 보상처럼 대표가 정할 문의는 따로 표시한다.
- * 답변 발송은 대표가 각 채널에서 직접 한다(복사 버튼).
+ * CS 모아보기 — 채널마다 흩어진 고객 문의를 한 목록에 모으고, AI 가 답변 초안을 붙여 둔다.
+ *   카페24: 게시판(상품 Q&A · 1:1 문의)에서 3시간마다 자동으로 모은다(게시판 권한을 켠 경우).
+ *   무신사 · 에이블리 · 지그재그: 아직 자동으로 못 가져온다. 관리자 화면에서 복사해 붙여 넣으면 같이 모인다.
+ * 답변은 자동으로 보내지 않는다. 복사해서 각 채널에 붙여 넣고 "답변 완료"를 누른다.
  */
-const OpsCs: React.FC<{ username: string; onOpenMenu: () => void }> = ({ username, onOpenMenu }) => {
+type Filter = 'all' | 'owner' | OpsCsChannel;
+const PASTE_CHANNELS: OpsCsChannel[] = ['musinsa', 'ably', 'zigzag'];
+const CHANNEL_TONE: Record<OpsCsChannel, string> = {
+  cafe24: 'bg-sky-50 text-sky-800',
+  musinsa: 'bg-slate-900 text-white',
+  ably: 'bg-rose-50 text-rose-800',
+  zigzag: 'bg-fuchsia-50 text-fuchsia-800',
+};
+
+const OpsCs: React.FC<{ username: string; onOpenMenu: () => void; onGoConnect: () => void }> = ({ username, onOpenMenu, onGoConnect }) => {
   const queue = useOpsQueue(username);
+  const [items, setItems] = useState<OpsInquiry[]>([]);
+  const [cafe24, setCafe24] = useState<{ connected: boolean; csOn: boolean; mallId: string } | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [err, setErr] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const r = await opsApi.cs(username);
+      setItems(r.inquiries);
+      setCafe24(r.cafe24);
+      setErr('');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : '불러오지 못했어요.');
+    } finally {
+      setLoaded(true);
+    }
+  }, [username]);
+  useEffect(() => { void load(); }, [load]);
+  // AI 가 초안을 쓰는 동안에는 목록을 다시 읽는다.
+  const csRunning = queue.jobs.filter((j) => j.kind === 'cs' || j.kind === 'cafe24_cs').length;
+  useEffect(() => {
+    if (!csRunning) { void load(); return; }
+    const t = window.setInterval(() => void load(), 6000);
+    return () => window.clearInterval(t);
+  }, [csRunning, load]);
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: items.length, owner: items.filter((i) => i.needsOwner).length };
+    for (const i of items) c[i.channel] = (c[i.channel] || 0) + 1;
+    return c;
+  }, [items]);
+  const shown = items.filter((i) => filter === 'all' || (filter === 'owner' ? i.needsOwner : i.channel === filter));
+
+  const turnOnCafe24 = async () => {
+    if (!cafe24?.mallId) { onGoConnect(); return; }
+    try {
+      const r = await opsApi.cafe24Connect(username, cafe24.mallId, true);
+      window.location.assign(r.url);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : '시작하지 못했어요.');
+    }
+  };
+  const refreshCafe24 = async () => {
+    try { const r = await opsApi.csAction(username, 'refresh'); queue.watch(r.jobIds || []); }
+    catch (e) { setErr(e instanceof Error ? e.message : '가져오지 못했어요.'); }
+  };
+
+  const tabs: [Filter, string][] = [
+    ['all', '전체'], ['owner', '대표 확인'], ['cafe24', '카페24'], ['musinsa', '무신사'], ['ably', '에이블리'], ['zigzag', '지그재그'],
+  ];
+
+  return (
+    <OpsPage title="CS 모아보기" onOpenMenu={onOpenMenu} sub="모든 채널의 고객 문의를 한곳에 모으고, AI가 답변 초안을 붙여 둬요.">
+      <JobStrip jobs={queue.jobs} failed={queue.failed} labels={JOB_LABEL} onDismiss={queue.dismissFailed} />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-slate-900">카페24 자사몰</h2>
+            <span className="text-xs text-slate-500">{cafe24?.csOn ? '자동으로 모으는 중 · 3시간마다' : '자동 모으기 꺼짐'}</span>
+          </div>
+          {!cafe24 ? (
+            <p className="text-sm text-slate-500">확인하는 중</p>
+          ) : !cafe24.connected ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-600">카페24를 연결하면 상품 Q&A · 1:1 문의를 자동으로 모아요.</p>
+              <PrimaryButton onClick={onGoConnect}>카페24 연결하기</PrimaryButton>
+            </div>
+          ) : !cafe24.csOn ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-600">게시판 읽기 권한을 한 번 더 허락하면, 상품 Q&A · 1:1 문의를 자동으로 모아요.</p>
+              <PrimaryButton onClick={turnOnCafe24}>문의 자동으로 모으기 켜기</PrimaryButton>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-600">상품 Q&A · 1:1 문의를 자동으로 모으고 있어요.</p>
+              <GhostButton onClick={refreshCafe24}><RefreshCw className="h-4 w-4" /> 지금 새로 가져오기</GhostButton>
+            </div>
+          )}
+        </Card>
+        <PasteBox username={username} onAdded={(ids) => { queue.watch(ids); void load(); }} />
+      </div>
+
+      {err && <p className="text-sm text-red-600">{err}</p>}
+
+      <Card className="!p-0">
+        <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-slate-100 px-3 pt-3">
+          {tabs.map(([k, label]) => (
+            <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)}
+              className={`min-h-[40px] shrink-0 border-b-2 px-3 text-sm ${filter === k ? 'border-slate-900 font-semibold text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+              {label}{counts[k] ? <span className={`ml-1.5 ${k === 'owner' ? 'text-amber-700' : 'text-slate-400'}`}>{counts[k]}</span> : null}
+            </button>
+          ))}
+        </div>
+        {!loaded ? (
+          <div className="flex items-center gap-2 p-5 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> 불러오는 중</div>
+        ) : shown.length === 0 ? (
+          <p className="p-5 text-sm text-slate-500">{filter === 'all' ? '답할 문의가 없어요.' : '이 채널에 답할 문의가 없어요.'}</p>
+        ) : (
+          shown.map((i) => <InquiryRow key={i.id} item={i} username={username} onChanged={load} onWatch={queue.watch} />)
+        )}
+      </Card>
+    </OpsPage>
+  );
+};
+
+const PasteBox: React.FC<{ username: string; onAdded: (jobIds: number[]) => void }> = ({ username, onAdded }) => {
+  const [channel, setChannel] = useState<OpsCsChannel>('musinsa');
   const [text, setText] = useState('');
-  const [msg, setMsg] = useState('');
   const [sending, setSending] = useState(false);
+  const [msg, setMsg] = useState('');
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSending(true);
     setMsg('');
     try {
-      const r = await opsApi.startJob(username, { kind: 'cs', text });
-      queue.watch(r.jobIds);
+      const r = await opsApi.startJob(username, { kind: 'cs', channel, text });
       setText('');
-      setMsg('문의를 나눠 답변을 쓰고 있어요. 보통 1분 안에 끝나요.');
+      setMsg('목록에 넣었어요. AI가 답변을 쓰고 있어요.');
+      onAdded(r.jobIds);
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : '맡기지 못했어요.');
+      setMsg(err instanceof Error ? err.message : '넣지 못했어요.');
     } finally {
       setSending(false);
     }
   };
 
-  const csTasks = queue.tasks.filter((t) => t.kind === 'cs');
-
   return (
-    <OpsPage title="CS 답변" onOpenMenu={onOpenMenu}>
-      <JobStrip jobs={queue.jobs} failed={queue.failed} labels={JOB_LABEL} onDismiss={queue.dismissFailed} />
-      <Card>
-        <form onSubmit={submit} className="space-y-3">
-          <label htmlFor="ops-cs-text" className="text-sm font-semibold text-slate-900">고객 문의를 붙여 넣어 주세요</label>
-          <textarea
-            id="ops-cs-text"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={6}
-            maxLength={8000}
-            placeholder={'무신사 · 에이블리 관리자 화면의 문의를 여러 개 한꺼번에 복사해 넣어도 돼요.\n주문자 이름 · 연락처 · 주소는 빼고 넣어 주세요.'}
-            className="w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm leading-relaxed outline-none placeholder:text-slate-400 focus:border-blue-500"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-slate-500">{text.length.toLocaleString('ko-KR')} / 8,000자</span>
-            <PrimaryButton type="submit" disabled={sending || text.trim().length < 5}>
-              {sending && <Loader2 className="h-4 w-4 animate-spin" />}답변 초안 만들기
-            </PrimaryButton>
-          </div>
-        </form>
-        {msg && <p className="mt-3 text-sm text-slate-600">{msg}</p>}
-      </Card>
-
-      {csTasks.map((t) => <DraftGroup key={t.id} task={t} username={username} onDone={() => queue.refresh()} />)}
-      {queue.loaded && !csTasks.length && !queue.jobs.some((j) => j.kind === 'cs') && (
-        <Card><p className="text-sm text-slate-500">확인할 답변 초안이 없어요.</p></Card>
-      )}
-    </OpsPage>
+    <Card>
+      <form onSubmit={submit} className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-slate-900">무신사 · 에이블리 · 지그재그</h2>
+          <span className="text-xs text-slate-500">붙여 넣기</span>
+        </div>
+        <p className="text-sm text-slate-600">아직 자동으로 못 가져와요. 관리자 화면의 문의를 복사해 넣으면 같은 목록에 모여요.</p>
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="채널">
+          {PASTE_CHANNELS.map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={channel === c} onClick={() => setChannel(c)}
+              className={`min-h-[36px] rounded-full px-3 text-sm ${channel === c ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>
+              {CHANNEL_LABEL[c]}
+            </button>
+          ))}
+        </div>
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={8000} aria-label="고객 문의"
+          placeholder={'문의가 여러 개면 빈 줄로 나눠 주세요.\n주문자 이름 · 연락처 · 주소는 빼고 넣어 주세요.'}
+          className="w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm leading-relaxed outline-none placeholder:text-slate-400 focus:border-blue-500" />
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-slate-500">{msg}</span>
+          <PrimaryButton type="submit" disabled={sending || text.trim().length < 5}>
+            {sending && <Loader2 className="h-4 w-4 animate-spin" />}목록에 넣기
+          </PrimaryButton>
+        </div>
+      </form>
+    </Card>
   );
 };
 
-const DraftGroup: React.FC<{ task: OpsTask; username: string; onDone: () => void }> = ({ task, username, onDone }) => {
-  const drafts = task.payload.drafts || [];
-  const [copied, setCopied] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
-  const copy = (i: number, s: string) => { void navigator.clipboard?.writeText(s).then(() => setCopied(i)); };
-  const finish = async () => {
-    setBusy(true);
-    try { await opsApi.decide(username, task.id, 'approve'); onDone(); } catch { setBusy(false); }
+const InquiryRow: React.FC<{ item: OpsInquiry; username: string; onChanged: () => void; onWatch: (ids: number[]) => void }> = ({ item, username, onChanged, onWatch }) => {
+  const [busy, setBusy] = useState<'' | 'done' | 'redraft'>('');
+  const [copied, setCopied] = useState(false);
+  const act = async (action: 'done' | 'redraft') => {
+    setBusy(action);
+    try {
+      const r = await opsApi.csAction(username, action, item.id);
+      if (r.jobIds?.length) onWatch(r.jobIds);
+      onChanged();
+    } finally {
+      setBusy('');
+    }
   };
+  const question = [item.title, item.body].filter(Boolean).join('\n');
 
   return (
-    <Card className="!pb-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900">{task.title}</h2>
-          <p className="text-xs text-slate-500">{task.meta} · {agoLabel(task.createdAt)}</p>
-        </div>
-        <PrimaryButton disabled={busy} onClick={finish} className="!bg-slate-900">
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />}모두 보냈어요
+    <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 first:border-t-0 md:flex-row">
+      <div className="flex shrink-0 flex-wrap gap-1.5 md:w-40 md:flex-col md:items-start">
+        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${CHANNEL_TONE[item.channel]}`}>{CHANNEL_LABEL[item.channel]}</span>
+        {item.type && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">{item.type}</span>}
+        {item.needsOwner && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">대표 확인</span>}
+        <span className="text-xs text-slate-400">{agoLabel(item.askedAt)}</span>
+      </div>
+      <div className="min-w-0 flex-1 space-y-2">
+        {item.productName && <p className="text-xs text-slate-500">{item.productName}</p>}
+        <p className="whitespace-pre-line text-sm font-medium text-slate-900">{question}</p>
+        {item.draft ? (
+          <p className="whitespace-pre-line rounded-xl bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700">{item.draft}</p>
+        ) : (
+          <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> 답변을 쓰는 중</p>
+        )}
+      </div>
+      <div className="flex shrink-0 gap-2 md:flex-col">
+        <GhostButton disabled={!item.draft} onClick={() => { void navigator.clipboard?.writeText(item.draft).then(() => setCopied(true)); }} className="!min-h-[36px] !px-3">
+          <Copy className="h-3.5 w-3.5" />{copied ? '복사함' : '답변 복사'}
+        </GhostButton>
+        <GhostButton disabled={!!busy} onClick={() => act('redraft')} className="!min-h-[36px] !px-3">
+          {busy === 'redraft' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}다시 쓰기
+        </GhostButton>
+        <PrimaryButton disabled={!!busy} onClick={() => act('done')} className="!min-h-[36px] !px-3">
+          {busy === 'done' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}답변 완료
         </PrimaryButton>
       </div>
-      {drafts.map((d, i) => (
-        <div key={`${i}-${d.inquiry}`} className="flex flex-wrap gap-3 border-t border-slate-100 py-4">
-          <span className={`h-fit rounded-full px-2.5 py-1 text-xs ${d.needsOwner ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-700'}`}>
-            {d.type}{d.needsOwner ? ' · 대표 확인' : ''}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-slate-900">{d.inquiry}</p>
-            <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{d.answer}</p>
-          </div>
-          <GhostButton onClick={() => copy(i, d.answer)} aria-label="답변 복사" className="!min-h-[36px] !px-3">
-            <Copy className="h-3.5 w-3.5" />{copied === i ? '복사함' : '복사'}
-          </GhostButton>
-        </div>
-      ))}
-    </Card>
+    </div>
   );
 };
 

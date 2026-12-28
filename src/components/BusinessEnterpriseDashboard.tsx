@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BarChart3, BookMarked, Building2, Camera, ChevronRight, Clapperboard, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, MessageSquare, PackagePlus, Plug, Sparkles, Store, TrendingUp, Trophy, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, BookMarked, Building2, Camera, ChevronRight, Clapperboard, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, MessageSquare, Plug, Sparkles, Store, TrendingUp, Trophy, Users, Wallet, type LucideIcon } from 'lucide-react';
 import ErrorBoundary from './ErrorBoundary';
 import { apiService, setActiveBusinessAccount } from '../services/apiService';
 import { getBusinessMember } from '../utils/businessTeam';
@@ -33,7 +33,6 @@ import { CAMPAIGN_MENUS_VISIBLE, canSeeAffiliateStore, canSeeOpsRoom } from '../
 // 공개 여부는 utils/featureFlags.ts 의 OPS_ROOM_OPEN(꺼져 있으면 테스트 계정만).
 const OpsHome = lazyWithRetry(() => import('./ops/OpsHome'));
 const OpsSales = lazyWithRetry(() => import('./ops/OpsSales'));
-const OpsProduct = lazyWithRetry(() => import('./ops/OpsProduct'));
 const OpsStudio = lazyWithRetry(() => import('./ops/OpsStudio'));
 const OpsCs = lazyWithRetry(() => import('./ops/OpsCs'));
 const OpsMemory = lazyWithRetry(() => import('./ops/OpsMemory'));
@@ -49,9 +48,9 @@ interface BusinessEnterpriseDashboardProps {
 
 // 링크 관리 · DM 자동화 · 인사이트 · 비즈니스 제안 현황 · 오픈 일정은 브랜드 메뉴에서 뺐다(2026-12).
 // 예전에 저장된 탭 · 알림 링크로 들어오면 대시보드로 간다.
-type OpsSubView = 'ops-sales' | 'ops-product' | 'ops-studio' | 'ops-cs' | 'ops-memory' | 'ops-connect';
+type OpsSubView = 'ops-sales' | 'ops-studio' | 'ops-cs' | 'ops-memory' | 'ops-connect';
 type BizSubView = 'dashboard' | 'ranking' | 'content-ranking' | 'brand-status' | 'ai-listup' | 'calendar' | 'membership' | 'campaign-collab' | 'campaign-history' | 'ad-status' | 'affiliate-store' | 'team' | OpsSubView;
-const OPS_SUBVIEWS: OpsSubView[] = ['ops-sales', 'ops-product', 'ops-studio', 'ops-cs', 'ops-memory', 'ops-connect'];
+const OPS_SUBVIEWS: OpsSubView[] = ['ops-sales', 'ops-studio', 'ops-cs', 'ops-memory', 'ops-connect'];
 const BIZ_SUBVIEWS: BizSubView[] = ['dashboard', 'ranking', 'content-ranking', 'brand-status', 'ai-listup', 'calendar', 'membership', 'campaign-collab', 'campaign-history', 'ad-status', 'affiliate-store', 'team', ...OPS_SUBVIEWS];
 
 const rankEntryLoaders: Partial<Record<BizSubView, (signal: AbortSignal) => Promise<any>>> = {
@@ -388,7 +387,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
           title: '운영',
           items: [
             { key: 'ops-sales', icon: Wallet, label: '통합 매출', short: '매출' },
-            { key: 'ops-product', icon: PackagePlus, label: '상품 등록', short: '상품' },
             { key: 'ops-studio', icon: Camera, label: '콘텐츠 스튜디오', short: '콘텐츠' },
             { key: 'ops-cs', icon: MessageSquare, label: 'CS 답변', short: 'CS' },
           ],
@@ -457,14 +455,11 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     case 'ops-sales':
       subComponent = <LazyRoute><OpsSales username={cleanUsername} onConnect={() => setCurrentSubView('ops-connect')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
       break;
-    case 'ops-product':
-      subComponent = <LazyRoute><OpsProduct username={cleanUsername} onNext={() => setCurrentSubView('ops-studio')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
-      break;
     case 'ops-studio':
-      subComponent = <LazyRoute><OpsStudio username={cleanUsername} onGoMemory={() => setCurrentSubView('ops-memory')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
+      subComponent = <LazyRoute><OpsStudio username={cleanUsername} onGoMemory={() => setCurrentSubView('ops-memory')} onGoConnect={() => setCurrentSubView('ops-connect')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
       break;
     case 'ops-cs':
-      subComponent = <LazyRoute><OpsCs username={cleanUsername} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
+      subComponent = <LazyRoute><OpsCs username={cleanUsername} onGoConnect={() => setCurrentSubView('ops-connect')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
       break;
     case 'ops-memory':
       subComponent = <LazyRoute><OpsMemory username={cleanUsername} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;

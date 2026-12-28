@@ -23,6 +23,8 @@ type Db = ReturnType<typeof getDatabase>;
 
 /** 매출만 본다. 주문(read_order) · 상품(read_product) · 상점 정보(read_store). */
 export const CAFE24_SCOPES = ["mall.read_order", "mall.read_product", "mall.read_store"];
+/** CS 모아보기를 켜면 게시판(상품 Q&A · 1:1 문의) 읽기 권한을 더 받는다. 개발자센터 앱에 이 권한이 켜져 있어야 한다. */
+export const CAFE24_CS_SCOPE = "mall.read_community";
 const API_VERSION = () => String(process.env.CAFE24_API_VERSION || "2026-09-01").trim();
 export const OPS_CONNECT_PATH = "/business-admin?tab=ops-connect";
 
@@ -142,14 +144,15 @@ export async function consumeState(db: Db, state: string): Promise<{ business: s
   return r[0] ? { business: norm(r[0].business_username), mallId: String(r[0].mall_id) } : null;
 }
 
-export function authorizeUrl(mallId: string, state: string): string {
+export function authorizeUrl(mallId: string, state: string, withCs = false): string {
   const { clientId, redirectUri } = cafe24Config();
+  const scopes = withCs ? [...CAFE24_SCOPES, CAFE24_CS_SCOPE] : CAFE24_SCOPES;
   const q = [
     ["response_type", "code"],
     ["client_id", clientId],
     ["state", state],
     ["redirect_uri", redirectUri],
-    ["scope", CAFE24_SCOPES.join(" ")],
+    ["scope", scopes.join(" ")],
   ].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
   return `https://${mallId}.cafe24api.com/api/v2/oauth/authorize?${q}`;
 }
@@ -537,4 +540,118 @@ export async function markCafe24Error(db: Db, business: string, e: unknown) {
     UPDATE ops_channel_connections SET status = ${reconnect ? "needs_reauth" : "error"}, last_error_code = ${code}, updated_at = NOW()
     WHERE business_username = ${norm(business)} AND channel = 'cafe24'
   `;
+}
+
+// ── 상품 ────────────────────────────────────────────────────
+
+const httpsUrl = (raw: unknown) => {
+  const v = String(raw || "").trim();
+  if (!v) return "";
+  const u = v.startsWith("//") ? `https:${v}` : v;
+  return /^https:\/\//i.test(u) ? u : "";
+};
+const stripHtml = (html: unknown) =>
+  String(html || "")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
+
+export type Cafe24ProductSummary = { productNo: string; name: string; price: number; image: string; display: boolean };
+
+/** 자사몰 상품 목록(최근 등록 순). q 가 있으면 상품명으로 찾는다. */
+export async function listCafe24Products(db: Db, business: string, q = "", offset = 0): Promise<{ products: Cafe24ProductSummary[]; mallId: string }> {
+  const conn = await connectionForBusiness(db, business);
+  if (!conn) throw new Cafe24ApiError(401, true);
+  const params = new URLSearchParams({
+    shop_no: conn.shopNo || "1",
+    limit: "50",
+    offset: String(Math.max(0, Math.min(5000, offset))),
+    fields: "product_no,product_name,price,list_image,detail_image,display",
+  });
+  if (q.trim()) params.set("product_name", q.trim().slice(0, 50));
+  const json = await request(db, conn, `/products?${params.toString()}`);
+  const list: any[] = Array.isArray(json?.products) ? json.products : [];
+  return {
+    mallId: conn.mallId,
+    products: list.map((p) => ({
+      productNo: String(p.product_no || ""),
+      name: String(p.product_name || "").slice(0, 200),
+      price: won(p.price),
+      image: httpsUrl(p.detail_image) || httpsUrl(p.list_image),
+      display: p.display === "T",
+    })).filter((p) => p.productNo),
+  };
+}
+
+/** 상품 하나의 사진 · 설명. 상세 설명은 글자만 남긴다(사이즈 · 소재 답변에 쓴다). */
+export async function fetchCafe24Product(db: Db, business: string, productNo: string) {
+  const conn = await connectionForBusiness(db, business);
+  if (!conn) throw new Cafe24ApiError(401, true);
+  const no = String(productNo).replace(/\D/g, "").slice(0, 12);
+  if (!no) throw new Cafe24ApiError(404);
+  const json = await request(db, conn, `/products/${no}?shop_no=${encodeURIComponent(conn.shopNo || "1")}&embed=images`);
+  const p = json?.product || {};
+  const extra: string[] = (Array.isArray(p.additional_image) ? p.additional_image : [])
+    .map((i: any) => httpsUrl(i?.big || i?.medium || i?.small || i)).filter(Boolean);
+  const images = [...new Set([httpsUrl(p.detail_image), httpsUrl(p.list_image), ...extra].filter(Boolean))].slice(0, 8);
+  return {
+    mallId: conn.mallId,
+    productNo: no,
+    name: String(p.product_name || "").slice(0, 200),
+    price: won(p.price),
+    images,
+    description: stripHtml(p.description).slice(0, 4000),
+    summary: stripHtml(p.summary_description || p.simple_description).slice(0, 500),
+  };
+}
+
+// ── CS(게시판 문의) ─────────────────────────────────────────
+
+export const hasCsScope = (conn: Cafe24Conn | null) => !!conn && conn.scopes.includes(CAFE24_CS_SCOPE);
+
+/**
+ * 최근 days 일 동안 문의 게시판(이름에 Q&A · 문의 · 상담이 들어간 게시판)에 올라온 글을 모은다.
+ * 작성자 이름 · 연락처는 꺼내지 않는다. 같은 글은 한 번만 들어간다.
+ */
+export async function collectCafe24Inquiries(db: Db, business: string, days = 7): Promise<number> {
+  const conn = await connectionForBusiness(db, business);
+  if (!conn || !hasCsScope(conn)) return 0;
+  const boardsJson = await request(db, conn, `/boards?shop_no=${encodeURIComponent(conn.shopNo || "1")}`);
+  const boards: any[] = (Array.isArray(boardsJson?.boards) ? boardsJson.boards : [])
+    .filter((b: any) => /q\s*&\s*a|문의|상담/i.test(String(b?.board_name || "")));
+  const end = new Date();
+  const start = new Date(end.getTime() - Math.max(1, days) * 86_400_000);
+  let added = 0;
+  for (const b of boards.slice(0, 6)) {
+    const boardNo = String(b.board_no || "").replace(/\D/g, "");
+    if (!boardNo) continue;
+    const q = new URLSearchParams({
+      shop_no: conn.shopNo || "1", start_date: kstDate(start), end_date: kstDate(end), limit: "100",
+    });
+    let json: any;
+    try { json = await request(db, conn, `/boards/${boardNo}/articles?${q.toString()}`); }
+    catch (e) { if (e instanceof Cafe24ApiError && e.status === 404) continue; throw e; }
+    const list: any[] = Array.isArray(json?.articles) ? json.articles : [];
+    for (const a of list) {
+      // 운영자가 쓴 답글 · 공지는 건너뛴다.
+      if (a?.reply_depth > 0 || Number(a?.depth || 0) > 1 || a?.notice === "T") continue;
+      const articleNo = String(a?.article_no || "");
+      if (!articleNo) continue;
+      const title = String(a?.title || "").slice(0, 200);
+      const body = stripHtml(a?.content).slice(0, 2000);
+      const at = kstTime(a?.created_date);
+      const r = (await db.sql`
+        INSERT INTO ops_cs_inquiries (business_username, channel, external_id, product_name, title, body, asked_at)
+        VALUES (${norm(business)}, 'cafe24', ${`${boardNo}:${articleNo}`}, ${String(a?.product_name || "").slice(0, 200)},
+                ${title}, ${body}, ${at ? at.toISOString() : null})
+        ON CONFLICT (business_username, channel, external_id) DO NOTHING
+        RETURNING id
+      `) as unknown[];
+      added += r.length;
+    }
+  }
+  return added;
 }

@@ -2,22 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { OpsPage, Card, Stat, PrimaryButton, GhostButton, JobStrip } from './OpsShell';
 import { useOpsQueue } from './useOpsData';
-import { opsApi, won, JOB_LABEL, CHANNEL_LABEL, agoLabel, type OpsSales, type OpsTask, type OpsJob, type OpsChannelState } from '../../services/opsApi';
+import { opsApi, won, JOB_LABEL, CHANNEL_LABEL, agoLabel, type OpsSales, type OpsTask, type OpsJob, type OpsChannelState, type OpsInquiry } from '../../services/opsApi';
 
-export type OpsView = 'ops-sales' | 'ops-product' | 'ops-studio' | 'ops-cs' | 'ops-memory' | 'ops-connect' | 'ai-listup';
+export type OpsView = 'ops-sales' | 'ops-studio' | 'ops-cs' | 'ops-memory' | 'ops-connect' | 'ai-listup';
 
 const TASK_KIND: Record<OpsTask['kind'], { label: string; cta: string; to: OpsView }> = {
-  product: { label: '상품 등록', cta: '승인', to: 'ops-product' },
+  product: { label: '상품', cta: '확인 완료', to: 'ops-studio' },
   cs: { label: 'CS', cta: '확인 완료', to: 'ops-cs' },
   studio_images: { label: '콘텐츠', cta: '승인하고 릴스 만들기', to: 'ops-studio' },
   studio_video: { label: '콘텐츠', cta: '확인 완료', to: 'ops-studio' },
 };
 
-const URL_RE = /https:\/\/[^\s<>"']+/g;
-
 /**
- * 운영실 홈 — 아침 브리핑(매출 + AI 요약) · 승인함 · 대표 직접 확인 · 처리 기록 · 채팅 지시.
- * 모두 실제 데이터다. 채팅 칸에 상품 링크를 넣으면 상품 분석을 맡긴다.
+ * 운영실 홈 — 아침 브리핑(매출 + AI 요약) · 답할 문의 · 승인함 · 대표 직접 확인 · 처리 기록.
+ * 모두 실제 데이터다.
  */
 const OpsHome: React.FC<{ username: string; companyName: string; onGo: (v: OpsView) => void; onOpenMenu: () => void }> = ({
   username, companyName, onGo, onOpenMenu,
@@ -28,15 +26,15 @@ const OpsHome: React.FC<{ username: string; companyName: string; onGo: (v: OpsVi
   const [briefing, setBriefing] = useState<OpsJob | null>(null);
   const [done, setDone] = useState<OpsTask[]>([]);
   const [busy, setBusy] = useState<number | null>(null);
-  const [cmd, setCmd] = useState('');
   const [cmdMsg, setCmdMsg] = useState('');
-  const [sending, setSending] = useState(false);
+  const [inquiries, setInquiries] = useState<OpsInquiry[]>([]);
 
   useEffect(() => {
     let alive = true;
     opsApi.sales(username, 7).then((s) => alive && setSales(s)).catch(() => alive && setSales(null));
     opsApi.channels(username).then((c) => alive && setChannels(c.channels)).catch(() => undefined);
     opsApi.tasks(username, 'done').then((t) => alive && setDone(t.tasks)).catch(() => undefined);
+    opsApi.cs(username).then((r) => alive && setInquiries(r.inquiries)).catch(() => undefined);
     opsApi.briefing(username).then(async (b) => {
       if (!alive) return;
       if (b.briefing) { setBriefing(b.briefing); return; }
@@ -64,7 +62,9 @@ const OpsHome: React.FC<{ username: string; companyName: string; onGo: (v: OpsVi
   const todos = Array.isArray(briefing?.result?.todos) ? (briefing!.result.todos as string[]) : [];
 
   const ownerChecks = [
-    ...queue.tasks.flatMap((t) => (t.kind === 'cs' ? (t.payload.drafts || []).filter((d) => d.needsOwner).map((d) => ({ key: `${t.id}-${d.inquiry}`, text: `${d.type} 문의: ${d.inquiry}`, to: 'ops-cs' as OpsView })) : [])),
+    ...inquiries.filter((i) => i.needsOwner).map((i) => ({
+      key: `cs-${i.id}`, text: `${CHANNEL_LABEL[i.channel]} ${i.type || ''} 문의: ${(i.title || i.body).slice(0, 40)}`, to: 'ops-cs' as OpsView,
+    })),
     ...channels.filter((c) => c.status === 'needs_reauth' || c.status === 'error').map((c) => ({
       key: `ch-${c.channel}`, text: `${CHANNEL_LABEL[c.channel]} 연결을 다시 확인해 주세요`, to: 'ops-connect' as OpsView,
     })),
@@ -80,27 +80,6 @@ const OpsHome: React.FC<{ username: string; companyName: string; onGo: (v: OpsVi
       setCmdMsg(e instanceof Error ? e.message : '처리하지 못했어요.');
     } finally {
       setBusy(null);
-    }
-  };
-
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const urls = [...new Set(cmd.match(URL_RE) || [])].slice(0, 5);
-    if (!urls.length) {
-      setCmdMsg('상품 링크(https://…)를 넣으면 상세페이지를 읽고 등록 초안을 만들어요. 고객 문의는 CS 답변에 붙여 넣어 주세요.');
-      return;
-    }
-    setSending(true);
-    setCmdMsg('');
-    try {
-      const r = await opsApi.startJob(username, { kind: 'product', urls });
-      queue.watch(r.jobIds);
-      setCmd('');
-      setCmdMsg(`상품 ${urls.length}개 분석을 시작했어요. 끝나면 승인함에 올라와요.`);
-    } catch (err) {
-      setCmdMsg(err instanceof Error ? err.message : '맡기지 못했어요.');
-    } finally {
-      setSending(false);
     }
   };
 
@@ -143,13 +122,26 @@ const OpsHome: React.FC<{ username: string; companyName: string; onGo: (v: OpsVi
         )}
       </Card>
 
+      {inquiries.length > 0 && (
+        <button onClick={() => onGo('ops-cs')} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-left hover:border-slate-300">
+          <span>
+            <span className="block text-base font-semibold text-slate-900">답할 고객 문의 {inquiries.length}건</span>
+            <span className="mt-0.5 block text-sm text-slate-500">
+              {(['cafe24', 'musinsa', 'ably', 'zigzag'] as const).map((c) => [c, inquiries.filter((i) => i.channel === c).length] as const)
+                .filter(([, n]) => n).map(([c, n]) => `${CHANNEL_LABEL[c]} ${n}`).join(' · ')} · AI 답변 초안이 붙어 있어요
+            </span>
+          </span>
+          <span className="text-sm font-semibold text-blue-700">CS 모아보기</span>
+        </button>
+      )}
+
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-3">
           <h2 className="text-lg font-semibold text-slate-900">승인 대기 <span className="text-blue-600">{queue.tasks.length}</span></h2>
           {!queue.loaded && <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> 불러오는 중</div>}
           {queue.loaded && !queue.tasks.length && (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-5 py-6 text-sm text-slate-500">
-              확인할 일이 없어요. 상품 링크를 아래 칸에 넣거나, CS 문의를 붙여 넣으면 AI가 초안을 만들어 여기 올려요.
+              확인할 일이 없어요. 콘텐츠 스튜디오에서 모델 사진을 만들면 여기에 올라와요.
             </div>
           )}
           {queue.tasks.map((t) => {
@@ -205,22 +197,7 @@ const OpsHome: React.FC<{ username: string; companyName: string; onGo: (v: OpsVi
         </div>
       </div>
 
-      <form onSubmit={send} className="space-y-2">
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white py-2.5 pl-5 pr-2.5">
-          <label htmlFor="ops-cmd" className="whitespace-nowrap text-sm font-semibold text-slate-900">AI에게 맡기기</label>
-          <input
-            id="ops-cmd"
-            value={cmd}
-            onChange={(e) => setCmd(e.target.value)}
-            placeholder="상품 링크를 넣어 주세요 (최대 5개, 띄어쓰기로 구분)"
-            className="min-w-0 flex-1 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500"
-          />
-          <button type="submit" disabled={sending || !cmd.trim()} aria-label="맡기기" className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white disabled:bg-slate-300">
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-          </button>
-        </div>
-        {cmdMsg && <p className="px-1 text-sm text-slate-600">{cmdMsg}</p>}
-      </form>
+      {cmdMsg && <p className="px-1 text-sm text-red-600">{cmdMsg}</p>}
     </OpsPage>
   );
 };

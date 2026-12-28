@@ -53,6 +53,9 @@ export default async (req: Request) => {
       consent_at = NOW(), last_error_code = '', updated_at = NOW()
   `;
   await enqueueJob(db, bound.business, "cafe24_collect", { days: 30 }).catch(() => undefined);
+  if (ex.tokens.scopes.includes("mall.read_community")) {
+    await enqueueJob(db, bound.business, "cafe24_cs", {}).catch(() => undefined);
+  }
   console.log(`[cafe24-callback] mall ${bound.mallId} connected to ops room`);
   return redirectTo(opsConnectUrl({ cafe24: "connected" }), { "Set-Cookie": clearStateCookie() });
 };
