@@ -6,7 +6,7 @@
  */
 export const OPS_ROOM_OPEN = false;
 
-export const OPS_ROOM_TESTERS: ReadonlySet<string> = new Set<string>(["dnwlsdnwls", "inplace"]);
+export const OPS_ROOM_TESTERS: ReadonlySet<string> = new Set<string>(["inplace"]);
 
 const norm = (u: string | null | undefined) => String(u || "").trim().toLowerCase().replace(/^biz\//, "");
 

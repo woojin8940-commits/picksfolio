@@ -63,7 +63,7 @@ export const CAMPAIGN_TOOL_MODE = true;
  */
 export const OPS_ROOM_OPEN = false;
 
-export const OPS_ROOM_TESTERS = ['dnwlsdnwls', 'inplace'];
+export const OPS_ROOM_TESTERS = ['inplace'];
 
 export function canSeeOpsRoom(username: string | null | undefined): boolean {
   if (OPS_ROOM_OPEN) return true;
