@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { OpsPage, Card, Stat, PrimaryButton } from './OpsShell';
+import ChannelConnectBar from './ChannelConnectBar';
 import { opsApi, won, agoLabel, SALES_LABEL, METHOD_LABEL, type OpsSales, type OpsChannelState } from '../../services/opsApi';
 
 /** 통합 매출 — 연결된 채널의 매출 · 수수료 · 실수령액과 상품별 합계. 수집 로봇이 채운 값을 읽는다. */
@@ -67,6 +68,7 @@ const OpsSalesView: React.FC<{ username: string; onConnect: () => void; onOpenMe
         </Card>
       ) : (
         <>
+          <ChannelConnectBar username={username} onConnect={onConnect} what="매출" />
           <div className="grid gap-3 sm:grid-cols-3">
             <Stat label={`최근 ${days}일 총매출`} value={won(sum('gross'))} />
             <Stat label="수수료 · 환불" value={won(sum('fee') + sum('refund'))} note="채널마다 수수료가 달라요" />

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Loader2, RefreshCw, Send } from 'lucide-react';
 import { OpsPage, Card, PrimaryButton, GhostButton, JobStrip } from './OpsShell';
 import { useOpsQueue } from './useOpsData';
+import ChannelConnectBar from './ChannelConnectBar';
 import { opsApi, JOB_LABEL, agoLabel, CHANNEL_LABEL, type OpsCsChannel, type OpsInquiry } from '../../services/opsApi';
 
 /**
@@ -78,6 +79,7 @@ const OpsCs: React.FC<{ username: string; onOpenMenu: () => void; onGoConnect: (
   return (
     <OpsPage title="CS 모아보기" onOpenMenu={onOpenMenu} sub="모든 채널의 고객 문의를 한곳에 모으고, AI가 답변 초안을 붙여 둬요.">
       <JobStrip jobs={queue.jobs} failed={queue.failed} labels={JOB_LABEL} onDismiss={queue.dismissFailed} />
+      <ChannelConnectBar username={username} onConnect={onGoConnect} what="고객 문의" />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-3">
