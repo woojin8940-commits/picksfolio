@@ -6,15 +6,13 @@ export const OpsPage: React.FC<{
   title: string;
   sub?: string;
   onOpenMenu?: () => void;
-  sample?: boolean;
   actions?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ title, sub, onOpenMenu, sample, actions, children }) => (
+}> = ({ title, sub, onOpenMenu, actions, children }) => (
   <main className="w-full animate-in fade-in duration-300">
     <div className="h-14 md:h-16 flex items-center justify-between border-b border-slate-200 bg-white px-4 md:px-10">
       <h1 className="text-[15px] md:text-base font-semibold text-slate-900">{title}</h1>
       <div className="flex items-center gap-2">
-        {sample && <SampleBadge />}
         {actions}
         {onOpenMenu && (
           <button onClick={onOpenMenu} className="p-1.5 text-slate-700 md:hidden" aria-label="메뉴">
@@ -30,9 +28,36 @@ export const OpsPage: React.FC<{
   </main>
 );
 
-export const SampleBadge: React.FC<{ label?: string }> = ({ label = '예시 화면 · 기능 연결 전' }) => (
-  <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">{label}</span>
-);
+/** 돌고 있는 AI 작업 · 실패한 작업 알림 줄. */
+export const JobStrip: React.FC<{
+  jobs: { id: number; kind: string; status: string }[];
+  failed: { id: number; kind: string; error: string }[];
+  labels: Record<string, string>;
+  onDismiss: () => void;
+}> = ({ jobs, failed, labels, onDismiss }) => {
+  if (!jobs.length && !failed.length) return null;
+  return (
+    <div className="space-y-2">
+      {jobs.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-900" role="status">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-blue-600" aria-hidden />
+          <span className="font-semibold">AI가 일하는 중</span>
+          <span className="text-blue-800/80">
+            {jobs.map((j) => `${labels[j.kind] || j.kind}${j.status === 'queued' ? '(대기)' : ''}`).join(', ')} · 끝나면 승인함에 올라와요
+          </span>
+        </div>
+      )}
+      {failed.length > 0 && (
+        <div className="flex flex-wrap items-start justify-between gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">
+          <div className="space-y-0.5">
+            {failed.map((f) => <p key={f.id}><span className="font-semibold">{labels[f.kind] || f.kind}</span> · {f.error || '처리하지 못했어요.'}</p>)}
+          </div>
+          <button onClick={onDismiss} className="text-xs font-medium text-red-800 underline">닫기</button>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const Card: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => (
   <section className={`rounded-2xl border border-slate-200 bg-white p-5 md:p-6 ${className}`}>{children}</section>

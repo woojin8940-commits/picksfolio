@@ -58,3 +58,55 @@ CREATE TABLE IF NOT EXISTS ops_brand_memory (
   always_include TEXT NOT NULL DEFAULT '',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- 브랜드 기억에 고정 모델 기준 사진(공개 주소). 콘텐츠 스튜디오가 이 사진에 상품을 입힌다.
+ALTER TABLE ops_brand_memory ADD COLUMN IF NOT EXISTS model_image_url TEXT NOT NULL DEFAULT '';
+
+-- ops_products
+--   상품 등록에서 AI 가 상세페이지를 읽고 정리한 상품. data 에 상품명 · 소재 · 핏 · 컬러 ·
+--   사이즈 · 설명 · FAQ · 원본과 다른 점 · 상품 이미지 주소가 들어간다.
+CREATE TABLE IF NOT EXISTS ops_products (
+  id BIGSERIAL PRIMARY KEY,
+  business_username TEXT NOT NULL,
+  source_url TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL DEFAULT '',
+  data JSONB NOT NULL DEFAULT '{}'::jsonb,
+  status TEXT NOT NULL DEFAULT 'draft',        -- 'draft' | 'approved'
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS ops_products_owner_idx ON ops_products (business_username, created_at DESC);
+
+-- ops_jobs
+--   오래 걸리는 AI 작업(상품 분석 · CS 초안 · 브리핑 · 모델 사진 · 릴스). 화면이 넣고 백그라운드
+--   함수(ops-jobs-background)가 처리한다. 화면은 상태를 다시 읽어 결과를 보여 준다.
+CREATE TABLE IF NOT EXISTS ops_jobs (
+  id BIGSERIAL PRIMARY KEY,
+  business_username TEXT NOT NULL,
+  kind TEXT NOT NULL,                          -- 'product' | 'cs' | 'briefing' | 'studio_images' | 'studio_video'
+  input JSONB NOT NULL DEFAULT '{}'::jsonb,
+  status TEXT NOT NULL DEFAULT 'queued',       -- 'queued' | 'running' | 'done' | 'failed'
+  result JSONB NOT NULL DEFAULT '{}'::jsonb,
+  error_code TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS ops_jobs_queue_idx ON ops_jobs (status, created_at);
+CREATE INDEX IF NOT EXISTS ops_jobs_owner_idx ON ops_jobs (business_username, created_at DESC);
+
+-- ops_tasks
+--   승인함. AI 작업이 끝나면 대표가 확인할 묶음 하나가 한 줄로 쌓인다.
+CREATE TABLE IF NOT EXISTS ops_tasks (
+  id BIGSERIAL PRIMARY KEY,
+  business_username TEXT NOT NULL,
+  kind TEXT NOT NULL,                          -- 'product' | 'cs' | 'studio_images' | 'studio_video'
+  title TEXT NOT NULL DEFAULT '',
+  meta TEXT NOT NULL DEFAULT '',
+  job_id BIGINT,
+  ref_id BIGINT,                               -- 관련 상품(ops_products.id)
+  payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+  status TEXT NOT NULL DEFAULT 'pending',      -- 'pending' | 'approved' | 'rejected'
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  decided_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS ops_tasks_owner_idx ON ops_tasks (business_username, status, created_at DESC);

@@ -4,6 +4,8 @@ import { requireAccountOwner } from "./_shared/user-auth.mts";
 import { checkRateLimit } from "./_shared/rate-limit.mts";
 import { canUseOpsRoom, isOpsChannel, OPS_CHANNELS, type OpsChannel } from "./_shared/ops-room.mts";
 import { encryptOpsSecret, maskLogin, OpsCryptoError, opsKeyConfigured } from "./_shared/ops-credentials.mts";
+import { claudeConfigured, higgsfieldConfigured } from "./_shared/ops-ai.mts";
+import { enqueueJob } from "./_shared/ops-jobs.mts";
 
 /**
  * 쇼핑몰 운영실(브랜드 대시보드 "운영" 메뉴) API.
@@ -199,13 +201,14 @@ export default async (req: Request, context: Context) => {
   if (resource === "memory") {
     if (req.method === "GET") {
       const rows = (await db.sql`
-        SELECT model_rules, tone, policy, banned_words, always_include, updated_at
+        SELECT model_rules, tone, policy, banned_words, always_include, model_image_url, updated_at
         FROM ops_brand_memory WHERE business_username = ${username}
       `) as Record<string, unknown>[];
       const r = rows[0];
       return Response.json({
         memory: r
           ? {
+              modelImageUrl: String(r.model_image_url || ""),
               modelRules: String(r.model_rules || ""),
               tone: String(r.tone || ""),
               policy: String(r.policy || ""),
@@ -223,10 +226,13 @@ export default async (req: Request, context: Context) => {
       const policy = clip(body.policy, 2000);
       const bannedWords = clip(body.bannedWords, 1000);
       const alwaysInclude = clip(body.alwaysInclude, 1000);
+      const modelImageUrl = clip(body.modelImageUrl, 1000);
+      if (modelImageUrl && !/^https:\/\/[^\s]+$/i.test(modelImageUrl)) return bad("모델 사진 주소는 https:// 로 시작해야 해요.");
       await db.sql`
-        INSERT INTO ops_brand_memory (business_username, model_rules, tone, policy, banned_words, always_include, updated_at)
-        VALUES (${username}, ${modelRules}, ${tone}, ${policy}, ${bannedWords}, ${alwaysInclude}, NOW())
+        INSERT INTO ops_brand_memory (business_username, model_rules, tone, policy, banned_words, always_include, model_image_url, updated_at)
+        VALUES (${username}, ${modelRules}, ${tone}, ${policy}, ${bannedWords}, ${alwaysInclude}, ${modelImageUrl}, NOW())
         ON CONFLICT (business_username) DO UPDATE SET
+          model_image_url = EXCLUDED.model_image_url,
           model_rules = EXCLUDED.model_rules,
           tone = EXCLUDED.tone,
           policy = EXCLUDED.policy,
@@ -239,8 +245,212 @@ export default async (req: Request, context: Context) => {
     return bad("Method not allowed", 405);
   }
 
+  // ── AI 작업 ─────────────────────────────────────────────
+  if (resource === "jobs") {
+    if (req.method === "GET") {
+      const id = Number(new URL(req.url).searchParams.get("id"));
+      if (Number.isInteger(id) && id > 0) {
+        const r = (await db.sql`
+          SELECT id, kind, status, error_code, result, created_at, updated_at FROM ops_jobs
+          WHERE id = ${id} AND business_username = ${username}
+        `) as Record<string, unknown>[];
+        if (!r[0]) return bad("Not found", 404);
+        return Response.json({ job: jobOut(r[0]) });
+      }
+      const r = (await db.sql`
+        SELECT id, kind, status, error_code, result, created_at, updated_at FROM ops_jobs
+        WHERE business_username = ${username} AND status IN ('queued', 'running')
+        ORDER BY created_at DESC LIMIT 20
+      `) as Record<string, unknown>[];
+      return Response.json({ jobs: r.map(jobOut) });
+    }
+    if (req.method === "POST") {
+      const limited = await checkRateLimit({
+        bucket: "ops-jobs",
+        key: username,
+        limit: 40,
+        windowSeconds: 3600,
+        message: "한 시간에 맡길 수 있는 작업을 다 썼어요. 잠시 후 다시 시도해 주세요.",
+      });
+      if (!limited.ok) return limited.response;
+      if (!claudeConfigured()) return bad("AI 연결이 아직 준비되지 않았어요. 운영자에게 알려 주세요.", 503);
+      const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+      const kind = String(body.kind || "");
+
+      if (kind === "product") {
+        const urls = (Array.isArray(body.urls) ? body.urls : [body.url])
+          .map((u) => clip(u, 1000)).filter(Boolean).slice(0, 5);
+        if (!urls.length) return bad("상품 링크를 넣어 주세요.");
+        if (urls.some((u) => !/^https:\/\/[^\s]+$/i.test(u))) return bad("링크는 https:// 로 시작해야 해요.");
+        const ids: number[] = [];
+        for (const url of urls) ids.push(await enqueueJob(db, username, "product", { url }));
+        return Response.json({ ok: true, jobIds: ids }, { status: 202 });
+      }
+      if (kind === "cs") {
+        const text = clip(body.text, 8000);
+        if (text.length < 5) return bad("고객 문의를 붙여 넣어 주세요.");
+        const id = await enqueueJob(db, username, "cs", { text });
+        return Response.json({ ok: true, jobIds: [id] }, { status: 202 });
+      }
+      if (kind === "studio_images") {
+        if (!higgsfieldConfigured()) return bad("이미지 생성 연결이 아직 준비되지 않았어요. 운영자에게 알려 주세요.", 503);
+        const productId = Number(body.productId);
+        if (!Number.isInteger(productId) || productId <= 0) return bad("상품을 골라 주세요.");
+        const owned = (await db.sql`
+          SELECT id FROM ops_products WHERE id = ${productId} AND business_username = ${username}
+        `) as Record<string, unknown>[];
+        if (!owned[0]) return bad("상품을 찾지 못했어요.", 404);
+        const mem = (await db.sql`
+          SELECT model_image_url FROM ops_brand_memory WHERE business_username = ${username}
+        `) as Record<string, unknown>[];
+        if (!String(mem[0]?.model_image_url || "")) return bad("브랜드 기억에 모델 사진을 먼저 넣어 주세요.");
+        const looks = Math.min(3, Math.max(1, Number(body.looks) || 3));
+        const id = await enqueueJob(db, username, "studio_images", { productId, looks, styling: clip(body.styling, 300) });
+        return Response.json({ ok: true, jobIds: [id] }, { status: 202 });
+      }
+      return bad("맡길 일을 골라 주세요.");
+    }
+    return bad("Method not allowed", 405);
+  }
+
+  // ── 승인함 ──────────────────────────────────────────────
+  if (resource === "tasks") {
+    if (req.method === "GET") {
+      const status = new URL(req.url).searchParams.get("status") === "done" ? "done" : "pending";
+      const r = (status === "pending"
+        ? await db.sql`
+            SELECT id, kind, title, meta, ref_id, payload, status, created_at, decided_at FROM ops_tasks
+            WHERE business_username = ${username} AND status = 'pending'
+            ORDER BY created_at DESC LIMIT 50`
+        : await db.sql`
+            SELECT id, kind, title, meta, ref_id, payload, status, created_at, decided_at FROM ops_tasks
+            WHERE business_username = ${username} AND status <> 'pending'
+            ORDER BY decided_at DESC NULLS LAST LIMIT 30`) as Record<string, unknown>[];
+      return Response.json({ tasks: r.map(taskOut) });
+    }
+    if (req.method === "POST") {
+      const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+      const id = Number(body.id);
+      const decision = body.decision === "approve" ? "approved" : body.decision === "reject" ? "rejected" : "";
+      if (!Number.isInteger(id) || id <= 0 || !decision) return bad("승인할 카드를 골라 주세요.");
+      const r = (await db.sql`
+        UPDATE ops_tasks SET status = ${decision}, decided_at = NOW()
+        WHERE id = ${id} AND business_username = ${username} AND status = 'pending'
+        RETURNING id, kind, ref_id, payload
+      `) as Record<string, unknown>[];
+      const task = r[0];
+      if (!task) return bad("이미 처리된 카드예요.", 409);
+      let nextJobId: number | null = null;
+      if (decision === "approved") {
+        const payload = (task.payload || {}) as Record<string, unknown>;
+        if (task.kind === "product" && task.ref_id) {
+          await db.sql`
+            UPDATE ops_products SET status = 'approved', updated_at = NOW()
+            WHERE id = ${Number(task.ref_id)} AND business_username = ${username}
+          `;
+        }
+        if (task.kind === "studio_images" && higgsfieldConfigured()) {
+          // 사진을 승인하면 그 사진으로 릴스를 만든다(사진 먼저, 확인 뒤 영상).
+          const picked = Array.isArray(body.images) ? body.images.map(String) : [];
+          const all = Array.isArray(payload.images) ? payload.images.map(String) : [];
+          const images = (picked.length ? picked.filter((u) => all.includes(u)) : all).slice(0, 3);
+          if (images.length) {
+            nextJobId = await enqueueJob(db, username, "studio_video", {
+              productId: Number(payload.productId) || null,
+              images,
+              caption: clip(payload.caption, 1200),
+            });
+          }
+        }
+      }
+      return Response.json({ ok: true, nextJobId });
+    }
+    return bad("Method not allowed", 405);
+  }
+
+  // ── 등록한 상품 ──────────────────────────────────────────
+  if (resource === "products") {
+    if (req.method !== "GET") return bad("Method not allowed", 405);
+    const r = (await db.sql`
+      SELECT id, source_url, name, data, status, created_at FROM ops_products
+      WHERE business_username = ${username} ORDER BY created_at DESC LIMIT 50
+    `) as Record<string, unknown>[];
+    return Response.json({
+      products: r.map((p) => ({
+        id: Number(p.id),
+        sourceUrl: String(p.source_url || ""),
+        name: String(p.name || ""),
+        data: p.data || {},
+        status: String(p.status),
+        createdAt: p.created_at ?? null,
+      })),
+    });
+  }
+
+  // ── 아침 브리핑 ──────────────────────────────────────────
+  if (resource === "briefing") {
+    const latest = async () =>
+      (await db.sql`
+        SELECT id, status, result, error_code, created_at FROM ops_jobs
+        WHERE business_username = ${username} AND kind = 'briefing' AND created_at >= CURRENT_DATE
+        ORDER BY created_at DESC LIMIT 1
+      `) as Record<string, unknown>[];
+    if (req.method === "GET") {
+      const r = await latest();
+      return Response.json({ briefing: r[0] ? jobOut(r[0]) : null });
+    }
+    if (req.method === "POST") {
+      if (!claudeConfigured()) return bad("AI 연결이 아직 준비되지 않았어요.", 503);
+      const r = await latest();
+      if (r[0] && r[0].status !== "failed") return Response.json({ ok: true, jobId: Number(r[0].id) });
+      const id = await enqueueJob(db, username, "briefing", {});
+      return Response.json({ ok: true, jobId: id }, { status: 202 });
+    }
+    return bad("Method not allowed", 405);
+  }
+
   return bad("Not found", 404);
 };
+
+const ERROR_TEXT: Record<string, string> = {
+  PAGE_URL_NOT_ALLOWED: "열 수 없는 주소예요. 상품 상세페이지 링크인지 확인해 주세요.",
+  PAGE_URL_INVALID: "링크 형식이 맞지 않아요.",
+  NO_MODEL_IMAGE: "브랜드 기억에 모델 사진이 없어요.",
+  NO_PRODUCT_IMAGE: "상품 사진을 찾지 못했어요. 다른 링크로 등록해 주세요.",
+  AI_OFF: "AI 연결이 아직 준비되지 않았어요.",
+  HF_OFF: "이미지 생성 연결이 아직 준비되지 않았어요.",
+  HF_NSFW: "생성 서비스가 이 이미지를 거절했어요. 다른 사진으로 시도해 주세요.",
+  HF_TIMEOUT: "생성이 오래 걸려 멈췄어요. 다시 시도해 주세요.",
+  STALE: "작업이 중간에 끊겼어요. 다시 시도해 주세요.",
+};
+const errorText = (code: string) =>
+  ERROR_TEXT[code] || (code.startsWith("PAGE_HTTP_") ? "상품 페이지를 열지 못했어요(로그인이 필요한 페이지일 수 있어요)." : code ? "처리하지 못했어요. 다시 시도해 주세요." : "");
+
+function jobOut(r: Record<string, unknown>) {
+  const code = String(r.error_code || "");
+  return {
+    id: Number(r.id),
+    kind: String(r.kind || "briefing"),
+    status: String(r.status),
+    error: errorText(code),
+    result: r.result || {},
+    createdAt: r.created_at ?? null,
+  };
+}
+
+function taskOut(r: Record<string, unknown>) {
+  return {
+    id: Number(r.id),
+    kind: String(r.kind),
+    title: String(r.title || ""),
+    meta: String(r.meta || ""),
+    refId: r.ref_id == null ? null : Number(r.ref_id),
+    payload: r.payload || {},
+    status: String(r.status),
+    createdAt: r.created_at ?? null,
+    decidedAt: r.decided_at ?? null,
+  };
+}
 
 export const config: Config = {
   path: "/api/business/ops/:username/:resource",

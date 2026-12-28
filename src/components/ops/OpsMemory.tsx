@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { OpsPage, Card, PrimaryButton } from './OpsShell';
 import { opsApi, type OpsBrandMemory } from '../../services/opsApi';
 
-const FIELDS: { key: keyof Omit<OpsBrandMemory, 'updatedAt'>; label: string; placeholder: string }[] = [
+const FIELDS: { key: keyof Omit<OpsBrandMemory, 'updatedAt' | 'modelImageUrl'>; label: string; placeholder: string }[] = [
   { key: 'modelRules', label: '고정 모델', placeholder: '예: 여리여리한 체형, 하얀 피부, 작고 가는 손. 휴대폰으로 얼굴을 가린 거울 셀카 구도' },
   { key: 'tone', label: '말투', placeholder: '예: 친근한 존댓말. 반말과 과한 이모지는 쓰지 않아요' },
   { key: 'policy', label: '교환 · 배송 정책', placeholder: '예: 수령 후 7일 안 교환 가능 · 평일 오후 2시 전 주문은 당일 출고' },
@@ -11,7 +11,7 @@ const FIELDS: { key: keyof Omit<OpsBrandMemory, 'updatedAt'>; label: string; pla
   { key: 'alwaysInclude', label: '항상 넣을 것', placeholder: '예: 광고 콘텐츠 첫 줄에 #광고, AI 모델 이미지에는 가상인물 표시' },
 ];
 
-const EMPTY: OpsBrandMemory = { modelRules: '', tone: '', policy: '', bannedWords: '', alwaysInclude: '' };
+const EMPTY: OpsBrandMemory = { modelImageUrl: '', modelRules: '', tone: '', policy: '', bannedWords: '', alwaysInclude: '' };
 
 /** 브랜드 기억 — 모든 AI 작업이 읽는 규칙. 한 번 적어 두면 계속 지킨다. */
 const OpsMemory: React.FC<{ username: string; onOpenMenu: () => void }> = ({ username, onOpenMenu }) => {
@@ -23,7 +23,7 @@ const OpsMemory: React.FC<{ username: string; onOpenMenu: () => void }> = ({ use
   useEffect(() => {
     let alive = true;
     opsApi.memory(username)
-      .then((r) => alive && setMemory(r.memory || EMPTY))
+      .then((r) => alive && setMemory({ ...EMPTY, ...(r.memory || {}) }))
       .catch((e) => alive && setMessage(e instanceof Error ? e.message : '불러오지 못했어요.'))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
@@ -45,6 +45,22 @@ const OpsMemory: React.FC<{ username: string; onOpenMenu: () => void }> = ({ use
           <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> 불러오는 중</div>
         ) : (
           <form onSubmit={save} className="flex flex-col gap-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+              <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-semibold text-slate-900">
+                고정 모델 사진 주소
+                <input
+                  type="url"
+                  value={memory.modelImageUrl}
+                  onChange={(e) => setMemory((m) => ({ ...m, modelImageUrl: e.target.value.trim() }))}
+                  placeholder="https://… (얼굴을 휴대폰으로 가린 전신 거울 셀카, 세로 사진)"
+                  className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none placeholder:text-slate-400 focus:border-blue-500"
+                />
+                <span className="text-xs font-normal text-slate-500">콘텐츠 스튜디오가 이 사진의 얼굴 · 체형 · 배경을 그대로 두고 옷만 바꿔 입혀요.</span>
+              </label>
+              {/^https:\/\//.test(memory.modelImageUrl) && (
+                <img src={memory.modelImageUrl} alt="고정 모델" referrerPolicy="no-referrer" className="h-32 w-[72px] shrink-0 rounded-lg bg-slate-100 object-cover" />
+              )}
+            </div>
             {FIELDS.map((f) => (
               <label key={f.key} className="flex flex-col gap-1.5 text-sm font-semibold text-slate-900">
                 {f.label}

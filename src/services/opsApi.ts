@@ -24,6 +24,7 @@ export interface OpsSales {
 }
 
 export interface OpsBrandMemory {
+  modelImageUrl: string;
   modelRules: string;
   tone: string;
   policy: string;
@@ -43,6 +44,61 @@ async function call<T>(username: string, path: string, init: RequestInit = {}): 
   return data as T;
 }
 
+export type OpsJobKind = 'product' | 'cs' | 'briefing' | 'studio_images' | 'studio_video';
+
+export interface OpsJob {
+  id: number;
+  kind: OpsJobKind;
+  status: 'queued' | 'running' | 'done' | 'failed';
+  error: string;
+  result: Record<string, unknown>;
+  createdAt: string | null;
+}
+
+export interface OpsProductData {
+  name: string;
+  material: string;
+  fit: string;
+  colors: string[];
+  sizeTable: { size: string; detail: string }[];
+  description: string;
+  faq: { q: string; a: string }[];
+  keywords: string[];
+  mismatches: { field: string; issue: string }[];
+  missing: string[];
+  images: string[];
+  sourceUrl: string;
+}
+
+export interface OpsProduct {
+  id: number;
+  sourceUrl: string;
+  name: string;
+  data: Partial<OpsProductData>;
+  status: 'draft' | 'approved';
+  createdAt: string | null;
+}
+
+export interface OpsCsDraft { inquiry: string; type: string; answer: string; needsOwner: boolean }
+
+export interface OpsTask {
+  id: number;
+  kind: 'product' | 'cs' | 'studio_images' | 'studio_video';
+  title: string;
+  meta: string;
+  refId: number | null;
+  payload: {
+    productId?: number;
+    drafts?: OpsCsDraft[];
+    images?: string[];
+    videos?: string[];
+    caption?: string;
+  };
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string | null;
+  decidedAt: string | null;
+}
+
 export const opsApi = {
   channels: (u: string) => call<{ channels: OpsChannelState[] }>(u, '/channels'),
   connect: (u: string, body: { channel: OpsChannelKey; login?: string; password?: string; apiKey?: string; consent: boolean }) =>
@@ -53,6 +109,24 @@ export const opsApi = {
   memory: (u: string) => call<{ memory: OpsBrandMemory | null }>(u, '/memory'),
   saveMemory: (u: string, m: OpsBrandMemory) =>
     call<{ ok: true }>(u, '/memory', { method: 'PUT', body: JSON.stringify(m) }),
+  startJob: (u: string, body: { kind: 'product'; urls: string[] } | { kind: 'cs'; text: string } | { kind: 'studio_images'; productId: number; looks?: number; styling?: string }) =>
+    call<{ ok: true; jobIds: number[] }>(u, '/jobs', { method: 'POST', body: JSON.stringify(body) }),
+  job: (u: string, id: number) => call<{ job: OpsJob }>(u, `/jobs?id=${id}`),
+  activeJobs: (u: string) => call<{ jobs: OpsJob[] }>(u, '/jobs'),
+  tasks: (u: string, status: 'pending' | 'done' = 'pending') => call<{ tasks: OpsTask[] }>(u, `/tasks?status=${status}`),
+  decide: (u: string, id: number, decision: 'approve' | 'reject', images?: string[]) =>
+    call<{ ok: true; nextJobId: number | null }>(u, '/tasks', { method: 'POST', body: JSON.stringify({ id, decision, images }) }),
+  products: (u: string) => call<{ products: OpsProduct[] }>(u, '/products'),
+  briefing: (u: string) => call<{ briefing: OpsJob | null }>(u, '/briefing'),
+  startBriefing: (u: string) => call<{ ok: true; jobId: number }>(u, '/briefing', { method: 'POST' }),
+};
+
+export const JOB_LABEL: Record<OpsJobKind, string> = {
+  product: '상품 분석',
+  cs: 'CS 답변 초안',
+  briefing: '아침 브리핑',
+  studio_images: '모델컷 생성',
+  studio_video: '릴스 생성',
 };
 
 export const won = (n: number) => `₩${Math.round(n).toLocaleString('ko-KR')}`;

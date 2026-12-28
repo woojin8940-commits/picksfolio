@@ -389,7 +389,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
             { key: 'ops-sales', icon: Wallet, label: '통합 매출', short: '매출' },
             { key: 'ops-product', icon: PackagePlus, label: '상품 등록', short: '상품' },
             { key: 'ops-studio', icon: Camera, label: '콘텐츠 스튜디오', short: '콘텐츠' },
-            { key: 'ops-cs', icon: MessageSquare, label: 'CS · 리뷰', short: 'CS' },
+            { key: 'ops-cs', icon: MessageSquare, label: 'CS 답변', short: 'CS' },
           ],
         },
         { title: '마케팅', items: legacyMenuGroups.slice(1).flatMap((g) => g.items) },
@@ -457,13 +457,13 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       subComponent = <LazyRoute><OpsSales username={cleanUsername} onConnect={() => setCurrentSubView('ops-connect')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
       break;
     case 'ops-product':
-      subComponent = <LazyRoute><OpsProduct onNext={() => setCurrentSubView('ops-studio')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
+      subComponent = <LazyRoute><OpsProduct username={cleanUsername} onNext={() => setCurrentSubView('ops-studio')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
       break;
     case 'ops-studio':
-      subComponent = <LazyRoute><OpsStudio onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
+      subComponent = <LazyRoute><OpsStudio username={cleanUsername} onGoMemory={() => setCurrentSubView('ops-memory')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
       break;
     case 'ops-cs':
-      subComponent = <LazyRoute><OpsCs onFixProduct={() => setCurrentSubView('ops-product')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
+      subComponent = <LazyRoute><OpsCs username={cleanUsername} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
       break;
     case 'ops-memory':
       subComponent = <LazyRoute><OpsMemory username={cleanUsername} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
