@@ -9,6 +9,7 @@ export type OpsView = 'ops-sales' | 'ops-studio' | 'ops-cs' | 'ops-memory' | 'op
 const TASK_KIND: Record<OpsTask['kind'], { label: string; cta: string; to: OpsView }> = {
   product: { label: '상품', cta: '확인 완료', to: 'ops-studio' },
   cs: { label: 'CS', cta: '확인 완료', to: 'ops-cs' },
+  studio_model: { label: '모델', cta: '', to: 'ops-studio' },
   studio_images: { label: '콘텐츠', cta: '승인하고 릴스 만들기', to: 'ops-studio' },
   studio_video: { label: '콘텐츠', cta: '확인 완료', to: 'ops-studio' },
 };
@@ -163,10 +164,17 @@ const OpsHome: React.FC<{ username: string; companyName: string; onGo: (v: OpsVi
                   <p className="mt-0.5 text-sm text-slate-500">{t.meta}</p>
                 </div>
                 <div className="flex gap-2">
-                  <GhostButton onClick={() => onGo(k.to)}>자세히 보기</GhostButton>
-                  <PrimaryButton disabled={busy === t.id} onClick={() => decide(t)}>
-                    {busy === t.id && <Loader2 className="h-4 w-4 animate-spin" />}{k.cta}
-                  </PrimaryButton>
+                  {/* 모델 후보는 두 장 중 하나를 골라야 해서 스튜디오에서만 정한다. */}
+                  {k.cta ? (
+                    <>
+                      <GhostButton onClick={() => onGo(k.to)}>자세히 보기</GhostButton>
+                      <PrimaryButton disabled={busy === t.id} onClick={() => decide(t)}>
+                        {busy === t.id && <Loader2 className="h-4 w-4 animate-spin" />}{k.cta}
+                      </PrimaryButton>
+                    </>
+                  ) : (
+                    <PrimaryButton onClick={() => onGo(k.to)}>스튜디오에서 고르기</PrimaryButton>
+                  )}
                 </div>
               </div>
             );

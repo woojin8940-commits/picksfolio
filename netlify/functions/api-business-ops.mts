@@ -5,7 +5,7 @@ import { checkRateLimit } from "./_shared/rate-limit.mts";
 import { canUseOpsRoom, isOpsChannel, OPS_CHANNELS, type OpsChannel } from "./_shared/ops-room.mts";
 import { encryptOpsSecret, OpsCryptoError, opsKeyConfigured } from "./_shared/ops-credentials.mts";
 import { claudeConfigured, higgsfieldConfigured } from "./_shared/ops-ai.mts";
-import { enqueueJob, splitPastedInquiries } from "./_shared/ops-jobs.mts";
+import { enqueueJob, OUTFIT_SLOTS, splitPastedInquiries } from "./_shared/ops-jobs.mts";
 import {
   Cafe24ApiError, cafe24Ready, cleanMallId, connectionForBusiness, disconnectCafe24, fetchCafe24Product, hasCsScope, hasReplyScope, postCafe24Reply,
   issueState, listCafe24Products, mallTakenByOther, verifyLaunch,
@@ -352,19 +352,44 @@ export default async (req: Request, context: Context) => {
         const id = await enqueueJob(db, username, "cs", { ids });
         return Response.json({ ok: true, jobIds: [id], count: ids.length }, { status: 202 });
       }
+      if (kind === "studio_model") {
+        if (!higgsfieldConfigured()) return bad("이미지 생성 연결이 아직 준비되지 않았어요. 운영자에게 알려 주세요.", 503);
+        const raw = (body.spec && typeof body.spec === "object" ? body.spec : {}) as Record<string, unknown>;
+        const LABELS: [string, string][] = [
+          ["gender", "성별"], ["age", "나이대"], ["height", "키"], ["body", "체형"], ["skin", "피부 톤"],
+          ["hair", "헤어"], ["face", "얼굴 분위기"], ["mood", "전체 분위기"], ["shot", "촬영 구도"], ["background", "배경"], ["extra", "추가 설명"],
+        ];
+        const spec: Record<string, string> = {};
+        for (const [k] of LABELS) { const v = clip(raw[k], k === "extra" ? 400 : 80); if (v) spec[k] = v; }
+        if (!spec.gender) return bad("모델 성별을 골라 주세요.");
+        const specText = LABELS.filter(([k]) => spec[k]).map(([k, label]) => `${label}: ${spec[k]}`).join("\n");
+        const id = await enqueueJob(db, username, "studio_model", { spec, specText });
+        return Response.json({ ok: true, jobIds: [id] }, { status: 202 });
+      }
       if (kind === "studio_images") {
         if (!higgsfieldConfigured()) return bad("이미지 생성 연결이 아직 준비되지 않았어요. 운영자에게 알려 주세요.", 503);
+        const mem = (await db.sql`
+          SELECT model_image_url FROM ops_brand_memory WHERE business_username = ${username}
+        `) as Record<string, unknown>[];
+        if (!String(mem[0]?.model_image_url || "")) return bad("먼저 1번에서 모델을 만들어 정해 주세요.");
+        const looks = Math.min(3, Math.max(1, Number(body.looks) || 3));
+        const okUrl = (u: string) => /^https:\/\/[^\s]+$/i.test(u) || /^\/api\/images\/[A-Za-z0-9._\-/]+$/.test(u);
+        const items = (Array.isArray(body.items) ? body.items : []).slice(0, 6).map((x) => {
+          const o = (x || {}) as Record<string, unknown>;
+          return { slot: String(o.slot || ""), url: clip(o.url, 1000), name: clip(o.name, 80) };
+        });
+        if (items.length) {
+          if (items.some((x) => !OUTFIT_SLOTS.includes(x.slot))) return bad("코디 칸(상의 · 하의 등)을 골라 주세요.");
+          if (items.some((x) => !okUrl(x.url))) return bad("코디 사진을 다시 올려 주세요.");
+          const id = await enqueueJob(db, username, "studio_images", { items, looks, styling: clip(body.styling, 300) });
+          return Response.json({ ok: true, jobIds: [id] }, { status: 202 });
+        }
         const productId = Number(body.productId);
-        if (!Number.isInteger(productId) || productId <= 0) return bad("상품을 골라 주세요.");
+        if (!Number.isInteger(productId) || productId <= 0) return bad("입힐 옷을 하나 이상 넣어 주세요.");
         const owned = (await db.sql`
           SELECT id FROM ops_products WHERE id = ${productId} AND business_username = ${username}
         `) as Record<string, unknown>[];
         if (!owned[0]) return bad("상품을 찾지 못했어요.", 404);
-        const mem = (await db.sql`
-          SELECT model_image_url FROM ops_brand_memory WHERE business_username = ${username}
-        `) as Record<string, unknown>[];
-        if (!String(mem[0]?.model_image_url || "")) return bad("브랜드 기억에 모델 사진을 먼저 넣어 주세요.");
-        const looks = Math.min(3, Math.max(1, Number(body.looks) || 3));
         const id = await enqueueJob(db, username, "studio_images", { productId, looks, styling: clip(body.styling, 300) });
         return Response.json({ ok: true, jobIds: [id] }, { status: 202 });
       }
@@ -407,6 +432,25 @@ export default async (req: Request, context: Context) => {
           await db.sql`
             UPDATE ops_products SET status = 'approved', updated_at = NOW()
             WHERE id = ${Number(task.ref_id)} AND business_username = ${username}
+          `;
+        }
+        if (task.kind === "studio_model") {
+          // 고른 후보 한 장을 고정 모델로 정한다. 모델 정보 글은 '고정 모델' 규칙으로 함께 남긴다.
+          const all = Array.isArray(payload.images) ? payload.images.map(String) : [];
+          const want = Array.isArray(body.images) ? String(body.images[0] || "") : "";
+          const chosen = all.includes(want) ? want : all[0] || "";
+          if (!chosen.startsWith("https://")) {
+            await db.sql`UPDATE ops_tasks SET status = 'pending', decided_at = NULL WHERE id = ${id} AND business_username = ${username}`;
+            return bad("고를 사진이 없어요.", 409);
+          }
+          const rules = clip(payload.specText, 2000);
+          await db.sql`
+            INSERT INTO ops_brand_memory (business_username, model_image_url, model_rules, updated_at)
+            VALUES (${username}, ${chosen}, ${rules}, NOW())
+            ON CONFLICT (business_username) DO UPDATE SET
+              model_image_url = EXCLUDED.model_image_url,
+              model_rules = CASE WHEN EXCLUDED.model_rules <> '' THEN EXCLUDED.model_rules ELSE ops_brand_memory.model_rules END,
+              updated_at = NOW()
           `;
         }
         if (task.kind === "studio_images" && higgsfieldConfigured()) {

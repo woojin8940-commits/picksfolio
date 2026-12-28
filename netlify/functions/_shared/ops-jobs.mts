@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { callClaude, parseJsonObject, hfEditImage, hfImageToVideo, hfStatus, type ClaudeBlock } from "./ops-ai.mts";
+import { callClaude, parseJsonObject, hfEditImage, hfImageToVideo, hfMultiEditImage, hfStatus, hfTextToImage, type ClaudeBlock } from "./ops-ai.mts";
 import { fetchProductPage } from "./ops-page-fetch.mts";
 import { collectCafe24Inquiries, collectCafe24Sales, markCafe24Error } from "./ops-cafe24.mts";
 
@@ -10,7 +10,8 @@ import { collectCafe24Inquiries, collectCafe24Sales, markCafe24Error } from "./o
  *   product        상품 링크 → 상세페이지 글 · 이미지를 Claude 가 읽고 상품명 · 소재 · 핏 · 사이즈 · 설명 ·
  *                  FAQ · 원본과 다른 점(검수)을 정리
  *   briefing       최근 매출 · 승인 대기 · 연결 상태 → 오늘 할 일 3가지
- *   studio_images  고정 모델 사진 + 상품 사진 → 힉스필드로 착장컷 1~3장 + 캡션
+ *   studio_model   모델 정보(글) → 힉스필드로 모델 후보 2장, 고른 한 장이 고정 모델
+ *   studio_images  고정 모델 사진 + 대표가 넣은 코디 사진들 → 힉스필드로 착장컷 1~3장 + 캡션
  *   studio_video   승인한 착장컷 → 힉스필드로 6초 세로 릴스 클립
  *   cafe24_collect 카페24 자사몰 연결 직후 최근 30일 매출 수집
  *   cafe24_cs      카페24 CS 모아보기를 켠 직후 최근 14일 문의 수집 + 답변 초안
@@ -274,7 +275,6 @@ async function runBriefing(db: Db, job: Record<string, any>) {
 
 // ── 콘텐츠 스튜디오 ─────────────────────────────────────────
 
-const LOOK_STYLES = ["slim straight-leg light blue jeans", "long flowing maxi skirt", "tailored wide slacks"];
 
 async function waitAll(statusUrls: string[], deadline: number) {
   const out: { images: string[]; video: string; failed: string }[] = statusUrls.map(() => ({ images: [], video: "", failed: "" }));
@@ -291,48 +291,112 @@ async function waitAll(statusUrls: string[], deadline: number) {
   return out;
 }
 
+/** 코디 칸 이름 → 그림 설명에 쓸 영어 이름. */
+const ITEM_LABEL_EN: Record<string, string> = {
+  top: "top", bottom: "bottoms (pants or skirt)", outer: "outerwear", dress: "dress", shoes: "shoes",
+  bag: "bag", hat: "hat", accessory: "accessory",
+};
+export const OUTFIT_SLOTS = Object.keys(ITEM_LABEL_EN);
+const POSES = [
+  "front-facing full-body standing pose",
+  "slight three-quarter turn showing the side of the outfit",
+  "relaxed natural pose with one hand lightly touching the outfit",
+];
+const absUrl = (u: string) => {
+  const origin = String(process.env.URL || "https://picks-folio.com").replace(/\/+$/, "");
+  return u.startsWith("/api/images/") ? `${origin}${u}` : u;
+};
+
+/**
+ * 모델 만들기: 대표가 고른 모델 정보(성별 · 나이대 · 체형 · 헤어 · 분위기 · 구도 등)로 후보 사진 2장을 만든다.
+ * 고른 한 장이 브랜드 기억의 고정 모델이 된다(승인 시 api-business-ops 가 저장).
+ */
+async function runStudioModel(db: Db, job: Record<string, any>, deadline: number) {
+  const owner = String(job.business_username);
+  const spec = (job.input?.spec || {}) as Record<string, unknown>;
+  const specText = clip(job.input?.specText, 800);
+  let prompt = "";
+  try {
+    prompt = await callClaude(
+      "You write one English image prompt for a photorealistic fashion model photo. Use only the details given. " +
+        "Plain, simple outfit (fitted plain white t-shirt and plain light jeans) so clothes can be swapped later. " +
+        "Full body visible head to toe, vertical 9:16, natural soft light, realistic skin, real photo, not illustration. " +
+        "No text, no logos, no watermark. Exactly two hands. Answer with the prompt only, under 90 words.",
+      [{ type: "text", text: specText || JSON.stringify(spec) }],
+      300,
+    );
+  } catch { prompt = ""; }
+  prompt = clip(prompt, 900) || `Photorealistic full-body fashion model photo, ${clip(specText, 500)}, plain white t-shirt and light jeans, vertical, soft natural light.`;
+  const submitted = [];
+  for (let i = 0; i < 2; i += 1) submitted.push(await hfTextToImage(prompt, `ops-model-${job.id}-${i}`));
+  const results = await waitAll(submitted.map((x) => x.statusUrl), deadline);
+  const images = results.map((r) => r.images[0]).filter(Boolean) as string[];
+  if (!images.length) throw new Error(results[0]?.failed || "HF_NO_IMAGE");
+  await addTask(db, owner, "studio_model", `모델 후보 ${images.length}장`, "마음에 드는 모델을 고르면 앞으로 이 모델로 찍어요",
+    Number(job.id), null, { images, specText });
+  return { images: images.length };
+}
+
 async function runStudioImages(db: Db, job: Record<string, any>, deadline: number) {
   const owner = String(job.business_username);
-  const productId = Number(job.input?.productId);
   const looks = Math.min(3, Math.max(1, Number(job.input?.looks) || 3));
   const memory = await memoryOf(db, owner);
   if (!memory.modelImageUrl) throw new Error("NO_MODEL_IMAGE");
-  const pr = await rows(db.sql`SELECT name, data FROM ops_products WHERE id = ${productId} AND business_username = ${owner}`);
-  const product = pr[0];
-  if (!product) throw new Error("NO_PRODUCT");
-  const origin = String(process.env.URL || "https://picks-folio.com").replace(/\/+$/, "");
-  const productImages = arr(product.data?.images).slice(0, 2).map(String)
-    .map((u) => (u.startsWith("/api/images/") ? `${origin}${u}` : u)).filter((u) => u.startsWith("https://"));
-  if (!productImages.length) throw new Error("NO_PRODUCT_IMAGE");
 
+  // 대표가 직접 넣은 코디(칸 + 사진). 예전 방식(상품 하나)도 그대로 받는다.
+  let items: { slot: string; url: string; name: string }[] = arr(job.input?.items)
+    .map((x: any) => ({ slot: String(x?.slot || ""), url: absUrl(String(x?.url || "")), name: clip(x?.name, 80) }))
+    .filter((x) => OUTFIT_SLOTS.includes(x.slot) && x.url.startsWith("https://"))
+    .slice(0, 6);
+  let title = "코디";
+  let productId: number | null = null;
+  let productText = "";
+  if (!items.length && Number(job.input?.productId) > 0) {
+    productId = Number(job.input.productId);
+    const pr = await rows(db.sql`SELECT name, data FROM ops_products WHERE id = ${productId} AND business_username = ${owner}`);
+    if (!pr[0]) throw new Error("NO_PRODUCT");
+    title = String(pr[0].name);
+    productText = clip(pr[0].data?.description, 400);
+    items = arr(pr[0].data?.images).slice(0, 2).map((u) => ({ slot: "top", url: absUrl(String(u)), name: title }))
+      .filter((x) => x.url.startsWith("https://"));
+  }
+  if (!items.length) throw new Error("NO_OUTFIT");
+  if (items.length === 1 && items[0].name) title = items[0].name;
+
+  const list = items.map((it, i) => `Image ${i + 2} is the ${ITEM_LABEL_EN[it.slot]}${it.name ? ` (${it.name})` : ""}.`).join(" ");
   const base = [
-    "Image 1 is our fixed store model. Keep her face, phone covering the face, pose, body shape, background and lighting exactly the same.",
-    "Dress her in the exact garment shown in the other image(s): same design, color, neckline, length, fabric texture and details. Do not invent or change the garment.",
-    "Natural realistic fabric texture with real knit/weave detail, not plastic or CG.",
-    "Exactly two hands, small slender pale hands. Slim, delicate figure, pale skin. Do not widen the hips.",
+    "Image 1 is our fixed store model. Keep the same person: face, hair, skin tone, body shape, background and lighting exactly the same.",
+    list,
+    "Dress the model in exactly these items, all worn together as one outfit: same design, color, neckline, length, fabric texture, print and details as each reference.",
+    "Do not invent, add or change any garment. Any body part not covered by a given item keeps the plain basic clothing from image 1.",
+    "Natural realistic fabric texture, real photo, not plastic or CG. Exactly two hands with five fingers each.",
     memory.modelRules ? `Brand model rules: ${clip(memory.modelRules, 400)}` : "",
   ].filter(Boolean).join(" ");
+  const refs = [memory.modelImageUrl, ...items.map((x) => x.url)];
   const submitted = [];
   for (let i = 0; i < looks; i += 1) {
-    const prompt = `${base} Style the outfit with ${LOOK_STYLES[i]}. ${clip(job.input?.styling, 300)}`.trim();
-    submitted.push(await hfEditImage(prompt, [memory.modelImageUrl, ...productImages], `ops-img-${job.id}-${i}`));
+    const prompt = `${base} Pose: ${POSES[i]}. ${clip(job.input?.styling, 300)}`.trim();
+    submitted.push(refs.length <= 3
+      ? await hfEditImage(prompt, refs, `ops-img-${job.id}-${i}`)
+      : await hfMultiEditImage(prompt, refs, `ops-img-${job.id}-${i}`));
   }
-  const results = await waitAll(submitted.map((s) => s.statusUrl), deadline);
+  const results = await waitAll(submitted.map((x) => x.statusUrl), deadline);
   const images = results.map((r) => r.images[0]).filter(Boolean) as string[];
   if (!images.length) throw new Error(results[0]?.failed || "HF_NO_IMAGE");
 
+  const outfitText = items.map((x) => `${x.slot}${x.name ? `: ${x.name}` : ""}`).join(", ");
   let caption = "";
   try {
     caption = await callClaude(
       "인스타그램 릴스 캡션을 한국어로 씁니다. 첫 줄은 반드시 '#광고 · AI 가상 모델이 착용한 이미지예요'. " +
         "그다음 2~3줄, 자연스러운 존댓말, 과장 표현 금지. 마지막 줄에 댓글 키워드 안내는 넣지 마세요. 캡션 글만 답하세요.",
-      [{ type: "text", text: `상품: ${product.name}\n특징: ${clip(product.data?.description, 400)}\n브랜드 기억:\n${memoryText(memory)}` }],
+      [{ type: "text", text: `코디: ${outfitText}\n${productText ? `특징: ${productText}\n` : ""}요청: ${clip(job.input?.styling, 300)}\n브랜드 기억:\n${memoryText(memory)}` }],
       400,
     );
   } catch { caption = "#광고 · AI 가상 모델이 착용한 이미지예요"; }
   if (!caption.startsWith("#광고")) caption = `#광고 · AI 가상 모델이 착용한 이미지예요\n${caption}`;
 
-  await addTask(db, owner, "studio_images", `${product.name} 모델컷 ${images.length}장`,
+  await addTask(db, owner, "studio_images", `${title} 착장컷 ${images.length}장`,
     "사진을 확인하고 승인하면 릴스를 만들어요", Number(job.id), productId, { productId, images, caption: clip(caption, 1200) });
   return { images: images.length };
 }
@@ -399,6 +463,7 @@ export async function processOpsJobs(db: Db, deadline: number) {
         kind === "product" ? await runProduct(db, job)
         : kind === "cs" ? await runCs(db, job)
         : kind === "briefing" ? await runBriefing(db, job)
+        : kind === "studio_model" ? await runStudioModel(db, job, deadline - 30_000)
         : kind === "studio_images" ? await runStudioImages(db, job, deadline - 30_000)
         : kind === "studio_video" ? await runStudioVideo(db, job, deadline - 30_000)
         : kind === "cafe24_collect" ? await runCafe24Collect(db, job)
