@@ -100,11 +100,20 @@ const OpsHome: React.FC<{ username: string; companyName: string; onGo: (v: OpsVi
           </div>
         ) : (
           <div className="flex flex-col items-start gap-3 rounded-xl bg-slate-50 p-5 md:flex-row md:items-center md:justify-between">
-            <div>
-              <p className="text-sm font-semibold text-slate-900">판매 채널을 연결하면 매일 아침 매출이 여기 떠요</p>
-              <p className="mt-1 text-sm text-slate-500">무신사 · 에이블리 · 지그재그를 한 번만 연결하면, 그다음부터는 로그인 없이 자동으로 모아요.</p>
-            </div>
-            <PrimaryButton onClick={() => onGo('ops-connect')}>채널 연결하기 <ArrowRight className="h-4 w-4" /></PrimaryButton>
+            {channels.some((c) => c.connected) ? (
+              <div>
+                <p className="text-sm font-semibold text-slate-900">최근 7일 동안 들어온 주문이 없어요</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  {channels.filter((c) => c.connected).map((c) => c.label).join(' · ')} 연결됨. 주문이 들어오면 3시간 안에 여기 모여요.
+                </p>
+              </div>
+            ) : (
+              <div>
+                <p className="text-sm font-semibold text-slate-900">판매 채널을 연결하면 매일 아침 매출이 여기 떠요</p>
+                <p className="mt-1 text-sm text-slate-500">카페24 · 무신사 · 에이블리 · 지그재그를 한 번만 연결하면, 그다음부터 매출과 고객 문의를 자동으로 모아요.</p>
+              </div>
+            )}
+            <PrimaryButton onClick={() => onGo('ops-connect')}>{channels.some((c) => c.connected) ? '채널 더 연결하기' : '채널 연결하기'} <ArrowRight className="h-4 w-4" /></PrimaryButton>
           </div>
         )}
         {(briefing?.status === 'queued' || briefing?.status === 'running') && (
