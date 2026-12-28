@@ -7,10 +7,11 @@ import { encryptOpsSecret, OpsCryptoError, opsKeyConfigured } from "./_shared/op
 import { claudeConfigured, higgsfieldConfigured } from "./_shared/ops-ai.mts";
 import { enqueueJob, splitPastedInquiries } from "./_shared/ops-jobs.mts";
 import {
-  Cafe24ApiError, cafe24Ready, cleanMallId, connectionForBusiness, disconnectCafe24, fetchCafe24Product, hasCsScope,
-  issueState, listCafe24Products, mallTakenByOther,
+  Cafe24ApiError, cafe24Ready, cleanMallId, connectionForBusiness, disconnectCafe24, fetchCafe24Product, hasCsScope, hasReplyScope, postCafe24Reply,
+  issueState, listCafe24Products, mallTakenByOther, verifyLaunch,
 } from "./_shared/ops-cafe24.mts";
 import { createHash } from "node:crypto";
+import { MARKET_ADAPTERS, type MarketChannel } from "./_shared/ops-market-api.mts";
 
 /**
  * 쇼핑몰 운영실(브랜드 대시보드 "운영" 메뉴) API.
@@ -50,6 +51,7 @@ export default async (req: Request, context: Context) => {
         WHERE business_username = ${username}
       `) as Record<string, unknown>[];
       const byChannel = new Map(rows.map((r) => [String(r.channel), r]));
+      const c24 = byChannel.has("cafe24") ? await connectionForBusiness(db, username).catch(() => null) : null;
       const channels = (Object.keys(OPS_CHANNELS) as OpsChannel[]).map((key) => {
         const def = OPS_CHANNELS[key];
         const row = byChannel.get(key);
@@ -64,6 +66,9 @@ export default async (req: Request, context: Context) => {
           lastCollectedAt: row?.last_collected_at ?? null,
           lastErrorCode: row ? String(row.last_error_code || "") : "",
           secretKey: !!def.secretKey,
+          csOn: key === "cafe24" ? hasCsScope(c24) : false,
+          // 실제로 데이터를 가져오는지. 카페24는 지금 가져오고, 세 마켓은 API 문서를 받아 수집기를 채운 뒤부터.
+          collecting: key === "cafe24" ? true : !!MARKET_ADAPTERS[key as MarketChannel]?.ready,
           orderPlaces: (row?.meta as { orderPlaces?: Record<string, number> } | undefined)?.orderPlaces || null,
         };
       });
@@ -74,7 +79,7 @@ export default async (req: Request, context: Context) => {
       const limited = await checkRateLimit({
         bucket: "ops-channel-connect",
         key: username,
-        limit: 10,
+        limit: 20,
         windowSeconds: 600,
         message: "잠시 후 다시 시도해 주세요.",
       });
@@ -262,13 +267,19 @@ export default async (req: Request, context: Context) => {
     if (!limited.ok) return limited.response;
     if (!cafe24Ready()) return bad("카페24 연결 설정이 아직 준비되지 않았어요. 운영자에게 알려 주세요.", 503);
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-    const mallId = cleanMallId(String(body.mallId || "").replace(/\.cafe24\.com.*$/i, "").replace(/^https?:\/\//i, ""));
-    if (!mallId) return bad("쇼핑몰 아이디는 영문 소문자와 숫자로만 입력해 주세요. (예: mystore)");
-    if (body.consent !== true) return bad("매출 조회에 동의해 주세요.");
+    // 카페24 관리자에서 앱을 실행해 들어온 경우(launch): 몰 아이디는 서명 값에서 꺼낸다(동의는 카페24 화면에서 받는다).
+    const fromLaunch = typeof body.launch === "string" && body.launch.length > 0;
+    const mallId = fromLaunch
+      ? verifyLaunch(String(body.launch))
+      : cleanMallId(String(body.mallId || "").replace(/\.cafe24\.com.*$/i, "").replace(/^https?:\/\//i, ""));
+    if (!mallId) {
+      return bad(fromLaunch ? "카페24에서 앱을 다시 실행해 주세요. (실행 정보가 만료됐어요)" : "쇼핑몰 아이디는 영문 소문자와 숫자로만 입력해 주세요. (예: mystore)");
+    }
+    if (!fromLaunch && body.consent !== true) return bad("매출 조회에 동의해 주세요.");
     if (await mallTakenByOther(db, username, mallId)) return bad("이미 다른 브랜드 계정에 연결된 쇼핑몰이에요.", 409);
-    const issued = await issueState(db, username, mallId);
-    const cs = body.withCs === true ? "&cs=1" : "";
-    const url = `/api/ops-cafe24/start?mall_id=${encodeURIComponent(mallId)}&state=${encodeURIComponent(issued.state)}${cs}`;
+    // 한 번 연결로 매출 + CS 권한을 같이 요청한다(게시판 권한이 거절되면 콜백이 매출 권한만으로 다시 요청).
+    const issued = await issueState(db, username, mallId, true);
+    const url = `/api/ops-cafe24/start?mall_id=${encodeURIComponent(mallId)}&state=${encodeURIComponent(issued.state)}`;
     return Response.json({ url }, { headers: { "Set-Cookie": issued.cookie, "Cache-Control": "no-store" } });
   }
 
@@ -500,10 +511,10 @@ export default async (req: Request, context: Context) => {
       const done = sp.get("status") === "done";
       const r = (done
         ? await db.sql`
-            SELECT id, channel, product_name, title, body, asked_at, type, draft, needs_owner, status FROM ops_cs_inquiries
+            SELECT id, channel, product_name, title, body, asked_at, type, draft, needs_owner, status, answer, answered_at FROM ops_cs_inquiries
             WHERE business_username = ${username} AND status = 'done' ORDER BY updated_at DESC LIMIT 50`
         : await db.sql`
-            SELECT id, channel, product_name, title, body, asked_at, type, draft, needs_owner, status FROM ops_cs_inquiries
+            SELECT id, channel, product_name, title, body, asked_at, type, draft, needs_owner, status, answer, answered_at FROM ops_cs_inquiries
             WHERE business_username = ${username} AND status <> 'done'
             ORDER BY needs_owner DESC, asked_at DESC NULLS LAST LIMIT 200`) as Record<string, unknown>[];
       const conn = await connectionForBusiness(db, username).catch(() => null);
@@ -512,8 +523,9 @@ export default async (req: Request, context: Context) => {
           id: Number(x.id), channel: String(x.channel), productName: String(x.product_name || ""),
           title: String(x.title || ""), body: String(x.body || ""), askedAt: x.asked_at ?? null,
           type: String(x.type || ""), draft: String(x.draft || ""), needsOwner: x.needs_owner === true, status: String(x.status),
+          answer: String(x.answer || ""), answeredAt: x.answered_at ?? null,
         })),
-        cafe24: { connected: !!conn, csOn: hasCsScope(conn), mallId: conn?.mallId || "" },
+        cafe24: { connected: !!conn, csOn: hasCsScope(conn), replyOn: hasReplyScope(conn), mallId: conn?.mallId || "" },
       });
     }
     if (req.method === "POST") {
@@ -527,6 +539,51 @@ export default async (req: Request, context: Context) => {
       if (body.action === "done" || body.action === "reopen") {
         await db.sql`
           UPDATE ops_cs_inquiries SET status = ${body.action === "done" ? "done" : "drafted"}, updated_at = NOW()
+          WHERE id = ${id} AND business_username = ${username}
+        `;
+        return Response.json({ ok: true });
+      }
+      if (body.action === "send") {
+        const answer = String(body.answer ?? "").replace(/\r\n/g, "\n").trim();
+        if (!answer) return bad("답변을 적어 주세요.");
+        if (answer.length > 4000) return bad("답변은 4,000자까지 쓸 수 있어요.");
+        const rows = (await db.sql`
+          SELECT channel, external_id, title, secret, answered_at FROM ops_cs_inquiries
+          WHERE id = ${id} AND business_username = ${username}
+        `) as Record<string, unknown>[];
+        const row = rows[0];
+        if (!row) return bad("문의를 찾지 못했어요.", 404);
+        if (row.answered_at) return bad("이미 답변을 등록한 문의예요.", 409);
+        if (row.channel !== "cafe24") {
+          return bad("이 채널은 아직 픽스폴리오에서 바로 등록할 수 없어요. 답변을 복사해서 판매자센터에 붙여 넣어 주세요.", 422);
+        }
+        // 동시에 두 번 눌러도 한 번만 올라가게 먼저 잡아 둔다.
+        const lock = (await db.sql`
+          UPDATE ops_cs_inquiries SET answered_at = NOW(), answer = ${answer}, updated_at = NOW()
+          WHERE id = ${id} AND business_username = ${username} AND answered_at IS NULL
+          RETURNING id
+        `) as unknown[];
+        if (!lock.length) return bad("이미 답변을 등록한 문의예요.", 409);
+        const ip = req.headers.get("x-nf-client-connection-ip") || "";
+        const out = await postCafe24Reply(db, username, String(row.external_id), {
+          title: String(row.title || ""), answer, secret: row.secret === true, clientIp: ip,
+        });
+        if (!out.ok) {
+          // 확실히 거절된 경우만 되돌린다. 응답이 끊긴 경우엔 이미 올라갔을 수 있어 다시 보내지 않게 둔다.
+          if (out.code !== "failed") {
+            await db.sql`UPDATE ops_cs_inquiries SET answered_at = NULL, updated_at = NOW() WHERE id = ${id} AND business_username = ${username}`;
+          }
+          const msg = {
+            no_scope: "카페24에 답변을 등록할 권한이 없어요. 판매 채널 연결에서 카페24를 다시 연결해 주세요.",
+            reconnect: "카페24 연결이 끊겼어요. 판매 채널 연결에서 다시 연결해 주세요.",
+            bad_ref: "이 문의는 카페24 글 번호를 찾지 못했어요. 카페24 관리자에서 답변해 주세요.",
+            rejected: "카페24가 답변을 받지 않았어요. 원글이 지워졌는지 카페24 관리자에서 확인해 주세요.",
+            failed: "카페24에서 답이 오지 않았어요. 두 번 올라가지 않게 다시 보내지 않았어요. 카페24 관리자에서 등록됐는지 확인해 주세요.",
+          }[out.code];
+          return bad(msg, out.code === "failed" ? 502 : 409);
+        }
+        await db.sql`
+          UPDATE ops_cs_inquiries SET status = 'done', answer_ref = ${out.articleNo || null}, updated_at = NOW()
           WHERE id = ${id} AND business_username = ${username}
         `;
         return Response.json({ ok: true });

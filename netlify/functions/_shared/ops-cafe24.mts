@@ -1,6 +1,9 @@
 /**
  * 쇼핑몰 운영실 — 카페24 자사몰 연결(OAuth 2.0)과 매출 수집.
  *
+ *   한 번 연결로 매출(주문 · 상품 · 상점)과 CS(게시판 문의) 권한을 같이 받는다. 앱에 게시판 권한이 없어
+ *   카페24 가 거절하면 콜백이 게시판 권한 없이 곧바로 다시 요청한다(대표는 동의를 한 번 더 누를 뿐).
+ *
  *   채널 연결 화면 "카페24 연결하기" → 쇼핑몰 아이디 입력
  *   → POST /api/business/ops/:u/cafe24-connect (로그인 확인, 1회용 state 발급 + 같은 값 쿠키)
  *   → GET  /api/ops-cafe24/start?mall_id&state (쿠키 · state 확인) → 302 카페24 동의 화면
@@ -16,15 +19,16 @@
  *
  * 로그 원칙: 토큰 · 인증코드 · 시크릿 · 카페24 응답 원문 · 주문자 정보는 남기지 않는다.
  */
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { getDatabase } from "@picks/netlify-database";
 
 type Db = ReturnType<typeof getDatabase>;
 
 /** 매출만 본다. 주문(read_order) · 상품(read_product) · 상점 정보(read_store). */
 export const CAFE24_SCOPES = ["mall.read_order", "mall.read_product", "mall.read_store"];
-/** CS 모아보기를 켜면 게시판(상품 Q&A · 1:1 문의) 읽기 권한을 더 받는다. 개발자센터 앱에 이 권한이 켜져 있어야 한다. */
+/** CS: 게시판(상품 Q&A · 1:1 문의) 읽기 + 답변 등록(쓰기). 개발자센터 앱에 게시판 읽기+쓰기 권한이 켜져 있어야 한다. */
 export const CAFE24_CS_SCOPE = "mall.read_community";
+export const CAFE24_CS_WRITE_SCOPE = "mall.write_community";
 const API_VERSION = () => String(process.env.CAFE24_API_VERSION || "2026-09-01").trim();
 export const OPS_CONNECT_PATH = "/business-admin?tab=ops-connect";
 
@@ -111,11 +115,11 @@ function readCookie(req: Request, name: string): string {
 }
 
 /** 브랜드 · 몰에 묶인 1회용 state(10분). 같은 값을 HttpOnly 쿠키로도 심는다 — 시작한 브라우저만 통과. */
-export async function issueState(db: Db, business: string, mallId: string) {
+export async function issueState(db: Db, business: string, mallId: string, withCs = true) {
   const state = randomBytes(32).toString("base64url");
   await db.sql`
-    INSERT INTO cafe24_oauth_states (state, business_username, mall_id, expires_at)
-    VALUES (${state}, ${business}, ${mallId}, ${new Date(Date.now() + STATE_TTL_MS).toISOString()})
+    INSERT INTO cafe24_oauth_states (state, business_username, mall_id, expires_at, with_cs)
+    VALUES (${state}, ${business}, ${mallId}, ${new Date(Date.now() + STATE_TTL_MS).toISOString()}, ${withCs})
   `;
   return { state, cookie: `${STATE_COOKIE}=${state}; Path=/api/; Max-Age=${STATE_TTL_MS / 1000}; HttpOnly; Secure; SameSite=Lax` };
 }
@@ -125,28 +129,29 @@ export const stateMatchesBrowser = (req: Request, state: string) => {
   return !!c && !!state && safeEqual(c, state);
 };
 
-export async function peekState(db: Db, state: string, mallId: string): Promise<boolean> {
-  if (!state || state.length > 128) return false;
+/** 미사용 · 미만료 state 면 게시판 권한을 같이 요청하는지 돌려준다. 아니면 null. */
+export async function peekState(db: Db, state: string, mallId: string): Promise<{ withCs: boolean } | null> {
+  if (!state || state.length > 128) return null;
   const r = (await db.sql`
-    SELECT 1 FROM cafe24_oauth_states
+    SELECT with_cs FROM cafe24_oauth_states
     WHERE state = ${state} AND mall_id = ${mallId} AND used_at IS NULL AND expires_at > NOW()
-  `) as unknown[];
-  return r.length > 0;
+  `) as Record<string, unknown>[];
+  return r[0] ? { withCs: r[0].with_cs === true } : null;
 }
 
-export async function consumeState(db: Db, state: string): Promise<{ business: string; mallId: string } | null> {
+export async function consumeState(db: Db, state: string): Promise<{ business: string; mallId: string; withCs: boolean } | null> {
   if (!state || state.length > 128) return null;
   const r = (await db.sql`
     UPDATE cafe24_oauth_states SET used_at = NOW()
     WHERE state = ${state} AND used_at IS NULL AND expires_at > NOW()
-    RETURNING business_username, mall_id
+    RETURNING business_username, mall_id, with_cs
   `) as Record<string, unknown>[];
-  return r[0] ? { business: norm(r[0].business_username), mallId: String(r[0].mall_id) } : null;
+  return r[0] ? { business: norm(r[0].business_username), mallId: String(r[0].mall_id), withCs: r[0].with_cs === true } : null;
 }
 
 export function authorizeUrl(mallId: string, state: string, withCs = false): string {
   const { clientId, redirectUri } = cafe24Config();
-  const scopes = withCs ? [...CAFE24_SCOPES, CAFE24_CS_SCOPE] : CAFE24_SCOPES;
+  const scopes = withCs ? [...CAFE24_SCOPES, CAFE24_CS_SCOPE, CAFE24_CS_WRITE_SCOPE] : CAFE24_SCOPES;
   const q = [
     ["response_type", "code"],
     ["client_id", clientId],
@@ -155,6 +160,87 @@ export function authorizeUrl(mallId: string, state: string, withCs = false): str
     ["scope", scopes.join(" ")],
   ].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
   return `https://${mallId}.cafe24api.com/api/v2/oauth/authorize?${q}`;
+}
+
+// ── 앱 실행(카페24 관리자 → /cafe24/app) ───────────────────────
+
+const LAUNCH_TTL_MS = 10 * 60 * 1000;
+const LAUNCH_MAX_AGE_SEC = 2 * 60 * 60;
+const LAUNCH_MAX_FUTURE_SEC = 60;
+const decodeComponent = (v: string) => { try { return decodeURIComponent(v); } catch { return v; } };
+const decodeForm = (v: string) => decodeComponent(v.replace(/\+/g, "%20"));
+
+/**
+ * 카페24 개발자센터 '앱 실행 권한' 문서의 무결성 검증.
+ *   hmac 을 뺀 파라미터를 이름순으로 정렬한 query string 을 클라이언트 시크릿으로 HMAC-SHA256 → Base64 해
+ *   받은 hmac 과 상수 시간 비교. timestamp 가 2시간 지났거나 60초 넘게 미래면 거부.
+ *   받은 인코딩 그대로 정렬한 문자열과, 표준 인코딩으로 다시 만든 문자열을 함께 대조한다.
+ */
+export function verifyAppLaunch(rawSearch: string, nowMs = Date.now()): { ok: true; mallId: string } | { ok: false; reason: string } {
+  const { clientSecret } = cafe24Config();
+  if (!clientSecret) return { ok: false, reason: "config" };
+  let hmacRaw: string | null = null;
+  const rest: { name: string; raw: string; value: string }[] = [];
+  for (const p of rawSearch.replace(/^\?/, "").split("&").filter(Boolean)) {
+    const eq = p.indexOf("=");
+    const name = decodeComponent(eq < 0 ? p : p.slice(0, eq));
+    const rawValue = eq < 0 ? "" : p.slice(eq + 1);
+    if (name === "hmac") {
+      if (hmacRaw !== null) return { ok: false, reason: "duplicate_hmac" };
+      hmacRaw = rawValue;
+      continue;
+    }
+    if (rest.some((r) => r.name === name)) return { ok: false, reason: "duplicate_param" };
+    rest.push({ name, raw: p, value: decodeForm(rawValue) });
+  }
+  if (!hmacRaw) return { ok: false, reason: "missing_hmac" };
+  const get = (n: string) => rest.find((r) => r.name === n)?.value || "";
+  const mallId = cleanMallId(get("mall_id"));
+  const timestamp = get("timestamp");
+  if (!mallId) return { ok: false, reason: "invalid_mall" };
+  if (!/^\d{9,11}$/.test(timestamp)) return { ok: false, reason: "invalid_timestamp" };
+  const provided = decodeComponent(hmacRaw).replace(/ /g, "+");
+  const sorted = [...rest].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const candidates = new Set<string>([
+    sorted.map((r) => r.raw).join("&"),
+    sorted.map((r) => `${encodeURIComponent(r.name)}=${encodeURIComponent(r.value)}`).join("&"),
+    new URLSearchParams(sorted.map((r) => [r.name, r.value] as [string, string])).toString(),
+  ]);
+  let matched = false;
+  for (const plain of candidates) {
+    if (safeEqual(createHmac("sha256", clientSecret).update(plain, "utf8").digest("base64"), provided)) matched = true;
+  }
+  if (!matched) return { ok: false, reason: "bad_hmac" };
+  const age = Math.floor(nowMs / 1000) - Number(timestamp);
+  if (age < -LAUNCH_MAX_FUTURE_SEC) return { ok: false, reason: "future_timestamp" };
+  if (age >= LAUNCH_MAX_AGE_SEC) return { ok: false, reason: "stale_timestamp" };
+  return { ok: true, mallId };
+}
+
+const launchKey = () => {
+  const { clientSecret } = cafe24Config();
+  return clientSecret ? createHmac("sha256", clientSecret).update("picksfolio-ops-cafe24-app-launch-v1").digest() : null;
+};
+
+/** 검증된 몰 아이디를 화면으로 넘기는 10분짜리 서명 값. 화면이 로그인 뒤 다시 보내면 그 몰로 연결을 시작한다. */
+export function signLaunch(mallId: string): string {
+  const key = launchKey();
+  if (!key) return "";
+  const body = Buffer.from(JSON.stringify({ m: mallId, e: Date.now() + LAUNCH_TTL_MS })).toString("base64url");
+  return `${body}.${createHmac("sha256", key).update(body).digest("base64url")}`;
+}
+
+export function verifyLaunch(token: string): string {
+  const key = launchKey();
+  const [body, mac] = String(token || "").split(".");
+  if (!key || !body || !mac) return "";
+  if (!safeEqual(mac, createHmac("sha256", key).update(body).digest("base64url"))) return "";
+  try {
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    return Number(payload?.e) > Date.now() ? cleanMallId(payload?.m) : "";
+  } catch {
+    return "";
+  }
 }
 
 // ── 토큰 엔드포인트 ─────────────────────────────────────────
@@ -418,7 +504,7 @@ export class Cafe24ApiError extends Error {
   constructor(public status: number, public reconnect = false) { super(`cafe24 ${status}`); }
 }
 
-async function request(db: Db, conn: Cafe24Conn, path: string): Promise<any> {
+async function request(db: Db, conn: Cafe24Conn, path: string, init?: { method: "POST" | "PUT"; body: unknown }): Promise<any> {
   const dueSoon = (c: Cafe24Conn) => !c.accessToken || !c.expiresAt || c.expiresAt - Date.now() <= REFRESH_AHEAD_MS;
   if (dueSoon(conn)) {
     const out = await refreshConnection(db, conn.mallId, dueSoon);
@@ -429,7 +515,9 @@ async function request(db: Db, conn: Cafe24Conn, path: string): Promise<any> {
   for (let attempt = 0; attempt < 4; ) {
     const token = conn.accessToken;
     const res = await fetch(`https://${conn.mallId}.cafe24api.com/api/v2/admin${path}`, {
+      method: init?.method || "GET",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-Cafe24-Api-Version": API_VERSION() },
+      body: init ? JSON.stringify(init.body) : undefined,
       signal: AbortSignal.timeout(15_000),
     });
     if (res.status === 401 && !retried401) {
@@ -438,9 +526,10 @@ async function request(db: Db, conn: Cafe24Conn, path: string): Promise<any> {
       if (out.ok && out.conn.accessToken !== token) { Object.assign(conn, out.conn); continue; }
       throw new Cafe24ApiError(401, true);
     }
-    if (res.status === 429 && attempt < 3) { await new Promise((r) => setTimeout(r, 800 * 2 ** attempt)); attempt++; continue; }
+    // 쓰기는 같은 답변이 두 번 올라가지 않게 429 에서도 다시 보내지 않는다.
+    if (res.status === 429 && attempt < 3 && !init) { await new Promise((r) => setTimeout(r, 800 * 2 ** attempt)); attempt++; continue; }
     if (!res.ok) {
-      console.warn(`[ops-cafe24] GET ${path.split("?")[0]} → ${res.status} (mall ${conn.mallId})`);
+      console.warn(`[ops-cafe24] ${init?.method || "GET"} ${path.split("?")[0]} → ${res.status} (mall ${conn.mallId})`);
       throw new Cafe24ApiError(res.status, res.status === 401 || res.status === 403);
     }
     return await res.json().catch(() => ({}));
@@ -643,6 +732,7 @@ export async function fetchCafe24Product(db: Db, business: string, productNo: st
 // ── CS(게시판 문의) ─────────────────────────────────────────
 
 export const hasCsScope = (conn: Cafe24Conn | null) => !!conn && conn.scopes.includes(CAFE24_CS_SCOPE);
+export const hasReplyScope = (conn: Cafe24Conn | null) => !!conn && conn.scopes.includes(CAFE24_CS_WRITE_SCOPE);
 
 /**
  * 최근 days 일 동안 문의 게시판(이름에 Q&A · 문의 · 상담이 들어간 게시판)에 올라온 글을 모은다.
@@ -676,9 +766,9 @@ export async function collectCafe24Inquiries(db: Db, business: string, days = 7)
       const body = stripHtml(a?.content).slice(0, 2000);
       const at = kstTime(a?.created_date);
       const r = (await db.sql`
-        INSERT INTO ops_cs_inquiries (business_username, channel, external_id, product_name, title, body, asked_at)
+        INSERT INTO ops_cs_inquiries (business_username, channel, external_id, product_name, title, body, asked_at, secret)
         VALUES (${norm(business)}, 'cafe24', ${`${boardNo}:${articleNo}`}, ${String(a?.product_name || "").slice(0, 200)},
-                ${title}, ${body}, ${at ? at.toISOString() : null})
+                ${title}, ${body}, ${at ? at.toISOString() : null}, ${a?.secret === "T"})
         ON CONFLICT (business_username, channel, external_id) DO NOTHING
         RETURNING id
       `) as unknown[];
@@ -686,4 +776,53 @@ export async function collectCafe24Inquiries(db: Db, business: string, days = 7)
     }
   }
   return added;
+}
+
+export type ReplyResult = { ok: true; articleNo: string } | { ok: false; code: "no_scope" | "reconnect" | "bad_ref" | "rejected" | "failed" };
+
+const ipv4 = (v: unknown) => {
+  const s = String(v || "").trim();
+  return /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(s) ? s : "";
+};
+
+/**
+ * 카페24 게시판 문의 글에 답글을 단다(POST /boards/{board_no}/articles, reply_article_no).
+ * 원글이 비밀글이면 답글도 비밀글로. 고객에게 보이는 글이므로 대표가 버튼을 눌렀을 때만 부른다.
+ * 응답 원문은 남기지 않는다.
+ */
+export async function postCafe24Reply(
+  db: Db, business: string, externalId: string,
+  r: { title: string; answer: string; secret: boolean; clientIp: string },
+): Promise<ReplyResult> {
+  const conn = await connectionForBusiness(db, business);
+  if (!conn || !hasReplyScope(conn)) return { ok: false, code: "no_scope" };
+  const m = /^(\d+):(\d+)$/.exec(externalId);
+  if (!m) return { ok: false, code: "bad_ref" };
+  const [, boardNo, articleNo] = m;
+  const title = `RE: ${r.title || "문의하신 내용"}`.slice(0, 256);
+  try {
+    const json = await request(db, conn, `/boards/${boardNo}/articles`, {
+      method: "POST",
+      body: {
+        shop_no: Number(conn.shopNo || "1") || 1,
+        requests: [{
+          writer: "운영자",
+          title,
+          content: r.answer.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>"),
+          client_ip: ipv4(r.clientIp) || "127.0.0.1",
+          reply_article_no: Number(articleNo),
+          secret: r.secret ? "T" : "F",
+        }],
+      },
+    });
+    const made = Array.isArray(json?.articles) ? json.articles[0] : Array.isArray(json) ? json[0] : json?.article;
+    return { ok: true, articleNo: String(made?.article_no || "") };
+  } catch (e) {
+    if (e instanceof Cafe24ApiError) {
+      if (e.status === 401) return { ok: false, code: "reconnect" };
+      if (e.status === 403) return { ok: false, code: "no_scope" };
+      if (e.status === 400 || e.status === 404 || e.status === 422) return { ok: false, code: "rejected" };
+    }
+    return { ok: false, code: "failed" };
+  }
 }

@@ -25,14 +25,16 @@ export type OpsMethod = "api_key" | "oauth";
  *     하나만 지정하게 하므로, 픽스폴리오가 대행사 목록에 올라가야 쓸 수 있다(무신사와 협의 필요).
  *   - 에이블리: 셀러스 > 셀러 정보 > 기본정보 > 계정 정보의 API Token(셀러스 입점 몰만).
  *   - 지그재그: 카카오스타일 파트너센터에서 매장마다 발급하는 Access Key · Secret Key.
- *   세 곳 모두 API 문서를 아직 받지 못해 수집기를 만들지 못했다(_shared/ops-market-api.mts).
- *   그전까지는 비밀번호도 키도 받지 않는다 — 쓰지 못하는 비밀 값을 보관하지 않는다.
+ *   세 곳 모두 API 문서를 아직 받지 못해 수집기가 비어 있다(_shared/ops-market-api.mts).
+ *   그래도 키는 지금 받아 암호화해 둔다 — 문서를 받아 어댑터를 채우는 날, 대표가 다시 들어오지
+ *   않아도 수집이 시작되게. 그전까지 화면은 "연결됨 · 수집 준비 중"으로 솔직하게 보인다.
+ *   비밀번호(로그인 대행)는 받지 않는다.
  */
 export const OPS_CHANNELS: Record<OpsChannel, { label: string; method: OpsMethod; ready: boolean; secretKey?: boolean }> = {
   cafe24: { label: "카페24 자사몰", method: "oauth", ready: true },
-  musinsa: { label: "무신사", method: "api_key", ready: false },
-  ably: { label: "에이블리", method: "api_key", ready: false },
-  zigzag: { label: "지그재그", method: "api_key", ready: false, secretKey: true },
+  musinsa: { label: "무신사", method: "api_key", ready: true },
+  ably: { label: "에이블리", method: "api_key", ready: true },
+  zigzag: { label: "지그재그", method: "api_key", ready: true, secretKey: true },
 };
 
 export const isOpsChannel = (v: unknown): v is OpsChannel =>
