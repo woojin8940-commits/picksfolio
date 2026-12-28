@@ -144,6 +144,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       contents: 'content-ranking',
       brands: 'brand-status',
       listup: 'ai-listup',
+      'ops-connect': 'ops-connect',
       calendar: 'calendar',
       membership: 'membership',
       team: 'team',

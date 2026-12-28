@@ -2,12 +2,12 @@ import { authHeaders, fetchWithTimeout } from './apiService';
 
 /** 쇼핑몰 운영실 API(netlify/functions/api-business-ops.mts). */
 
-export type OpsChannelKey = 'musinsa' | 'ably' | 'zigzag' | 'cafe24' | 'smartstore';
+export type OpsChannelKey = 'musinsa' | 'ably' | 'zigzag' | 'cafe24';
 
 export interface OpsChannelState {
   channel: OpsChannelKey;
   label: string;
-  method: 'login' | 'api_key' | 'private_app';
+  method: 'login' | 'api_key' | 'oauth';
   ready: boolean;
   connected: boolean;
   status: 'none' | 'pending' | 'active' | 'needs_reauth' | 'error' | 'disconnected';
@@ -105,6 +105,8 @@ export const opsApi = {
     call<{ ok: true }>(u, '/channels', { method: 'POST', body: JSON.stringify(body) }),
   disconnect: (u: string, channel: OpsChannelKey) =>
     call<{ ok: true }>(u, `/channels?channel=${channel}`, { method: 'DELETE' }),
+  cafe24Connect: (u: string, mallId: string) =>
+    call<{ url: string }>(u, '/cafe24-connect', { method: 'POST', body: JSON.stringify({ mallId, consent: true }) }),
   sales: (u: string, days: number) => call<OpsSales>(u, `/sales?days=${days}`),
   memory: (u: string) => call<{ memory: OpsBrandMemory | null }>(u, '/memory'),
   saveMemory: (u: string, m: OpsBrandMemory) =>
@@ -136,13 +138,12 @@ export const CHANNEL_LABEL: Record<OpsChannelKey, string> = {
   ably: '에이블리',
   zigzag: '지그재그',
   cafe24: '카페24 자사몰',
-  smartstore: '스마트스토어',
 };
 
 export const METHOD_LABEL: Record<OpsChannelState['method'], string> = {
   login: '로그인 연결',
   api_key: '공식 API',
-  private_app: '비공개 앱',
+  oauth: '카페24 앱 연결',
 };
 
 export function agoLabel(iso: string | null): string {
