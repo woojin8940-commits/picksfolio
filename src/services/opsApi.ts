@@ -7,7 +7,9 @@ export type OpsChannelKey = 'musinsa' | 'ably' | 'zigzag' | 'cafe24';
 export interface OpsChannelState {
   channel: OpsChannelKey;
   label: string;
-  method: 'login' | 'api_key' | 'oauth';
+  method: 'api_key' | 'oauth';
+  secretKey?: boolean;
+  orderPlaces?: Record<string, number> | null;
   ready: boolean;
   connected: boolean;
   status: 'none' | 'pending' | 'active' | 'needs_reauth' | 'error' | 'disconnected';
@@ -120,7 +122,7 @@ export interface OpsInquiry {
 
 export const opsApi = {
   channels: (u: string) => call<{ channels: OpsChannelState[] }>(u, '/channels'),
-  connect: (u: string, body: { channel: OpsChannelKey; login?: string; password?: string; apiKey?: string; consent: boolean }) =>
+  connect: (u: string, body: { channel: OpsChannelKey; apiKey: string; secretKey?: string; consent: boolean }) =>
     call<{ ok: true }>(u, '/channels', { method: 'POST', body: JSON.stringify(body) }),
   disconnect: (u: string, channel: OpsChannelKey) =>
     call<{ ok: true }>(u, `/channels?channel=${channel}`, { method: 'DELETE' }),
@@ -176,9 +178,10 @@ export const CHANNEL_LABEL: Record<OpsChannelKey, string> = {
   cafe24: '카페24 자사몰',
 };
 
+export const SALES_LABEL: Record<string, string> = { ...CHANNEL_LABEL, etc: '기타 마켓' };
+
 export const METHOD_LABEL: Record<OpsChannelState['method'], string> = {
-  login: '로그인 연결',
-  api_key: '공식 API',
+  api_key: '판매자 API 키',
   oauth: '카페24 앱 연결',
 };
 

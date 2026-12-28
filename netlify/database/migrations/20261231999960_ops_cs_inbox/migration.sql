@@ -25,3 +25,7 @@ CREATE TABLE IF NOT EXISTS ops_cs_inquiries (
 );
 
 CREATE INDEX IF NOT EXISTS ops_cs_inquiries_owner_idx ON ops_cs_inquiries (business_username, status, asked_at DESC);
+
+-- ops_channel_connections.meta
+--   연결마다 수집 요약(예: 카페24로 들어온 주문 경로별 건수)을 남긴다. 구매자 정보는 넣지 않는다.
+ALTER TABLE ops_channel_connections ADD COLUMN IF NOT EXISTS meta JSONB NOT NULL DEFAULT '{}'::jsonb;

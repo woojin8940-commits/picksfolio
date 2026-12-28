@@ -76,3 +76,6 @@ export function maskLogin(login: string): string {
   if (!s) return "";
   return `${s.slice(0, 2)}${"*".repeat(Math.max(3, Math.min(8, s.length - 2)))}`;
 }
+
+/** 서버 환경변수 키(OPS_CHANNEL_KEY)로 저장된 값을 푼다. */
+export const decryptStoredOpsSecret = (stored: string) => decryptOpsSecret(stored, key());

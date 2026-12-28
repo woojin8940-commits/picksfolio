@@ -3,7 +3,7 @@ import type { Config, Context } from "@netlify/functions";
 import { requireAccountOwner } from "./_shared/user-auth.mts";
 import { checkRateLimit } from "./_shared/rate-limit.mts";
 import { canUseOpsRoom, isOpsChannel, OPS_CHANNELS, type OpsChannel } from "./_shared/ops-room.mts";
-import { encryptOpsSecret, maskLogin, OpsCryptoError, opsKeyConfigured } from "./_shared/ops-credentials.mts";
+import { encryptOpsSecret, OpsCryptoError, opsKeyConfigured } from "./_shared/ops-credentials.mts";
 import { claudeConfigured, higgsfieldConfigured } from "./_shared/ops-ai.mts";
 import { enqueueJob, splitPastedInquiries } from "./_shared/ops-jobs.mts";
 import {
@@ -45,7 +45,7 @@ export default async (req: Request, context: Context) => {
   if (resource === "channels") {
     if (req.method === "GET") {
       const rows = (await db.sql`
-        SELECT channel, method, login_hint, status, consent_at, last_collected_at, last_error_code, updated_at
+        SELECT channel, method, login_hint, status, consent_at, last_collected_at, last_error_code, meta, updated_at
         FROM ops_channel_connections
         WHERE business_username = ${username}
       `) as Record<string, unknown>[];
@@ -63,6 +63,8 @@ export default async (req: Request, context: Context) => {
           loginHint: row ? String(row.login_hint || "") : "",
           lastCollectedAt: row?.last_collected_at ?? null,
           lastErrorCode: row ? String(row.last_error_code || "") : "",
+          secretKey: !!def.secretKey,
+          orderPlaces: (row?.meta as { orderPlaces?: Record<string, number> } | undefined)?.orderPlaces || null,
         };
       });
       return Response.json({ channels });
@@ -87,20 +89,12 @@ export default async (req: Request, context: Context) => {
       if (def.method === "oauth") return bad("카페24는 쇼핑몰 아이디를 넣고 카페24 화면에서 연결해 주세요.");
       if (body.consent !== true) return bad("매출 조회에 동의해 주세요.");
 
-      let secret: string;
-      let hint = "";
-      if (def.method === "login") {
-        const login = clip(body.login, 200);
-        const password = String(body.password ?? "").slice(0, 200);
-        if (!login || !password) return bad("아이디와 비밀번호를 모두 입력해 주세요.");
-        secret = JSON.stringify({ login, password });
-        hint = maskLogin(login);
-      } else {
-        const apiKey = clip(body.apiKey, 500);
-        if (!apiKey) return bad("API 키를 입력해 주세요.");
-        secret = JSON.stringify({ apiKey });
-        hint = "API 키";
-      }
+      const apiKey = clip(body.apiKey, 500);
+      const secretKey = clip(body.secretKey, 500);
+      if (!apiKey) return bad("API 키를 입력해 주세요.");
+      if (def.secretKey && !secretKey) return bad("Secret Key 도 입력해 주세요.");
+      const secret = JSON.stringify(def.secretKey ? { apiKey, secretKey } : { apiKey });
+      const hint = "API 키 저장됨";
 
       let enc: string;
       try {

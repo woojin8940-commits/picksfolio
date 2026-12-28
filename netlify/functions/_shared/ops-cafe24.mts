@@ -456,22 +456,47 @@ const won = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? M
 type Day = { quantity: number; gross: number; refund: number; name: string };
 
 /**
- * 최근 days 일의 주문을 읽어 날짜(주문일, 한국 시간) × 상품으로 묶어 ops_sales_daily 에 덮어쓴다.
- *   - 결제된 주문(paid=T)만 센다.
- *   - 품목 실결제액(payment_amount, 없으면 판매가 × 수량)을 매출로 본다.
- *   - 취소 · 반품 품목(status_code C*, R*)은 매출에서 빼지 않고 환불액으로 따로 쌓는다.
- *   - 자사몰은 채널 수수료가 없어 fee 는 0 이다(PG 수수료는 모른다).
- * 구매자 정보는 읽어도 저장하지 않는다(필드를 꺼내지 않는다).
+ * 카페24 주문이 어느 판매 채널에서 왔는지. 마켓플러스를 쓰는 몰은 무신사 · 에이블리 · 지그재그 주문도
+ * 카페24 주문 목록에 함께 들어온다(주문 경로 order_place_id · order_place_name · market_id 로 구분).
+ * 자사몰(PC · 모바일 · 앱 · 네이버페이 결제)은 cafe24, 알아보지 못한 마켓은 etc 로 묶는다.
  */
-export async function collectCafe24Sales(db: Db, business: string, days: number): Promise<{ orders: number; rows: number }> {
-  const conn = await connectionForBusiness(db, business);
+export function orderChannel(o: any): "cafe24" | "musinsa" | "ably" | "zigzag" | "etc" {
+  const text = `${o?.order_place_id || ""} ${o?.order_place_name || ""} ${o?.market_id || ""}`.toLowerCase();
+  if (/musinsa|무신사/.test(text)) return "musinsa";
+  if (/ably|에이블리/.test(text)) return "ably";
+  if (/zigzag|지그재그|kakaostyle|카카오스타일/.test(text)) return "zigzag";
+  const id = String(o?.order_place_id || "").trim();
+  if (!id || ["cafe24", "mobile", "mobile_d", "NCHECKOUT"].includes(id)) return "cafe24";
+  return "etc";
+}
+
+/**
+ * 최근 days 일의 주문을 읽어 날짜(주문일, 한국 시간) × 채널 × 상품으로 묶어 ops_sales_daily 에 덮어쓴다.
+ *   - 결제된 주문(paid=T)만 센다. 품목 실결제액(payment_amount, 없으면 판매가 × 수량)이 매출.
+ *   - 취소 · 반품 품목(status_code C*, R*)은 환불액으로 따로 쌓는다.
+ *   - 마켓플러스로 들어온 무신사 · 에이블리 · 지그재그 주문은 그 채널 매출로 나눈다. 그 채널을 직접 API 로
+ *     연결해 수집 중이면, 같은 주문이 두 번 잡히지 않게 카페24 쪽에서는 건너뛴다.
+ *   - 이 경로로 쓴 줄은 상품 키 앞에 'c24:' 를 붙여, 다시 수집할 때 이 경로가 쓴 줄만 지우고 다시 쓴다.
+ *   - 자사몰은 채널 수수료가 없어 fee 는 0 이다(마켓 수수료는 카페24 주문에 없다).
+ * 구매자 정보는 꺼내지 않는다. 어떤 주문 경로가 몇 건 들어왔는지(경로 이름 · 건수)만 연결 정보에 남긴다.
+ */
+export async function collectCafe24Sales(db: Db, business: string, days: number): Promise<{ orders: number; rows: number; places: Record<string, number> }> {
+  const owner = norm(business);
+  const conn = await connectionForBusiness(db, owner);
   if (!conn) throw new Cafe24ApiError(401, true);
   const end = new Date();
   const start = new Date(end.getTime() - (Math.max(1, days) - 1) * 86_400_000);
   const startDate = kstDate(start);
   const endDate = kstDate(end);
 
+  const direct = new Set(((await db.sql`
+    SELECT channel FROM ops_channel_connections
+    WHERE business_username = ${owner} AND channel IN ('musinsa', 'ably', 'zigzag')
+      AND method <> 'oauth' AND status = 'active' AND last_collected_at IS NOT NULL
+  `) as Record<string, unknown>[]).map((r) => String(r.channel)));
+
   const agg = new Map<string, Day>();
+  const places: Record<string, number> = {};
   let orders = 0;
   const LIMIT = 100;
   for (let offset = 0; offset <= 15_000; offset += LIMIT) {
@@ -490,15 +515,19 @@ export async function collectCafe24Sales(db: Db, business: string, days: number)
       if (!(o?.paid === "T" || o?.paid === true)) continue;
       const at = kstTime(o.order_date);
       if (!at) continue;
+      const channel = orderChannel(o);
+      const placeLabel = String(o?.order_place_name || o?.order_place_id || "자사몰").slice(0, 40);
+      places[placeLabel] = (places[placeLabel] || 0) + 1;
+      if (direct.has(channel)) continue;
       orders++;
       const date = kstDate(at);
       for (const it of Array.isArray(o.items) ? o.items : []) {
         const qty = Math.max(0, Math.trunc(Number(it?.quantity || 0)));
         const paid = it?.payment_amount != null ? won(it.payment_amount) : (won(it?.product_price) + won(it?.option_price)) * qty;
-        const key = String(it?.product_no || it?.product_code || it?.product_name || "unknown").slice(0, 100);
+        const key = `c24:${String(it?.product_no || it?.product_code || it?.product_name || "unknown").slice(0, 96)}`;
         const name = String(it?.product_name || "").slice(0, 200);
         const status = String(it?.status_code || "");
-        const k = `${date}|${key}`;
+        const k = `${date}|${channel}|${key}`;
         const d = agg.get(k) || { quantity: 0, gross: 0, refund: 0, name };
         d.quantity += qty;
         d.gross += Math.max(0, paid);
@@ -510,26 +539,29 @@ export async function collectCafe24Sales(db: Db, business: string, days: number)
     if (list.length < LIMIT) break;
   }
 
-  // 수집한 기간은 통째로 다시 쓴다(취소 · 반품으로 바뀐 날도 맞춰진다).
+  // 이 경로가 쓴 줄만 기간째로 지우고 다시 쓴다(취소 · 반품으로 바뀐 날도 맞춰진다).
+  // 예전 버전이 접두사 없이 'cafe24' 로 쓴 줄도 함께 지운다.
   await db.sql`
     DELETE FROM ops_sales_daily
-    WHERE business_username = ${norm(business)} AND channel = 'cafe24' AND sale_date BETWEEN ${startDate} AND ${endDate}
+    WHERE business_username = ${owner} AND sale_date BETWEEN ${startDate} AND ${endDate}
+      AND (product_key LIKE 'c24:%' OR channel = 'cafe24')
   `;
   for (const [k, d] of agg) {
-    const [date, key] = k.split("|");
+    const [date, channel, key] = k.split("|");
     await db.sql`
       INSERT INTO ops_sales_daily (business_username, channel, sale_date, product_key, product_name, quantity, gross_amount, fee_amount, refund_amount)
-      VALUES (${norm(business)}, 'cafe24', ${date}, ${key}, ${d.name}, ${d.quantity}, ${d.gross}, 0, ${d.refund})
+      VALUES (${owner}, ${channel}, ${date}, ${key}, ${d.name}, ${d.quantity}, ${d.gross}, 0, ${d.refund})
       ON CONFLICT (business_username, channel, sale_date, product_key) DO UPDATE SET
         product_name = EXCLUDED.product_name, quantity = EXCLUDED.quantity,
         gross_amount = EXCLUDED.gross_amount, fee_amount = 0, refund_amount = EXCLUDED.refund_amount
     `;
   }
   await db.sql`
-    UPDATE ops_channel_connections SET status = 'active', last_collected_at = NOW(), last_error_code = '', updated_at = NOW()
-    WHERE business_username = ${norm(business)} AND channel = 'cafe24'
+    UPDATE ops_channel_connections SET status = 'active', last_collected_at = NOW(), last_error_code = '',
+      meta = ${JSON.stringify({ orderPlaces: places, days, at: new Date().toISOString() })}::jsonb, updated_at = NOW()
+    WHERE business_username = ${owner} AND channel = 'cafe24'
   `;
-  return { orders, rows: agg.size };
+  return { orders, rows: agg.size, places };
 }
 
 /** 수집 실패를 연결 상태에 남긴다. */
