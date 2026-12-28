@@ -10,6 +10,7 @@ export interface OpsChannelState {
   method: 'api_key' | 'oauth';
   secretKey?: boolean;
   csOn?: boolean;
+  collecting?: boolean;
   orderPlaces?: Record<string, number> | null;
   ready: boolean;
   connected: boolean;

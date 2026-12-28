@@ -11,6 +11,7 @@ import {
   issueState, listCafe24Products, mallTakenByOther,
 } from "./_shared/ops-cafe24.mts";
 import { createHash } from "node:crypto";
+import { MARKET_ADAPTERS, type MarketChannel } from "./_shared/ops-market-api.mts";
 
 /**
  * 쇼핑몰 운영실(브랜드 대시보드 "운영" 메뉴) API.
@@ -66,6 +67,8 @@ export default async (req: Request, context: Context) => {
           lastErrorCode: row ? String(row.last_error_code || "") : "",
           secretKey: !!def.secretKey,
           csOn: key === "cafe24" ? hasCsScope(c24) : false,
+          // 실제로 데이터를 가져오는지. 카페24는 지금 가져오고, 세 마켓은 API 문서를 받아 수집기를 채운 뒤부터.
+          collecting: key === "cafe24" ? true : !!MARKET_ADAPTERS[key as MarketChannel]?.ready,
           orderPlaces: (row?.meta as { orderPlaces?: Record<string, number> } | undefined)?.orderPlaces || null,
         };
       });
@@ -76,7 +79,7 @@ export default async (req: Request, context: Context) => {
       const limited = await checkRateLimit({
         bucket: "ops-channel-connect",
         key: username,
-        limit: 10,
+        limit: 20,
         windowSeconds: 600,
         message: "잠시 후 다시 시도해 주세요.",
       });
