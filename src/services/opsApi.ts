@@ -130,6 +130,8 @@ export const opsApi = {
     call<{ ok: true }>(u, `/channels?channel=${channel}`, { method: 'DELETE' }),
   cafe24Connect: (u: string, mallId: string) =>
     call<{ url: string }>(u, '/cafe24-connect', { method: 'POST', body: JSON.stringify({ mallId, consent: true }) }),
+  cafe24Launch: (u: string, launch: string) =>
+    call<{ url: string }>(u, '/cafe24-connect', { method: 'POST', body: JSON.stringify({ launch }) }),
   cafe24Products: (u: string, q = '', offset = 0) =>
     call<{ products: Cafe24ProductSummary[]; mallId?: string; connected?: boolean }>(u, `/cafe24-products?q=${encodeURIComponent(q)}&offset=${offset}`),
   importCafe24Product: (u: string, productNo: string) =>

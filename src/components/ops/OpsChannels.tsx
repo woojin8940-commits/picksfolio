@@ -57,6 +57,20 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
   const [formError, setFormError] = useState('');
   const [banner, setBanner] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
+  // 카페24 관리자에서 앱을 실행해 들어오면(cafe24_launch) 곧바로 카페24 동의 화면으로 이어 간다.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const launch = params.get('cafe24_launch');
+    if (!launch) return;
+    params.delete('cafe24_launch');
+    const q = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${q ? `?${q}` : ''}`);
+    setBanner({ tone: 'ok', text: '카페24에서 픽스폴리오를 실행했어요. 카페24 동의 화면으로 이동하는 중이에요…' });
+    opsApi.cafe24Launch(username, launch)
+      .then((r) => window.location.assign(r.url))
+      .catch((e) => setBanner({ tone: 'error', text: e instanceof Error ? e.message : '카페24 연결을 시작하지 못했어요.' }));
+  }, [username]);
+
   // 카페24 동의 화면에서 돌아오면 결과를 보여 주고 주소를 정리한다.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

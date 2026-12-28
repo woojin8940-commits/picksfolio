@@ -19,7 +19,7 @@
  *
  * 로그 원칙: 토큰 · 인증코드 · 시크릿 · 카페24 응답 원문 · 주문자 정보는 남기지 않는다.
  */
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { getDatabase } from "@picks/netlify-database";
 
 type Db = ReturnType<typeof getDatabase>;
@@ -159,6 +159,87 @@ export function authorizeUrl(mallId: string, state: string, withCs = false): str
     ["scope", scopes.join(" ")],
   ].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
   return `https://${mallId}.cafe24api.com/api/v2/oauth/authorize?${q}`;
+}
+
+// ── 앱 실행(카페24 관리자 → /cafe24/app) ───────────────────────
+
+const LAUNCH_TTL_MS = 10 * 60 * 1000;
+const LAUNCH_MAX_AGE_SEC = 2 * 60 * 60;
+const LAUNCH_MAX_FUTURE_SEC = 60;
+const decodeComponent = (v: string) => { try { return decodeURIComponent(v); } catch { return v; } };
+const decodeForm = (v: string) => decodeComponent(v.replace(/\+/g, "%20"));
+
+/**
+ * 카페24 개발자센터 '앱 실행 권한' 문서의 무결성 검증.
+ *   hmac 을 뺀 파라미터를 이름순으로 정렬한 query string 을 클라이언트 시크릿으로 HMAC-SHA256 → Base64 해
+ *   받은 hmac 과 상수 시간 비교. timestamp 가 2시간 지났거나 60초 넘게 미래면 거부.
+ *   받은 인코딩 그대로 정렬한 문자열과, 표준 인코딩으로 다시 만든 문자열을 함께 대조한다.
+ */
+export function verifyAppLaunch(rawSearch: string, nowMs = Date.now()): { ok: true; mallId: string } | { ok: false; reason: string } {
+  const { clientSecret } = cafe24Config();
+  if (!clientSecret) return { ok: false, reason: "config" };
+  let hmacRaw: string | null = null;
+  const rest: { name: string; raw: string; value: string }[] = [];
+  for (const p of rawSearch.replace(/^\?/, "").split("&").filter(Boolean)) {
+    const eq = p.indexOf("=");
+    const name = decodeComponent(eq < 0 ? p : p.slice(0, eq));
+    const rawValue = eq < 0 ? "" : p.slice(eq + 1);
+    if (name === "hmac") {
+      if (hmacRaw !== null) return { ok: false, reason: "duplicate_hmac" };
+      hmacRaw = rawValue;
+      continue;
+    }
+    if (rest.some((r) => r.name === name)) return { ok: false, reason: "duplicate_param" };
+    rest.push({ name, raw: p, value: decodeForm(rawValue) });
+  }
+  if (!hmacRaw) return { ok: false, reason: "missing_hmac" };
+  const get = (n: string) => rest.find((r) => r.name === n)?.value || "";
+  const mallId = cleanMallId(get("mall_id"));
+  const timestamp = get("timestamp");
+  if (!mallId) return { ok: false, reason: "invalid_mall" };
+  if (!/^\d{9,11}$/.test(timestamp)) return { ok: false, reason: "invalid_timestamp" };
+  const provided = decodeComponent(hmacRaw).replace(/ /g, "+");
+  const sorted = [...rest].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const candidates = new Set<string>([
+    sorted.map((r) => r.raw).join("&"),
+    sorted.map((r) => `${encodeURIComponent(r.name)}=${encodeURIComponent(r.value)}`).join("&"),
+    new URLSearchParams(sorted.map((r) => [r.name, r.value] as [string, string])).toString(),
+  ]);
+  let matched = false;
+  for (const plain of candidates) {
+    if (safeEqual(createHmac("sha256", clientSecret).update(plain, "utf8").digest("base64"), provided)) matched = true;
+  }
+  if (!matched) return { ok: false, reason: "bad_hmac" };
+  const age = Math.floor(nowMs / 1000) - Number(timestamp);
+  if (age < -LAUNCH_MAX_FUTURE_SEC) return { ok: false, reason: "future_timestamp" };
+  if (age >= LAUNCH_MAX_AGE_SEC) return { ok: false, reason: "stale_timestamp" };
+  return { ok: true, mallId };
+}
+
+const launchKey = () => {
+  const { clientSecret } = cafe24Config();
+  return clientSecret ? createHmac("sha256", clientSecret).update("picksfolio-ops-cafe24-app-launch-v1").digest() : null;
+};
+
+/** 검증된 몰 아이디를 화면으로 넘기는 10분짜리 서명 값. 화면이 로그인 뒤 다시 보내면 그 몰로 연결을 시작한다. */
+export function signLaunch(mallId: string): string {
+  const key = launchKey();
+  if (!key) return "";
+  const body = Buffer.from(JSON.stringify({ m: mallId, e: Date.now() + LAUNCH_TTL_MS })).toString("base64url");
+  return `${body}.${createHmac("sha256", key).update(body).digest("base64url")}`;
+}
+
+export function verifyLaunch(token: string): string {
+  const key = launchKey();
+  const [body, mac] = String(token || "").split(".");
+  if (!key || !body || !mac) return "";
+  if (!safeEqual(mac, createHmac("sha256", key).update(body).digest("base64url"))) return "";
+  try {
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    return Number(payload?.e) > Date.now() ? cleanMallId(payload?.m) : "";
+  } catch {
+    return "";
+  }
 }
 
 // ── 토큰 엔드포인트 ─────────────────────────────────────────

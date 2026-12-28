@@ -8,7 +8,7 @@ import { claudeConfigured, higgsfieldConfigured } from "./_shared/ops-ai.mts";
 import { enqueueJob, splitPastedInquiries } from "./_shared/ops-jobs.mts";
 import {
   Cafe24ApiError, cafe24Ready, cleanMallId, connectionForBusiness, disconnectCafe24, fetchCafe24Product, hasCsScope,
-  issueState, listCafe24Products, mallTakenByOther,
+  issueState, listCafe24Products, mallTakenByOther, verifyLaunch,
 } from "./_shared/ops-cafe24.mts";
 import { createHash } from "node:crypto";
 import { MARKET_ADAPTERS, type MarketChannel } from "./_shared/ops-market-api.mts";
@@ -267,9 +267,15 @@ export default async (req: Request, context: Context) => {
     if (!limited.ok) return limited.response;
     if (!cafe24Ready()) return bad("카페24 연결 설정이 아직 준비되지 않았어요. 운영자에게 알려 주세요.", 503);
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-    const mallId = cleanMallId(String(body.mallId || "").replace(/\.cafe24\.com.*$/i, "").replace(/^https?:\/\//i, ""));
-    if (!mallId) return bad("쇼핑몰 아이디는 영문 소문자와 숫자로만 입력해 주세요. (예: mystore)");
-    if (body.consent !== true) return bad("매출 조회에 동의해 주세요.");
+    // 카페24 관리자에서 앱을 실행해 들어온 경우(launch): 몰 아이디는 서명 값에서 꺼낸다(동의는 카페24 화면에서 받는다).
+    const fromLaunch = typeof body.launch === "string" && body.launch.length > 0;
+    const mallId = fromLaunch
+      ? verifyLaunch(String(body.launch))
+      : cleanMallId(String(body.mallId || "").replace(/\.cafe24\.com.*$/i, "").replace(/^https?:\/\//i, ""));
+    if (!mallId) {
+      return bad(fromLaunch ? "카페24에서 앱을 다시 실행해 주세요. (실행 정보가 만료됐어요)" : "쇼핑몰 아이디는 영문 소문자와 숫자로만 입력해 주세요. (예: mystore)");
+    }
+    if (!fromLaunch && body.consent !== true) return bad("매출 조회에 동의해 주세요.");
     if (await mallTakenByOther(db, username, mallId)) return bad("이미 다른 브랜드 계정에 연결된 쇼핑몰이에요.", 409);
     // 한 번 연결로 매출 + CS 권한을 같이 요청한다(게시판 권한이 거절되면 콜백이 매출 권한만으로 다시 요청).
     const issued = await issueState(db, username, mallId, true);
