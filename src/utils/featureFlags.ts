@@ -70,3 +70,22 @@ export function canSeeOpsRoom(username: string | null | undefined): boolean {
   const name = String(username || '').trim().toLowerCase().replace(/^biz\//, '');
   return OPS_ROOM_TESTERS.includes(name);
 }
+
+/**
+ * 카페24 앱으로 들어온 브랜드. 카페24 관리자 → /cafe24/app 이 이 세션에 표시를 남기면, 대시보드가
+ * 계정별로 기억한다. 이 계정엔 운영실을 열고, 마케팅 메뉴(인플루언서 · 어필리에이트 · 캠페인)는 숨긴다.
+ */
+export function cafe24AppAccount(username: string | null | undefined): boolean {
+  const name = String(username || '').trim().toLowerCase().replace(/^biz\//, '');
+  if (!name || typeof window === 'undefined') return false;
+  const key = `picks_cafe24_app:${name}`;
+  try {
+    if (window.sessionStorage.getItem('picks_cafe24_app') === '1') {
+      window.localStorage.setItem(key, '1');
+      window.sessionStorage.removeItem('picks_cafe24_app');
+    }
+    return window.localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}

@@ -39,9 +39,18 @@ export default async (req: Request, context: Context) => {
 
   const auth = await requireAccountOwner(req, username);
   if (!auth.ok) return auth.response;
-  if (!canUseOpsRoom(username)) return bad("아직 열리지 않은 기능이에요.", 403);
-
   const db = getDatabase();
+  // 운영실은 테스트 계정, 그리고 카페24 앱으로 들어와 쇼핑몰을 연결한 브랜드에게 열린다.
+  // 카페24 앱에서 처음 들어온 브랜드는 아직 연결 전이라, 채널 목록 보기 · 카페24 연결 시작(서명된 실행 정보 필요)만 먼저 허용한다.
+  if (!canUseOpsRoom(username)) {
+    const firstConnect = (resource === "channels" && req.method === "GET") || resource === "cafe24-connect";
+    const linked = await connectionForBusiness(db, username).catch(() => null);
+    if (!linked && !firstConnect) return bad("아직 열리지 않은 기능이에요.", 403);
+    if (!linked && resource === "cafe24-connect") {
+      const peek = (await req.clone().json().catch(() => ({}))) as Record<string, unknown>;
+      if (typeof peek.launch !== "string" || !peek.launch) return bad("카페24 관리자에서 픽스폴리오 앱을 실행해 연결해 주세요.", 403);
+    }
+  }
 
   if (resource === "channels") {
     if (req.method === "GET") {

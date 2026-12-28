@@ -37,7 +37,7 @@ export default async (req: Request) => {
     );
   }
   const target = `/business-admin?tab=ops-connect&cafe24_launch=${encodeURIComponent(signLaunch(result.mallId))}`;
-  const script = `<script>(function(){var t=${JSON.stringify(target)};try{sessionStorage.setItem('picks_business_redirect',t)}catch(e){}location.replace(t)})();</script>`;
+  const script = `<script>(function(){var t=${JSON.stringify(target)};try{sessionStorage.setItem('picks_business_redirect',t);sessionStorage.setItem('picks_cafe24_app','1')}catch(e){}location.replace(t)})();</script>`;
   return page("픽스폴리오 · 카페24 연동", `<h1>픽스폴리오로 이동하는 중…</h1><p>자동으로 이동하지 않으면 <a href="${target}">여기</a>를 눌러 주세요.</p>`, script);
 };
 
