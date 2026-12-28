@@ -13,22 +13,21 @@ const norm = (u: string | null | undefined) => String(u || "").trim().toLowerCas
 export const canUseOpsRoom = (username: string | null | undefined) =>
   OPS_ROOM_OPEN || OPS_ROOM_TESTERS.has(norm(username));
 
-export type OpsChannel = "musinsa" | "ably" | "zigzag" | "cafe24" | "smartstore";
-export type OpsMethod = "login" | "api_key" | "private_app";
+export type OpsChannel = "musinsa" | "ably" | "zigzag" | "cafe24";
+export type OpsMethod = "login" | "api_key" | "oauth";
 
 /**
  * 채널마다 연결 방식. ready=false 인 채널은 화면에 "준비 중"으로만 보이고 연결을 받지 않는다.
  *   - 무신사 · 에이블리: 판매자 로그인(공개 판매자 API 를 찾지 못했다).
  *   - 지그재그: 파트너센터 → 스토어 정보 관리 → 상품/주문 API 에서 발급한 Access Key.
- *   - 카페24: 대표가 직접 만든 비공개 앱(OAuth). 화면 흐름을 아직 만들지 않았다.
- *   - 스마트스토어: 커머스API센터 애플리케이션. 아직 만들지 않았다.
+ *   - 카페24: 픽스폴리오 카페24 앱(OAuth). 쇼핑몰 아이디만 받고 카페24 동의 화면으로 보낸다
+ *     (_shared/ops-cafe24.mts). 비밀 값은 이 표가 아니라 cafe24_connections 에 암호화돼 있다.
  */
 export const OPS_CHANNELS: Record<OpsChannel, { label: string; method: OpsMethod; ready: boolean }> = {
   musinsa: { label: "무신사", method: "login", ready: true },
   ably: { label: "에이블리", method: "login", ready: true },
   zigzag: { label: "지그재그", method: "api_key", ready: true },
-  cafe24: { label: "카페24 자사몰", method: "private_app", ready: false },
-  smartstore: { label: "스마트스토어", method: "api_key", ready: false },
+  cafe24: { label: "카페24 자사몰", method: "oauth", ready: true },
 };
 
 export const isOpsChannel = (v: unknown): v is OpsChannel =>

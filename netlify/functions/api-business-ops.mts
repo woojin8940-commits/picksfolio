@@ -6,6 +6,7 @@ import { canUseOpsRoom, isOpsChannel, OPS_CHANNELS, type OpsChannel } from "./_s
 import { encryptOpsSecret, maskLogin, OpsCryptoError, opsKeyConfigured } from "./_shared/ops-credentials.mts";
 import { claudeConfigured, higgsfieldConfigured } from "./_shared/ops-ai.mts";
 import { enqueueJob } from "./_shared/ops-jobs.mts";
+import { cafe24Ready, cleanMallId, disconnectCafe24, issueState, mallTakenByOther } from "./_shared/ops-cafe24.mts";
 
 /**
  * 쇼핑몰 운영실(브랜드 대시보드 "운영" 메뉴) API.
@@ -79,6 +80,7 @@ export default async (req: Request, context: Context) => {
       if (!isOpsChannel(channel)) return bad("채널을 골라 주세요.");
       const def = OPS_CHANNELS[channel];
       if (!def.ready) return bad(`${def.label} 연결은 준비 중이에요.`);
+      if (def.method === "oauth") return bad("카페24는 쇼핑몰 아이디를 넣고 카페24 화면에서 연결해 주세요.");
       if (body.consent !== true) return bad("매출 조회에 동의해 주세요.");
 
       let secret: string;
@@ -124,6 +126,14 @@ export default async (req: Request, context: Context) => {
     if (req.method === "DELETE") {
       const channel = new URL(req.url).searchParams.get("channel");
       if (!isOpsChannel(channel)) return bad("채널을 골라 주세요.");
+      if (channel === "cafe24") {
+        try {
+          await disconnectCafe24(db, username);
+        } catch (e) {
+          console.error("[ops] cafe24 disconnect failed", e instanceof Error ? e.name : "");
+          return bad("카페24 연결을 해제하지 못했어요. 잠시 후 다시 시도해 주세요.", 500);
+        }
+      }
       await db.sql`
         DELETE FROM ops_channel_connections
         WHERE business_username = ${username} AND channel = ${channel}
@@ -243,6 +253,24 @@ export default async (req: Request, context: Context) => {
       return Response.json({ ok: true });
     }
     return bad("Method not allowed", 405);
+  }
+
+  // ── 카페24 연결 시작 ────────────────────────────────────────
+  if (resource === "cafe24-connect") {
+    if (req.method !== "POST") return bad("Method not allowed", 405);
+    const limited = await checkRateLimit({
+      bucket: "ops-cafe24-connect", key: username, limit: 10, windowSeconds: 600, message: "잠시 후 다시 시도해 주세요.",
+    });
+    if (!limited.ok) return limited.response;
+    if (!cafe24Ready()) return bad("카페24 연결 설정이 아직 준비되지 않았어요. 운영자에게 알려 주세요.", 503);
+    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const mallId = cleanMallId(String(body.mallId || "").replace(/\.cafe24\.com.*$/i, "").replace(/^https?:\/\//i, ""));
+    if (!mallId) return bad("쇼핑몰 아이디는 영문 소문자와 숫자로만 입력해 주세요. (예: mystore)");
+    if (body.consent !== true) return bad("매출 조회에 동의해 주세요.");
+    if (await mallTakenByOther(db, username, mallId)) return bad("이미 다른 브랜드 계정에 연결된 쇼핑몰이에요.", 409);
+    const issued = await issueState(db, username, mallId);
+    const url = `/api/ops-cafe24/start?mall_id=${encodeURIComponent(mallId)}&state=${encodeURIComponent(issued.state)}`;
+    return Response.json({ url }, { headers: { "Set-Cookie": issued.cookie, "Cache-Control": "no-store" } });
   }
 
   // ── AI 작업 ─────────────────────────────────────────────

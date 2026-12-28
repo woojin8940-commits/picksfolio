@@ -45,6 +45,7 @@ export default async (req: Request, context: Context) => {
       FROM ops_channel_connections
       WHERE status IN ('pending', 'active', 'error')
         AND secret_enc <> ''
+        AND method <> 'oauth'
         AND (last_collected_at IS NULL OR last_collected_at < NOW() - INTERVAL '20 hours')
       ORDER BY last_collected_at NULLS FIRST
       LIMIT 50

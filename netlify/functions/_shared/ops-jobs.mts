@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { callClaude, parseJsonObject, hfEditImage, hfImageToVideo, hfStatus, type ClaudeBlock } from "./ops-ai.mts";
 import { fetchProductPage } from "./ops-page-fetch.mts";
+import { collectCafe24Sales, markCafe24Error } from "./ops-cafe24.mts";
 
 /**
  * 쇼핑몰 운영실 AI 작업 — 대기열(ops_jobs)에 넣고, 백그라운드 함수(ops-jobs-background, 최대 15분)가
@@ -12,6 +13,7 @@ import { fetchProductPage } from "./ops-page-fetch.mts";
  *   briefing       최근 매출 · 승인 대기 · 연결 상태 → 오늘 할 일 3가지
  *   studio_images  고정 모델 사진 + 상품 사진 → 힉스필드로 착장컷 1~3장 + 캡션
  *   studio_video   승인한 착장컷 → 힉스필드로 6초 세로 릴스 클립
+ *   cafe24_collect 카페24 자사몰 연결 직후 최근 30일 매출 수집
  *
  * 남이 쓴 글(상세페이지 · 고객 문의)은 프롬프트에서 데이터로만 다루라고 못 박는다.
  */
@@ -327,6 +329,16 @@ async function runStudioVideo(db: Db, job: Record<string, any>, deadline: number
   return { videos: videos.length };
 }
 
+async function runCafe24Collect(db: Db, job: Record<string, any>) {
+  const owner = String(job.business_username);
+  try {
+    return await collectCafe24Sales(db, owner, Math.min(90, Math.max(1, Number(job.input?.days) || 30)));
+  } catch (e) {
+    await markCafe24Error(db, owner, e).catch(() => undefined);
+    throw e;
+  }
+}
+
 // ── 처리 루프 ───────────────────────────────────────────────
 
 export async function processOpsJobs(db: Db, deadline: number) {
@@ -353,6 +365,7 @@ export async function processOpsJobs(db: Db, deadline: number) {
         : kind === "briefing" ? await runBriefing(db, job)
         : kind === "studio_images" ? await runStudioImages(db, job, deadline - 30_000)
         : kind === "studio_video" ? await runStudioVideo(db, job, deadline - 30_000)
+        : kind === "cafe24_collect" ? await runCafe24Collect(db, job)
         : null;
       if (result === null) throw new Error("UNKNOWN_KIND");
       await db.sql`
