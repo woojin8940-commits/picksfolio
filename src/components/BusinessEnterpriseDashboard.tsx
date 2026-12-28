@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BarChart3, Building2, ChevronRight, Clapperboard, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, Sparkles, Store, TrendingUp, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, BookMarked, Building2, Camera, ChevronRight, Clapperboard, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, MessageSquare, PackagePlus, Plug, Sparkles, Store, TrendingUp, Trophy, Users, Wallet, type LucideIcon } from 'lucide-react';
 import ErrorBoundary from './ErrorBoundary';
 import { apiService, setActiveBusinessAccount } from '../services/apiService';
 import { getBusinessMember } from '../utils/businessTeam';
@@ -28,7 +28,16 @@ const BusinessCampaignHistory = lazyWithRetry(() => import('./BusinessCampaignHi
 // 광고 현황 — 이력에서 고른 콘텐츠를 광고로 돌린 결과를 보는 화면. 목록·상태·지표는
 // 메타 Marketing API 에서 읽는다.
 const BusinessAdStatus = lazyWithRetry(() => import('./BusinessAdStatus'));
-import { CAMPAIGN_MENUS_VISIBLE, canSeeAffiliateStore } from '../utils/featureFlags';
+import { CAMPAIGN_MENUS_VISIBLE, canSeeAffiliateStore, canSeeOpsRoom } from '../utils/featureFlags';
+// 쇼핑몰 운영실 — 홈(브리핑 · 승인함) · 통합 매출 · 상품 등록 · 콘텐츠 스튜디오 · CS·리뷰 · 브랜드 기억 · 채널 연결.
+// 공개 여부는 utils/featureFlags.ts 의 OPS_ROOM_OPEN(꺼져 있으면 테스트 계정만).
+const OpsHome = lazyWithRetry(() => import('./ops/OpsHome'));
+const OpsSales = lazyWithRetry(() => import('./ops/OpsSales'));
+const OpsProduct = lazyWithRetry(() => import('./ops/OpsProduct'));
+const OpsStudio = lazyWithRetry(() => import('./ops/OpsStudio'));
+const OpsCs = lazyWithRetry(() => import('./ops/OpsCs'));
+const OpsMemory = lazyWithRetry(() => import('./ops/OpsMemory'));
+const OpsChannels = lazyWithRetry(() => import('./ops/OpsChannels'));
 // 어필리에이트 스토어(ZVZO 방식) — 입점 신청 → 운영자 승인 → 상품 등록. 공개 여부는 utils/featureFlags.ts 에서 정한다.
 const BrandAffiliateStore = lazyWithRetry(() => import('./affiliateStore/BrandAffiliateStore'));
 
@@ -40,8 +49,10 @@ interface BusinessEnterpriseDashboardProps {
 
 // 링크 관리 · DM 자동화 · 인사이트 · 비즈니스 제안 현황 · 오픈 일정은 브랜드 메뉴에서 뺐다(2026-12).
 // 예전에 저장된 탭 · 알림 링크로 들어오면 대시보드로 간다.
-type BizSubView = 'dashboard' | 'ranking' | 'content-ranking' | 'brand-status' | 'ai-listup' | 'calendar' | 'membership' | 'campaign-collab' | 'campaign-history' | 'ad-status' | 'affiliate-store' | 'team';
-const BIZ_SUBVIEWS: BizSubView[] = ['dashboard', 'ranking', 'content-ranking', 'brand-status', 'ai-listup', 'calendar', 'membership', 'campaign-collab', 'campaign-history', 'ad-status', 'affiliate-store', 'team'];
+type OpsSubView = 'ops-sales' | 'ops-product' | 'ops-studio' | 'ops-cs' | 'ops-memory' | 'ops-connect';
+type BizSubView = 'dashboard' | 'ranking' | 'content-ranking' | 'brand-status' | 'ai-listup' | 'calendar' | 'membership' | 'campaign-collab' | 'campaign-history' | 'ad-status' | 'affiliate-store' | 'team' | OpsSubView;
+const OPS_SUBVIEWS: OpsSubView[] = ['ops-sales', 'ops-product', 'ops-studio', 'ops-cs', 'ops-memory', 'ops-connect'];
+const BIZ_SUBVIEWS: BizSubView[] = ['dashboard', 'ranking', 'content-ranking', 'brand-status', 'ai-listup', 'calendar', 'membership', 'campaign-collab', 'campaign-history', 'ad-status', 'affiliate-store', 'team', ...OPS_SUBVIEWS];
 
 const rankEntryLoaders: Partial<Record<BizSubView, (signal: AbortSignal) => Promise<any>>> = {
   ranking: signal => apiService.getInfluencerRankStart(undefined, signal),
@@ -105,6 +116,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     if (!signal.aborted) setCollabUnread(unreadTotal);
   }, 120000, !!cleanUsername && currentSubView !== 'campaign-collab', cleanUsername, 4000);
   const showAffiliateStore = canSeeAffiliateStore(cleanUsername);
+  const showOps = canSeeOpsRoom(cleanUsername);
   // 데이터 열림 안내 배너는 없앴다(2026-12-11) — 새 가입은 승인 후에만 로그인하고, 승인되면 데이터가 다 열린다.
   /** 캠페인 이력에서 볼 이력. 캠페인과 어필리에이트가 둘 다 열려 있으면 탭으로 고른다. */
   const [historySource, setHistorySource] = useState<'campaign' | 'affiliate'>(CAMPAIGN_MENUS_VISIBLE ? 'campaign' : 'affiliate');
@@ -115,11 +127,12 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     // 멤버십은 없앴다(2026-12-10). 예전에 저장된 탭 · 알림 링크로 들어오면 어필리에이트로 보낸다.
     if (currentSubView === 'membership') { setCurrentSubView(showAffiliateStore ? 'affiliate-store' : 'dashboard'); return; }
     if (currentSubView === 'affiliate-store' && !showAffiliateStore) setCurrentSubView('dashboard');
+    if (!showOps && (OPS_SUBVIEWS as BizSubView[]).includes(currentSubView)) { setCurrentSubView('dashboard'); return; }
     // 캠페인 방식을 숨긴 동안에는 예전에 저장된 탭 · 알림 링크로도 그 화면에 머물지 않는다.
     if (!CAMPAIGN_MENUS_VISIBLE && currentSubView === 'campaign-collab') {
       setCurrentSubView(showAffiliateStore ? 'affiliate-store' : 'dashboard');
     }
-  }, [currentSubView, showAffiliateStore]);
+  }, [currentSubView, showAffiliateStore, showOps]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -339,7 +352,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
 
   /** 메뉴 구성(사이드바 · 모바일 공용). */
   type MenuItem = { key: BizSubView; icon: LucideIcon; label: string; short: string; badge?: number; show?: boolean };
-  const menuGroups: { title?: string; items: MenuItem[] }[] = [
+  const legacyMenuGroups: { title?: string; items: MenuItem[] }[] = [
     { items: [{ key: 'dashboard', icon: LayoutGrid, label: '대시보드', short: '홈' }] },
     {
       title: '인플루언서 찾기',
@@ -366,6 +379,29 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       ],
     },
   ];
+  // 쇼핑몰 운영실을 쓰는 계정: 홈 · 운영을 위에 두고, 예전 메뉴(인플루언서 찾기 · 어필리에이트 · 캠페인)는 "마케팅" 아래로 묶는다.
+  const menuGroups: { title?: string; items: MenuItem[] }[] = showOps
+    ? [
+        { items: [{ key: 'dashboard', icon: LayoutGrid, label: '홈', short: '홈' }] },
+        {
+          title: '운영',
+          items: [
+            { key: 'ops-sales', icon: Wallet, label: '통합 매출', short: '매출' },
+            { key: 'ops-product', icon: PackagePlus, label: '상품 등록', short: '상품' },
+            { key: 'ops-studio', icon: Camera, label: '콘텐츠 스튜디오', short: '콘텐츠' },
+            { key: 'ops-cs', icon: MessageSquare, label: 'CS 답변', short: 'CS' },
+          ],
+        },
+        { title: '마케팅', items: legacyMenuGroups.slice(1).flatMap((g) => g.items) },
+        {
+          title: '설정',
+          items: [
+            { key: 'ops-memory', icon: BookMarked, label: '브랜드 기억', short: '브랜드 기억' },
+            { key: 'ops-connect', icon: Plug, label: '채널 연결', short: '채널 연결' },
+          ],
+        },
+      ]
+    : legacyMenuGroups;
   const footerMenu: MenuItem[] = [
     // 팀원 관리는 없앴다(2026-12-10, 멤버십과 함께).
     { key: 'team', icon: Users, label: '팀원 관리', short: '팀원', show: false },
@@ -416,6 +452,24 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
           <LazyRoute><AiInfluencerListup key={listupSeed?.nonce || 0} initialBrief={listupSeed?.brief} initialPostUrl={listupSeed?.postUrl} autoStart={Boolean(listupSeed)} onUpgrade={() => setCurrentSubView('affiliate-store')} /></LazyRoute>
         </main>
       );
+      break;
+    case 'ops-sales':
+      subComponent = <LazyRoute><OpsSales username={cleanUsername} onConnect={() => setCurrentSubView('ops-connect')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
+      break;
+    case 'ops-product':
+      subComponent = <LazyRoute><OpsProduct username={cleanUsername} onNext={() => setCurrentSubView('ops-studio')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
+      break;
+    case 'ops-studio':
+      subComponent = <LazyRoute><OpsStudio username={cleanUsername} onGoMemory={() => setCurrentSubView('ops-memory')} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
+      break;
+    case 'ops-cs':
+      subComponent = <LazyRoute><OpsCs username={cleanUsername} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
+      break;
+    case 'ops-memory':
+      subComponent = <LazyRoute><OpsMemory username={cleanUsername} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
+      break;
+    case 'ops-connect':
+      subComponent = <LazyRoute><OpsChannels username={cleanUsername} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
       break;
     case 'membership':
       subComponent = <LazyRoute><MembershipPlan userName={businessUsername} accountType="brand" onOpenTeam={CAMPAIGN_MENUS_VISIBLE ? () => setCurrentSubView('team') : undefined} /></LazyRoute>;
@@ -747,7 +801,13 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
           /* 함수를 그대로 부른다. DashboardHome 은 이 컴포넌트 안에서 매번 새로
              만들어지므로 <DashboardHome /> 로 두면 기간을 고칠 때마다 홈이 통째로
              다시 마운트되어 날짜 입력칸이 포커스를 잃는다. */
-          DashboardHome()
+          showOps ? (
+            <ErrorBoundary key="ops-home">
+              <LazyRoute>
+                <OpsHome username={cleanUsername} companyName={companyName} onGo={(v) => setCurrentSubView(v)} onOpenMenu={() => setIsMobileMenuOpen(true)} />
+              </LazyRoute>
+            </ErrorBoundary>
+          ) : DashboardHome()
         )}
       </div>
     </div>
