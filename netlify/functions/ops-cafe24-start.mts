@@ -14,10 +14,9 @@ export default async (req: Request) => {
   if (!mallId) return redirectTo(opsConnectUrl({ cafe24_error: "invalid_mall" }));
   if (!cafe24Ready()) return redirectTo(opsConnectUrl({ cafe24_error: "config" }));
   const db = getDatabase();
-  if (!stateMatchesBrowser(req, state) || !(await peekState(db, state, mallId))) {
-    return redirectTo(opsConnectUrl({ cafe24_error: "state_invalid" }));
-  }
-  return redirectTo(authorizeUrl(mallId, state, url.searchParams.get("cs") === "1"));
+  const peek = stateMatchesBrowser(req, state) ? await peekState(db, state, mallId) : null;
+  if (!peek) return redirectTo(opsConnectUrl({ cafe24_error: "state_invalid" }));
+  return redirectTo(authorizeUrl(mallId, state, peek.withCs));
 };
 
 export const config: Config = { path: "/api/ops-cafe24/start" };

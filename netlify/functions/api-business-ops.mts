@@ -50,6 +50,7 @@ export default async (req: Request, context: Context) => {
         WHERE business_username = ${username}
       `) as Record<string, unknown>[];
       const byChannel = new Map(rows.map((r) => [String(r.channel), r]));
+      const c24 = byChannel.has("cafe24") ? await connectionForBusiness(db, username).catch(() => null) : null;
       const channels = (Object.keys(OPS_CHANNELS) as OpsChannel[]).map((key) => {
         const def = OPS_CHANNELS[key];
         const row = byChannel.get(key);
@@ -64,6 +65,7 @@ export default async (req: Request, context: Context) => {
           lastCollectedAt: row?.last_collected_at ?? null,
           lastErrorCode: row ? String(row.last_error_code || "") : "",
           secretKey: !!def.secretKey,
+          csOn: key === "cafe24" ? hasCsScope(c24) : false,
           orderPlaces: (row?.meta as { orderPlaces?: Record<string, number> } | undefined)?.orderPlaces || null,
         };
       });
@@ -266,9 +268,9 @@ export default async (req: Request, context: Context) => {
     if (!mallId) return bad("쇼핑몰 아이디는 영문 소문자와 숫자로만 입력해 주세요. (예: mystore)");
     if (body.consent !== true) return bad("매출 조회에 동의해 주세요.");
     if (await mallTakenByOther(db, username, mallId)) return bad("이미 다른 브랜드 계정에 연결된 쇼핑몰이에요.", 409);
-    const issued = await issueState(db, username, mallId);
-    const cs = body.withCs === true ? "&cs=1" : "";
-    const url = `/api/ops-cafe24/start?mall_id=${encodeURIComponent(mallId)}&state=${encodeURIComponent(issued.state)}${cs}`;
+    // 한 번 연결로 매출 + CS 권한을 같이 요청한다(게시판 권한이 거절되면 콜백이 매출 권한만으로 다시 요청).
+    const issued = await issueState(db, username, mallId, true);
+    const url = `/api/ops-cafe24/start?mall_id=${encodeURIComponent(mallId)}&state=${encodeURIComponent(issued.state)}`;
     return Response.json({ url }, { headers: { "Set-Cookie": issued.cookie, "Cache-Control": "no-store" } });
   }
 

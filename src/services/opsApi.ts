@@ -9,6 +9,7 @@ export interface OpsChannelState {
   label: string;
   method: 'api_key' | 'oauth';
   secretKey?: boolean;
+  csOn?: boolean;
   orderPlaces?: Record<string, number> | null;
   ready: boolean;
   connected: boolean;
@@ -126,8 +127,8 @@ export const opsApi = {
     call<{ ok: true }>(u, '/channels', { method: 'POST', body: JSON.stringify(body) }),
   disconnect: (u: string, channel: OpsChannelKey) =>
     call<{ ok: true }>(u, `/channels?channel=${channel}`, { method: 'DELETE' }),
-  cafe24Connect: (u: string, mallId: string, withCs = false) =>
-    call<{ url: string }>(u, '/cafe24-connect', { method: 'POST', body: JSON.stringify({ mallId, consent: true, withCs }) }),
+  cafe24Connect: (u: string, mallId: string) =>
+    call<{ url: string }>(u, '/cafe24-connect', { method: 'POST', body: JSON.stringify({ mallId, consent: true }) }),
   cafe24Products: (u: string, q = '', offset = 0) =>
     call<{ products: Cafe24ProductSummary[]; mallId?: string; connected?: boolean }>(u, `/cafe24-products?q=${encodeURIComponent(q)}&offset=${offset}`),
   importCafe24Product: (u: string, productNo: string) =>

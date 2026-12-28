@@ -1,6 +1,9 @@
 /**
  * 쇼핑몰 운영실 — 카페24 자사몰 연결(OAuth 2.0)과 매출 수집.
  *
+ *   한 번 연결로 매출(주문 · 상품 · 상점)과 CS(게시판 문의) 권한을 같이 받는다. 앱에 게시판 권한이 없어
+ *   카페24 가 거절하면 콜백이 게시판 권한 없이 곧바로 다시 요청한다(대표는 동의를 한 번 더 누를 뿐).
+ *
  *   채널 연결 화면 "카페24 연결하기" → 쇼핑몰 아이디 입력
  *   → POST /api/business/ops/:u/cafe24-connect (로그인 확인, 1회용 state 발급 + 같은 값 쿠키)
  *   → GET  /api/ops-cafe24/start?mall_id&state (쿠키 · state 확인) → 302 카페24 동의 화면
@@ -111,11 +114,11 @@ function readCookie(req: Request, name: string): string {
 }
 
 /** 브랜드 · 몰에 묶인 1회용 state(10분). 같은 값을 HttpOnly 쿠키로도 심는다 — 시작한 브라우저만 통과. */
-export async function issueState(db: Db, business: string, mallId: string) {
+export async function issueState(db: Db, business: string, mallId: string, withCs = true) {
   const state = randomBytes(32).toString("base64url");
   await db.sql`
-    INSERT INTO cafe24_oauth_states (state, business_username, mall_id, expires_at)
-    VALUES (${state}, ${business}, ${mallId}, ${new Date(Date.now() + STATE_TTL_MS).toISOString()})
+    INSERT INTO cafe24_oauth_states (state, business_username, mall_id, expires_at, with_cs)
+    VALUES (${state}, ${business}, ${mallId}, ${new Date(Date.now() + STATE_TTL_MS).toISOString()}, ${withCs})
   `;
   return { state, cookie: `${STATE_COOKIE}=${state}; Path=/api/; Max-Age=${STATE_TTL_MS / 1000}; HttpOnly; Secure; SameSite=Lax` };
 }
@@ -125,23 +128,24 @@ export const stateMatchesBrowser = (req: Request, state: string) => {
   return !!c && !!state && safeEqual(c, state);
 };
 
-export async function peekState(db: Db, state: string, mallId: string): Promise<boolean> {
-  if (!state || state.length > 128) return false;
+/** 미사용 · 미만료 state 면 게시판 권한을 같이 요청하는지 돌려준다. 아니면 null. */
+export async function peekState(db: Db, state: string, mallId: string): Promise<{ withCs: boolean } | null> {
+  if (!state || state.length > 128) return null;
   const r = (await db.sql`
-    SELECT 1 FROM cafe24_oauth_states
+    SELECT with_cs FROM cafe24_oauth_states
     WHERE state = ${state} AND mall_id = ${mallId} AND used_at IS NULL AND expires_at > NOW()
-  `) as unknown[];
-  return r.length > 0;
+  `) as Record<string, unknown>[];
+  return r[0] ? { withCs: r[0].with_cs === true } : null;
 }
 
-export async function consumeState(db: Db, state: string): Promise<{ business: string; mallId: string } | null> {
+export async function consumeState(db: Db, state: string): Promise<{ business: string; mallId: string; withCs: boolean } | null> {
   if (!state || state.length > 128) return null;
   const r = (await db.sql`
     UPDATE cafe24_oauth_states SET used_at = NOW()
     WHERE state = ${state} AND used_at IS NULL AND expires_at > NOW()
-    RETURNING business_username, mall_id
+    RETURNING business_username, mall_id, with_cs
   `) as Record<string, unknown>[];
-  return r[0] ? { business: norm(r[0].business_username), mallId: String(r[0].mall_id) } : null;
+  return r[0] ? { business: norm(r[0].business_username), mallId: String(r[0].mall_id), withCs: r[0].with_cs === true } : null;
 }
 
 export function authorizeUrl(mallId: string, state: string, withCs = false): string {

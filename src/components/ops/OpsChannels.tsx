@@ -61,9 +61,11 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
     const err = params.get('cafe24_error');
     if (!ok && !err) return;
     setBanner(ok === 'connected'
-      ? { tone: 'ok', text: '카페24 자사몰을 연결했어요. 최근 30일 매출을 가져오는 중이에요. 몇 분 뒤 통합 매출에서 확인해 보세요.' }
+      ? params.get('cs') === 'off'
+        ? { tone: 'ok', text: '카페24 자사몰을 연결했어요. 최근 30일 매출을 가져오는 중이에요. 고객 문의는 카페24 쪽 권한 준비가 끝나면 같은 연결로 함께 모여요.' }
+        : { tone: 'ok', text: '카페24 자사몰을 연결했어요. 최근 30일 매출과 최근 2주 고객 문의를 가져오는 중이에요. 몇 분 뒤 통합 매출 · CS 모아보기에서 확인해 보세요.' }
       : { tone: 'error', text: CAFE24_ERROR[err || ''] || CAFE24_ERROR.token_failed });
-    ['cafe24', 'cafe24_error', 'tab'].forEach((k) => params.delete(k));
+    ['cafe24', 'cafe24_error', 'cs', 'tab'].forEach((k) => params.delete(k));
     const q = params.toString();
     window.history.replaceState(null, '', `${window.location.pathname}${q ? `?${q}` : ''}`);
   }, []);
@@ -132,6 +134,9 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
                   {c.connected ? ` · 마지막 수집 ${agoLabel(c.lastCollectedAt)}` : ''}
                 </p>
                 {!c.ready && <p className="mt-1 text-xs leading-relaxed text-slate-500">{NOT_READY_NOTE[c.channel]}</p>}
+                {c.channel === 'cafe24' && c.connected && (
+                  <p className="mt-1 text-xs text-slate-500">매출 <b className="text-blue-700">연결됨</b> · 고객 문의 {c.csOn ? <b className="text-blue-700">연결됨</b> : <span className="text-amber-700">권한 준비 중</span>}</p>
+                )}
                 {c.channel === 'cafe24' && c.orderPlaces && Object.keys(c.orderPlaces).length > 0 && (
                   <p className="mt-1 text-xs leading-relaxed text-slate-500">
                     최근 들어온 주문 경로: {Object.entries(c.orderPlaces).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}건`).join(' · ')}
@@ -201,7 +206,7 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
             <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
               <li><b className="text-slate-900">무신사 · 에이블리</b> — 판매자센터에서 발급한 API 키로 연결해요. 직접 연결은 준비 중이고, 지금은 카페24 마켓플러스로 들어온 주문이 보여요.</li>
               <li><b className="text-slate-900">지그재그</b> — 파트너센터에서 발급한 Access Key · Secret Key 로 연결해요(준비 중).</li>
-              <li><b className="text-slate-900">카페24 자사몰</b> — 쇼핑몰 아이디를 넣고 카페24 화면에서 동의만 하면 돼요. 3시간마다 자동으로 매출을 가져와요.</li>
+              <li><b className="text-slate-900">카페24 자사몰</b> — 쇼핑몰 아이디를 넣고 카페24 화면에서 한 번 동의하면 매출과 고객 문의가 같이 연결돼요. 마켓플러스로 무신사 · 에이블리 · 지그재그에 파는 주문도 채널별로 나눠 보여 드려요.</li>
             </ul>
           </Card>
         )}

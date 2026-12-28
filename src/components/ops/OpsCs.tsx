@@ -58,7 +58,7 @@ const OpsCs: React.FC<{ username: string; onOpenMenu: () => void; onGoConnect: (
   const turnOnCafe24 = async () => {
     if (!cafe24?.mallId) { onGoConnect(); return; }
     try {
-      const r = await opsApi.cafe24Connect(username, cafe24.mallId, true);
+      const r = await opsApi.cafe24Connect(username, cafe24.mallId);
       window.location.assign(r.url);
     } catch (e) {
       setErr(e instanceof Error ? e.message : '시작하지 못했어요.');
@@ -92,8 +92,8 @@ const OpsCs: React.FC<{ username: string; onOpenMenu: () => void; onGoConnect: (
             </div>
           ) : !cafe24.csOn ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-slate-600">게시판 읽기 권한을 한 번 더 허락하면, 상품 Q&A · 1:1 문의를 자동으로 모아요.</p>
-              <PrimaryButton onClick={turnOnCafe24}>문의 자동으로 모으기 켜기</PrimaryButton>
+              <p className="text-sm text-slate-600">매출은 연결됐고, 고객 문의는 아직 권한이 없어요. 카페24 쪽 준비가 끝났다면 다시 연결하면 같이 모여요.</p>
+              <GhostButton onClick={turnOnCafe24}>카페24 다시 연결하기</GhostButton>
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
