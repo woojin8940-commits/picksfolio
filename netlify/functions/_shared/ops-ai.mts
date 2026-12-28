@@ -90,6 +90,26 @@ export function hfEditImage(prompt: string, imageUrls: string[], key: string) {
   }, key);
 }
 
+/** 글로 적은 모델 정보로 모델 사진을 만든다(SOUL V2 — 인물 · 패션 화보용). */
+export function hfTextToImage(prompt: string, key: string) {
+  return hfSubmit("/higgsfield-ai/soul/v2/standard", {
+    prompt,
+    aspect_ratio: "9:16",
+    resolution: "1080p",
+  }, key);
+}
+
+/** 모델 사진 1장 + 코디 사진 여러 장(최대 9장)을 한 번에 입힌다(Grok Imagine Image 2.0 — 참고 사진 10장까지). */
+export function hfMultiEditImage(prompt: string, imageUrls: string[], key: string) {
+  return hfSubmit("/xai/grok-imagine-image-2.0", {
+    prompt,
+    image_urls: imageUrls.slice(0, 10),
+    resolution: "2k",
+    aspect_ratio: "9:16",
+    quality: "medium",
+  }, key);
+}
+
 /** 확정한 사진으로 세로 릴스 클립을 만든다(Seedance 2.0 reference-to-video). */
 export function hfImageToVideo(prompt: string, imageUrl: string, key: string) {
   return hfSubmit("/bytedance/seedance-2.0/reference-to-video", {

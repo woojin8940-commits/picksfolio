@@ -48,7 +48,10 @@ async function call<T>(username: string, path: string, init: RequestInit = {}): 
   return data as T;
 }
 
-export type OpsJobKind = 'product' | 'cs' | 'briefing' | 'studio_images' | 'studio_video' | 'cafe24_collect' | 'cafe24_cs';
+export type OpsJobKind = 'product' | 'cs' | 'briefing' | 'studio_model' | 'studio_images' | 'studio_video' | 'cafe24_collect' | 'cafe24_cs';
+
+export type OpsOutfitSlot = 'top' | 'bottom' | 'outer' | 'dress' | 'shoes' | 'bag' | 'hat' | 'accessory';
+export interface OpsOutfitItem { slot: OpsOutfitSlot; url: string; name: string }
 
 export interface OpsJob {
   id: number;
@@ -89,7 +92,7 @@ export interface OpsCsDraft { inquiry: string; type: string; answer: string; nee
 
 export interface OpsTask {
   id: number;
-  kind: 'product' | 'cs' | 'studio_images' | 'studio_video';
+  kind: 'product' | 'cs' | 'studio_model' | 'studio_images' | 'studio_video';
   title: string;
   meta: string;
   refId: number | null;
@@ -155,7 +158,8 @@ export const opsApi = {
   memory: (u: string) => call<{ memory: OpsBrandMemory | null }>(u, '/memory'),
   saveMemory: (u: string, m: OpsBrandMemory) =>
     call<{ ok: true }>(u, '/memory', { method: 'PUT', body: JSON.stringify(m) }),
-  startJob: (u: string, body: { kind: 'product'; urls: string[] } | { kind: 'cs'; channel: OpsCsChannel; text: string } | { kind: 'studio_images'; productId: number; looks?: number; styling?: string }) =>
+  startJob: (u: string, body: { kind: 'product'; urls: string[] } | { kind: 'cs'; channel: OpsCsChannel; text: string } | { kind: 'studio_images'; productId?: number; items?: OpsOutfitItem[]; looks?: number; styling?: string }
+    | { kind: 'studio_model'; spec: Record<string, string> }) =>
     call<{ ok: true; jobIds: number[] }>(u, '/jobs', { method: 'POST', body: JSON.stringify(body) }),
   job: (u: string, id: number) => call<{ job: OpsJob }>(u, `/jobs?id=${id}`),
   activeJobs: (u: string) => call<{ jobs: OpsJob[] }>(u, '/jobs'),
@@ -173,7 +177,8 @@ export const JOB_LABEL: Record<OpsJobKind, string> = {
   briefing: '아침 브리핑',
   cafe24_collect: '카페24 매출 가져오기',
   cafe24_cs: '카페24 문의 가져오기',
-  studio_images: '모델컷 생성',
+  studio_model: '모델 만들기',
+  studio_images: '착장 사진 만들기',
   studio_video: '릴스 생성',
 };
 
