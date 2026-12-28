@@ -120,6 +120,8 @@ export interface OpsInquiry {
   draft: string;
   needsOwner: boolean;
   status: 'new' | 'drafted' | 'done';
+  answer?: string;
+  answeredAt?: string | null;
 }
 
 export const opsApi = {
@@ -144,7 +146,9 @@ export const opsApi = {
     return url;
   },
   cs: (u: string, status: 'open' | 'done' = 'open') =>
-    call<{ inquiries: OpsInquiry[]; cafe24: { connected: boolean; csOn: boolean; mallId: string } }>(u, `/cs?status=${status}`),
+    call<{ inquiries: OpsInquiry[]; cafe24: { connected: boolean; csOn: boolean; replyOn?: boolean; mallId: string } }>(u, `/cs?status=${status}`),
+  csSend: (u: string, id: number, answer: string) =>
+    call<{ ok: true }>(u, '/cs', { method: 'POST', body: JSON.stringify({ action: 'send', id, answer }) }),
   csAction: (u: string, action: 'done' | 'reopen' | 'redraft' | 'refresh', id?: number) =>
     call<{ ok: true; jobIds?: number[] }>(u, '/cs', { method: 'POST', body: JSON.stringify({ action, id }) }),
   sales: (u: string, days: number) => call<OpsSales>(u, `/sales?days=${days}`),

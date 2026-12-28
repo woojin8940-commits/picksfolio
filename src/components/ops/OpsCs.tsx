@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Copy, Loader2, RefreshCw } from 'lucide-react';
+import { Copy, Loader2, RefreshCw, Send } from 'lucide-react';
 import { OpsPage, Card, PrimaryButton, GhostButton, JobStrip } from './OpsShell';
 import { useOpsQueue } from './useOpsData';
 import { opsApi, JOB_LABEL, agoLabel, CHANNEL_LABEL, type OpsCsChannel, type OpsInquiry } from '../../services/opsApi';
@@ -8,7 +8,9 @@ import { opsApi, JOB_LABEL, agoLabel, CHANNEL_LABEL, type OpsCsChannel, type Ops
  * CS 모아보기 — 채널마다 흩어진 고객 문의를 한 목록에 모으고, AI 가 답변 초안을 붙여 둔다.
  *   카페24: 게시판(상품 Q&A · 1:1 문의)에서 3시간마다 자동으로 모은다(게시판 권한을 켠 경우).
  *   무신사 · 에이블리 · 지그재그: 아직 자동으로 못 가져온다. 관리자 화면에서 복사해 붙여 넣으면 같이 모인다.
- * 답변은 자동으로 보내지 않는다. 복사해서 각 채널에 붙여 넣고 "답변 완료"를 누른다.
+ * 답변은 대표가 확인하고 버튼을 눌렀을 때만 올라간다.
+ *   카페24: "카페24에 답변 등록" → 원글에 답글로 남는다(비밀글이면 답글도 비밀글).
+ *   무신사 · 에이블리 · 지그재그: 아직 바로 올릴 수 없어 복사해서 붙여 넣고 "답변 완료"를 누른다.
  */
 type Filter = 'all' | 'owner' | OpsCsChannel;
 const PASTE_CHANNELS: OpsCsChannel[] = ['musinsa', 'ably', 'zigzag'];
@@ -22,7 +24,7 @@ const CHANNEL_TONE: Record<OpsCsChannel, string> = {
 const OpsCs: React.FC<{ username: string; onOpenMenu: () => void; onGoConnect: () => void }> = ({ username, onOpenMenu, onGoConnect }) => {
   const queue = useOpsQueue(username);
   const [items, setItems] = useState<OpsInquiry[]>([]);
-  const [cafe24, setCafe24] = useState<{ connected: boolean; csOn: boolean; mallId: string } | null>(null);
+  const [cafe24, setCafe24] = useState<{ connected: boolean; csOn: boolean; replyOn?: boolean; mallId: string } | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [err, setErr] = useState('');
@@ -95,9 +97,14 @@ const OpsCs: React.FC<{ username: string; onOpenMenu: () => void; onGoConnect: (
               <p className="text-sm text-slate-600">매출은 연결됐고, 고객 문의는 아직 권한이 없어요. 카페24 쪽 준비가 끝났다면 다시 연결하면 같이 모여요.</p>
               <GhostButton onClick={turnOnCafe24}>카페24 다시 연결하기</GhostButton>
             </div>
+          ) : !cafe24.replyOn ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-600">문의는 모으고 있지만, 답변을 카페24에 바로 남기려면 한 번 더 연결해야 해요.</p>
+              <GhostButton onClick={turnOnCafe24}>카페24 다시 연결하기</GhostButton>
+            </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-slate-600">상품 Q&A · 1:1 문의를 자동으로 모으고 있어요.</p>
+              <p className="text-sm text-slate-600">문의를 자동으로 모으고, 쓴 답변은 카페24 원글에 바로 남겨요.</p>
               <GhostButton onClick={refreshCafe24}><RefreshCw className="h-4 w-4" /> 지금 새로 가져오기</GhostButton>
             </div>
           )}
@@ -121,7 +128,7 @@ const OpsCs: React.FC<{ username: string; onOpenMenu: () => void; onGoConnect: (
         ) : shown.length === 0 ? (
           <p className="p-5 text-sm text-slate-500">{filter === 'all' ? '답할 문의가 없어요.' : '이 채널에 답할 문의가 없어요.'}</p>
         ) : (
-          shown.map((i) => <InquiryRow key={i.id} item={i} username={username} onChanged={load} onWatch={queue.watch} />)
+          shown.map((i) => <InquiryRow key={i.id} item={i} username={username} canPost={i.channel === 'cafe24' && !!cafe24?.replyOn} onChanged={load} onWatch={queue.watch} />)
         )}
       </Card>
     </OpsPage>
@@ -180,20 +187,46 @@ const PasteBox: React.FC<{ username: string; onAdded: (jobIds: number[]) => void
   );
 };
 
-const InquiryRow: React.FC<{ item: OpsInquiry; username: string; onChanged: () => void; onWatch: (ids: number[]) => void }> = ({ item, username, onChanged, onWatch }) => {
-  const [busy, setBusy] = useState<'' | 'done' | 'redraft'>('');
+const InquiryRow: React.FC<{
+  item: OpsInquiry; username: string; canPost: boolean; onChanged: () => void; onWatch: (ids: number[]) => void;
+}> = ({ item, username, canPost, onChanged, onWatch }) => {
+  const [busy, setBusy] = useState<'' | 'done' | 'redraft' | 'send'>('');
   const [copied, setCopied] = useState(false);
+  const [text, setText] = useState(item.draft);
+  const [edited, setEdited] = useState(false);
+  const [msg, setMsg] = useState('');
+  // AI 가 다시 쓴 초안이 오면, 대표가 손대지 않은 경우에만 바꿔 넣는다.
+  useEffect(() => { if (!edited) setText(item.draft); }, [item.draft, edited]);
+
   const act = async (action: 'done' | 'redraft') => {
     setBusy(action);
+    setMsg('');
     try {
       const r = await opsApi.csAction(username, action, item.id);
+      if (action === 'redraft') setEdited(false);
       if (r.jobIds?.length) onWatch(r.jobIds);
+      onChanged();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : '처리하지 못했어요.');
+    } finally {
+      setBusy('');
+    }
+  };
+  const send = async () => {
+    setBusy('send');
+    setMsg('');
+    try {
+      await opsApi.csSend(username, item.id, text);
+      onChanged();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : '등록하지 못했어요.');
       onChanged();
     } finally {
       setBusy('');
     }
   };
   const question = [item.title, item.body].filter(Boolean).join('\n');
+  const sentAlready = !!item.answeredAt;
 
   return (
     <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 first:border-t-0 md:flex-row">
@@ -206,23 +239,51 @@ const InquiryRow: React.FC<{ item: OpsInquiry; username: string; onChanged: () =
       <div className="min-w-0 flex-1 space-y-2">
         {item.productName && <p className="text-xs text-slate-500">{item.productName}</p>}
         <p className="whitespace-pre-line text-sm font-medium text-slate-900">{question}</p>
-        {item.draft ? (
-          <p className="whitespace-pre-line rounded-xl bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700">{item.draft}</p>
+        {item.status === 'done' && item.answer ? (
+          <p className="whitespace-pre-line rounded-xl bg-emerald-50 px-4 py-3 text-sm leading-relaxed text-emerald-900">{item.answer}</p>
+        ) : item.draft || edited ? (
+          <label className="block">
+            <span className="sr-only">답변</span>
+            <textarea
+              value={text}
+              onChange={(e) => { setText(e.target.value); setEdited(true); }}
+              rows={Math.min(10, Math.max(3, text.split('\n').length + 1))}
+              maxLength={4000}
+              disabled={sentAlready}
+              className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-800 focus:border-slate-400 focus:bg-white focus:outline-none"
+            />
+          </label>
         ) : (
           <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> 답변을 쓰는 중</p>
         )}
+        {sentAlready && item.status !== 'done' && (
+          <p className="text-xs text-amber-700">카페24에 보냈지만 결과를 받지 못했어요. 카페24 관리자에서 답변이 올라갔는지 확인하고 "답변 완료"를 눌러 주세요.</p>
+        )}
+        {msg && <p className="text-xs text-red-600">{msg}</p>}
       </div>
-      <div className="flex shrink-0 gap-2 md:flex-col">
-        <GhostButton disabled={!item.draft} onClick={() => { void navigator.clipboard?.writeText(item.draft).then(() => setCopied(true)); }} className="!min-h-[36px] !px-3">
-          <Copy className="h-3.5 w-3.5" />{copied ? '복사함' : '답변 복사'}
-        </GhostButton>
-        <GhostButton disabled={!!busy} onClick={() => act('redraft')} className="!min-h-[36px] !px-3">
-          {busy === 'redraft' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}다시 쓰기
-        </GhostButton>
-        <PrimaryButton disabled={!!busy} onClick={() => act('done')} className="!min-h-[36px] !px-3">
-          {busy === 'done' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}답변 완료
-        </PrimaryButton>
-      </div>
+      {item.status !== 'done' && (
+        <div className="flex shrink-0 gap-2 md:flex-col">
+          {canPost && !sentAlready ? (
+            <PrimaryButton disabled={!!busy || !text.trim()} onClick={send} className="!min-h-[36px] !px-3">
+              {busy === 'send' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}카페24에 답변 등록
+            </PrimaryButton>
+          ) : (
+            <GhostButton disabled={!text.trim()} onClick={() => { void navigator.clipboard?.writeText(text).then(() => setCopied(true)); }} className="!min-h-[36px] !px-3">
+              <Copy className="h-3.5 w-3.5" />{copied ? '복사함' : '답변 복사'}
+            </GhostButton>
+          )}
+          {!sentAlready && (
+            <GhostButton disabled={!!busy} onClick={() => act('redraft')} className="!min-h-[36px] !px-3">
+              {busy === 'redraft' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}다시 쓰기
+            </GhostButton>
+          )}
+          {(!canPost || sentAlready) && (
+            <PrimaryButton disabled={!!busy} onClick={() => act('done')} className="!min-h-[36px] !px-3">
+              {busy === 'done' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}답변 완료
+            </PrimaryButton>
+          )}
+        </div>
+      )}
     </div>
   );
 };
