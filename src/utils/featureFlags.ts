@@ -55,3 +55,18 @@ export function canSeeAffiliateStore(username: string | null | undefined): boole
  * 일정 변경 · 취소 · 지급 완료도 브랜드가 한다.
  */
 export const CAMPAIGN_TOOL_MODE = true;
+
+/**
+ * 쇼핑몰 운영실(브랜드 대시보드 홈 · 운영 메뉴 — 통합 매출 · 상품 등록 · 콘텐츠 스튜디오 ·
+ * CS·리뷰 · 브랜드 기억 · 채널 연결). 서버는 netlify/functions/_shared/ops-room.mts 의
+ * OPS_ROOM_OPEN 을 본다 — 함께 고친다. 꺼져 있으면 아래 테스트 계정에만 보인다.
+ */
+export const OPS_ROOM_OPEN = false;
+
+export const OPS_ROOM_TESTERS = ['dnwlsdnwls', 'inplace'];
+
+export function canSeeOpsRoom(username: string | null | undefined): boolean {
+  if (OPS_ROOM_OPEN) return true;
+  const name = String(username || '').trim().toLowerCase().replace(/^biz\//, '');
+  return OPS_ROOM_TESTERS.includes(name);
+}
