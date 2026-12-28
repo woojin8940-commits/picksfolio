@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { BarChart3, BookMarked, Building2, Camera, ChevronRight, Clapperboard, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, MessageSquare, Plug, Sparkles, Store, TrendingUp, Trophy, Users, Wallet, type LucideIcon } from 'lucide-react';
 import ErrorBoundary from './ErrorBoundary';
 import { apiService, setActiveBusinessAccount } from '../services/apiService';
@@ -28,7 +28,7 @@ const BusinessCampaignHistory = lazyWithRetry(() => import('./BusinessCampaignHi
 // 광고 현황 — 이력에서 고른 콘텐츠를 광고로 돌린 결과를 보는 화면. 목록·상태·지표는
 // 메타 Marketing API 에서 읽는다.
 const BusinessAdStatus = lazyWithRetry(() => import('./BusinessAdStatus'));
-import { CAMPAIGN_MENUS_VISIBLE, canSeeAffiliateStore, canSeeOpsRoom } from '../utils/featureFlags';
+import { CAMPAIGN_MENUS_VISIBLE, cafe24AppAccount, canSeeAffiliateStore, canSeeOpsRoom } from '../utils/featureFlags';
 // 쇼핑몰 운영실 — 홈(브리핑 · 승인함) · 통합 매출 · 상품 등록 · 콘텐츠 스튜디오 · CS·리뷰 · 브랜드 기억 · 채널 연결.
 // 공개 여부는 utils/featureFlags.ts 의 OPS_ROOM_OPEN(꺼져 있으면 테스트 계정만).
 const OpsHome = lazyWithRetry(() => import('./ops/OpsHome'));
@@ -114,8 +114,10 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     const { unreadTotal } = await apiService.getCollabUnread('brand', { signal });
     if (!signal.aborted) setCollabUnread(unreadTotal);
   }, 120000, !!cleanUsername && currentSubView !== 'campaign-collab', cleanUsername, 4000);
-  const showAffiliateStore = canSeeAffiliateStore(cleanUsername);
-  const showOps = canSeeOpsRoom(cleanUsername);
+  // 카페24 앱으로 들어온 브랜드: 운영실만 보여 주고 마케팅 메뉴는 숨긴다.
+  const fromCafe24App = useMemo(() => cafe24AppAccount(cleanUsername), [cleanUsername]);
+  const showAffiliateStore = canSeeAffiliateStore(cleanUsername) && !fromCafe24App;
+  const showOps = canSeeOpsRoom(cleanUsername) || fromCafe24App;
   // 데이터 열림 안내 배너는 없앴다(2026-12-11) — 새 가입은 승인 후에만 로그인하고, 승인되면 데이터가 다 열린다.
   /** 캠페인 이력에서 볼 이력. 캠페인과 어필리에이트가 둘 다 열려 있으면 탭으로 고른다. */
   const [historySource, setHistorySource] = useState<'campaign' | 'affiliate'>(CAMPAIGN_MENUS_VISIBLE ? 'campaign' : 'affiliate');
@@ -391,7 +393,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
             { key: 'ops-cs', icon: MessageSquare, label: 'CS 답변', short: 'CS' },
           ],
         },
-        { title: '마케팅', items: legacyMenuGroups.slice(1).flatMap((g) => g.items) },
+        ...(fromCafe24App ? [] : [{ title: '마케팅', items: legacyMenuGroups.slice(1).flatMap((g) => g.items) }]),
         {
           title: '설정',
           items: [
@@ -408,6 +410,11 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     { key: 'membership', icon: Gem, label: '멤버십 플랜', short: '멤버십', show: false },
   ];
   const visible = (m: MenuItem) => m.show !== false;
+  // 카페24 앱 계정이 예전에 저장된 마케팅 탭 · 알림 링크로 들어오면 홈으로 보낸다.
+  const marketingKeys = legacyMenuGroups.slice(1).flatMap((g) => g.items.map((m) => m.key as string));
+  useEffect(() => {
+    if (fromCafe24App && marketingKeys.includes(currentSubView)) setCurrentSubView('dashboard');
+  }, [fromCafe24App, currentSubView]); // eslint-disable-line react-hooks/exhaustive-deps
   const prefetchRanking = (key: BizSubView) => {
     if (key === currentSubView) return;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
