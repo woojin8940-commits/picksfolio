@@ -10,7 +10,8 @@ export const OpsPage: React.FC<{
   children: React.ReactNode;
 }> = ({ title, sub, onOpenMenu, actions, children }) => (
   <main className="w-full animate-in fade-in duration-300">
-    <div className="h-14 md:h-16 flex items-center justify-between border-b border-slate-200 bg-white px-4 md:px-10">
+    <div className="border-b border-slate-200 bg-white">
+    <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between px-4 md:h-16 md:px-8">
       <h1 className="text-[15px] md:text-base font-semibold text-slate-900">{title}</h1>
       <div className="flex items-center gap-2">
         {actions}
@@ -21,7 +22,8 @@ export const OpsPage: React.FC<{
         )}
       </div>
     </div>
-    <div className="w-full max-w-[1280px] px-4 py-6 md:px-8 md:py-8 space-y-5">
+    </div>
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-6 md:px-8 md:py-8 space-y-5">
       {sub && <p className="text-sm text-slate-500">{sub}</p>}
       {children}
     </div>
