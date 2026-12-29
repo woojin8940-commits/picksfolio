@@ -63,6 +63,7 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
   const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState<Step[] | null>(null);
   const [formError, setFormError] = useState('');
+  const [popupBlocked, setPopupBlocked] = useState(false);
   const [banner, setBanner] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
   // 카페24 관리자에서 앱을 실행해 들어오면(cafe24_launch) 곧바로 카페24 동의 화면으로 이어 간다.
@@ -181,14 +182,19 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
       return;
     }
 
-    // 연결기 없이: 첫 탭은 지금(클릭 안에서) 열고, 나머지는 아래 진행 칸에서 하나씩 연다.
-    const first = list[0];
-    const firstOpened = openTab(first);
-    setSteps(list.map((k, i) => ({ key: k, opened: i === 0 })));
+    // 연결기 없이: 담은 쇼핑몰 탭을 모두 지금(클릭 안에서) 연다. 브라우저가 팝업을 막으면 첫 탭만 열리고,
+    // 막힌 것은 아래 진행 칸의 "탭 열기"로 하나씩 연다. picks-folio.com 팝업을 허용하면 다음부터 한 번에 열린다.
+    setPopupBlocked(false);
+    const opening = list.map((k) => openTab(k));
+    setSteps(list.map((k) => ({ key: k, opened: true })));
     setCart([]);
     setBusy(true);
-    const ok = await firstOpened;
-    if (!ok) setSteps((cur) => cur && cur.map((s) => (s.key === first ? { ...s, opened: false } : s)));
+    const results = await Promise.all(opening);
+    const blocked = list.filter((_, i) => !results[i]);
+    if (blocked.length) {
+      setSteps((cur) => cur && cur.map((s) => (blocked.includes(s.key) ? { ...s, opened: false } : s)));
+      setPopupBlocked(true);
+    }
     await saveMarkets();
     setBusy(false);
     load(true);
@@ -197,7 +203,7 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
   const openStep = async (k: OpsChannelKey) => {
     const ok = await openTab(k);
     if (ok) setSteps((cur) => cur && cur.map((s) => (s.key === k ? { ...s, opened: true } : s)));
-    else if (k !== 'cafe24') setFormError('브라우저가 새 탭을 막았어요. 주소창 오른쪽의 팝업 차단 아이콘에서 picks-folio.com 을 허용해 주세요.');
+    else if (k !== 'cafe24') setPopupBlocked(true);
   };
 
   const disconnect = async (k: OpsChannelKey) => {
@@ -222,6 +228,12 @@ const OpsChannels: React.FC<{ username: string; onOpenMenu: () => void }> = ({ u
             </div>
             <button type="button" onClick={() => setSteps(null)} className="text-sm text-slate-500 hover:text-slate-800">닫기</button>
           </div>
+          {popupBlocked && steps.some((s) => !s.opened) && (
+            <div role="status" className="rounded-xl bg-blue-50 px-4 py-3 text-sm leading-relaxed text-blue-900">
+              브라우저가 한 번에 여러 탭을 여는 걸 막아서 일부만 열렸어요. 아래에서 <strong>탭 열기</strong>를 눌러 나머지를 열어 주세요.
+              <br />주소창 오른쪽의 팝업 차단 아이콘을 눌러 picks-folio.com 을 <strong>항상 허용</strong>으로 바꾸면, 다음부터는 연동하기 한 번에 모두 열려요.
+            </div>
+          )}
           <ol className="divide-y divide-slate-100 rounded-xl border border-slate-200">
             {steps.map((s) => {
               const c = byKey(s.key);
