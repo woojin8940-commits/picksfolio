@@ -28,7 +28,7 @@ const BusinessCampaignHistory = lazyWithRetry(() => import('./BusinessCampaignHi
 // 광고 현황 — 이력에서 고른 콘텐츠를 광고로 돌린 결과를 보는 화면. 목록·상태·지표는
 // 메타 Marketing API 에서 읽는다.
 const BusinessAdStatus = lazyWithRetry(() => import('./BusinessAdStatus'));
-import { CAMPAIGN_MENUS_VISIBLE, cafe24AppAccount, canSeeAffiliateStore, canSeeOpsRoom } from '../utils/featureFlags';
+import { CAMPAIGN_MENUS_VISIBLE, OPS_ROOM_VISIBLE, cafe24AppAccount, canSeeAffiliateStore, canSeeOpsRoom } from '../utils/featureFlags';
 // 쇼핑몰 운영실 — 홈(브리핑 · 승인함) · 통합 매출 · 상품 등록 · 콘텐츠 스튜디오 · CS·리뷰 · 브랜드 기억 · 채널 연결.
 // 공개 여부는 utils/featureFlags.ts 의 OPS_ROOM_OPEN(꺼져 있으면 테스트 계정만).
 const OpsHome = lazyWithRetry(() => import('./ops/OpsHome'));
@@ -116,9 +116,10 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     if (!signal.aborted) setCollabUnread(unreadTotal);
   }, 120000, !!cleanUsername && currentSubView !== 'campaign-collab', cleanUsername, 4000);
   // 카페24 앱으로 들어온 브랜드: 운영실만 보여 주고 마케팅 메뉴는 숨긴다.
-  const fromCafe24App = useMemo(() => cafe24AppAccount(cleanUsername), [cleanUsername]);
+  // 운영실을 숨긴 동안에는 카페24 앱 브랜드도 일반 브랜드와 같은 메뉴를 본다.
+  const fromCafe24App = useMemo(() => OPS_ROOM_VISIBLE && cafe24AppAccount(cleanUsername), [cleanUsername]);
   const showAffiliateStore = canSeeAffiliateStore(cleanUsername) && !fromCafe24App;
-  const showOps = canSeeOpsRoom(cleanUsername) || fromCafe24App;
+  const showOps = OPS_ROOM_VISIBLE && (canSeeOpsRoom(cleanUsername) || fromCafe24App);
   // 데이터 열림 안내 배너는 없앴다(2026-12-11) — 새 가입은 승인 후에만 로그인하고, 승인되면 데이터가 다 열린다.
   /** 캠페인 이력에서 볼 이력. 캠페인과 어필리에이트가 둘 다 열려 있으면 탭으로 고른다. */
   const [historySource, setHistorySource] = useState<'campaign' | 'affiliate'>(CAMPAIGN_MENUS_VISIBLE ? 'campaign' : 'affiliate');
