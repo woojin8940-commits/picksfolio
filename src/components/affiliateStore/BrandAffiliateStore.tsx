@@ -53,8 +53,12 @@ import { AffiliateProgressBoard, AffiliateSalesBoard } from './BrandAffiliatePro
  * 바뀐 한 건만 고치고 숫자만 새로 받는다(펼쳐 둔 목록은 그대로). "더 보기"가 실패하면 목록 아래에만 오류가 나온다.
  */
 
+export type BrandAffiliateTab = 'products' | 'requests' | 'orders' | 'claims' | 'seller' | 'payouts';
+
 interface Props {
   businessUsername: string;
+  /** 처음 열 탭(대시보드 홈 현황 카드에서 바로 주문 · 취소반품 등으로 들어올 때). */
+  initialTab?: BrandAffiliateTab;
 }
 
 const PRODUCT_STATUS_STYLE: Record<string, string> = {
@@ -79,7 +83,7 @@ const aiInfoMissing = (p: StoreProduct) =>
   ['뷰티', '스킨케어'].includes(p.category) &&
   ![p.keyIngredients, p.volume, p.shelfLife, p.caution].every(v => (v || '').trim());
 
-const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
+const BrandAffiliateStore: React.FC<Props> = ({ businessUsername, initialTab }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [application, setApplication] = useState<StoreApplication | null>(null);
@@ -113,7 +117,7 @@ const BrandAffiliateStore: React.FC<Props> = ({ businessUsername }) => {
   const [feeRates, setFeeRates] = useState<FeeRates | null>(null);
   const [opsCounts, setOpsCounts] = useState({ newOrders: 0, claimsNeedAction: 0, unread: 0 });
   const onOpsCounts = useCallback((c: typeof opsCounts) => setOpsCounts(c), []);
-  const [tab, setTab] = useState<'products' | 'requests' | 'orders' | 'claims' | 'seller' | 'payouts'>('products');
+  const [tab, setTab] = useState<BrandAffiliateTab>(initialTab || 'products');
   const [editing, setEditing] = useState<StoreProduct | 'new' | null>(null);
   const [reapply, setReapply] = useState(false);
   const [busyId, setBusyId] = useState('');

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { BarChart3, BookMarked, Building2, Camera, ChevronRight, Clapperboard, Gem, LayoutGrid, Link2, LogOut, Megaphone, Menu, MessageSquare, Plug, Sparkles, Store, TrendingUp, Trophy, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, BookMarked, Building2, Camera, ChevronRight, Clapperboard, Gem, LayoutGrid, LogOut, Megaphone, Menu, MessageSquare, Plug, Sparkles, Store, TrendingUp, Trophy, Users, Wallet, type LucideIcon } from 'lucide-react';
 import ErrorBoundary from './ErrorBoundary';
 import { apiService, setActiveBusinessAccount } from '../services/apiService';
 import { getBusinessMember } from '../utils/businessTeam';
@@ -32,6 +32,7 @@ import { CAMPAIGN_MENUS_VISIBLE, OPS_ROOM_VISIBLE, cafe24AppAccount, canSeeAffil
 // 쇼핑몰 운영실 — 홈(브리핑 · 승인함) · 통합 매출 · 상품 등록 · 콘텐츠 스튜디오 · CS·리뷰 · 브랜드 기억 · 채널 연결.
 // 공개 여부는 utils/featureFlags.ts 의 OPS_ROOM_OPEN(꺼져 있으면 테스트 계정만).
 const OpsHome = lazyWithRetry(() => import('./ops/OpsHome'));
+const BrandAffiliateHome = lazyWithRetry(() => import('./affiliateStore/BrandAffiliateHome'));
 const OpsSales = lazyWithRetry(() => import('./ops/OpsSales'));
 const OpsStudio = lazyWithRetry(() => import('./ops/OpsStudio'));
 const OpsCs = lazyWithRetry(() => import('./ops/OpsCs'));
@@ -40,6 +41,7 @@ const OpsChannels = lazyWithRetry(() => import('./ops/OpsChannels'));
 const OpsAiConnect = lazyWithRetry(() => import('./ops/OpsAiConnect'));
 // 어필리에이트 스토어(ZVZO 방식) — 입점 신청 → 운영자 승인 → 상품 등록. 공개 여부는 utils/featureFlags.ts 에서 정한다.
 const BrandAffiliateStore = lazyWithRetry(() => import('./affiliateStore/BrandAffiliateStore'));
+import type { BrandAffiliateTab } from './affiliateStore/BrandAffiliateStore';
 
 interface BusinessEnterpriseDashboardProps {
   businessUsername: string;
@@ -110,6 +112,11 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
    * 읽음을 남긴다.
    */
   const [collabUnread, setCollabUnread] = useState(0);
+  /** 홈 현황 카드에서 누른 어필리에이트 탭(주문 · 취소반품 등). 누를 때마다 nonce 로 화면을 새로 연다. */
+  const [affiliateTab, setAffiliateTab] = useState<BrandAffiliateTab | undefined>(undefined);
+  const [affiliateTabNonce, setAffiliateTabNonce] = useState(0);
+  // 어필리에이트 화면을 떠나면 고른 탭을 잊는다(메뉴로 다시 들어오면 처음 탭부터).
+  useEffect(() => { if (currentSubView !== 'affiliate-store') setAffiliateTab(undefined); }, [currentSubView]);
 
   useVisiblePolling(async signal => {
     const { unreadTotal } = await apiService.getCollabUnread('brand', { signal });
@@ -246,10 +253,8 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
    * 홈: 링크 · 트렌드 숫자는 없앴다(2026-12, 브랜드 서비스가 인플루언서 찾기 · 캠페인 · 성과로 바뀜).
    * 홈에서 바로 AI 리스트업을 시작하고, 최근 리스트업 · 이번 주 랭킹 상위를 보여 준다.
    */
-  const [homeBrief, setHomeBrief] = useState('');
-  const [homeLink, setHomeLink] = useState('');
-  const [homeLinkOpen, setHomeLinkOpen] = useState(false);
-  const [listupSeed, setListupSeed] = useState<{ brief: string; postUrl: string; nonce: number } | null>(null);
+  // 홈의 AI 리스트업 입력창은 어필리에이트 현황으로 바꿨다(2026-12-29). AI 리스트업은 왼쪽 메뉴에서 연다.
+  const listupSeed = null as { brief: string; postUrl: string; nonce: number } | null;
   /** 홈 랭킹 미리보기: 한국 패션 매크로 · 마이크로, 틱톡 패션(지역 선택) 각각 5위까지. 뷰티는 뺐다. */
   type Board = { profiles: any[]; total: number };
   const [boards, setBoards] = useState<Record<string, Board>>({});
@@ -281,13 +286,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
 
   useVisiblePolling(signal => loadBoard(`tt:${ttRegion}`, ttRegion, 'all', signal),
     600000, showHomeBoards && !!ttRegion, `${cleanUsername}:${ttRegion}`);
-
-  const startListup = (brief: string, postUrl = '') => {
-    setListupSeed({ brief, postUrl, nonce: Date.now() });
-    setHomeBrief('');
-    setHomeLink('');
-    setCurrentSubView('ai-listup');
-  };
 
   /**
    * 메타 광고 계정 연동 콜백 복귀 — 광고 현황으로 되돌린다.
@@ -544,7 +542,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       subComponent = !showAffiliateStore ? null : (
         <>
           <LazyRoute>
-            <BrandAffiliateStore businessUsername={businessUsername} />
+            <BrandAffiliateStore key={affiliateTabNonce} businessUsername={businessUsername} initialTab={affiliateTab} />
           </LazyRoute>
         </>
       );
@@ -554,12 +552,6 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   }
 
   const fmt = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}만` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}천` : String(n || 0));
-  const submitHome = () => {
-    const brief = homeBrief.trim();
-    const link = homeLink.trim();
-    if (!brief && !link) return;
-    startListup(brief, link);
-  };
 
   // 브랜드 홈 — 가운데 질문 하나로 AI 리스트업을 시작하고, 아래에 바로가기 · 최근 리스트업 · 이번 주 랭킹.
   const REGION_NAME: Record<string, string> = { en: '영어권', sea: '동남아', jp: '일본', kr: '한국' };
@@ -634,64 +626,20 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       </div>
 
       <div className="mx-auto w-full max-w-[1680px] px-4 py-6 md:px-8 md:py-8">
-        {/* 인사 + AI 리스트업 검색 줄 */}
-        <section className="relative overflow-hidden rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50/60 p-5 md:p-6">
-          <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-blue-200/30 blur-3xl" />
-          <div className="relative flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
-            <div>
-              <span className="mb-2 inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-2 py-1 text-[11px] font-semibold text-white">
-                <Sparkles className="h-3.5 w-3.5" /> AI 인플루언서 리스트업
-              </span>
-              <p className="text-lg md:text-xl font-semibold text-slate-900">안녕하세요, <span className="text-blue-600">{companyName}</span>님</p>
-              <p className="mt-1 text-sm text-slate-500">원하는 인플루언서를 적으면 AI가 조건에 맞는 인플루언서를 골라 드려요.</p>
-            </div>
-          </div>
-          <form
-            onSubmit={(e) => { e.preventDefault(); submitHome(); }}
-            className="relative mt-5 rounded-xl border border-blue-200 bg-white shadow-[0_6px_20px_-12px_rgba(37,99,235,0.35)] focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100"
-          >
-            <textarea
-              value={homeBrief}
-              onChange={(e) => setHomeBrief(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submitHome(); }
-              }}
-              rows={4}
-              placeholder="찾고 싶은 인플루언서를 자세히 적어 주세요. 예: 민감성 피부 앰플을 소개할 약사 인플루언서 10명, 30대 직장인 출근룩을 올리는 패션 크리에이터"
-              className="block w-full resize-none rounded-t-xl bg-transparent px-4 pt-4 pb-2 text-[15px] leading-relaxed text-slate-900 outline-none placeholder:text-slate-400"
+        {/* 어필리에이트 판매 · 배송 현황(예전 AI 리스트업 입력창 자리 — AI 리스트업은 왼쪽 메뉴에서) */}
+        {showAffiliateStore ? (
+          <LazyRoute>
+            <BrandAffiliateHome
+              businessUsername={businessUsername}
+              companyName={companyName}
+              onGo={(t) => { setAffiliateTab(t); setAffiliateTabNonce((n) => n + 1); setCurrentSubView('affiliate-store'); }}
             />
-            {homeLinkOpen && (
-              <div className="mx-3 mb-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3">
-                <Link2 className="h-4 w-4 shrink-0 text-slate-400" />
-                <input
-                  value={homeLink}
-                  onChange={(e) => setHomeLink(e.target.value)}
-                  placeholder="참고 게시물 링크 — 이 게시물과 비슷한 콘텐츠를 올리는 인플루언서를 찾아요"
-                  className="w-full bg-transparent py-2.5 text-sm outline-none"
-                />
-              </div>
-            )}
-            <div className="flex items-center justify-between gap-2 rounded-b-xl border-t border-blue-50 bg-blue-50/40 px-3 py-2.5">
-              <button
-                type="button"
-                onClick={() => setHomeLinkOpen((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium ${homeLinkOpen ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'}`}
-              >
-                <Link2 className="h-4 w-4" /> 참고 게시물 링크
-              </button>
-              <div className="flex items-center gap-3">
-                <span className="hidden text-xs text-slate-400 md:inline">Enter로 보내기 · Shift+Enter 줄바꿈</span>
-                <button
-                  type="submit"
-                  disabled={!homeBrief.trim() && !homeLink.trim()}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400"
-                >
-                  <Sparkles className="h-4 w-4" /> AI 리스트업
-                </button>
-              </div>
-            </div>
-          </form>
-        </section>
+          </LazyRoute>
+        ) : (
+          <section>
+            <p className="text-lg md:text-xl font-semibold text-slate-900">안녕하세요, <span className="text-blue-600">{companyName}</span>님</p>
+          </section>
+        )}
 
         {/* 바로가기 */}
         <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
