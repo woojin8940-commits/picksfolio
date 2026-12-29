@@ -1,3 +1,4 @@
+import { discoveryAiFetch } from "./discovery-ai-call.mts";
 import { aiConfigured, DISCOVERY_AI_MODEL } from "./influencer-discovery-ai.mts";
 import { loadTierRows } from "./discovery-weekly.mts";
 import { ALL_TIER_KEYS, scoreRows } from "./discovery-score.mts";
@@ -81,7 +82,7 @@ async function callAi(system: string, user: string, maxTokens: number): Promise<
   const url = /\/v1$/.test(base) ? `${base}/messages` : `${base}/v1/messages`;
   const models = [...new Set([DISCOVERY_AI_MODEL, "claude-haiku-4-5"])];
   for (const model of models) {
-    const res = await fetch(url, {
+    const res = await discoveryAiFetch(url, {
       signal: AbortSignal.timeout(90_000),
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },

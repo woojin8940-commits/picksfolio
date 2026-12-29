@@ -12,10 +12,9 @@ import { LockBanner, LockedAvatar, TeaserMore, LockedName, ReelPreview, ReelStat
  * 브랜드를 누르면 그 브랜드 협업 콘텐츠 중 반응이 가장 좋았던 5편.
  */
 
+// 패션만 다룬다(뷰티 · 리빙은 뺐다). 분야가 하나라 고르는 줄은 숨긴다.
 const CATEGORIES = [
-  { key: 'beauty', label: '뷰티' },
   { key: 'fashion', label: '패션' },
-  { key: 'living', label: '홈·리빙' },
 ];
 const SORTS = [
   { key: 'score', label: '종합' },
@@ -63,7 +62,7 @@ const TopPosts: React.FC<{ username: string; category: string }> = ({ username, 
 };
 
 const BrandStatus: React.FC<{ onUpgrade?: () => void; initialRanking?: Promise<any> }> = ({ onUpgrade, initialRanking }) => {
-  const [category, setCategory] = useState('beauty');
+  const [category, setCategory] = useState('fashion');
   const [sort, setSort] = useState('score');
   const [brands, setBrands] = useState<Brand[]>([]);
   const [locked, setLocked] = useState(false);
@@ -79,7 +78,7 @@ const BrandStatus: React.FC<{ onUpgrade?: () => void; initialRanking?: Promise<a
     const controller = new AbortController();
     loadRequest.current = controller;
     setLoading(true);
-    if (refresh || !(category === 'beauty' && sort === 'score')) initial.current = undefined;
+    if (refresh || !(category === 'fashion' && sort === 'score')) initial.current = undefined;
     const res = await (initial.current || apiService.getBrandRanking(category, sort, undefined, controller.signal));
     if (controller.signal.aborted) return;
     initial.current = undefined;

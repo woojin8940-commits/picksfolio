@@ -1,6 +1,7 @@
 /**
  * 인플루언서 발굴 — Claude 분류.
  *
+ * 1순위는 메타 Muse(META_MODEL_API_KEY 가 있을 때, discovery-ai-call.mts). 실패하면 아래 Claude 로 보낸다.
  * Netlify AI 게이트웨이가 함수 실행 때 ANTHROPIC_API_KEY · ANTHROPIC_BASE_URL 을 넣어 준다(따로 키를
  * 발급하지 않는다). 모델은 DISCOVERY_AI_MODEL 로 바꿀 수 있고, 기본은 Claude Haiku 5.5.
  *
@@ -8,6 +9,7 @@
  * 읽으라고 못박고, 답은 정해진 칸만 받아 다시 검사한다.
  */
 
+import { discoveryAiFetch } from "./discovery-ai-call.mts";
 import { safeText } from "./influencer-discovery.mts";
 
 export const DISCOVERY_AI_MODEL = process.env.DISCOVERY_AI_MODEL || "claude-haiku-5-5";
@@ -17,7 +19,8 @@ export const CONTENT_STYLES = ["person", "product", "unknown"] as const;
 export const AI_VERSION = 5;
 
 export function aiConfigured() {
-  return Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_BASE_URL);
+  // 메타 Muse 키만 있어도 돌린다(실패하면 Claude 게이트웨이로 넘어간다).
+  return Boolean((process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_BASE_URL) || String(process.env.META_MODEL_API_KEY || "").trim());
 }
 
 export type ClassifyInput = {
@@ -188,7 +191,7 @@ export async function classifyProfiles(items: ClassifyInput[], categories: { key
   // 사진과 함께 먼저 보내고, 사진을 못 받아 오는 등으로 요청이 거절되면 글만으로 한 번 더 보낸다.
   const attempts = models.flatMap((model) => (items.some((i) => i.recent_images?.length) ? [[model, true], [model, false]] : [[model, false]])) as [string, boolean][];
   for (const [model, withImages] of attempts) {
-    const res = await fetch(url, {
+    const res = await discoveryAiFetch(url, {
       signal: AbortSignal.timeout(45_000),
       method: "POST",
       headers: {
@@ -260,7 +263,7 @@ export async function pingAi() {
   }
   const url = /\/v1\/?$/.test(base) ? `${base.replace(/\/+$/, "")}/messages` : `${base.replace(/\/+$/, "")}/v1/messages`;
   try {
-    const res = await fetch(url, {
+    const res = await discoveryAiFetch(url, {
       method: "POST",
       signal: AbortSignal.timeout(30_000),
       headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },

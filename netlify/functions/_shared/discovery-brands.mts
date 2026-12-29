@@ -1,3 +1,4 @@
+import { discoveryAiFetch } from "./discovery-ai-call.mts";
 import { saveContents } from "./discovery-contents.mts";
 import {
   HASHTAG_ACTOR,
@@ -237,7 +238,7 @@ async function classifyBatch(db: any) {
   );
   let text = "";
   for (const model of [...new Set([DISCOVERY_AI_MODEL, "claude-haiku-4-5"])]) {
-    const res = await fetch(url, {
+    const res = await discoveryAiFetch(url, {
       signal: AbortSignal.timeout(60_000),
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },
@@ -342,7 +343,7 @@ async function reviewBatch(db: any) {
   })));
   let text = "";
   for (const model of REVIEW_MODELS) {
-    const res = await fetch(url, {
+    const res = await discoveryAiFetch(url, {
       signal: AbortSignal.timeout(90_000),
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },
@@ -420,7 +421,7 @@ async function koreanBatch(db: any) {
   const content = JSON.stringify(rows.map((r) => ({ username: r.username, name: r.brand_name || r.full_name, bio: r.biography, businessCategory: r.business_category })));
   let text = "";
   for (const model of [...new Set([DISCOVERY_AI_MODEL, "claude-haiku-4-5"])]) {
-    const res = await fetch(url, {
+    const res = await discoveryAiFetch(url, {
       signal: AbortSignal.timeout(60_000),
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },
@@ -807,7 +808,7 @@ async function classifyPostsBatch(db: any) {
   const content = JSON.stringify(rows.map((r, i) => ({ id: String(i), brand: String(r.brand_username), caption: String(r.caption || "").slice(0, 400) })));
   let text = "";
   for (const model of [...new Set([DISCOVERY_AI_MODEL, "claude-haiku-4-5"])]) {
-    const res = await fetch(url, {
+    const res = await discoveryAiFetch(url, {
       signal: AbortSignal.timeout(60_000),
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },

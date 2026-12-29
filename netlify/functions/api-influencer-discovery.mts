@@ -288,6 +288,11 @@ const rankingCatalog = (categories: any[], locked: boolean, countMap: Record<str
   }),
 });
 
+/** 브랜드 화면은 패션만 보여 준다(뷰티 · 리빙 · 일상은 운영자 화면에만). 키는 'fashion' 또는 'tt_en_fashion' 처럼 끝이 fashion. */
+const isFashionKey = (k: unknown) => /(^|_)fashion$/.test(String(k || ""));
+const fashionOnly = <T extends { key: unknown; base?: unknown }>(rows: readonly T[]): T[] =>
+  rows.filter((c) => String(c.base || "") === "fashion" || isFashionKey(c.key));
+
 /** 브랜드에게는 점수 · 점수 내역을 보내지 않는다. */
 const forBrand = (p: any) => {
   const { score: _s, breakdown: _b, growthWeekly: _g, ...rest } = p;
@@ -336,8 +341,9 @@ export default async (req: Request) => {
       const body = postBody;
       if (String(body.action || "") !== "aiListup") return json({ error: "지원하지 않는 요청이에요." }, 403);
       const category = clip(body.category, 40);
-      const cats = (await db.sql`SELECT key FROM discovery_categories WHERE visible AND key = ${category}`) as any[];
+      const cats = (await db.sql`SELECT key, base FROM discovery_categories WHERE visible AND key = ${category}`) as any[];
       if (!cats.length) return json({ error: "카테고리를 골라 주세요." }, 400);
+      if (brand && !fashionOnly(cats).length) return json({ error: "지금은 패션 분야만 찾을 수 있어요." }, 400);
       const brief = clip(body.brief, 600);
       const postUrl = cleanPostUrl(body.postUrl);
       if (body.postUrl && !postUrl) return json({ error: "인스타그램 게시물 · 릴스나 틱톡 영상 링크를 넣어 주세요." }, 400);
@@ -392,8 +398,9 @@ export default async (req: Request) => {
     if (req.method === "GET" && url.searchParams.get("contents")) {
       const category = clip(url.searchParams.get("category"), 20);
       const tier = clip(url.searchParams.get("tier"), 10);
-      if (!CONTENT_CATEGORIES.some((c) => c.key === category) || !(CONTENT_TIERS as readonly string[]).includes(tier)) {
-        return json({ categories: CONTENT_CATEGORIES, tiers: CONTENT_TIERS }, category || tier ? 400 : 200);
+      const contentCats = brand ? fashionOnly(CONTENT_CATEGORIES) : CONTENT_CATEGORIES;
+      if (!contentCats.some((c) => c.key === category) || !(CONTENT_TIERS as readonly string[]).includes(tier)) {
+        return json({ categories: contentCats, tiers: CONTENT_TIERS }, category || tier ? 400 : 200);
       }
       const sortParam = clip(url.searchParams.get("sort"), 10);
       const ranking = await contentRanking(db, category, tier, { sort: sortParam === "views" || sortParam === "comments" ? sortParam : "score" });
@@ -407,7 +414,8 @@ export default async (req: Request) => {
     // 브랜드 현황(인플루언서 광고 브랜드 랭킹): ?brands=1&category=beauty|fashion|living&sort=score|views|comments|likes
     if (req.method === "GET" && url.searchParams.get("brands")) {
       const category = clip(url.searchParams.get("category"), 20);
-      if (!BRAND_CATEGORIES.some((c) => c.key === category)) return json({ categories: BRAND_CATEGORIES }, category ? 400 : 200);
+      const brandCats = brand ? fashionOnly(BRAND_CATEGORIES) : BRAND_CATEGORIES;
+      if (!brandCats.some((c) => c.key === category)) return json({ categories: brandCats }, category ? 400 : 200);
       const sortRaw = String(url.searchParams.get("sort") || "score");
       const sort = (["score", "views", "comments", "likes"].includes(sortRaw) ? sortRaw : "score") as BrandSort;
       const list = await brandRanking(db, category, sort);
@@ -419,8 +427,8 @@ export default async (req: Request) => {
               views: rough(b.views), likes: rough(b.likes), comments: rough(b.comments), posts: rough(b.posts), creators: rough((b as any).creators) }
           : shaped;
       });
-      if (locked) return json({ categories: BRAND_CATEGORIES, category, sort, brands: brands.slice(0, TEASER_ROWS), hiddenCount: Math.max(0, brands.length - TEASER_ROWS), locked });
-      return json({ categories: BRAND_CATEGORIES, category, sort, brands, locked });
+      if (locked) return json({ categories: brandCats, category, sort, brands: brands.slice(0, TEASER_ROWS), hiddenCount: Math.max(0, brands.length - TEASER_ROWS), locked });
+      return json({ categories: brandCats, category, sort, brands, locked });
     }
     // 인플루언서 랭킹에서 한 사람을 펼쳤을 때: 최근 60일 릴스 중 반응 좋은 6편. ?reels=<username>
     if (req.method === "GET" && url.searchParams.get("reels")) {
@@ -475,16 +483,17 @@ export default async (req: Request) => {
     }
 
     if (req.method === "GET" && url.searchParams.get("categories") === "1") {
-      const categories = await db.sql`SELECT key, market, platform FROM discovery_categories WHERE visible ORDER BY sort, created_at`;
-      return json({ categories });
+      const categories = (await db.sql`SELECT key, base, market, platform FROM discovery_categories WHERE visible ORDER BY sort, created_at`) as { key: string; base: string }[];
+      const shown = (brand ? fashionOnly(categories) : categories).map(({ base: _b, ...c }) => c);
+      return json({ categories: shown });
     }
 
     if (req.method === "GET") {
       const starting = url.searchParams.get("rankStart") === "1";
-      const catalog = starting ? rankingCatalog(
-        await db.sql`SELECT key, label, market, platform FROM discovery_categories WHERE visible ORDER BY sort, created_at`,
-        locked,
-      ) : null;
+      const catalogRows = starting
+        ? (await db.sql`SELECT key, base, label, market, platform FROM discovery_categories WHERE visible ORDER BY sort, created_at`) as { key: string; base: string }[]
+        : [];
+      const catalog = starting ? rankingCatalog(brand ? fashionOnly(catalogRows) : catalogRows, locked) : null;
       const first = catalog?.categories[0];
       const category = starting ? clip(first?.key, 40) : clip(url.searchParams.get("category"), 40);
       const tier = starting ? first?.tiers?.[0]?.key || "micro" : clip(url.searchParams.get("tier"), 10);
@@ -493,6 +502,10 @@ export default async (req: Request) => {
 
       if (category && tier) {
         if (!TIER_KEYS.includes(tier)) return json({ error: "등급이 올바르지 않아요." }, 400);
+        if (brand) {
+          const c = (await db.sql`SELECT key, base FROM discovery_categories WHERE key = ${category}`) as { key: string; base: string }[];
+          if (!fashionOnly(c).length) return json({ error: "패션 분야만 볼 수 있어요." }, 400);
+        }
         const q = clip(url.searchParams.get("q"), 30).replace(/[%_\\]/g, "");
         // 멤버십 없는 브랜드: 아이디 · 이름 검색으로 누구인지 알아내지 못하게, 직업 · 특징으로만 찾는다.
         const onlyTraits = locked && Boolean(q);
@@ -622,7 +635,7 @@ export default async (req: Request) => {
       for (const r of counts as any[]) { const t = r.tier === "mega" ? "macro" : r.tier; const m = (countMap[r.category] ||= {}); m[t] = (m[t] || 0) + Number(r.n); }
       if (brand) {
         // 브랜드: 순위 화면에 필요한 것만(검색어 · 해시태그 · 수집 기록 · 설정은 빼고).
-        return json(rankingCatalog(categories, locked, countMap));
+        return json(rankingCatalog(fashionOnly(categories as any[]), locked, countMap));
       }
       return json({
         configured: apifyConfigured(),

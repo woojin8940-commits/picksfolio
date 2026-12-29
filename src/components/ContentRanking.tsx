@@ -7,16 +7,14 @@ import { LockBanner, LockedAvatar, LockedName, LockedThumb, ReelPreview, ReelSta
 /**
  * 콘텐츠 랭킹 — 한국 인스타 릴스, 최근 30일.
  *
- * 분야(뷰티 · 패션 · 홈리빙 · 일상) × 올린 사람 규모(나노 · 마이크로 · 매크로)마다 반응 좋은 릴스 50편.
+ * 패션 분야 × 올린 사람 규모(나노 · 마이크로 · 매크로)마다 반응 좋은 릴스 50편.
  * 순위 식은 인플루언서 랭킹과 같다(댓글 55 · 조회수 30 · 좋아요 15). 썸네일은 서버가 보관한 사본을 쓰고,
  * 누르면 인스타그램 원래 게시물이 열린다.
  */
 
+// 패션만 다룬다(뷰티 · 리빙 · 일상은 뺐다). 분야가 하나라 고르는 줄은 숨긴다.
 const CATEGORIES = [
-  { key: 'beauty', label: '뷰티' },
   { key: 'fashion', label: '패션' },
-  { key: 'living', label: '홈·리빙' },
-  { key: 'daily', label: '일상' },
 ];
 const TIERS = [
   { key: 'nano', label: '나노', range: '1천~1만' },
@@ -54,7 +52,7 @@ const ago = (v: string) => {
 };
 
 const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void; initialRanking?: Promise<any> }> = ({ token, onUpgrade, initialRanking }) => {
-  const [category, setCategory] = useState('beauty');
+  const [category, setCategory] = useState('fashion');
   const [tier, setTier] = useState('micro');
   const [sort, setSort] = useState<'score' | 'views' | 'comments'>('score');
   const [items, setItems] = useState<Content[]>([]);
@@ -70,7 +68,7 @@ const ContentRanking: React.FC<{ token?: string; onUpgrade?: () => void; initial
     const controller = new AbortController();
     loadRequest.current = controller;
     setLoading(true);
-    if (refresh || !(!token && category === 'beauty' && tier === 'micro' && sort === 'score')) initial.current = undefined;
+    if (refresh || !(!token && category === 'fashion' && tier === 'micro' && sort === 'score')) initial.current = undefined;
     const res = await (initial.current || apiService.getContentRanking(category, tier, token, sort, controller.signal));
     if (controller.signal.aborted) return;
     initial.current = undefined;

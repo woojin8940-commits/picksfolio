@@ -6,6 +6,7 @@
  * 화면을 기준으로 점수를 받는다. 캡션은 인플루언서가 쓴 글이라 데이터로만 읽게 한다.
  */
 
+import { discoveryAiFetch } from "./discovery-ai-call.mts";
 import jpeg from "jpeg-js";
 import { safeText } from "./influencer-discovery.mts";
 import { DISCOVERY_AI_MODEL, aiConfigured } from "./influencer-discovery-ai.mts";
@@ -82,7 +83,7 @@ export async function scoreMood(items: MoodInput[]): Promise<MoodResult[]> {
   let text = "";
   let lastError = "";
   for (const model of models) {
-    const res = await fetch(url, {
+    const res = await discoveryAiFetch(url, {
       signal: AbortSignal.timeout(60_000),
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },
