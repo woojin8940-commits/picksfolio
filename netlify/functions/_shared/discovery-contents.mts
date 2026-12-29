@@ -1,3 +1,4 @@
+import { discoveryAiFetch } from "./discovery-ai-call.mts";
 import { hikerAvailable } from "./hiker-collect.mts";
 import { getStore } from "@netlify/blobs";
 import { allowedAvatarUrl } from "./discovery-avatars.mts";
@@ -339,7 +340,7 @@ export async function checkContentCategories(db: any, budgetMs = 60_000) {
     ].join("\n");
     let text = "";
     for (const model of [...new Set([DISCOVERY_AI_MODEL, "claude-haiku-4-5"])]) {
-      const res = await fetch(url, {
+      const res = await discoveryAiFetch(url, {
         signal: AbortSignal.timeout(60_000),
         method: "POST",
         headers: { "content-type": "application/json", "x-api-key": String(process.env.ANTHROPIC_API_KEY || ""), "anthropic-version": "2023-06-01" },

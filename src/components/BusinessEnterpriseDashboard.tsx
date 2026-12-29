@@ -55,8 +55,8 @@ const BIZ_SUBVIEWS: BizSubView[] = ['dashboard', 'ranking', 'content-ranking', '
 
 const rankEntryLoaders: Partial<Record<BizSubView, (signal: AbortSignal) => Promise<any>>> = {
   ranking: signal => apiService.getInfluencerRankStart(undefined, signal),
-  'content-ranking': signal => apiService.getContentRanking('beauty', 'micro', undefined, 'score', signal),
-  'brand-status': signal => apiService.getBrandRanking('beauty', 'score', undefined, signal),
+  'content-ranking': signal => apiService.getContentRanking('fashion', 'micro', undefined, 'score', signal),
+  'brand-status': signal => apiService.getBrandRanking('fashion', 'score', undefined, signal),
 };
 
 type RankEntryRequest = {
@@ -243,11 +243,11 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   const [homeLink, setHomeLink] = useState('');
   const [homeLinkOpen, setHomeLinkOpen] = useState(false);
   const [listupSeed, setListupSeed] = useState<{ brief: string; postUrl: string; nonce: number } | null>(null);
-  /** 홈 랭킹 미리보기: 한국 뷰티 · 패션 매크로, 틱톡 뷰티(지역 선택) 각각 5위까지. */
+  /** 홈 랭킹 미리보기: 한국 패션 매크로 · 마이크로, 틱톡 패션(지역 선택) 각각 5위까지. 뷰티는 뺐다. */
   type Board = { profiles: any[]; total: number };
   const [boards, setBoards] = useState<Record<string, Board>>({});
 
-  const [ttBeautyCats, setTtBeautyCats] = useState<{ key: string; market: string }[]>([]);
+  const [ttFashionCats, setTtFashionCats] = useState<{ key: string; market: string }[]>([]);
   const [ttRegion, setTtRegion] = useState('');
   const showHomeBoards = currentSubView === 'dashboard';
   const loadBoard = async (id: string, category: string, tier: string, signal: AbortSignal) => {
@@ -258,15 +258,15 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
   };
 
   useVisiblePolling(signal => Promise.all([
-    loadBoard('krBeauty', 'beauty', 'macro', signal),
     loadBoard('krFashion', 'fashion', 'macro', signal),
+    loadBoard('krFashionMicro', 'fashion', 'micro', signal),
   ]), 600000, showHomeBoards, cleanUsername);
 
   useVisiblePolling(async (signal) => {
     const { categories } = await apiService.getDiscoveryCategories(signal);
     if (signal.aborted || !Array.isArray(categories)) return;
-    const regions = categories.filter(c => c.platform === 'tiktok' && c.key.endsWith('beauty'));
-    setTtBeautyCats(regions);
+    const regions = categories.filter(c => c.platform === 'tiktok' && c.key.endsWith('fashion'));
+    setTtFashionCats(regions);
     setTtRegion(current =>
       regions.some(c => c.key === current) ? current : regions.find(c => c.market === 'en')?.key || regions[0]?.key || ''
     );
@@ -612,7 +612,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
     </section>
   );
 
-  // 브랜드 홈 — 인사 · AI 리스트업 검색 줄, 바로가기, 이번 주 랭킹(한국 뷰티 · 패션 매크로, 틱톡 뷰티).
+  // 브랜드 홈 — 인사 · AI 리스트업 검색 줄, 바로가기, 이번 주 랭킹(한국 패션 매크로 · 마이크로, 틱톡 패션).
   const DashboardHome = () => (
     <main className="w-full animate-in fade-in duration-300">
       <div className="h-14 md:h-16 flex items-center justify-between border-b border-slate-200 bg-white px-4 md:px-10">
@@ -709,23 +709,23 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
           </button>
         </div>
         <div className="grid gap-4 lg:grid-cols-3">
-          <RankBoard title="한국 뷰티" sub="인스타그램 · 매크로(팔로워 10만~50만 이상)" board={boards.krBeauty} />
-          <RankBoard title="한국 패션" sub="인스타그램 · 매크로(팔로워 10만~50만 이상)" board={boards.krFashion} />
-          <RankBoard
-            title="틱톡 뷰티"
-            sub={`${REGION_NAME[ttBeautyCats.find((c) => c.key === ttRegion)?.market || ''] || '해외'} · 팔로워 1천 이상`}
+          <RankBoard title="한국 패션 · 매크로" sub="인스타그램 · 팔로워 10만~50만 이상" board={boards.krFashion} />
+          <RankBoard title="한국 패션 · 마이크로" sub="인스타그램 · 팔로워 1만~10만" board={boards.krFashionMicro} />
+          {ttFashionCats.length > 0 && <RankBoard
+            title="틱톡 패션"
+            sub={`${REGION_NAME[ttFashionCats.find((c) => c.key === ttRegion)?.market || ''] || '해외'} · 팔로워 1천 이상`}
             board={ttRegion ? boards[`tt:${ttRegion}`] : undefined}
             tiktok
-            tabs={ttBeautyCats.length > 1 ? (
+            tabs={ttFashionCats.length > 1 ? (
               <div className="inline-flex shrink-0 rounded-md bg-slate-100 p-0.5">
-                {ttBeautyCats.map((c) => (
+                {ttFashionCats.map((c) => (
                   <button key={c.key} type="button" onClick={() => setTtRegion(c.key)} className={`rounded px-2 py-1 text-[11px] font-medium ${ttRegion === c.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>
                     {REGION_NAME[c.market] || c.market}
                   </button>
                 ))}
               </div>
             ) : undefined}
-          />
+          />}
         </div>
       </div>
     </main>

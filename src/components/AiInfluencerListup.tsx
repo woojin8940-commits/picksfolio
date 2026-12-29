@@ -39,10 +39,9 @@ const REGIONS: { key: string; label: string }[] = [
   { key: 'en', label: '영어권' },
   { key: 'sea', label: '동남아' },
 ];
+// 패션만 찾는다(뷰티 · 리빙은 뺐다).
 const BASES: { key: string; label: string }[] = [
-  { key: 'beauty', label: '뷰티' },
   { key: 'fashion', label: '패션' },
-  { key: 'living', label: '홈·리빙' },
 ];
 const TIERS: { key: string; label: string; range: string }[] = [
   { key: 'nano', label: '나노', range: '1천~1만' },
@@ -81,7 +80,7 @@ function guessFilters(text: string) {
   const t = text.toLowerCase();
   const region = /일본|japan/.test(t) ? 'jp' : /영어권|미국|영국|글로벌|영어/.test(t) ? 'en' : /동남아|베트남|태국/.test(t) ? 'sea' : 'kr';
   const platform: 'instagram' | 'tiktok' = /틱톡|tiktok/.test(t) ? 'tiktok' : 'instagram';
-  const base = /패션|코디|옷|룩|가방|신발|ootd/.test(t) ? 'fashion' : /리빙|살림|인테리어|주방|요리|집|육아|가전|홈/.test(t) ? 'living' : 'beauty';
+  const base = 'fashion';
   const named = TIERS.filter((x) => t.includes(x.label));
   return { region, platform, base, tiers: named.length ? named.map((x) => x.key) : ['nano', 'micro', 'macro'] };
 }
@@ -91,7 +90,7 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
   const [cats, setCats] = useState<Category[]>([]);
   const [region, setRegion] = useState(autoStart ? guessed.region : 'kr');
   const [platform, setPlatform] = useState<'instagram' | 'tiktok'>(autoStart ? (/tiktok\.com/i.test(initialPostUrl || '') ? 'tiktok' : guessed.platform) : 'instagram');
-  const [base, setBase] = useState(autoStart ? guessed.base : 'beauty');
+  const [base, setBase] = useState(autoStart ? guessed.base : 'fashion');
   const [tiers, setTiers] = useState<string[]>(autoStart ? guessed.tiers : ['nano', 'micro', 'macro']);
   const [count, setCount] = useState(10);
   const [brief, setBrief] = useState(initialBrief || '');
@@ -274,14 +273,16 @@ const AiInfluencerListup: React.FC<{ token?: string; initialBrief?: string; init
               {hasTikTok && <button type="button" onClick={() => setPlatform('tiktok')} className={chip(platform === 'tiktok')}>틱톡</button>}
             </div>
           </div>
-          <div>
-            <div className="mb-2 text-sm font-semibold text-slate-900">분야</div>
-            <div className="flex flex-wrap gap-2">
-              {BASES.map((b) => (
-                <button key={b.key} type="button" onClick={() => setBase(b.key)} className={chip(base === b.key)}>{b.label}</button>
-              ))}
+          {BASES.length > 1 && (
+            <div>
+              <div className="mb-2 text-sm font-semibold text-slate-900">분야</div>
+              <div className="flex flex-wrap gap-2">
+                {BASES.map((b) => (
+                  <button key={b.key} type="button" onClick={() => setBase(b.key)} className={chip(base === b.key)}>{b.label}</button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
           <div>
             <div className="mb-2 text-sm font-semibold text-slate-900">팔로워 규모</div>
             {tiered ? (
