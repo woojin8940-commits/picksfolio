@@ -63,6 +63,12 @@ export const CAMPAIGN_TOOL_MODE = true;
  */
 export const OPS_ROOM_OPEN = false;
 
+/**
+ * 쇼핑몰 운영실 화면 전체 스위치(2026-12-29: 어필리에이트 중심으로 되돌림). false 면 테스트 계정 · 카페24 앱 브랜드도
+ * 예전 대시보드(홈 · 인플루언서 찾기 · 어필리에이트 · 캠페인)를 본다. 운영실 코드와 데이터는 그대로 두고 화면만 숨긴다.
+ */
+export const OPS_ROOM_VISIBLE = false;
+
 export const OPS_ROOM_TESTERS = ['inplace'];
 
 export function canSeeOpsRoom(username: string | null | undefined): boolean {
