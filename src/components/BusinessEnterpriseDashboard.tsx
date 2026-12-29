@@ -37,6 +37,7 @@ const OpsStudio = lazyWithRetry(() => import('./ops/OpsStudio'));
 const OpsCs = lazyWithRetry(() => import('./ops/OpsCs'));
 const OpsMemory = lazyWithRetry(() => import('./ops/OpsMemory'));
 const OpsChannels = lazyWithRetry(() => import('./ops/OpsChannels'));
+const OpsAiConnect = lazyWithRetry(() => import('./ops/OpsAiConnect'));
 // 어필리에이트 스토어(ZVZO 방식) — 입점 신청 → 운영자 승인 → 상품 등록. 공개 여부는 utils/featureFlags.ts 에서 정한다.
 const BrandAffiliateStore = lazyWithRetry(() => import('./affiliateStore/BrandAffiliateStore'));
 
@@ -48,9 +49,9 @@ interface BusinessEnterpriseDashboardProps {
 
 // 링크 관리 · DM 자동화 · 인사이트 · 비즈니스 제안 현황 · 오픈 일정은 브랜드 메뉴에서 뺐다(2026-12).
 // 예전에 저장된 탭 · 알림 링크로 들어오면 대시보드로 간다.
-type OpsSubView = 'ops-sales' | 'ops-studio' | 'ops-cs' | 'ops-memory' | 'ops-connect';
+type OpsSubView = 'ops-sales' | 'ops-studio' | 'ops-cs' | 'ops-memory' | 'ops-connect' | 'ops-ai';
 type BizSubView = 'dashboard' | 'ranking' | 'content-ranking' | 'brand-status' | 'ai-listup' | 'calendar' | 'membership' | 'campaign-collab' | 'campaign-history' | 'ad-status' | 'affiliate-store' | 'team' | OpsSubView;
-const OPS_SUBVIEWS: OpsSubView[] = ['ops-sales', 'ops-studio', 'ops-cs', 'ops-memory', 'ops-connect'];
+const OPS_SUBVIEWS: OpsSubView[] = ['ops-sales', 'ops-studio', 'ops-cs', 'ops-memory', 'ops-connect', 'ops-ai'];
 const BIZ_SUBVIEWS: BizSubView[] = ['dashboard', 'ranking', 'content-ranking', 'brand-status', 'ai-listup', 'calendar', 'membership', 'campaign-collab', 'campaign-history', 'ad-status', 'affiliate-store', 'team', ...OPS_SUBVIEWS];
 
 const rankEntryLoaders: Partial<Record<BizSubView, (signal: AbortSignal) => Promise<any>>> = {
@@ -146,6 +147,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       brands: 'brand-status',
       listup: 'ai-listup',
       'ops-connect': 'ops-connect',
+      'ops-ai': 'ops-ai',
       calendar: 'calendar',
       membership: 'membership',
       team: 'team',
@@ -155,6 +157,10 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       affiliate: 'affiliate-store',
     };
     if (tab && tabs[tab]) setCurrentSubView(tabs[tab]);
+    // AI 비서 승인 요청이 로그인을 거치며 주소에서 빠졌어도 동의 화면으로 데려간다.
+    else {
+      try { if (sessionStorage.getItem('picks_mcp_request')) setCurrentSubView('ops-ai'); } catch { /* 무시 */ }
+    }
     if (tab === 'campaigns' && campaignId) setCollabCampaignId(campaignId);
   }, []);
 
@@ -399,6 +405,7 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
           items: [
             { key: 'ops-memory', icon: BookMarked, label: '브랜드 기억', short: '브랜드 기억' },
             { key: 'ops-connect', icon: Plug, label: '채널 연결', short: '채널 연결' },
+            { key: 'ops-ai', icon: Sparkles, label: 'AI 비서 연결', short: 'AI 비서' },
           ],
         },
       ]
@@ -473,6 +480,9 @@ const BusinessEnterpriseDashboard: React.FC<BusinessEnterpriseDashboardProps> = 
       break;
     case 'ops-connect':
       subComponent = <LazyRoute><OpsChannels username={cleanUsername} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
+      break;
+    case 'ops-ai':
+      subComponent = <LazyRoute><OpsAiConnect username={cleanUsername} onOpenMenu={() => setIsMobileMenuOpen(true)} /></LazyRoute>;
       break;
     case 'membership':
       subComponent = <LazyRoute><MembershipPlan userName={businessUsername} accountType="brand" onOpenTeam={CAMPAIGN_MENUS_VISIBLE ? () => setCurrentSubView('team') : undefined} /></LazyRoute>;
