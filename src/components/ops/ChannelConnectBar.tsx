@@ -24,7 +24,9 @@ const ChannelConnectBar: React.FC<{ username: string; onConnect: () => void; wha
     onConnect();
   };
   const list = ORDER.map((k) => channels.find((c) => c.channel === k)).filter((c): c is OpsChannelState => !!c);
-  const missing = list.filter((c) => !c.connected || c.status === 'needs_reauth').length;
+  // 연결기 방식으로 담아만 두고 아직 한 번도 못 읽은 곳은 '마저 연결'로 본다.
+  const waiting = (c: OpsChannelState) => c.connected && c.via === 'browser' && !c.lastCollectedAt;
+  const missing = list.filter((c) => !c.connected || c.status === 'needs_reauth' || waiting(c)).length;
 
   return (
     <Card className="!py-4">
@@ -35,15 +37,16 @@ const ChannelConnectBar: React.FC<{ username: string; onConnect: () => void; wha
         <ul className="flex flex-wrap gap-2">
           {list.map((c) => {
             const broken = c.connected && c.status === 'needs_reauth';
+            const half = waiting(c);
             return (
               <li key={c.channel}>
-                {c.connected && !broken ? (
+                {c.connected && !broken && !half ? (
                   <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-blue-50 px-3 text-sm font-medium text-blue-800">
                     <CheckCircle2 className="h-4 w-4" aria-hidden />{c.label}<span className="sr-only"> 연결됨</span>
                   </span>
                 ) : (
                   <GhostButton type="button" onClick={() => go(c.channel)} className="!min-h-[36px] !px-3">
-                    {c.label} {broken ? '다시 연결' : '연결하기'}
+                    {c.label} {broken ? '다시 연결' : half ? '마저 연결' : '연결하기'}
                   </GhostButton>
                 )}
               </li>

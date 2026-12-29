@@ -8,6 +8,8 @@ export interface OpsChannelState {
   channel: OpsChannelKey;
   label: string;
   method: 'api_key' | 'oauth';
+  /** 실제 연결 방식. browser = 사장님 컴퓨터 연결기가 로그인된 판매자센터에서 읽음 */
+  via?: '' | 'browser' | 'api_key' | 'oauth' | 'login';
   secretKey?: boolean;
   csOn?: boolean;
   collecting?: boolean;
@@ -129,7 +131,7 @@ export interface OpsInquiry {
 
 export const opsApi = {
   channels: (u: string) => call<{ channels: OpsChannelState[] }>(u, '/channels'),
-  connect: (u: string, body: { channel: OpsChannelKey; apiKey: string; secretKey?: string; consent: boolean }) =>
+  connect: (u: string, body: { channel: OpsChannelKey; apiKey?: string; secretKey?: string; consent: boolean; method?: 'browser' }) =>
     call<{ ok: true }>(u, '/channels', { method: 'POST', body: JSON.stringify(body) }),
   disconnect: (u: string, channel: OpsChannelKey) =>
     call<{ ok: true }>(u, `/channels?channel=${channel}`, { method: 'DELETE' }),

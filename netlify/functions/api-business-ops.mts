@@ -68,6 +68,8 @@ export default async (req: Request, context: Context) => {
           channel: key,
           label: def.label,
           method: def.method,
+          // 실제로 어떻게 연결했는지: 'browser'(사장님 컴퓨터의 연결기가 로그인된 판매자센터에서 읽음) · 'api_key' · 'oauth'
+          via: row ? String(row.method || "") : "",
           ready: def.ready,
           connected: !!row && row.status !== "disconnected",
           status: row ? String(row.status) : "none",
@@ -102,6 +104,25 @@ export default async (req: Request, context: Context) => {
       if (!def.ready) return bad(`${def.label} 연결은 준비 중이에요.`);
       if (def.method === "oauth") return bad("카페24는 쇼핑몰 아이디를 넣고 카페24 화면에서 연결해 주세요.");
       if (body.consent !== true) return bad("매출 조회에 동의해 주세요.");
+
+      // 연결기 방식: 사장님이 자기 컴퓨터에서 판매자센터에 직접 로그인하고, 연결기가 그 화면에서 숫자만 읽는다.
+      // 우리는 아이디 · 비밀번호 · 키를 받지 않는다. 수집은 연결기가 이 계정과 짝지어진 뒤부터 시작한다.
+      if (body.method === "browser") {
+        await db.sql`
+          INSERT INTO ops_channel_connections
+            (business_username, channel, method, login_hint, secret_enc, status, consent_at, last_error_code, updated_at)
+          VALUES (${username}, ${channel}, 'browser', '내 컴퓨터에서 로그인', '', 'pending', NOW(), '', NOW())
+          ON CONFLICT (business_username, channel) DO UPDATE SET
+            method = 'browser',
+            login_hint = EXCLUDED.login_hint,
+            secret_enc = '',
+            status = 'pending',
+            consent_at = NOW(),
+            last_error_code = '',
+            updated_at = NOW()
+        `;
+        return Response.json({ ok: true, channel, status: "pending" }, { status: 201 });
+      }
 
       const apiKey = clip(body.apiKey, 500);
       const secretKey = clip(body.secretKey, 500);
