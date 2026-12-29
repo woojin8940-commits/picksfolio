@@ -194,6 +194,15 @@ async function advanceOne(db: any, run: any) {
         // 못 받으면(잔액 부족 등) Apify 로 다시 수집한다.
         stats.hikerError = t.lastError || "HikerAPI 결과가 없어요.";
         if (!apifyConfigured()) return fail(db, id, `수집하지 못했어요 (${stats.hikerError})`);
+        if (stats.apifyLimit) {
+          // Apify 도 한도라 되돌아갈 곳이 없다. 1시간 쉬었다가 HikerAPI 로 다시 본다.
+          await db.sql`
+            UPDATE discovery_runs SET stats = ${JSON.stringify(stats)}::jsonb, locked_until = NOW() + INTERVAL '1 hour',
+              error = ${`HikerAPI 로 받지 못해 쉬는 중 (${String(stats.hikerError).slice(0, 120)})`}
+            WHERE id = ${id}
+          `;
+          return;
+        }
         const tagRun = hashtags.length ? await startActor(HASHTAG_ACTOR, { hashtags, resultsType: "reels", resultsLimit: Number(run.results_limit) || 30, keywordSearch: false }) : null;
         const keyRun = keywords.length ? await startActor(HASHTAG_ACTOR, { hashtags: keywords, resultsType: "reels", resultsLimit: Number(run.results_limit) || 30, keywordSearch: true }) : null;
         const { provider: _p, ...rest } = stats;
@@ -894,6 +903,49 @@ async function publishAfterRun(db: any) {
 }
 
 /** 진행 중인 실행을 한 단계씩 넘긴다. 다른 곳에서 방금 손댄 실행은 건너뛴다. */
+/**
+ * Apify 월 한도에 걸린 실행을 HikerAPI 로 돌린다. HikerAPI 하루 상한이 남아 있어야 넘기고,
+ * 남지 않았거나 틱톡이면 1시간 쉬게 잠가 둔다(그동안 다시 집지 않는다).
+ */
+async function switchToHiker(db: any, run: any) {
+  const id = Number(run.id);
+  const stats = parse(run.stats);
+  const meta = await categoryMeta(db, String(run.category_key)).catch(() => ({ platform: "instagram" } as any));
+  const tiktok = meta?.platform === "tiktok";
+  // 브랜드 · 태그된 게시물 수집은 HikerAPI 에 같은 기능이 없어서 넘기지 않는다.
+  const special = Array.isArray(stats.brands) || !!stats.mentionsOf;
+  const canHiker = !tiktok && !(run.stage === "hashtags" && special) && (await hikerAvailable(db, 40));
+  if (!canHiker) {
+    await db.sql`
+      UPDATE discovery_runs SET locked_until = NOW() + INTERVAL '1 hour',
+        error = ${tiktok ? "Apify 월 한도에 걸려 쉬는 중 (틱톡은 Apify 로만 수집해요)"
+          : special && run.stage === "hashtags" ? "Apify 월 한도에 걸려 쉬는 중 (브랜드 · 태그 수집은 Apify 로만 해요)"
+          : "Apify 월 한도에 걸렸고 오늘 HikerAPI 상한도 다 써서 쉬는 중"}
+      WHERE id = ${id}
+    `;
+    return;
+  }
+  const next = { ...stats, provider: HIKER, hikerCalls: Number(stats.hikerCalls || 0), apifyLimit: true };
+  if (run.stage === "hashtags") {
+    const hashtags = arrOf(run.hashtags);
+    const keywords = arrOf(run.keywords);
+    await db.sql`
+      UPDATE discovery_runs SET
+        hashtag_run_id = ${hashtags.length ? HIKER : ""}, hashtag_dataset_id = '',
+        keyword_run_id = ${keywords.length ? HIKER : ""}, keyword_dataset_id = '',
+        stats = ${JSON.stringify(next)}::jsonb, locked_until = NULL,
+        error = 'Apify 월 한도에 걸려 HikerAPI 로 이어서 수집해요', updated_at = NOW()
+      WHERE id = ${id}
+    `;
+    return;
+  }
+  await db.sql`
+    UPDATE discovery_runs SET stats = ${JSON.stringify(next)}::jsonb, locked_until = NULL,
+      error = 'Apify 월 한도에 걸려 HikerAPI 로 이어서 수집해요', updated_at = NOW()
+    WHERE id = ${id}
+  `;
+}
+
 export async function advanceDiscoveryRuns(db: any) {
   // 처리하는 동안 6분간 잠근다(사진 보관까지). 처리가 끝나면 바로 푼다.
   const claimed = (await db.sql`
@@ -914,6 +966,16 @@ export async function advanceDiscoveryRuns(db: any) {
       const message = String(cause || (err as Error)?.message || "수집 중 오류가 났어요.").replace(/^Failed query:[\s\S]*$/, "DB 저장 오류").slice(0, 300);
       // 원인을 화면에서 볼 수 있게 남기고(실패로 끝내지는 않는다) 잠금을 푼다. 업체 응답 원문은 남기지 않는다.
       console.error("[discovery] advance failed", Number(run.id), run.stage, message);
+      // Apify 월 한도에 걸리면 20초마다 같은 실패를 되풀이하지 않는다.
+      // 인스타그램 실행은 HikerAPI 로 넘기고(다음 차례부터), 틱톡처럼 넘길 곳이 없으면 1시간 쉬었다 본다.
+      if (/Apify 월 사용 한도/.test(message)) {
+        try {
+          await switchToHiker(db, run);
+        } catch (e2) {
+          console.error("[discovery] hiker switch failed", Number(run.id), String((e2 as Error)?.message || "").slice(0, 120));
+        }
+        return;
+      }
       try {
         await db.sql`UPDATE discovery_runs SET locked_until = NULL, error = ${`다시 시도 중: ${message}`} WHERE id = ${Number(run.id)}`;
       } catch {
